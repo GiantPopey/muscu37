@@ -3,6 +3,14 @@
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec son empreinte SHA-256.
 
+## [1.2.0] – 2026-12-14
+### Design
+- Une seule action principale par écran : seul le prochain bloc à faire a le bouton « Lancer le coach » plein, les autres sont en contour.
+- Badge « LOURD » supprimé : l'information passe en texte rouge dans la ligne du bloc.
+- Regroupement : jour et semaine ensemble, rappels de la méthode à part ; poids, nouvelle pesée et dernières pesées en trois groupes distincts.
+- Vraies icônes système à la place des caractères (croix du minuteur).
+- Chiffres à chasse fixe pour les charges et les pesées.
+
 ## [1.1.0] – 2026-12-14
 ### Sécurité
 - Validation stricte des sauvegardes importées : taille max 2 Mo, dates, jours, formats et charges contrôlés, entrées invalides ignorées (OWASP Mobile M4).

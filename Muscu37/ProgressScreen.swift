@@ -19,6 +19,8 @@ struct ProgressScreen: View {
         NavigationStack {
             List {
                 weightSection
+                weighInSection
+                recentWeightsSection
                 loadSection
                 historySection
                 backupSection
@@ -39,7 +41,6 @@ struct ProgressScreen: View {
 
     private var weightSection: some View {
         let wk = store.weekly()
-        let recent = store.data.weights.sorted { $0.date > $1.date }.prefix(8)
         return Section {
             if let l = wk.last {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -59,10 +60,18 @@ struct ProgressScreen: View {
             } else {
                 Text("Pas encore de pesée.").foregroundColor(.secondary)
             }
-            DatePicker("Date de la pesée", selection: $wDate, in: ...Date(), displayedComponents: .date)
+        } header: {
+            Text("Poids de corps · moyenne par semaine")
+        }
+    }
+
+    private var weighInSection: some View {
+        Section {
+            DatePicker("Date", selection: $wDate, in: ...Date(), displayedComponents: .date)
             HStack {
                 TextField("Poids en kg", value: $wKg, format: .number.precision(.fractionLength(0...1)))
                     .keyboardType(.decimalPad)
+                    .monospacedDigit()
                 Button("Ajouter") {
                     if let v = wKg, v > 20, v < 300 {
                         store.addWeight(v, on: wDate)
@@ -74,20 +83,30 @@ struct ProgressScreen: View {
                 .buttonStyle(.borderedProminent)
                 .disabled(wKg == nil)
             }
+        } header: {
+            Text("Nouvelle pesée")
+        } footer: {
+            Text("Pèse-toi 3 à 4 matins par semaine, à jeun.")
+        }
+    }
+
+    private var recentWeightsSection: some View {
+        let recent = store.data.weights.sorted { $0.date > $1.date }.prefix(8)
+        return Section {
             ForEach(Array(recent)) { w in
                 HStack {
                     Text(D.label(w.date))
                     Spacer()
-                    Text("\(nf(w.kg)) kg").foregroundColor(.secondary)
+                    Text("\(nf(w.kg)) kg").monospacedDigit().foregroundColor(.secondary)
                 }
                 .swipeActions {
                     Button("Supprimer", role: .destructive) { store.deleteWeight(w.id) }
                 }
             }
         } header: {
-            Text("Poids de corps · moyenne par semaine")
+            Text("Dernières pesées")
         } footer: {
-            Text("Pèse-toi 3 à 4 matins par semaine, à jeun. Glisse une pesée vers la gauche pour la supprimer.")
+            Text("Glisse une pesée vers la gauche pour la supprimer.")
         }
     }
 

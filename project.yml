@@ -12,7 +12,7 @@ targets:
       path: Muscu37/Info.plist
       properties:
         CFBundleDisplayName: Muscu 3/7
-        CFBundleShortVersionString: "1.1.0"
+        CFBundleShortVersionString: "1.2.0"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]

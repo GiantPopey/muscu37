@@ -60,21 +60,25 @@ struct SessionView: View {
                         Text("Lourd : haut \(week == "A" ? "4×5" : "4×8"), bas \(week == "A" ? "4×8" : "4×5")")
                             .font(.subheadline).foregroundColor(.secondary)
                     }
-                    DisclosureGroup("Rappels de la méthode") {
-                        VStack(alignment: .leading, spacing: 6) {
-                            ForEach(P.rappels, id: \.self) { r in
-                                Text("• " + r).font(.footnote).foregroundColor(.secondary)
-                            }
-                        }
-                    }
                 } footer: {
                     Text("\(day.title) · environ \(P.dayMinutes(day, week: week)) min")
                 }
 
+                Section {
+                    DisclosureGroup("Rappels de la méthode") {
+                        VStack(alignment: .leading, spacing: 6) {
+                            ForEach(P.rappels, id: \.self) { r in
+                                Text(r).font(.footnote).foregroundColor(.secondary)
+                            }
+                        }
+                    }
+                }
+
+                let next = order.first { !draft.done.contains($0) }
                 ForEach(order, id: \.self) { i in
                     BlockSection(index: i, block: blocks[i],
                                  fmt: P.fmt(blocks[i], upper: day.upper, week: week),
-                                 dayId: dayId, week: week) {
+                                 dayId: dayId, week: week, isNext: i == next) {
                         coach = CoachTarget(day: dayId, week: week, block: i, at: 0, end: nil)
                     }
                 }
@@ -137,7 +141,8 @@ struct SessionView: View {
                     tEnd = nil
                     Notif.cancel("manual")
                 } label: {
-                    Text(mmss(e.timeIntervalSince(now)) + "  ✕").monospacedDigit().bold()
+                    Label(mmss(e.timeIntervalSince(now)), systemImage: "xmark")
+                        .labelStyle(.titleAndIcon).monospacedDigit().bold()
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(.orange)
@@ -183,7 +188,15 @@ struct BlockSection: View {
     let fmt: String
     let dayId: String
     let week: String
+    let isNext: Bool
     let onCoach: () -> Void
+
+    private var coachButton: some View {
+        Button(action: onCoach) {
+            Label("Lancer le coach", systemImage: "play.fill").bold().frame(maxWidth: .infinity)
+        }
+        .controlSize(.large)
+    }
 
     var body: some View {
         let done = store.draft(dayId, week).done.contains(index)
@@ -201,16 +214,11 @@ struct BlockSection: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(block.ex.map { P.name($0) }.joined(separator: " ↔ "))
                             .font(.headline).foregroundColor(.primary)
-                        HStack(spacing: 6) {
-                            if block.kind == .heavy {
-                                Text("LOURD \(fmt)")
-                                    .font(.caption.bold())
-                                    .padding(.horizontal, 6).padding(.vertical, 1)
-                                    .background(RoundedRectangle(cornerRadius: 5).fill(Color.red))
-                                    .foregroundColor(.white)
-                            }
-                            Text(P.subtitle(block, fmt: fmt)).font(.subheadline).foregroundColor(.secondary)
-                        }
+                        ((block.kind == .heavy
+                            ? Text("Lourd \(fmt) · ").foregroundColor(.red).fontWeight(.semibold)
+                            : Text(""))
+                            + Text(P.subtitle(block, fmt: fmt)).foregroundColor(.secondary))
+                            .font(.subheadline)
                     }
                 }
             }
@@ -220,11 +228,11 @@ struct BlockSection: View {
                 ForEach(block.ex, id: \.self) { x in
                     ExerciseRow(x: x, fmt: fmt, dayId: dayId, week: week)
                 }
-                Button(action: onCoach) {
-                    Label("Lancer le coach", systemImage: "play.fill").bold().frame(maxWidth: .infinity)
+                if isNext {
+                    coachButton.buttonStyle(.borderedProminent)
+                } else {
+                    coachButton.buttonStyle(.bordered)
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
             }
         }
         .opacity(done ? 0.5 : 1)
@@ -269,6 +277,7 @@ struct ExerciseRow: View {
                     .keyboardType(.decimalPad)
                     .multilineTextAlignment(.trailing)
                     .textFieldStyle(.roundedBorder)
+                    .monospacedDigit()
                     .frame(width: 76)
                 Text("kg").foregroundColor(.secondary)
             }
