@@ -1,0 +1,212 @@
+import Foundation
+import Observation
+
+struct Entry: Codable, Hashable {
+    var ex: String
+    var fmt: String
+    var kg: Double
+    var ok: Bool
+
+    init(ex: String, fmt: String, kg: Double, ok: Bool) {
+        self.ex = ex; self.fmt = fmt; self.kg = kg; self.ok = ok
+    }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        ex = try c.decode(String.self, forKey: .ex)
+        fmt = try c.decode(String.self, forKey: .fmt)
+        kg = try c.decode(Double.self, forKey: .kg)
+        ok = (try? c.decode(Bool.self, forKey: .ok)) ?? false
+    }
+}
+
+struct LogItem: Codable, Identifiable, Hashable {
+    var id: String
+    var date: String
+    var day: String
+    var week: String
+    var entries: [Entry]
+}
+
+struct Weigh: Codable, Identifiable, Hashable {
+    var id: String
+    var date: String
+    var kg: Double
+}
+
+struct Draft: Codable {
+    var done: [Int] = []
+    var kg: [String: Double] = [:]
+    var ok: [String: Bool] = [:]
+}
+
+struct CoachSave: Codable {
+    var date: String
+    var day: String
+    var week: String
+    var block: Int
+    var at: Int
+    var end: Date?
+}
+
+struct DataFile: Codable {
+    var logs: [LogItem] = []
+    var weights: [Weigh] = []
+    var flip: Bool = false
+    var drafts: [String: Draft] = [:]
+    var coach: CoachSave? = nil
+
+    init() {}
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        logs = (try? c.decode([LogItem].self, forKey: .logs)) ?? []
+        weights = (try? c.decode([Weigh].self, forKey: .weights)) ?? []
+        flip = (try? c.decode(Bool.self, forKey: .flip)) ?? false
+        drafts = (try? c.decode([String: Draft].self, forKey: .drafts)) ?? [:]
+        coach = try? c.decode(CoachSave.self, forKey: .coach)
+    }
+}
+
+struct ExportFile: Codable {
+    var v: Int?
+    var logs: [LogItem]?
+    var weights: [Weigh]?
+}
+
+struct WeekPoint: Identifiable {
+    var id: Date { date }
+    var date: Date
+    var kg: Double
+}
+
+enum D {
+    static let f: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.calendar = Calendar(identifier: .gregorian)
+        f.dateFormat = "yyyy-MM-dd"
+        return f
+    }()
+    static func date(_ s: String) -> Date { f.date(from: s) ?? Date() }
+    static func string(_ d: Date) -> String { f.string(from: d) }
+    static func label(_ s: String) -> String {
+        date(s).formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
+    }
+}
+
+@Observable
+final class Store {
+    var data = DataFile()
+    @ObservationIgnored private let url: URL = FileManager.default
+        .urls(for: .documentDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("muscu37.json")
+
+    init() { load() }
+
+    func load() {
+        if let d = try? Data(contentsOf: url), let f = try? JSONDecoder().decode(DataFile.self, from: d) {
+            data = f
+        }
+    }
+
+    func save() {
+        if let d = try? JSONEncoder().encode(data) {
+            try? d.write(to: url, options: [.atomic, .completeFileProtection])
+        }
+    }
+
+    static func today() -> String { D.string(Date()) }
+
+    var week: String {
+        let w = Calendar(identifier: .iso8601).component(.weekOfYear, from: Date())
+        return ((w % 2 == 1) != data.flip) ? "A" : "B"
+    }
+
+    private func draftKey(_ day: String, _ week: String) -> String { Store.today() + day + week }
+
+    func draft(_ day: String, _ week: String) -> Draft { data.drafts[draftKey(day, week)] ?? Draft() }
+
+    func setDraft(_ d: Draft, _ day: String, _ week: String) {
+        let t = Store.today()
+        data.drafts = data.drafts.filter { $0.key.hasPrefix(t) }
+        data.drafts[draftKey(day, week)] = d
+        save()
+    }
+
+    var sortedLogs: [LogItem] { data.logs.sorted { $0.id > $1.id } }
+
+    func last(_ ex: String, _ fmt: String) -> (entry: Entry, date: String)? {
+        for l in sortedLogs {
+            if let e = l.entries.first(where: { $0.ex == ex && $0.fmt == fmt }) { return (e, l.date) }
+        }
+        return nil
+    }
+
+    func saveLog(_ l: LogItem) {
+        data.logs.removeAll { $0.id == l.id }
+        data.logs.append(l)
+        save()
+    }
+
+    func deleteLog(_ id: String) {
+        data.logs.removeAll { $0.id == id }
+        save()
+    }
+
+    func addWeight(_ kg: Double, on date: Date) {
+        let s = D.string(date)
+        data.weights.removeAll { $0.id == s }
+        data.weights.append(Weigh(id: s, date: s, kg: kg))
+        save()
+    }
+
+    func deleteWeight(_ id: String) {
+        data.weights.removeAll { $0.id == id }
+        save()
+    }
+
+    func weekly() -> [WeekPoint] {
+        var cal = Calendar(identifier: .iso8601)
+        cal.timeZone = .current
+        var groups: [Date: [Double]] = [:]
+        for w in data.weights {
+            let d = D.date(w.date)
+            let start = cal.dateInterval(of: .weekOfYear, for: d)?.start ?? d
+            groups[start, default: []].append(w.kg)
+        }
+        return groups.map { WeekPoint(date: $0.key, kg: (($0.value.reduce(0, +) / Double($0.value.count)) * 10).rounded() / 10) }
+            .sorted { $0.date < $1.date }
+    }
+
+    var exerciseKeys: [String] {
+        var seen: [String] = []
+        for l in sortedLogs {
+            for e in l.entries {
+                let k = e.ex + "|" + e.fmt
+                if !seen.contains(k) { seen.append(k) }
+            }
+        }
+        return seen
+    }
+
+    func exportJSON() -> String {
+        let e = ExportFile(v: 1, logs: data.logs, weights: data.weights)
+        guard let d = try? JSONEncoder().encode(e) else { return "{}" }
+        return String(decoding: d, as: UTF8.self)
+    }
+
+    func importJSON(_ s: String) -> Int? {
+        guard let d = s.data(using: .utf8), let e = try? JSONDecoder().decode(ExportFile.self, from: d) else { return nil }
+        var n = 0
+        for l in e.logs ?? [] {
+            data.logs.removeAll { $0.id == l.id }
+            data.logs.append(l)
+            n += 1
+        }
+        for w in e.weights ?? [] {
+            data.weights.removeAll { $0.id == w.id }
+            data.weights.append(w)
+        }
+        save()
+        return n
+    }
+}
