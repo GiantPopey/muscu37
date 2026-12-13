@@ -4,14 +4,21 @@ on:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: write   # uniquement pour publier le .ipa dans les Releases
+concurrency:
+  group: build
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - name: Récupérer le code
         run: |
-          git clone --depth 1 "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" src
+          git -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64)" \
+            clone --depth 1 "https://github.com/${{ github.repository }}.git" src
           shopt -s dotglob && mv src/* . && rmdir src
       - name: Installer XcodeGen
         run: brew install xcodegen
@@ -27,13 +34,9 @@ jobs:
           mkdir Payload
           cp -R build/Release-iphoneos/Muscu37.app Payload/
           zip -qry Muscu37.ipa Payload
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Muscu37-ipa
-          path: Muscu37.ipa
+          shasum -a 256 Muscu37.ipa | tee Muscu37.ipa.sha256
       - name: Publier dans les Releases
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: build-${{ github.run_number }}
-          name: Muscu 3/7 – version ${{ github.run_number }}
-          files: Muscu37.ipa
+        run: |
+          gh release create "build-${{ github.run_number }}" Muscu37.ipa Muscu37.ipa.sha256 \
+            --repo "${{ github.repository }}" --title "Muscu 3/7 – version ${{ github.run_number }}" \
+            --notes "Fichier à installer avec Sideloadly. Empreinte SHA-256 dans Muscu37.ipa.sha256." --latest

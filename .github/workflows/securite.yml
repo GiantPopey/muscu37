@@ -1,0 +1,123 @@
+name: Tests de sécurité
+on:
+  workflow_run:
+    workflows: ["Compiler l'app iPhone"]
+    types: [completed]
+  workflow_dispatch:
+permissions:
+  contents: write          # publier les rapports dans la release « securite »
+  security-events: write   # envoyer les résultats CodeQL dans l'onglet Security
+env:
+  GH_TOKEN: ${{ github.token }}
+  REPO: ${{ github.repository }}
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Créer la release des rapports
+        run: |
+          gh release view securite --repo "$REPO" >/dev/null 2>&1 || \
+          gh release create securite --repo "$REPO" --title "Rapports de sécurité" \
+            --notes "Rapports générés automatiquement à chaque compilation." --prerelease
+
+  semgrep:
+    needs: prepare
+    runs-on: ubuntu-latest
+    container: semgrep/semgrep
+    steps:
+      - name: Récupérer le code
+        run: |
+          git -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
+            clone --depth 1 "https://github.com/$REPO.git" src
+      - name: Semgrep (OWASP Top 10, Swift, secrets, GitHub Actions)
+        working-directory: src
+        run: |
+          semgrep scan --metrics=off \
+            --config p/owasp-top-ten --config p/swift --config p/secrets --config p/github-actions \
+            --sarif-output=../semgrep.sarif --text-output=../semgrep.txt || true
+      - name: Publier
+        run: |
+          apk add --no-cache github-cli >/dev/null 2>&1 || pip install -q gh >/dev/null 2>&1 || true
+          gh release upload securite semgrep.sarif semgrep.txt --repo "$REPO" --clobber
+
+  gitleaks:
+    needs: prepare
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code
+        run: |
+          git -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
+            clone --depth 1 "https://github.com/$REPO.git" src
+      - name: Gitleaks (secrets dans le code)
+        run: |
+          docker run --rm -v "$PWD:/w" zricethezav/gitleaks:latest dir /w/src \
+            --report-format sarif --report-path /w/gitleaks.sarif --exit-code 0
+          docker run --rm -v "$PWD:/w" zricethezav/gitleaks:latest dir /w/src --exit-code 0 > gitleaks.txt 2>&1 || true
+      - name: Publier
+        run: gh release upload securite gitleaks.sarif gitleaks.txt --repo "$REPO" --clobber
+
+  mobsf-code:
+    needs: prepare
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code
+        run: |
+          git -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
+            clone --depth 1 "https://github.com/$REPO.git" src
+      - name: mobsfscan (OWASP MASVS, code Swift)
+        run: |
+          pip install -q mobsfscan
+          mobsfscan src/Muscu37 --sarif -o mobsfscan.sarif || true
+          mobsfscan src/Muscu37 > mobsfscan.txt 2>&1 || true
+      - name: Publier
+        run: gh release upload securite mobsfscan.sarif mobsfscan.txt --repo "$REPO" --clobber
+
+  mobsf-ipa:
+    needs: prepare
+    runs-on: ubuntu-latest
+    steps:
+      - name: Télécharger le dernier .ipa
+        run: gh release download --repo "$REPO" --pattern "Muscu37.ipa" --dir . || gh release list --repo "$REPO"
+      - name: MobSF (analyse du binaire)
+        run: |
+          KEY=$(openssl rand -hex 32)
+          docker run -d --name mobsf -p 8000:8000 -e MOBSF_API_KEY="$KEY" opensecurity/mobile-security-framework-mobsf:latest
+          for i in $(seq 1 60); do curl -sf http://localhost:8000/api_docs >/dev/null && break; sleep 5; done
+          H=$(curl -s -F "file=@Muscu37.ipa" -H "Authorization: $KEY" http://localhost:8000/api/v1/upload | python3 -c "import sys,json;print(json.load(sys.stdin)['hash'])")
+          curl -s -X POST -H "Authorization: $KEY" --data "hash=$H" http://localhost:8000/api/v1/scan > /dev/null
+          curl -s -X POST -H "Authorization: $KEY" --data "hash=$H" http://localhost:8000/api/v1/report_json -o mobsf-ipa.json
+          curl -s -X POST -H "Authorization: $KEY" --data "hash=$H" http://localhost:8000/api/v1/scorecard -o mobsf-scorecard.json || true
+          ls -la mobsf-*.json
+      - name: Publier
+        run: gh release upload securite mobsf-ipa.json mobsf-scorecard.json --repo "$REPO" --clobber
+
+  codeql:
+    needs: prepare
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - name: Récupérer le code
+        run: |
+          git -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64)" \
+            clone --depth 1 "https://github.com/$REPO.git" src
+          shopt -s dotglob && mv src/* . && rmdir src
+      - uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          languages: swift
+          build-mode: manual
+          queries: security-extended
+      - name: Compiler pour l'analyse
+        run: |
+          brew install xcodegen && xcodegen generate
+          xcodebuild -project Muscu37.xcodeproj -target Muscu37 -configuration Debug -sdk iphonesimulator \
+            SYMROOT="$PWD/build" CODE_SIGNING_ALLOWED=NO build
+      - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        continue-on-error: true
+        with:
+          output: codeql-results
+          upload: always
+      - name: Publier
+        if: always()
+        run: |
+          f=$(ls codeql-results/*.sarif | head -1) && cp "$f" codeql-swift.sarif
+          gh release upload securite codeql-swift.sarif --repo "$REPO" --clobber

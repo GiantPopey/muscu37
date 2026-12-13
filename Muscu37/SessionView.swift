@@ -246,7 +246,7 @@ struct ExerciseRow: View {
             get: { d.kg[key] ?? last?.entry.kg ?? P.defaults[x] },
             set: { v in
                 var dd = store.draft(dayId, week)
-                dd.kg[key] = v
+                dd.kg[key] = v.flatMap { Store.clampKg($0) }
                 store.setDraft(dd, dayId, week)
             })
         let ok = Binding<Bool>(

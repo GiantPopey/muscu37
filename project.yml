@@ -17,6 +17,8 @@ targets:
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: false
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: be.yen.muscu37
@@ -26,3 +28,7 @@ targets:
         CODE_SIGNING_ALLOWED: "NO"
         CODE_SIGNING_REQUIRED: "NO"
         CODE_SIGN_IDENTITY: ""
+        ENABLE_USER_SCRIPT_SANDBOXING: "YES"
+        DEAD_CODE_STRIPPING: "YES"
+        STRIP_INSTALLED_PRODUCT: "YES"
+        SWIFT_COMPILATION_MODE: wholemodule
