@@ -6,3 +6,5 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7   # laisse 7 jours à la communauté pour repérer une version piégée
