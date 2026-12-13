@@ -9,7 +9,10 @@ jobs:
   build:
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
+      - name: Récupérer le code
+        run: |
+          git clone --depth 1 "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" src
+          shopt -s dotglob && mv src/* . && rmdir src
       - name: Installer XcodeGen
         run: brew install xcodegen
       - name: Générer le projet Xcode
