@@ -1,0 +1,24 @@
+# Historique des versions
+
+Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
+Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec son empreinte SHA-256.
+
+## [1.1.0] – 2026-12-14
+### Sécurité
+- Validation stricte des sauvegardes importées : taille max 2 Mo, dates, jours, formats et charges contrôlés, entrées invalides ignorées (OWASP Mobile M4).
+- Charges saisies bornées entre 0 et 500 kg.
+- Fichier de données chiffré par iOS (Data Protection, `completeUntilFirstUserAuthentication`) (M9).
+- Claviers tiers interdits dans l'app (MASVS-PLATFORM).
+- Manifeste de confidentialité Apple : aucun suivi, aucune donnée collectée (M6).
+- App Transport Security sans exception ; l'app n'utilise pas le réseau (M5).
+- Symboles de débogage retirés du binaire (M7).
+- Chaîne de compilation : actions GitHub épinglées par empreinte de commit, plus d'action tierce pour publier, jeton GitHub non écrit sur le disque, droits minimaux (M2).
+- Tests de sécurité automatiques à chaque compilation et chaque lundi : CodeQL, Semgrep, Gitleaks, mobsfscan, MobSF.
+- Veille Dependabot sur les actions GitHub.
+### Ajouts
+- Réglages son et vibrations ; bip qui baisse la musique au lieu de la couper.
+- Icône haltère.
+
+## [1.0.0] – 2026-12-14
+### Ajouts
+- Première version : programme 4 séances, coach minuté (3/7, lourd, classique), charges préremplies, semaines A/B, notifications de fin de repos, graphiques de progression, pesées, import/export des données.

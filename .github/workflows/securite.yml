@@ -3,6 +3,8 @@ on:
   workflow_run:
     workflows: ["Compiler l'app iPhone"]
     types: [completed]
+  schedule:
+    - cron: "17 5 * * 1"   # chaque lundi : nouvelles règles et nouvelles versions des outils
   workflow_dispatch:
 permissions:
   contents: write          # publier les rapports dans la release « securite »
@@ -82,8 +84,9 @@ jobs:
         run: |
           KEY=$(openssl rand -hex 32)
           docker run -d --name mobsf -p 8000:8000 -e MOBSF_API_KEY="$KEY" opensecurity/mobile-security-framework-mobsf:latest
-          for i in $(seq 1 60); do curl -sf http://localhost:8000/api_docs >/dev/null && break; sleep 5; done
-          H=$(curl -s -F "file=@Muscu37.ipa" -H "Authorization: $KEY" http://localhost:8000/api/v1/upload | python3 -c "import sys,json;print(json.load(sys.stdin)['hash'])")
+          for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:8000/api_docs && break; sleep 5; done
+          curl -s -F "file=@Muscu37.ipa" -H "Authorization: $KEY" -o upload.json http://localhost:8000/api/v1/upload
+          H=$(jq -r .hash upload.json)
           curl -s -X POST -H "Authorization: $KEY" --data "hash=$H" http://localhost:8000/api/v1/scan > /dev/null
           curl -s -X POST -H "Authorization: $KEY" --data "hash=$H" http://localhost:8000/api/v1/report_json -o mobsf-ipa.json
           curl -s -X POST -H "Authorization: $KEY" --data "hash=$H" http://localhost:8000/api/v1/scorecard -o mobsf-scorecard.json || true
@@ -109,8 +112,8 @@ jobs:
       - name: Compiler pour l'analyse
         run: |
           brew install xcodegen && xcodegen generate
-          xcodebuild -project Muscu37.xcodeproj -target Muscu37 -configuration Debug -sdk iphonesimulator \
-            SYMROOT="$PWD/build" CODE_SIGNING_ALLOWED=NO build
+          xcodebuild -project Muscu37.xcodeproj -target Muscu37 -configuration Release -sdk iphoneos \
+            SYMROOT="$PWD/build" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
       - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         continue-on-error: true
         with:

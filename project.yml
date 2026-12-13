@@ -12,8 +12,8 @@ targets:
       path: Muscu37/Info.plist
       properties:
         CFBundleDisplayName: Muscu 3/7
-        CFBundleShortVersionString: "1.0"
-        CFBundleVersion: "1"
+        CFBundleShortVersionString: "1.1.0"
+        CFBundleVersion: "2"
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
@@ -32,3 +32,7 @@ targets:
         DEAD_CODE_STRIPPING: "YES"
         STRIP_INSTALLED_PRODUCT: "YES"
         SWIFT_COMPILATION_MODE: wholemodule
+        COPY_PHASE_STRIP: "YES"
+        DEPLOYMENT_POSTPROCESSING: "YES"
+        STRIP_STYLE: all
+        DEBUG_INFORMATION_FORMAT: dwarf-with-dsym

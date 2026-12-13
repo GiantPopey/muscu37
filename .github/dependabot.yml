@@ -1,0 +1,8 @@
+# Veille automatique : propose une mise à jour dès qu'une action utilisée
+# reçoit un correctif (y compris de sécurité).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
