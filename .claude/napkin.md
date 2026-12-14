@@ -40,3 +40,5 @@
    Do instead: make a new canvas version rather than piling up rejected options.
 
 - Coloriage des muscles : remplir chaque zone par watershed avec les traits/gris (<=206) comme zone interdite, jamais par « pixel le plus proche » (débordait sur les zones voisines). Toujours lancer scripts/muscles/check.py (0 défaut attendu) et regarder la planche des 25 exercices zoomée avant de livrer. Tibial antérieur ≠ mollets ; tenseur du fascia lata ≠ adducteurs.
+5. **[2026-12-14] Rappels à Yen**
+   Do instead: au début de chaque session, lire RAPPELS.md et rappeler les points qui tombent à ce moment-là ; avant toute grosse fonctionnalité, proposer « grill me » ; ajouter dans RAPPELS.md tout nouveau point à lui rappeler et cocher ce qui est fait.

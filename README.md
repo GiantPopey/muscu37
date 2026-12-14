@@ -41,6 +41,7 @@ Carnet d'entraînement de musculation pour iPhone, construit autour de la métho
 | `Muscu37/en.lproj`, `fr.lproj` | Traductions (anglais) et messages de relance par langue |
 | `Muscu37/Relances.swift`, `*.lproj/Relances.json` | Messages de relance et « Tu es toujours là ? » (3 tons) |
 | `Muscu37/Sante.swift` | Connexion à Santé |
+| `RAPPELS.md` | Ce que Claude doit rappeler à Yen (relu à chaque session) |
 | `Muscu37/Rappels.swift`, `Muscu37/RappelsView.swift` | Calcul et écrans des rappels |
 | `Muscu37/Muscu37App.swift` | Démarrage, notifications |
 | `project.yml` | Description du projet Xcode (XcodeGen) |
