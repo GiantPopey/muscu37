@@ -45,7 +45,7 @@ jobs:
       - name: Étiquettes de version
         run: |
           V=$(grep CFBundleShortVersionString project.yml | cut -d'"' -f2)
-          { grep -v '^#' .github/version-tags.txt; echo "v$V $GITHUB_SHA"; } > tags.list
+          { grep -v '^#' .github/version-tags.txt || true; echo "v$V $GITHUB_SHA"; } > tags.list
           while read -r tag sha; do
             [ -z "$tag" ] && continue
             if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" </dev/null >/dev/null 2>&1; then
