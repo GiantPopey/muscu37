@@ -3,7 +3,7 @@
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec son empreinte SHA-256.
 
-## [1.3.0] – 2026-12-14
+## [1.3.0] – 2026-12-14 · étiquette v1.3.0
 ### Tests
 - Tests unitaires : étapes du coach (3/7, unilatéral, lourd), alternance des semaines, formatage du chrono.
 - Tests de sécurité des imports : dates invalides, jours et formats inconnus, charges hors limites, injection de texte, fichier trop gros.
@@ -18,7 +18,7 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 - Étiquettes de version (v1.0.0, v1.1.0, v1.2.0, v1.3.0) créées automatiquement par la compilation.
 - Rapport Semgrep de nouveau publié.
 
-## [1.2.0] – 2026-12-14
+## [1.2.0] – 2026-12-14 · compilation build-7
 ### Design
 - Une seule action principale par écran : seul le prochain bloc à faire a le bouton « Lancer le coach » plein, les autres sont en contour.
 - Badge « LOURD » supprimé : l'information passe en texte rouge dans la ligne du bloc.
@@ -26,7 +26,7 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 - Vraies icônes système à la place des caractères (croix du minuteur).
 - Chiffres à chasse fixe pour les charges et les pesées.
 
-## [1.1.0] – 2026-12-14
+## [1.1.0] – 2026-12-14 · compilations build-5 et build-6
 ### Sécurité
 - Validation stricte des sauvegardes importées : taille max 2 Mo, dates, jours, formats et charges contrôlés, entrées invalides ignorées (OWASP Mobile M4).
 - Charges saisies bornées entre 0 et 500 kg.
@@ -42,6 +42,6 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 - Réglages son et vibrations ; bip qui baisse la musique au lieu de la couper.
 - Icône haltère.
 
-## [1.0.0] – 2026-12-14
+## [1.0.0] – 2026-12-14 · compilation build-2
 ### Ajouts
 - Première version : programme 4 séances, coach minuté (3/7, lourd, classique), charges préremplies, semaines A/B, notifications de fin de repos, graphiques de progression, pesées, import/export des données.

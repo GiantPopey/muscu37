@@ -1,4 +1,2 @@
-# Étiquettes des versions publiées : <tag> <commit>
-v1.0.0 72d8ab996b0de6563aa94932a82986ae82781589d151a202917e4d601fc89b88
-v1.1.0 ee935fa6af54cf0ca3b70445c242c9850bd41faf89340b0bbbeba87eab13d2ea
-v1.2.0 48527f2ea5eb87a77bbe59f939dd9fb5c00b21159eb0ab82de1731b686629c5a
+# Étiquettes créées automatiquement pour chaque nouvelle version (vX.Y.Z = version de project.yml).
+# Les versions 1.0.0 à 1.2.0, antérieures à ce mécanisme, sont repérées par leurs compilations (voir CHANGELOG).
