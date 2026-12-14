@@ -9,7 +9,7 @@
 ## Installation (une fois)
 
 1. Sur le PC : installer [iloader](https://github.com/nab138/iloader) (outil libre), brancher l'iPhone, se connecter avec son identifiant Apple **dans iloader** (personne d'autre ne le voit), choisir « Installer SideStore ».
-2. Sur l'iPhone : installer l'app VPN locale demandée (LocalDevVPN), l'activer, ouvrir SideStore et s'y connecter avec le même identifiant.
+2. Sur l'iPhone : installer LocalDevVPN, l'activer, ouvrir SideStore et s'y connecter avec le même identifiant. **LocalDevVPN a été retiré de l'App Store le 10/12/2026.** Dans l'UE, l'installer depuis AltStore PAL (source indiquée dans la doc SideStore), ou le retélécharger via App Store › compte › Achats s'il a déjà été installé. Ne pas le supprimer ensuite.
 3. Télécharger `SideStore-0.6.4-HealthKit.ipa` depuis la pré-version « sidestore-healthkit » du dépôt. Dans SideStore : My Apps → **+** → choisir le fichier. Le nom sous l'icône devient **SideStore HK**.
 4. Installer Muscu 3/7 avec SideStore HK (My Apps → **+** → `Muscu37.ipa`). C'est à ce moment que SideStore demande Santé à Apple.
 5. Dans Muscu 3/7 : Profil → Santé → activer. La fenêtre d'autorisation d'Apple doit s'afficher.
