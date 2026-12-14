@@ -303,7 +303,7 @@ final class SoundTests: XCTestCase {
         let out = try XCTUnwrap(SoundKit.repeatPCM(w, 3))
         let size = out.subdata(in: 40..<44).withUnsafeBytes { $0.load(as: UInt32.self) }
         XCTAssertEqual(Int(size), out.count - 44)
-        XCTAssertEqual(out.count, 44 + 300 + 2 * 6615)
+        XCTAssertEqual(out.count, 44 + 300 + 2 * (Int(22050 * 0.15) * 2))   // silence aligné sur des échantillons 16 bits
     }
 }
 
