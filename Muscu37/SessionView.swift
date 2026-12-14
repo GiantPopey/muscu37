@@ -65,9 +65,9 @@ struct SessionView: View {
                 }
 
                 Section {
-                    DisclosureGroup("Rappels de la méthode") {
+                    DisclosureGroup("Mémo de la méthode") {
                         VStack(alignment: .leading, spacing: 6) {
-                            ForEach(P.rappels, id: \.self) { r in
+                            ForEach(P.memo, id: \.self) { r in
                                 Text(r).font(.footnote).foregroundColor(.secondary)
                             }
                         }
@@ -108,7 +108,7 @@ struct SessionView: View {
             }
             .safeAreaInset(edge: .bottom) { timerBar }
         }
-        .sheet(isPresented: $showSettings) { SettingsView() }
+        .sheet(isPresented: $showSettings) { SettingsView().environment(store) }
         .fullScreenCover(item: $coach) { t in
             CoachView(dayId: t.day, week: t.week, blockIndex: t.block, at: t.at, end: t.end)
         }

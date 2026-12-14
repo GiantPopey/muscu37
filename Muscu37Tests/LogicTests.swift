@@ -100,3 +100,56 @@ final class ImportSecurityTests: XCTestCase {
         XCTAssertNil(Store.clampKg(.infinity))
     }
 }
+
+final class RappelTests: XCTestCase {
+    private let cal = RappelPlanner.calendar
+    private func day(_ s: String) -> Date { D.f.date(from: s)! }   // minuit, heure locale
+
+    func testWeeklyReminderOnChosenDaysAndTime() {
+        // Lundi 14/12/2026 à 08:00 ; rappel lundi et jeudi à 18:30
+        let now = cal.date(bySettingHour: 8, minute: 0, second: 0, of: day("2026-12-14"))!
+        let r = Rappel(kind: .seance, days: [1, 4], hour: 18, minute: 30, start: day("2026-12-14"))
+        let o = RappelPlanner.occurrences(r, after: now, limit: 4)
+        XCTAssertEqual(o.count, 4)
+        XCTAssertEqual(o.map { RappelPlanner.isoWeekday($0, cal) }, [1, 4, 1, 4])
+        XCTAssertTrue(o.allSatisfy { cal.component(.hour, from: $0) == 18 && cal.component(.minute, from: $0) == 30 })
+        XCTAssertEqual(D.string(o[0]), "2026-12-14")
+    }
+
+    func testEveryTwoWeeksSkipsOddWeeks() {
+        let now = day("2026-12-14")
+        let r = Rappel(kind: .pesee, days: [1], hour: 7, minute: 0, everyWeeks: 2, start: day("2026-12-14"))
+        let o = RappelPlanner.occurrences(r, after: now, limit: 3).map(D.string)
+        XCTAssertEqual(o, ["2026-12-14", "2026-12-28", "2027-01-11"])
+    }
+
+    func testEndDateStopsReminders() {
+        let now = day("2026-12-14")
+        let r = Rappel(kind: .pesee, days: [1, 2, 3, 4, 5, 6, 7], hour: 7, minute: 0,
+                       start: day("2026-12-14"), end: day("2026-12-16"))
+        XCTAssertEqual(RappelPlanner.occurrences(r, after: now, limit: 30).count, 3)
+    }
+
+    func testNoEndKeepsGoingAndPastTimesAreSkipped() {
+        let now = cal.date(bySettingHour: 20, minute: 0, second: 0, of: day("2026-12-14"))!
+        let r = Rappel(kind: .seance, days: [1], hour: 18, minute: 0, start: day("2026-12-01"))
+        let o = RappelPlanner.occurrences(r, after: now, limit: 10)
+        XCTAssertEqual(o.count, 10)
+        XCTAssertEqual(D.string(o[0]), "2026-12-21")
+    }
+
+    func testDisabledOrEmptyReminderNeverFires() {
+        var r = Rappel.preset(.seance); r.on = false
+        XCTAssertTrue(RappelPlanner.occurrences(r, after: Date(), limit: 5).isEmpty)
+        let e = Rappel(kind: .pesee, days: [], hour: 7, minute: 0)
+        XCTAssertTrue(RappelPlanner.occurrences(e, after: Date(), limit: 5).isEmpty)
+    }
+
+    func testSanitizeBoundsValues() {
+        let r = Rappel(kind: .pesee, days: [0, 3, 3, 9], hour: 30, minute: -4, everyWeeks: 12).sanitized
+        XCTAssertEqual(r.days, [3])
+        XCTAssertEqual(r.hour, 23)
+        XCTAssertEqual(r.minute, 0)
+        XCTAssertEqual(r.everyWeeks, 4)
+    }
+}

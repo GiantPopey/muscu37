@@ -9,6 +9,13 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section {
+                    NavigationLink {
+                        RappelsView()
+                    } label: {
+                        Label("Rappels de séance et de pesée", systemImage: "bell.badge")
+                    }
+                }
+                Section {
                     Toggle("Son", isOn: $sound)
                     Toggle("Vibrations", isOn: $haptics)
                     Button("Tester le son") { Beeper.shared.play(force: true) }

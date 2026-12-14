@@ -54,6 +54,7 @@ struct DataFile: Codable {
     var flip: Bool = false
     var drafts: [String: Draft] = [:]
     var coach: CoachSave? = nil
+    var rappels: [Rappel] = []
 
     init() {}
     init(from decoder: Decoder) throws {
@@ -63,6 +64,7 @@ struct DataFile: Codable {
         flip = (try? c.decode(Bool.self, forKey: .flip)) ?? false
         drafts = (try? c.decode([String: Draft].self, forKey: .drafts)) ?? [:]
         coach = try? c.decode(CoachSave.self, forKey: .coach)
+        rappels = ((try? c.decode([Rappel].self, forKey: .rappels)) ?? []).map(\.sanitized)
     }
 }
 
@@ -169,6 +171,19 @@ final class Store {
         data.weights.removeAll { $0.id == s }
         data.weights.append(Weigh(id: s, date: s, kg: kg))
         save()
+    }
+
+    func saveRappel(_ r: Rappel) {
+        let s = r.sanitized
+        if let i = data.rappels.firstIndex(where: { $0.id == s.id }) { data.rappels[i] = s } else { data.rappels.append(s) }
+        save()
+        RappelPlanner.reschedule(data.rappels)
+    }
+
+    func deleteRappel(_ id: String) {
+        data.rappels.removeAll { $0.id == id }
+        save()
+        RappelPlanner.reschedule(data.rappels)
     }
 
     func deleteWeight(_ id: String) {

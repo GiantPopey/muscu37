@@ -83,6 +83,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 struct Muscu37App: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var store = Store()
+    @Environment(\.scenePhase) private var scenePhase
 
     init() {
         UNUserNotificationCenter.current().delegate = NotifDelegate.shared
@@ -101,6 +102,9 @@ struct Muscu37App: App {
                     .tabItem { Label("Progrès", systemImage: "chart.xyaxis.line") }
             }
             .environment(store)
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active && !Store.isUITest { RappelPlanner.reschedule(store.data.rappels) }
+            }
         }
     }
 }

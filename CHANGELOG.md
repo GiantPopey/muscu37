@@ -3,6 +3,17 @@
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec son empreinte SHA-256.
 
+## [1.4.0] – 2026-12-14
+### Ajouts
+- Rappels de séance et de pesée (Réglages › Rappels) : notifications de l'app, jours de la semaine, heure, fréquence (chaque semaine à toutes les 4 semaines), date de début, date de fin ou sans fin, activation rapide, aperçu des prochains rappels.
+- Les rappels de séance indiquent la séance du jour (ex. « Lundi : Haut A »).
+### Modifications
+- « Rappels de la méthode » devient « Mémo de la méthode » pour ne pas confondre avec les nouveaux rappels.
+### Tests
+- 6 tests des rappels (jours, heure, toutes les 2 semaines, date de fin, sans fin, valeurs bornées) et création d'un rappel dans le parcours automatisé.
+### Sécurité
+- Valeurs des rappels bornées à la lecture (jours 1–7, heure 0–23, fréquence 1–4 semaines).
+
 ## [1.3.0] – 2026-12-14 · étiquette v1.3.0
 ### Tests
 - Tests unitaires : étapes du coach (3/7, unilatéral, lourd), alternance des semaines, formatage du chrono.

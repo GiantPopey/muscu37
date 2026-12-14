@@ -49,7 +49,7 @@ enum P {
     static func name(_ x: String) -> String { names[x] ?? x }
     static func step(_ x: String) -> Double { bigSteps.contains(x) ? 5 : 2.5 }
 
-    static let rappels: [String] = [
+    static let memo: [String] = [
         "3/7 = séries de 3, 4, 5, 6, 7 répétitions, 15 s de repos, même charge (environ ce que tu ferais 10 à 12 fois).",
         "Super-set 3/7 : cycle complet de A, 30 s, cycle de B, 30 s, 2e cycle de A, 30 s, 2e cycle de B.",
         "Exercice 3/7 seul : 2 min 30 entre les 2 cycles.",

@@ -63,6 +63,22 @@ final class ParcoursTests: XCTestCase {
         let son = app.switches["Son"]
         XCTAssertTrue(son.waitForExistence(timeout: 5))
         shot("05-reglages")
+
+        // 4 bis. Rappels : ajout d'un rappel de pesée toutes les 2 semaines avec date de fin
+        app.buttons["Rappels de séance et de pesée"].tap()
+        let ajout = app.buttons["Ajouter un rappel de pesée"]
+        XCTAssertTrue(ajout.waitForExistence(timeout: 5))
+        ajout.tap()
+        XCTAssertTrue(app.buttons["Enregistrer"].waitForExistence(timeout: 5))
+        app.buttons["Fréquence"].firstMatch.tap()
+        if app.buttons["Toutes les 2 semaines"].waitForExistence(timeout: 3) { app.buttons["Toutes les 2 semaines"].tap() }
+        let fin = app.switches["Date de fin"]
+        if fin.waitForExistence(timeout: 3) { fin.switches.firstMatch.exists ? fin.switches.firstMatch.tap() : fin.tap() }
+        shot("05b-rappel-edition")
+        app.buttons["Enregistrer"].tap()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'à 7:00'")).firstMatch.waitForExistence(timeout: 5))
+        shot("05c-rappels")
+        app.navigationBars.buttons.element(boundBy: 0).tap()   // retour aux réglages
         app.navigationBars.buttons["OK"].tap()
 
         // 5. Minuteur manuel (on arrête d'abord un minuteur déjà lancé par un toucher précédent)

@@ -7,6 +7,7 @@ Carnet d'entraînement de musculation pour iPhone, construit autour de la métho
 - **Coach** : guide série par série ; les repos (15 s, 30 s, 1 min 30, 2 min 30) démarrent seuls, avec bip, vibration et notification même écran verrouillé. Reprend où il en était si l'app est fermée.
 - **Charges** : préremplies depuis la dernière séance du même format ; propose d'augmenter après une séance réussie.
 - **Progrès** : courbes des charges par exercice, pesées avec moyenne par semaine, historique des séances.
+- **Rappels** : notifications de séance et de pesée (jours, heure, fréquence, date de fin ou sans fin).
 - **Réglages** : son et vibrations désactivables ; le bip baisse la musique (Spotify…) au lieu de la couper.
 - **Sauvegarde** : export / import JSON, compatible avec la version web.
 
@@ -23,6 +24,7 @@ Carnet d'entraînement de musculation pour iPhone, construit autour de la métho
 | `Muscu37/CoachView.swift` | Coach plein écran |
 | `Muscu37/ProgressScreen.swift` | Écran Progrès |
 | `Muscu37/SettingsView.swift` | Réglages son et vibrations |
+| `Muscu37/Rappels.swift`, `Muscu37/RappelsView.swift` | Calcul et écrans des rappels |
 | `Muscu37/Muscu37App.swift` | Démarrage, notifications, son, vibrations |
 | `project.yml` | Description du projet Xcode (XcodeGen) |
 | `Muscu37Tests/`, `Muscu37UITests/` | Tests automatiques |
