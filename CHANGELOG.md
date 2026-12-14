@@ -11,6 +11,8 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 - « Rappels de la méthode » devient « Mémo de la méthode » pour ne pas confondre avec les nouveaux rappels.
 ### Tests
 - 6 tests des rappels (jours, heure, toutes les 2 semaines, date de fin, sans fin, valeurs bornées) et création d'un rappel dans le parcours automatisé.
+### Version web 1.4.0
+- Même design épuré que l'app (une action principale, sans badge, icônes, minuteur pleine largeur, regroupements), mêmes règles de validation des imports, « Mémo de la méthode ». Source dans `web/index.html`.
 ### Sécurité
 - Valeurs des rappels bornées à la lecture (jours 1–7, heure 0–23, fréquence 1–4 semaines).
 

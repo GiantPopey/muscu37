@@ -72,8 +72,8 @@ final class ParcoursTests: XCTestCase {
         XCTAssertTrue(app.buttons["Enregistrer"].waitForExistence(timeout: 5))
         app.buttons["Fréquence"].firstMatch.tap()
         if app.buttons["Toutes les 2 semaines"].waitForExistence(timeout: 3) { app.buttons["Toutes les 2 semaines"].tap() }
-        let fin = app.switches["Date de fin"]
-        if fin.waitForExistence(timeout: 3) { fin.switches.firstMatch.exists ? fin.switches.firstMatch.tap() : fin.tap() }
+        let finSwitch = app.switches["Date de fin"]
+        if finSwitch.waitForExistence(timeout: 3) { finSwitch.switches.firstMatch.exists ? finSwitch.switches.firstMatch.tap() : finSwitch.tap() }
         shot("05b-rappel-edition")
         app.buttons["Enregistrer"].tap()
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'à 7:00'")).firstMatch.waitForExistence(timeout: 5))

@@ -28,6 +28,7 @@ Carnet d'entraînement de musculation pour iPhone, construit autour de la métho
 | `Muscu37/Muscu37App.swift` | Démarrage, notifications, son, vibrations |
 | `project.yml` | Description du projet Xcode (XcodeGen) |
 | `Muscu37Tests/`, `Muscu37UITests/` | Tests automatiques |
+| `web/index.html` | Version web (même programme, sans rappels), publiée comme page Claude |
 | `.github/workflows/` | Compilation, tests sur simulateur, tests de sécurité |
 
 ## Tests
