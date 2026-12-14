@@ -45,11 +45,18 @@ jobs:
       - name: Étiquettes de version
         run: |
           V=$(grep CFBundleShortVersionString project.yml | cut -d'"' -f2)
-          { grep -v '^#' .github/version-tags.txt; echo "v$V $GITHUB_SHA"; } | while read -r tag sha; do
+          { grep -v '^#' .github/version-tags.txt; echo "v$V $GITHUB_SHA"; } > tags.list
+          while read -r tag sha; do
             [ -z "$tag" ] && continue
-            if gh api "repos/${{ github.repository }}/git/ref/tags/$tag" </dev/null >/dev/null 2>&1; then
-              echo "$tag existe déjà"
-            else
-              gh api -X POST "repos/${{ github.repository }}/git/refs" -f ref="refs/tags/$tag" -f sha="$sha" </dev/null >/dev/null && echo "$tag créée" || echo "::warning::$tag non créée"
+            if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" </dev/null >/dev/null 2>&1; then
+              echo "$tag existe déjà"; continue
             fi
-          done
+            if out=$(gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$sha" </dev/null 2>&1); then
+              echo "$tag créée (référence)"
+            elif out2=$(gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$sha" --title "Muscu 3/7 $tag" \
+                   --notes "Contenu de la version : voir CHANGELOG.md" --latest=false </dev/null 2>&1); then
+              echo "$tag créée (release)"
+            else
+              echo "::warning title=Étiquette $tag::$(echo "$out | $out2" | tr '\n' ' ' | cut -c1-400)"
+            fi
+          done < tags.list
