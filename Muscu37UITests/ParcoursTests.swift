@@ -17,102 +17,90 @@ final class ParcoursTests: XCTestCase {
         add(a)
     }
 
-    private func scrollTo(_ e: XCUIElement, max: Int = 12) {
+    private func scrollTo(_ e: XCUIElement, max: Int = 14) {
         var n = 0
         while !e.isHittable && n < max { app.swipeUp(); n += 1 }
     }
 
-    func testParcoursComplet() {
-        // 1. Écran Séance
-        app.segmentedControls.buttons["Lun"].tap()
-        XCTAssertTrue(app.navigationBars["Lundi"].waitForExistence(timeout: 5))
-        shot("01-seance-lundi")
+    private func byId(_ prefix: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix)).firstMatch
+    }
 
-        // 2. Coach : série, repos, passer, quitter
-        // Ouvre le coach : réessaie en faisant défiler si le bouton est caché par la barre des minuteurs
-        let fait = app.buttons["Fait"]
-        XCTAssertTrue(app.buttons["Lancer le coach"].firstMatch.waitForExistence(timeout: 5))
-        for _ in 0..<4 {
-            let b = app.buttons["Lancer le coach"].firstMatch
-            if b.isHittable { b.tap() }
-            if fait.waitForExistence(timeout: 3) { break }
-            if app.buttons["Arrêter le minuteur"].exists { app.buttons["Arrêter le minuteur"].tap() }
-            app.swipeUp(velocity: .slow)
-        }
-        XCTAssertTrue(fait.exists)
+    func testParcoursComplet() {
+        // 1. Écran Aujourd'hui (après l'écran d'ouverture)
+        let demarrer = app.buttons["demarrer"]
+        XCTAssertTrue(demarrer.waitForExistence(timeout: 8))
+        shot("01-aujourdhui")
+
+        // 2. Coach : série, repos, pause, +15 s, passer, fermer
+        demarrer.tap()
+        let fait = app.buttons["fait"]
+        XCTAssertTrue(fait.waitForExistence(timeout: 6))
         shot("02-coach-serie")
         fait.tap()
-        let passer = app.buttons["Passer le repos"]
-        XCTAssertTrue(passer.waitForExistence(timeout: 5))
-        sleep(2)
+        let pause = app.buttons["pause"]
+        XCTAssertTrue(pause.waitForExistence(timeout: 5))
+        sleep(1)
         shot("03-coach-repos")
-        passer.tap()
+        pause.tap()
+        sleep(1)
+        shot("04-coach-pause")
+        if app.buttons["+15 s"].exists { app.buttons["+15 s"].tap() }
+        app.buttons["passer"].tap()
         XCTAssertTrue(fait.waitForExistence(timeout: 5))
-        app.buttons["Quitter"].tap()
+        app.buttons["fermer-coach"].tap()
+        XCTAssertTrue(demarrer.waitForExistence(timeout: 6))
 
-        // 3. Saisie d'une charge et interrupteur
+        // 3. Résultat d'un exercice : en partie, avec ressenti
+        let rond = byId("resultat-")
+        scrollTo(rond, max: 4)
+        XCTAssertTrue(rond.waitForExistence(timeout: 5))
+        rond.tap()
+        let partiel = app.buttons["option-part"]
+        XCTAssertTrue(partiel.waitForExistence(timeout: 5))
+        partiel.tap()
+        let ressenti = app.buttons["ressenti-2"]
+        scrollTo(ressenti, max: 4)
+        if ressenti.exists { ressenti.tap() }
+        shot("05-resultat")
+        app.buttons["enregistrer-resultat"].tap()
+
+        // 4. Profil et son du minuteur
         app.swipeDown(); app.swipeDown()
-        let field = app.textFields.firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
-        field.tap()
-        field.press(forDuration: 1.0)
-        if app.menuItems["Select All"].exists { app.menuItems["Select All"].tap() }
-        if app.menuItems["Tout sélectionner"].exists { app.menuItems["Tout sélectionner"].tap() }
-        field.typeText("22.5")
-        if app.toolbars.buttons["OK"].exists { app.toolbars.buttons["OK"].tap() }
-        shot("04-saisie-charge")
-
-        // 4. Réglages son et vibrations
-        app.buttons["Réglages"].tap()
-        let son = app.switches["Son"]
+        let profil = app.buttons["Profil"]
+        XCTAssertTrue(profil.waitForExistence(timeout: 5))
+        profil.tap()
+        let son = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Son du minuteur'")).firstMatch
         XCTAssertTrue(son.waitForExistence(timeout: 5))
-        shot("05-reglages")
+        shot("06-profil")
+        son.tap()
+        XCTAssertTrue(app.switches["Son"].waitForExistence(timeout: 5))
+        shot("07-son")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.buttons["Terminé"].tap()
 
-        // 4 bis. Rappels : ajout d'un rappel de pesée avec date de fin
-        app.buttons["Rappels de séance et de pesée"].tap()
-        let ajout = app.buttons["Ajouter un rappel de pesée"]
-        XCTAssertTrue(ajout.waitForExistence(timeout: 5))
-        ajout.tap()
-        XCTAssertTrue(app.buttons["Enregistrer"].waitForExistence(timeout: 5))
-        // La fréquence « toutes les 2 semaines » est vérifiée par les tests unitaires (menu non pilotable ici)
-        let finSwitch = app.switches["Toujours"]
-        if finSwitch.waitForExistence(timeout: 3) { finSwitch.switches.firstMatch.exists ? finSwitch.switches.firstMatch.tap() : finSwitch.tap() }
-        shot("05b-rappel-edition")
-        app.buttons["Enregistrer"].tap()
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'à 7:00'")).firstMatch.waitForExistence(timeout: 5))
-        shot("05c-rappels")
-        app.navigationBars.buttons.element(boundBy: 0).tap()   // retour aux réglages
-        app.navigationBars.buttons["OK"].tap()
-
-        // 5. Minuteur manuel (on arrête d'abord un minuteur déjà lancé par un toucher précédent)
-        if app.buttons["Arrêter le minuteur"].exists { app.buttons["Arrêter le minuteur"].tap() }
-        XCTAssertTrue(app.buttons["15 s"].waitForExistence(timeout: 3))
-        app.buttons["15 s"].tap()
-        XCTAssertTrue(app.buttons["Arrêter le minuteur"].waitForExistence(timeout: 3))
-        shot("06-minuteur")
-        app.buttons["Arrêter le minuteur"].tap()
-
-        // 6. Enregistrer la séance
-        let fin = app.buttons["Terminer et enregistrer la séance"]
+        // 5. Enregistrer la séance
+        let fin = app.buttons["terminer"]
         scrollTo(fin)
-        app.swipeUp(); app.swipeUp()          // dégage le bouton de la barre des minuteurs
         fin.tap()
-        app.swipeUp()
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Séance enregistrée'")).firstMatch.waitForExistence(timeout: 5))
-        shot("07-seance-enregistree")
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Séance enregistrée'")).firstMatch.waitForExistence(timeout: 6))
+        shot("08-seance-enregistree")
+        if app.buttons["Continuer"].exists { app.buttons["Continuer"].tap() }
 
-        // 7. Progrès : pesée et graphique
+        // 6. Rangs
+        app.tabBars.buttons["Rangs"].tap()
+        XCTAssertTrue(app.staticTexts["Niveau 1"].waitForExistence(timeout: 5))
+        shot("09-rangs")
+
+        // 7. Progrès : calendrier et pesée
         app.tabBars.buttons["Progrès"].tap()
+        XCTAssertTrue(app.buttons["Mois"].waitForExistence(timeout: 5))
+        shot("10-calendrier")
         let poids = app.textFields["Poids en kg"]
         scrollTo(poids)
         poids.tap()
         poids.typeText("95.4")
         app.buttons["Ajouter"].tap()
-        app.swipeDown(); app.swipeDown()
-        shot("08-progres")
-        app.swipeUp(); app.swipeUp()
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'charges notées'")).firstMatch.waitForExistence(timeout: 5))
-        shot("09-historique")
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'kg'")).firstMatch.exists)
+        shot("11-progres")
     }
 }

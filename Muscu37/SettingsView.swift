@@ -1,64 +1,273 @@
 import SwiftUI
+import PhotosUI
 
-struct SettingsView: View {
-    @Environment(\.dismiss) private var dismiss
-    @AppStorage("sound") private var sound = true
-    @AppStorage("haptics") private var haptics = true
-    @AppStorage("sante") private var sante = false
+/// Profil : photo, prénom, chiffres clés et tous les réglages.
+struct ProfileView: View {
     @Environment(Store.self) private var store
-    @State private var santeMsg = ""
+    @Environment(\.dismiss) private var dismiss
+    @State private var photo: PhotosPickerItem?
+    @State private var editor = false
+    @State private var name = ""
 
     var body: some View {
+        let p = store.progression
         NavigationStack {
-            Form {
+            List {
                 Section {
-                    NavigationLink {
-                        RappelsView()
-                    } label: {
-                        Label("Rappels de séance et de pesée", systemImage: "bell.badge")
-                    }
-                }
-                Section {
-                    Toggle("Connecter à Santé", isOn: $sante)
-                        .onChange(of: sante) { _, on in
-                            guard on else { santeMsg = ""; return }
-                            Task {
-                                if await Sante.shared.requestAccess() {
-                                    await Sante.shared.syncWeights(into: store)
-                                    santeMsg = "Connecté. Les accès se règlent dans Santé › Partage › Apps › Muscu 3/7."
-                                } else {
-                                    sante = false
-                                    santeMsg = "Santé n'est pas disponible pour cette installation de l'app."
-                                }
+                    VStack(spacing: 10) {
+                        PhotosPicker(selection: $photo, matching: .images) {
+                            ZStack(alignment: .bottomTrailing) {
+                                Avatar(size: 104)
+                                Image(systemName: "camera.fill").font(.footnote.bold()).foregroundStyle(.white)
+                                    .frame(width: 34, height: 34).background(Circle().fill(T.accent))
+                                    .overlay(Circle().strokeBorder(T.bg, lineWidth: 3))
                             }
                         }
-                    if !santeMsg.isEmpty {
-                        Text(santeMsg).font(.footnote).foregroundColor(.secondary)
+                        .accessibilityLabel("Changer la photo de profil")
+                        TextField("Ton prénom", text: $name)
+                            .font(.title2.weight(.heavy))
+                            .multilineTextAlignment(.center)
+                            .submitLabel(.done)
+                            .onSubmit { saveName() }
+                        Text("Niveau \(p.level) · \(Ranks.get(p.rank).name)").font(.subheadline).foregroundStyle(T.sub)
+                        if store.data.profile.hasPhoto {
+                            Button("Retirer la photo", role: .destructive) {
+                                try? FileManager.default.removeItem(at: store.photoURL)
+                                store.data.profile.hasPhoto = false
+                                store.save()
+                            }
+                            .font(.footnote)
+                            .buttonStyle(.borderless)
+                        }
                     }
-                } header: {
-                    Text("Santé (Apple)")
-                } footer: {
-                    Text("Importe tes pesées (ex. Feelfit), affiche tes apports du jour (ex. CalAI) et enregistre chaque séance comme entraînement « Musculation », visible dans Forme et dans Strava si Strava est relié à Santé. Rien ne quitte ton téléphone.")
+                    .frame(maxWidth: .infinity)
+                    .listRowBackground(Color.clear)
                 }
                 Section {
-                    Toggle("Son", isOn: $sound)
-                    Toggle("Vibrations", isOn: $haptics)
-                    Button("Tester le son") { Beeper.shared.play(force: true) }
-                } footer: {
-                    Text("Le bip baisse ta musique (Spotify, Apple Music…) une demi-seconde, puis elle reprend normalement. Son coupé : les notifications de fin de repos arrivent aussi sans son.")
+                    HStack {
+                        stat("\(p.sessions)", "séances")
+                        stat("\(p.records)", "records")
+                        stat("\(p.weeksStreak)", "semaines d'affilée")
+                    }
                 }
-                Section {
-                    Text("La musique continue pendant la séance. Pour changer de morceau sans quitter l'app, utilise le Centre de contrôle ou l'écran verrouillé.")
-                        .font(.footnote).foregroundColor(.secondary)
-                } header: {
-                    Text("Musique")
+                Section("Mon programme") {
+                    Button { editor = true } label: { row("Modifier les séances", "square.and.pencil", "4 jours") }
+                    NavigationLink { SkinsView() } label: { row("Barres à débloquer", "sparkles", Skins.get(store.data.skin).name) }
                 }
+                Section("Réglages") {
+                    NavigationLink { SoundSettingsView() } label: { row("Son du minuteur", "speaker.wave.2.fill", Prefs.choice.label) }
+                    NavigationLink { MotivationView() } label: { row("Motivation et relances", "flame.fill", "") }
+                    NavigationLink { RappelsView() } label: { row("Rappels de séance et de pesée", "bell.badge.fill", "\(store.data.rappels.count)") }
+                }
+                SanteSection()
             }
-            .navigationTitle("Réglages")
+            .navigationTitle("Profil")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("OK") { dismiss() } }
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Terminé") { saveName(); dismiss() } } }
+            .sheet(isPresented: $editor) { ProgramEditor(initialDay: "lun").environment(store) }
+            .onAppear { name = store.data.profile.name }
+            .onChange(of: photo) { _, item in
+                guard let item else { return }
+                Task {
+                    guard let d = try? await item.loadTransferable(type: Data.self), let img = UIImage(data: d) else { return }
+                    let side = min(img.size.width, img.size.height)
+                    let r = UIGraphicsImageRenderer(size: CGSize(width: 400, height: 400))
+                    let out = r.jpegData(withCompressionQuality: 0.85) { _ in
+                        let s = 400 / side
+                        img.draw(in: CGRect(x: -(img.size.width - side) / 2 * s, y: -(img.size.height - side) / 2 * s,
+                                            width: img.size.width * s, height: img.size.height * s))
+                    }
+                    // Photo gardée sur le téléphone, chiffrée par iOS
+                    try? out.write(to: store.photoURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+                    store.data.profile.hasPhoto = true
+                    store.save()
+                }
             }
+        }
+    }
+
+    private func saveName() {
+        let n = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(30))
+        guard n != store.data.profile.name else { return }
+        store.data.profile.name = n
+        store.save()
+    }
+
+    private func stat(_ v: String, _ l: String) -> some View {
+        VStack(spacing: 2) {
+            Text(v).font(T.display(28))
+            Text(l).font(.caption).foregroundStyle(T.sub).multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func row(_ t: String, _ icon: String, _ v: String) -> some View {
+        HStack {
+            Image(systemName: icon).foregroundStyle(T.accent).frame(width: 26)
+            Text(t).foregroundStyle(T.ink)
+            Spacer()
+            Text(v).foregroundStyle(T.sub)
+        }
+    }
+}
+
+struct SanteSection: View {
+    @Environment(Store.self) private var store
+    @AppStorage("sante") private var sante = false
+    @State private var santeMsg = ""
+    @State private var busy = false
+
+    var body: some View {
+        Section {
+            Toggle(isOn: Binding(get: { sante || busy }, set: { on in
+                if on { connect() } else { sante = false; santeMsg = "" }
+            })) {
+                Label("Connecter à Santé", systemImage: "heart.fill")
+            }
+            .disabled(busy)
+            if busy { ProgressView("Demande d'accès…") }
+            if !santeMsg.isEmpty {
+                Text(santeMsg).font(.footnote).foregroundStyle(santeMsg.hasPrefix("Connecté") ? T.ok : T.accent)
+            }
+        } header: {
+            Text("Santé (Apple)")
+        } footer: {
+            Text("Importe tes pesées (ex. Feelfit), affiche tes apports du jour (ex. CalAI) et enregistre chaque séance comme entraînement « Musculation », visible dans Forme et dans Strava si Strava est relié à Santé. Rien ne quitte ton téléphone.")
+        }
+    }
+
+    /// Le bouton reste allumé pendant la demande ; en cas de refus, il revient sur « off » et la raison reste affichée.
+    private func connect() {
+        busy = true
+        santeMsg = ""
+        Task {
+            if let err = await Sante.shared.requestAccess() {
+                sante = false
+                santeMsg = err
+            } else {
+                sante = true
+                await Sante.shared.syncWeights(into: store)
+                santeMsg = "Connecté. Les accès se règlent dans Santé › Partage › Apps › Muscu 3/7."
+            }
+            busy = false
+        }
+    }
+}
+
+struct SoundSettingsView: View {
+    @AppStorage("sound") private var sound = true
+    @AppStorage("haptics") private var haptics = true
+    @AppStorage("sndChoice") private var choice = SoundChoice.double.rawValue
+    @AppStorage("sndRepeats") private var repeats = 2
+    @AppStorage("sndCountdown") private var countdown = true
+    @AppStorage("sndDuck") private var duck = true
+
+    var body: some View {
+        List {
+            Section {
+                Toggle("Son", isOn: $sound)
+                Toggle("Vibrations", isOn: $haptics)
+            }
+            Section("Sonnerie de fin de repos") {
+                ForEach(SoundChoice.allCases) { c in
+                    Button {
+                        choice = c.rawValue
+                        SoundKit.shared.end(force: true, choice: c, repeats: 1)
+                    } label: {
+                        HStack {
+                            Text(c.label).foregroundStyle(T.ink)
+                            Spacer()
+                            if choice == c.rawValue { Image(systemName: "checkmark").foregroundStyle(T.accent).bold() }
+                        }
+                    }
+                }
+            }
+            Section {
+                Stepper("Répétitions du son : \(repeats)", value: $repeats, in: 1...5)
+                Toggle(isOn: $countdown) {
+                    VStack(alignment: .leading) {
+                        Text("Décompte 3-2-1")
+                        Text("Petits bips les 3 dernières secondes").font(.caption).foregroundStyle(T.sub)
+                    }
+                }
+                Toggle(isOn: $duck) {
+                    VStack(alignment: .leading) {
+                        Text("Baisser la musique")
+                        Text("Spotify baisse pendant le son, puis reprend").font(.caption).foregroundStyle(T.sub)
+                    }
+                }
+            }
+            Section {
+                Button {
+                    SoundKit.shared.end(force: true, choice: SoundChoice(rawValue: choice) ?? .double, repeats: repeats)
+                } label: {
+                    Label("Écouter « \((SoundChoice(rawValue: choice) ?? .double).label) » × \(repeats)", systemImage: "speaker.wave.2.fill")
+                }
+            } footer: {
+                Text("Quand l'app est fermée, la notification de fin de repos joue la même sonnerie (la voix est remplacée par un double bip).")
+            }
+        }
+        .navigationTitle("Son du minuteur")
+    }
+}
+
+struct MotivationView: View {
+    @Environment(Store.self) private var store
+    @AppStorage("rewSound") private var rewSound = true
+    @AppStorage("rewAnim") private var rewAnim = true
+    @AppStorage("relOn") private var relOn = true
+    @AppStorage("relName") private var relName = true
+    @AppStorage("relTone") private var tone = "taquin"
+    @AppStorage("relDays") private var days = 3
+    @State private var pauseOn = false
+    @State private var pauseDate = Date().addingTimeInterval(7 * 86_400)
+
+    var body: some View {
+        List {
+            Section("Récompenses") {
+                Toggle(isOn: $rewSound) {
+                    VStack(alignment: .leading) {
+                        Text("Son des récompenses")
+                        Text("Indépendant du son du minuteur").font(.caption).foregroundStyle(T.sub)
+                    }
+                }
+                Toggle("Animations et confettis", isOn: $rewAnim)
+                Button("Écouter le son de récompense") { SoundKit.shared.reward(force: true) }
+            }
+            Section {
+                Toggle("Messages pour me faire revenir", isOn: $relOn)
+                Toggle("Utiliser mon prénom parfois", isOn: $relName)
+                Stepper("Premier message après \(days) jours", value: $days, in: 2...7)
+                Picker("Ton", selection: $tone) {
+                    ForEach(Relances.tones.indices, id: \.self) { i in Text(Relances.tones[i].1).tag(Relances.tones[i].0) }
+                }
+                .pickerStyle(.segmented)
+                if let m = Relances.message(tone: tone, name: store.data.profile.name, seance: "Haut A", seed: tone.count * 37) {
+                    Text("« \(m) »").font(.footnote).italic().foregroundStyle(T.sub)
+                }
+            } header: {
+                Text("Si je ne viens plus")
+            } footer: {
+                Text("Au plus un message tous les 2 jours, 8 au total, puis plus rien.")
+            }
+            Section {
+                Toggle("Pause vacances ou blessure", isOn: $pauseOn)
+                if pauseOn {
+                    DatePicker("Jusqu'au", selection: $pauseDate, in: Date()..., displayedComponents: .date)
+                }
+            } footer: {
+                Text("Pendant la pause, aucun message de relance.")
+            }
+        }
+        .navigationTitle("Motivation")
+        .onAppear {
+            pauseOn = (store.data.pauseUntil ?? .distantPast) > Date()
+            if let p = store.data.pauseUntil, p > Date() { pauseDate = p }
+        }
+        .onDisappear {
+            store.data.pauseUntil = pauseOn ? pauseDate : nil
+            store.save()
+            Relances.reschedule(store)
         }
     }
 }

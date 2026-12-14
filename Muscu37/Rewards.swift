@@ -1,0 +1,187 @@
+import Foundation
+import SwiftUI
+
+/// Progression calculée à partir de l'historique : rien n'est stocké à part,
+/// donc impossible de « tricher » ou de désynchroniser les XP.
+struct Progression: Equatable {
+    var xp = 0
+    var level = 1
+    var levelStart = 0        // XP au début du niveau
+    var levelEnd = 100        // XP pour passer au niveau suivant
+    var records = 0
+    var perfect = 0
+    var weeksStreak = 0
+    var sessions = 0
+
+    var rank: Int { Ranks.rank(forLevel: level) }
+    var levelProgress: Double { Double(xp - levelStart) / Double(max(levelEnd - levelStart, 1)) }
+    /// Avancement vers le rang suivant (0…1), en XP
+    var nextRankProgress: Double {
+        guard let next = Ranks.list.first(where: { $0.from > level }) else { return 1 }
+        let a = Rewards.xpAt(level: Ranks.list[rank - 1].from), b = Rewards.xpAt(level: next.from)
+        return min(max(Double(xp - a) / Double(max(b - a, 1)), 0), 1)
+    }
+}
+
+enum Rewards {
+    static let stepXP = 20
+    static let perfectStepXP = 20
+    static let recordXP = 30
+    static let fullWeekXP = 100
+
+    /// XP nécessaires pour passer du niveau n au niveau n + 1
+    static func cost(_ n: Int) -> Int { 100 + 25 * (n - 1) }
+    /// XP cumulés au début du niveau n
+    static func xpAt(level n: Int) -> Int { n <= 1 ? 0 : (1..<n).reduce(0) { $0 + cost($1) } }
+
+    /// XP d'une étape : terminée (+20), et tout réussi (+20)
+    static func stepXP(_ results: [String]) -> Int {
+        guard !results.isEmpty, results.contains(where: { $0 != "skip" }) else { return 0 }
+        return stepXP + (results.allSatisfy { $0 == "ok" } ? perfectStepXP : 0)
+    }
+
+    static func compute(_ logs: [LogItem]) -> Progression {
+        var p = Progression()
+        var best: [String: Double] = [:]
+        var weeks: [String: Int] = [:]
+        var cal = Calendar(identifier: .iso8601)
+        cal.timeZone = .current
+        for l in logs.sorted(by: { $0.id < $1.id }) {
+            p.sessions += 1
+            // XP par étape
+            var byStep: [Int: [String]] = [:]
+            for (i, e) in l.entries.enumerated() { byStep[e.step ?? 1000 + i, default: []].append(e.result) }
+            for (_, r) in byStep { p.xp += stepXP(r) }
+            if !l.entries.isEmpty && l.entries.allSatisfy({ $0.result == "ok" }) { p.perfect += 1 }
+            // Records : charge réussie plus lourde que toutes les précédentes du même exercice et format
+            for e in l.entries where e.result == "ok" {
+                let k = e.ex + "|" + e.fmt
+                if let b = best[k], e.kg > b { p.xp += recordXP; p.records += 1 }
+                best[k] = max(best[k] ?? 0, e.kg)
+            }
+            let d = D.date(l.date)
+            let w = "\(cal.component(.yearForWeekOfYear, from: d))-\(cal.component(.weekOfYear, from: d))"
+            weeks[w, default: 0] += 1
+        }
+        p.xp += weeks.values.filter { $0 >= 4 }.count * fullWeekXP
+        // Série de semaines avec au moins une séance, jusqu'à cette semaine ou la précédente
+        var streak = 0
+        var day = Date()
+        for i in 0..<260 {
+            let w = "\(cal.component(.yearForWeekOfYear, from: day))-\(cal.component(.weekOfYear, from: day))"
+            if weeks[w] != nil { streak += 1 } else if i > 0 { break }
+            day = cal.date(byAdding: .weekOfYear, value: -1, to: day) ?? day
+        }
+        p.weeksStreak = streak
+        var lv = 1
+        while lv < 100 && p.xp >= xpAt(level: lv + 1) { lv += 1 }
+        p.level = lv
+        p.levelStart = xpAt(level: lv)
+        p.levelEnd = xpAt(level: lv + 1)
+        return p
+    }
+}
+
+struct Rank: Identifiable {
+    var id: Int
+    var name: String
+    var from: Int
+    var to: Int
+    var mount: String
+    var image: String
+    var ring: (Color, Color)
+}
+
+enum Ranks {
+    static let list: [Rank] = [
+        Rank(id: 1, name: "Recrue", from: 1, to: 3, mount: "Aucune monture", image: "rang1", ring: (Color(hex: 0xB87333), Color(hex: 0x6E4220))),
+        Rank(id: 2, name: "Apprenti", from: 4, to: 6, mount: "Âne", image: "rang2", ring: (Color(hex: 0xC98A4B), Color(hex: 0x7A4A22))),
+        Rank(id: 3, name: "Régulier", from: 7, to: 9, mount: "Bouquetin", image: "rang3", ring: (Color(hex: 0xD7DCE2), Color(hex: 0x7D8790))),
+        Rank(id: 4, name: "Solide", from: 10, to: 14, mount: "Cheval", image: "rang4", ring: (Color(hex: 0xE6EAEE), Color(hex: 0x8A949E))),
+        Rank(id: 5, name: "Costaud", from: 15, to: 19, mount: "Taureau", image: "rang5", ring: (Color(hex: 0xF5C542), Color(hex: 0x9A6A06))),
+        Rank(id: 6, name: "Athlète", from: 20, to: 29, mount: "Rhinocéros en armure", image: "rang6", ring: (Color(hex: 0xFFD966), Color(hex: 0xA8740A))),
+        Rank(id: 7, name: "Élite", from: 30, to: 39, mount: "Lion", image: "rang7", ring: (Color(hex: 0x9FE3D6), Color(hex: 0x3F7F76))),
+        Rank(id: 8, name: "Champion", from: 40, to: 59, mount: "Tigre blanc", image: "rang7", ring: (Color(hex: 0xFF6F8A), Color(hex: 0x8A0F2B))),
+        Rank(id: 9, name: "Légende", from: 60, to: 79, mount: "Licorne ailée", image: "rang7", ring: (Color(hex: 0x9AD8F5), Color(hex: 0x1F6FA8))),
+        Rank(id: 10, name: "Titan", from: 80, to: 100, mount: "Dragon", image: "rang7", ring: (Color(hex: 0xE0B8FF), Color(hex: 0x7B3FD6)))
+    ]
+    static func rank(forLevel l: Int) -> Int { list.last(where: { $0.from <= l })?.id ?? 1 }
+    static func get(_ id: Int) -> Rank { list[min(max(id, 1), list.count) - 1] }
+}
+
+enum Rarity: String {
+    case commun = "Commun", rare = "Rare", epique = "Épique", legendaire = "Légendaire", mythique = "Mythique"
+    var color: Color {
+        switch self {
+        case .commun: return Color(hex: 0x5C5C60)
+        case .rare: return Color(hex: 0x1D63B8)
+        case .epique: return Color(hex: 0x6D28D9)
+        case .legendaire: return Color(hex: 0xA86F00)
+        case .mythique: return Color(hex: 0xB0337A)
+        }
+    }
+    var shiny: Bool { self == .epique || self == .legendaire || self == .mythique }
+}
+
+struct Skin: Identifiable {
+    enum Need { case none, level(Int), records(Int), perfect(Int), weeks(Int), levelRecords(Int, Int) }
+    var id: String
+    var name: String
+    var rarity: Rarity
+    var bar: Color
+    var plate: (Color, Color)
+    var inner: Color
+    var need: Need
+
+    var condition: String {
+        switch need {
+        case .none: return "Offerte"
+        case .level(let n): return "Atteindre le niveau \(n)"
+        case .records(let n): return "\(n) records personnels"
+        case .perfect(let n): return "\(n) séances parfaites"
+        case .weeks(let n): return "\(n) semaines d'affilée"
+        case .levelRecords(let l, let r): return "Niveau \(l) et \(r) records"
+        }
+    }
+
+    /// Avancement par condition : (libellé, valeur, objectif)
+    func progress(_ p: Progression) -> [(String, Int, Int)] {
+        switch need {
+        case .none: return []
+        case .level(let n): return [("Niveau", p.level, n)]
+        case .records(let n): return [("Records personnels", p.records, n)]
+        case .perfect(let n): return [("Séances parfaites", p.perfect, n)]
+        case .weeks(let n): return [("Semaines d'affilée", p.weeksStreak, n)]
+        case .levelRecords(let l, let r): return [("Niveau", p.level, l), ("Records personnels", p.records, r)]
+        }
+    }
+}
+
+enum Skins {
+    static let all: [Skin] = [
+        Skin(id: "acier", name: "Acier", rarity: .commun, bar: Color(hex: 0x9AA3AD), plate: (Color(hex: 0x4A4A4E), Color(hex: 0x2A2A2E)), inner: Color(hex: 0x0B0B0C), need: .none),
+        Skin(id: "bois", name: "Bois", rarity: .commun, bar: Color(hex: 0x9AA3AD), plate: (Color(hex: 0xB07D45), Color(hex: 0x7A5028)), inner: Color(hex: 0x5A3A1C), need: .level(3)),
+        Skin(id: "chrome", name: "Chrome", rarity: .rare, bar: Color(hex: 0x9AA3AD), plate: (Color(hex: 0xF2F5F8), Color(hex: 0x8C97A3)), inner: Color(hex: 0x6B7580), need: .level(5)),
+        Skin(id: "framboise", name: "Framboise", rarity: .rare, bar: Color(hex: 0x9AA3AD), plate: (Color(hex: 0xF0476A), Color(hex: 0xA3112F)), inner: Color(hex: 0x0B0B0C), need: .weeks(4)),
+        Skin(id: "titane", name: "Titane", rarity: .epique, bar: Color(hex: 0x7D8790), plate: (Color(hex: 0xC9D6E3), Color(hex: 0x55606B)), inner: Color(hex: 0x2A2F35), need: .level(10)),
+        Skin(id: "neon", name: "Néon", rarity: .epique, bar: Color(hex: 0x3CE6FF), plate: (Color(hex: 0xB6FF5C), Color(hex: 0x3CE6FF)), inner: Color(hex: 0xFF375F), need: .records(10)),
+        Skin(id: "marbre", name: "Marbre", rarity: .epique, bar: Color(hex: 0xD8D3CA), plate: (Color.white, Color(hex: 0xBDB5A8)), inner: Color(hex: 0x8F877A), need: .perfect(20)),
+        Skin(id: "or", name: "Or 24 carats", rarity: .legendaire, bar: Color(hex: 0xE3B530), plate: (Color(hex: 0xFFE89A), Color(hex: 0xB8860B)), inner: Color(hex: 0x7A5600), need: .levelRecords(15, 3)),
+        Skin(id: "volcan", name: "Volcan", rarity: .legendaire, bar: Color(hex: 0x3A3A3C), plate: (Color(hex: 0xFFB347), Color(hex: 0xD7263D)), inner: Color(hex: 0x2A0A0A), need: .weeks(26)),
+        Skin(id: "aurore", name: "Aurore", rarity: .mythique, bar: Color(hex: 0xE8E8F0), plate: (Color(hex: 0xFF9AD5), Color(hex: 0x9AE6FF)), inner: Color(hex: 0xC6A8FF), need: .weeks(52))
+    ]
+
+    static func get(_ id: String) -> Skin { all.first { $0.id == id } ?? all[0] }
+
+    static func unlocked(_ id: String, _ p: Progression) -> Bool {
+        let s = get(id)
+        return s.progress(p).allSatisfy { $0.1 >= $0.2 }
+    }
+}
+
+extension Color {
+    init(hex: UInt32, alpha: Double = 1) {
+        self.init(.sRGB, red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255,
+                  blue: Double(hex & 0xFF) / 255, opacity: alpha)
+    }
+}

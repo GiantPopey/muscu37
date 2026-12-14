@@ -3,6 +3,28 @@
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec son empreinte SHA-256.
 
+## [2.0.0] – 2026-12-14
+### Ajouts
+- Nouvelle interface claire et framboise : onglets Aujourd'hui, Rangs et Progrès ; écran d'ouverture animé d'une seconde ; nouvelle icône « Framboise ».
+- Profil : photo (gardée sur le téléphone, chiffrée par iOS), prénom, chiffres clés et tous les réglages.
+- Programme modifiable : ordre des étapes, type (Force, 3/7, classique), exercices retirés ou ajoutés, bibliothèque d'exercices avec icônes, création de ses propres exercices.
+- Séance : chaque exercice est « réussi », « en partie » (où l'on s'est arrêté) ou « pas fait » (raison facultative) ; l'étape se valide seule ; remplacement d'un exercice pour la séance.
+- Ressenti après chaque exercice (trop facile → très difficile) et suggestions de charge prudentes, à valider avant la séance.
+- Reprise d'une séance commencée : reprendre, recommencer ou garder ce qui est fait.
+- Coach façon Horloge : anneau fluide, Pause, Quitter, +15 s ; Live Activity sur l'écran verrouillé, dans la Dynamic Island et en StandBy, avec boutons Pause, +15 s et Passer.
+- 6 sonneries, nombre de répétitions, décompte 3-2-1, baisse de la musique au choix.
+- XP, niveaux, 10 rangs illustrés (révélés progressivement), barres d'haltérophilie à débloquer par rareté, récompenses animées avec son désactivable.
+- Calendrier semaine, mois et année ; messages de relance après quelques jours sans séance (3 tons, 106 messages, pause vacances).
+- Mémo de la méthode en cartes, accessible par le bouton « ? ».
+### Modifications
+- « Lourd » devient « Force » ; les blocs deviennent des « étapes ».
+### Corrections
+- Santé : le message d'erreur s'effaçait aussitôt ; la raison exacte du refus est maintenant affichée et le bouton reste visible pendant la demande. Entrée de configuration Santé vide retirée.
+### Sécurité
+- Programme et exercices importés validés (identifiants, bornes, nombre d'éléments) ; photo de profil stockée avec la protection de fichiers iOS.
+### Tests
+- Règle des suggestions de charge, calcul des XP et des records, fichiers son répétés, nettoyage du programme, construction de la séance ; parcours UI refait pour la nouvelle interface.
+
 ## [1.6.0] – 2026-12-14
 ### Ajouts
 - Connexion facultative à Santé (Réglages › Santé) :

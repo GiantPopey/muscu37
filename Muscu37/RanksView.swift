@@ -1,0 +1,446 @@
+import SwiftUI
+
+enum RevealMode { case full, near, hint, shadow }
+
+/// Médaillon d'un rang : le personnage sort du cadre ; ombre floue tant qu'il n'est pas débloqué.
+struct RankBadge: View {
+    let rank: Rank
+    var size: CGFloat = 150
+    var mode: RevealMode = .full
+    @State private var move = false
+    @State private var shine = false
+    @State private var taps = 0
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(LinearGradient(colors: [rank.ring.0, rank.ring.1], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .shadow(color: .black.opacity(0.18), radius: 8, y: 5)
+            Circle()
+                .fill(mode == .full ? Color.white : Color(hex: 0xECEAE4))
+                .padding(8)
+                .overlay {
+                    if mode == .full && rank.id >= 5 && Prefs.rewardAnim {
+                        Rectangle().fill(.white.opacity(0.45)).frame(width: size * 0.28).blur(radius: 8)
+                            .rotationEffect(.degrees(25))
+                            .offset(x: shine ? size : -size)
+                            .padding(8)
+                            .clipShape(Circle().inset(by: 8))
+                    }
+                }
+            art
+            if mode == .full && rank.id >= 5 && Prefs.rewardAnim {
+                ForEach(0..<3, id: \.self) { i in
+                    Image(systemName: "sparkle").font(.system(size: 13)).foregroundStyle(Color(hex: 0xFFE08A))
+                        .offset(x: [-size * 0.42, size * 0.38, size * 0.44][i], y: [-size * 0.30, -size * 0.40, size * 0.25][i])
+                        .opacity(move ? 1 : 0.2)
+                        .scaleEffect(move ? 1 : 0.7)
+                        .animation(.easeInOut(duration: 0.8).repeatForever().delay(Double(i) * 0.3), value: move)
+                }
+            }
+        }
+        .frame(width: size, height: size)
+        .shadow(color: mode == .full && rank.id >= 7 ? Color(hex: 0xFFD76E).opacity(move ? 0.9 : 0) : .clear, radius: 14)
+        .keyframeAnimator(initialValue: BoomValues(), trigger: taps) { v, k in
+            v.scaleEffect(k.scale).rotationEffect(.degrees(k.angle))
+        } keyframes: { _ in
+            KeyframeTrack(\.scale) {
+                SpringKeyframe(1.22, duration: 0.18)
+                SpringKeyframe(0.94, duration: 0.18)
+                SpringKeyframe(1.0, duration: 0.3)
+            }
+            KeyframeTrack(\.angle) {
+                LinearKeyframe(-8, duration: 0.15)
+                LinearKeyframe(6, duration: 0.18)
+                SpringKeyframe(0, duration: 0.3)
+            }
+        }
+        .overlay { if taps > 0 { Burst(trigger: taps, size: size) } }
+        .contentShape(Circle())
+        .onTapGesture {
+            guard mode == .full else { return }
+            taps += 1
+            Haptics.tap()
+        }
+        .onAppear {
+            guard Prefs.rewardAnim else { return }
+            withAnimation(.easeInOut(duration: rank.id == 1 ? 3.2 : 2.3).repeatForever(autoreverses: true)) { move = true }
+            withAnimation(.easeInOut(duration: 3.2).repeatForever(autoreverses: false)) { shine = true }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(mode == .full ? "Rang \(rank.name)" : "Rang \(rank.name), pas encore dévoilé")
+    }
+
+    @ViewBuilder private var art: some View {
+        let big = size * 1.18
+        let img = Image(rank.image).resizable().scaledToFit().frame(width: big, height: big)
+        switch mode {
+        case .full:
+            img.offset(y: -size * 0.09 + idleOffset)
+                .rotationEffect(.degrees(rockAngle), anchor: .bottom)
+                .scaleEffect(x: 1, y: rank.id == 1 && move ? 0.985 : 1, anchor: .bottom)
+        case .near:
+            img.offset(y: -size * 0.09).grayscale(0.5).blur(radius: 3)
+        case .hint:
+            img.offset(y: -size * 0.09).brightness(-1).blur(radius: 4).opacity(0.6)
+        case .shadow:
+            img.offset(y: -size * 0.05).brightness(-1).blur(radius: 11).opacity(0.45).scaleEffect(0.8)
+        }
+    }
+
+    private var rocks: Bool { [2, 3, 4, 6].contains(rank.id) }
+    private var idleOffset: CGFloat { guard rank.id != 1 else { return move ? 2 : 0 }; return move ? -7 : 0 }
+    private var rockAngle: Double { rocks ? (move ? 1.6 : -1.6) : 0 }
+}
+
+struct BoomValues {
+    var scale: CGFloat = 1
+    var angle: Double = 0
+}
+
+/// Gerbe de confettis au toucher d'un badge
+struct Burst: View {
+    let trigger: Int
+    let size: CGFloat
+    @State private var go = false
+    private let colors: [Color] = [T.accent, Color(hex: 0xF2C230), Color(hex: 0x7FD3EE), .white]
+    var body: some View {
+        ZStack {
+            Circle().strokeBorder(Color(hex: 0xF2C230), lineWidth: 6)
+                .scaleEffect(go ? 1.6 : 0.6).opacity(go ? 0 : 0.9)
+            ForEach(0..<12, id: \.self) { i in
+                let a = Double(i) / 12 * 2 * .pi
+                Circle().fill(colors[i % colors.count]).frame(width: 10, height: 10)
+                    .offset(x: go ? cos(a) * size * 0.75 : 0, y: go ? sin(a) * size * 0.75 : 0)
+                    .opacity(go ? 0 : 1)
+            }
+        }
+        .allowsHitTesting(false)
+        .onChange(of: trigger, initial: true) { _, _ in
+            go = false
+            withAnimation(.easeOut(duration: 0.7)) { go = true }
+        }
+    }
+}
+
+/// Parcours des rangs : chemin sinueux qui se remplit avec l'expérience
+struct RanksView: View {
+    @Environment(Store.self) private var store
+    @State private var showSkins = false
+    private let gap: CGFloat = 210
+    private let top: CGFloat = 110
+
+    var body: some View {
+        let p = store.progression
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    xpCard(p).padding(.horizontal, 16)
+                    GeometryReader { geo in
+                        let w = geo.size.width
+                        let pts = (0..<10).map { CGPoint(x: $0 % 2 == 0 ? w * 0.28 : w * 0.72, y: top + CGFloat($0) * gap) }
+                        let done = (Double(p.rank - 1) + (p.rank < 10 ? p.nextRankProgress : 0)) / 9
+                        let path = RankPath(points: pts)
+                        ZStack(alignment: .topLeading) {
+                            path.stroke(Color(hex: 0xE2DFD7), style: StrokeStyle(lineWidth: 18, lineCap: .round, lineJoin: .round))
+                            TimelineView(.animation(paused: !Prefs.rewardAnim)) { tl in
+                                let t = tl.date.timeIntervalSinceReferenceDate
+                                ZStack {
+                                    path.stroke(Color(hex: 0xCFCAC0), style: StrokeStyle(lineWidth: 4, lineCap: .round, dash: [6, 12], dashPhase: -CGFloat(t * 22)))
+                                    path.trim(from: 0, to: done)
+                                        .stroke(T.accent, style: StrokeStyle(lineWidth: 18, lineCap: .round, lineJoin: .round))
+                                    path.trim(from: 0, to: done)
+                                        .stroke(.white.opacity(0.75), style: StrokeStyle(lineWidth: 5, lineCap: .round, dash: [10, 14], dashPhase: -CGFloat(t * 48)))
+                                    if done > 0.01 {
+                                        let c = (t.truncatingRemainder(dividingBy: 3)) / 3 * done
+                                        path.trim(from: max(0, c - 0.006), to: c)
+                                            .stroke(.white, style: StrokeStyle(lineWidth: 12, lineCap: .round))
+                                            .shadow(color: Color(hex: 0xFFD66B), radius: 8)
+                                    }
+                                }
+                            }
+                            ForEach(Ranks.list) { r in
+                                let i = r.id - 1
+                                let mode = revealMode(r.id, p)
+                                RankBadge(rank: r, size: 150, mode: mode)
+                                    .position(pts[i])
+                                label(r, p: p, mode: mode, left: i % 2 == 0)
+                                    .frame(width: w * 0.44, alignment: i % 2 == 0 ? .leading : .trailing)
+                                    .position(x: i % 2 == 0 ? w * 0.72 : w * 0.28, y: pts[i].y)
+                            }
+                            let me = path.path(in: CGRect(origin: .zero, size: geo.size)).trimmedPath(from: 0, to: max(done, 0.001)).currentPoint ?? pts[0]
+                            Text("Toi").font(.caption.weight(.heavy)).foregroundStyle(.white)
+                                .frame(width: 44, height: 44)
+                                .background(Circle().fill(T.ink))
+                                .overlay(Circle().strokeBorder(.white, lineWidth: 3))
+                                .shadow(radius: 6, y: 3)
+                                .position(me)
+                        }
+                    }
+                    .frame(height: top + gap * 9 + 120)
+                    Button("Mes barres à débloquer") { showSkins = true }
+                        .buttonStyle(PrimaryButton())
+                        .padding(16)
+                }
+            }
+            .background(T.bg)
+            .navigationTitle("Rangs")
+            .navigationDestination(isPresented: $showSkins) { SkinsView() }
+        }
+    }
+
+    private func revealMode(_ k: Int, _ p: Progression) -> RevealMode {
+        if k <= max(3, p.rank) { return .full }
+        if k == p.rank + 1 {
+            let x = p.nextRankProgress
+            return x >= 0.67 ? .near : (x >= 0.34 ? .hint : .shadow)
+        }
+        return .shadow
+    }
+
+    private func label(_ r: Rank, p: Progression, mode: RevealMode, left: Bool) -> some View {
+        VStack(alignment: left ? .leading : .trailing, spacing: 2) {
+            Text("Niv. \(r.from) à \(r.to)").font(.caption.bold()).foregroundStyle(T.sub)
+            Text(r.name.uppercased()).font(T.display(28)).foregroundStyle(T.ink)
+            if r.id < p.rank {
+                Text("Obtenu").font(.caption.weight(.heavy)).foregroundStyle(T.ok)
+                Text(r.mount).font(.caption).foregroundStyle(T.sub)
+            } else if r.id == p.rank {
+                Text("Ton rang").font(.caption.weight(.heavy)).foregroundStyle(T.accent)
+                Text(r.mount).font(.caption).foregroundStyle(T.sub)
+            } else if r.id == p.rank + 1 {
+                Text("Prochain · \(Int(p.nextRankProgress * 100)) %").font(.caption.weight(.heavy)).foregroundStyle(T.ink)
+                Text("Monture : ???").font(.caption).foregroundStyle(T.sub)
+            } else {
+                Text(mode == .full ? r.mount : "Monture : ???").font(.caption).foregroundStyle(T.sub)
+            }
+        }
+        .multilineTextAlignment(left ? .leading : .trailing)
+    }
+
+    private func xpCard(_ p: Progression) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Niveau \(p.level)").font(.headline.weight(.heavy))
+                Spacer()
+                Text("\(p.xp - p.levelStart) / \(p.levelEnd - p.levelStart) XP").font(.subheadline.monospacedDigit()).foregroundStyle(T.sub)
+            }
+            GeometryReader { g in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(T.line)
+                    TimelineView(.animation(paused: !Prefs.rewardAnim)) { tl in
+                        let off = CGFloat(tl.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1)) * 28
+                        Capsule().fill(T.accent)
+                            .overlay(
+                                HStack(spacing: 14) { ForEach(0..<40, id: \.self) { _ in Rectangle().fill(.white.opacity(0.22)).frame(width: 14).rotationEffect(.degrees(30)) } }
+                                    .offset(x: -off)
+                            )
+                            .clipShape(Capsule())
+                            .frame(width: max(22, g.size.width * min(max(p.levelProgress, 0), 1)))
+                    }
+                    Text("\(p.level + 1)").font(.caption.weight(.heavy)).foregroundStyle(T.sub)
+                        .frame(maxWidth: .infinity, alignment: .trailing).padding(.trailing, 8)
+                }
+            }
+            .frame(height: 22)
+            Text("Encore **\(p.levelEnd - p.xp) XP** pour le niveau \(p.level + 1).")
+                .font(.footnote).foregroundStyle(Color(hex: 0x3A3A3C))
+        }
+        .padding(16)
+        .card()
+        .padding(.top, 8)
+    }
+}
+
+/// Chemin en S entre les rangs, avec une boucle entre chaque badge
+struct RankPath: Shape {
+    let points: [CGPoint]
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        guard let first = points.first else { return p }
+        p.move(to: first)
+        for i in 0..<(points.count - 1) {
+            let a = points[i], b = points[i + 1]
+            let s: CGFloat = i % 2 == 0 ? 1 : -1
+            let m = CGPoint(x: (a.x + b.x) / 2 - s * 115 * rect.width / 390, y: (a.y + b.y) / 2)
+            p.addCurve(to: m, control1: CGPoint(x: a.x - s * 95, y: a.y + 95), control2: CGPoint(x: m.x - s * 40, y: m.y - 75))
+            p.addCurve(to: b, control1: CGPoint(x: m.x + s * 40, y: m.y + 75), control2: CGPoint(x: b.x + s * 95, y: b.y - 95))
+        }
+        return p
+    }
+}
+
+/// Récompenses : fin d'étape (+XP) ou nouveau niveau / nouveau rang
+struct RewardOverlay: View {
+    let event: RewardEvent
+    let onClose: () -> Void
+    @State private var pop = false
+    @State private var spin = false
+
+    var body: some View {
+        ZStack {
+            if event.level != nil {
+                Color(hex: 0x14161C).ignoresSafeArea()
+                VStack(spacing: 10) {
+                    Text("Niveau supérieur").font(.subheadline.weight(.heavy)).tracking(2).textCase(.uppercase).foregroundStyle(Color(hex: 0xFF8FA4))
+                    ZStack {
+                        if Prefs.rewardAnim {
+                            ForEach(0..<8, id: \.self) { i in
+                                Capsule().fill(Color(hex: 0xC3CAD3).opacity(0.16)).frame(width: 20, height: 300)
+                                    .rotationEffect(.degrees(Double(i) * 22.5 + (spin ? 360 : 0)))
+                            }
+                        }
+                        if let r = event.newRank {
+                            RankBadge(rank: Ranks.get(r), size: 220)
+                        } else {
+                            Text("\(event.level ?? 1)").font(T.display(120)).foregroundStyle(.white)
+                        }
+                    }
+                    .frame(height: 320)
+                    .scaleEffect(pop ? 1 : 0.5)
+                    .opacity(pop ? 1 : 0)
+                    Text(event.newRank.map { Ranks.get($0).name.uppercased() } ?? event.label.uppercased())
+                        .font(T.display(60)).foregroundStyle(.white)
+                    Text(event.newRank != nil ? "\(event.label) · nouveau rang et nouvelle monture" : "Continue comme ça")
+                        .font(.headline).foregroundStyle(Color(hex: 0xC7C7CC))
+                    Spacer().frame(height: 20)
+                    Button("Continuer", action: onClose).buttonStyle(PrimaryButton()).padding(.horizontal, 24)
+                }
+            } else {
+                Color.black.opacity(0.25).ignoresSafeArea().onTapGesture(perform: onClose)
+                VStack(spacing: 8) {
+                    BarbellView(skin: Skins.get(Store.shared.data.skin)).frame(width: 120)
+                    Text(event.label).font(.subheadline.weight(.heavy)).textCase(.uppercase).foregroundStyle(T.accent)
+                    Text("+\(event.xp) XP").font(T.display(64)).foregroundStyle(T.ink)
+                    Text(event.xp >= 40 ? "Étape terminée + bonus « tout réussi »" : "Étape terminée").font(.subheadline).foregroundStyle(T.sub)
+                }
+                .padding(28)
+                .background(RoundedRectangle(cornerRadius: 28).fill(T.card))
+                .overlay { if Prefs.rewardAnim { Burst(trigger: 1, size: 220) } }
+                .scaleEffect(pop ? 1 : 0.6)
+                .opacity(pop ? 1 : 0)
+                .task {
+                    try? await Task.sleep(nanoseconds: 1_800_000_000)
+                    onClose()
+                }
+            }
+        }
+        .onAppear {
+            withAnimation(.spring(response: 0.45, dampingFraction: 0.6)) { pop = true }
+            withAnimation(.linear(duration: 14).repeatForever(autoreverses: false)) { spin = true }
+        }
+        .accessibilityAddTraits(.isModal)
+    }
+}
+
+/// Collection des barres, par rareté
+struct SkinsView: View {
+    @Environment(Store.self) private var store
+    @State private var detail: String?
+
+    var body: some View {
+        let p = store.progression
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("\(Skins.all.filter { Skins.unlocked($0.id, p) }.count) / \(Skins.all.count) débloquées").font(.subheadline).foregroundStyle(T.sub)
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
+                    ForEach(Skins.all) { s in
+                        Button { detail = s.id } label: { SkinTile(skin: s, unlocked: Skins.unlocked(s.id, p), equipped: store.data.skin == s.id) }
+                            .buttonStyle(.plain)
+                    }
+                }
+            }
+            .padding(16)
+        }
+        .background(T.bg)
+        .navigationTitle("Barres")
+        .sheet(item: Binding(get: { detail.map { SkinID(id: $0) } }, set: { detail = $0?.id })) { s in
+            SkinDetail(skin: Skins.get(s.id)).environment(store).presentationDetents([.large])
+        }
+    }
+}
+
+struct SkinID: Identifiable { var id: String }
+
+struct SkinTile: View {
+    let skin: Skin
+    let unlocked: Bool
+    let equipped: Bool
+    @State private var shine = false
+    var body: some View {
+        let dark = skin.rarity.shiny
+        VStack(alignment: .leading, spacing: 6) {
+            Text(skin.rarity.rawValue).font(.caption2.weight(.heavy)).textCase(.uppercase)
+                .foregroundStyle(dark ? Color(hex: 0xFFD36B) : skin.rarity.color)
+            BarbellView(skin: skin).frame(maxWidth: .infinity).padding(.horizontal, 4)
+            Text(skin.name).font(.footnote.weight(.heavy)).foregroundStyle(dark ? .white : T.ink).frame(maxWidth: .infinity)
+            HStack(spacing: 3) {
+                if !unlocked { Image(systemName: "lock.fill") }
+                Text(equipped ? "Équipée" : (unlocked ? "Débloquée" : skin.condition)).lineLimit(2)
+            }
+            .font(.caption2).foregroundStyle(equipped ? T.accent : (dark ? Color(hex: 0xC9C3D6) : T.sub))
+            .frame(maxWidth: .infinity)
+            .multilineTextAlignment(.center)
+        }
+        .padding(8)
+        .frame(minHeight: 130)
+        .background(RoundedRectangle(cornerRadius: 16).fill(dark ? Color(hex: skin.rarity == .legendaire ? 0x1E1708 : 0x160F26) : T.card))
+        .overlay {
+            if dark && Prefs.rewardAnim {
+                Rectangle().fill(.white.opacity(0.35)).frame(width: 30).blur(radius: 8).rotationEffect(.degrees(25))
+                    .offset(x: shine ? 120 : -120)
+                    .clipShape(RoundedRectangle(cornerRadius: 16))
+                    .allowsHitTesting(false)
+            }
+        }
+        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(equipped ? T.accent : (dark ? skin.rarity.color : .clear), lineWidth: 2))
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .onAppear { withAnimation(.easeInOut(duration: 2.8).repeatForever(autoreverses: false)) { shine = true } }
+    }
+}
+
+struct SkinDetail: View {
+    @Environment(Store.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    let skin: Skin
+    var body: some View {
+        let p = store.progression
+        let ok = Skins.unlocked(skin.id, p)
+        VStack(spacing: 16) {
+            HStack {
+                Text(skin.rarity.rawValue).font(.caption.weight(.heavy)).textCase(.uppercase)
+                    .padding(.horizontal, 12).padding(.vertical, 5)
+                    .overlay(Capsule().strokeBorder(skin.rarity.color))
+                    .foregroundStyle(skin.rarity.color)
+                Spacer()
+                Button("Fermer") { dismiss() }
+            }
+            BarbellView(skin: skin).frame(width: 300).padding(.vertical, 20)
+                .shadow(color: skin.rarity.shiny ? skin.plate.0.opacity(0.6) : .clear, radius: 20)
+            Text(skin.name.uppercased()).font(T.display(44))
+            if ok {
+                Text(store.data.skin == skin.id ? "Équipée : elle apparaît dans le coach." : "Débloquée.").foregroundStyle(T.sub)
+            } else {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Pour la débloquer").sectionLabel()
+                    ForEach(Array(skin.progress(p).enumerated()), id: \.offset) { _, c in
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack { Text(c.0).font(.headline); Spacer(); Text("\(min(c.1, c.2)) / \(c.2)").monospacedDigit().foregroundStyle(skin.rarity.color) }
+                            ProgressView(value: Double(min(c.1, c.2)), total: Double(c.2)).tint(skin.rarity.color)
+                        }
+                    }
+                }
+                .padding(16).card()
+            }
+            Button { SoundKit.shared.reward(levelUp: skin.rarity.shiny, force: true) } label: {
+                Label("Écouter le son de déblocage", systemImage: "speaker.wave.2.fill")
+            }
+            Spacer()
+            if ok && store.data.skin != skin.id {
+                Button("Équiper") { store.equip(skin.id); Haptics.success() }.buttonStyle(PrimaryButton())
+            }
+        }
+        .padding(20)
+        .background(T.bg)
+    }
+}

@@ -42,7 +42,7 @@ struct Rappel: Codable, Identifiable, Hashable {
 enum RappelPlanner {
     static let idPrefix = "rappel-"
     /// iOS garde au plus 64 notifications en attente : on en laisse pour le coach et le minuteur.
-    static let budget = 56
+    static let budget = 48
     static let dayLetters = ["L", "M", "M", "J", "V", "S", "D"]
     static let dayNames = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
 

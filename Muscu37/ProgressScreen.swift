@@ -19,6 +19,9 @@ struct ProgressScreen: View {
     var body: some View {
         NavigationStack {
             List {
+                Section { CalendarCard() }
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
                 if Sante.enabled { nutritionSection }
                 weightSection
                 weighInSection
@@ -155,7 +158,7 @@ struct ProgressScreen: View {
         let parts = exKey.split(separator: "|").map(String.init)
         let pts: [ChartPoint] = parts.count == 2
             ? store.data.logs.flatMap { l in
-                l.entries.filter { $0.ex == parts[0] && $0.fmt == parts[1] }.map { ChartPoint(date: D.date(l.date), kg: $0.kg) }
+                l.entries.filter { $0.ex == parts[0] && $0.fmt == parts[1] && $0.result != "skip" }.map { ChartPoint(date: D.date(l.date), kg: $0.kg) }
             }.sorted { $0.date < $1.date }
             : []
         return Section("Charges") {
@@ -190,7 +193,7 @@ struct ProgressScreen: View {
             ForEach(store.sortedLogs) { l in
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(D.label(l.date)) · \(P.day(l.day).title) · sem. \(l.week)")
-                    Text("\(l.entries.count) charges notées").font(.caption).foregroundColor(.secondary)
+                    Text("\(l.entries.filter { $0.result != "skip" }.count) exercices faits · \(l.entries.filter { $0.result == "ok" }.count) réussis").font(.caption).foregroundColor(.secondary)
                 }
                 .swipeActions {
                     Button("Supprimer", role: .destructive) { store.deleteLog(l.id) }
@@ -232,8 +235,7 @@ struct ProgressScreen: View {
     private func keyLabel(_ k: String) -> String {
         let p = k.split(separator: "|").map(String.init)
         guard p.count == 2 else { return k }
-        let f = p[1] == "37" ? "3/7" : (p[1] == "cl" ? "classique" : p[1])
-        return P.name(p[0]) + " · " + f
+        return P.name(p[0]) + " · " + P.fmtLabel(p[1])
     }
 
     /// Échelle lisible même avec un seul point : au moins 2 kg d'amplitude, marge de 10 %.
@@ -246,5 +248,164 @@ struct ProgressScreen: View {
     private func delta(_ v: Double) -> String {
         let r = (v * 10).rounded() / 10
         return (r >= 0 ? "+" : "") + nf(r)
+    }
+}
+
+
+/// Calendrier des séances : semaine, mois, année
+struct CalendarCard: View {
+    @Environment(Store.self) private var store
+    @State private var view = 1
+    private var cal: Calendar {
+        var c = Calendar(identifier: .iso8601)
+        c.locale = Locale(identifier: "fr_BE")
+        c.timeZone = .current
+        return c
+    }
+
+    var body: some View {
+        let byDate = Dictionary(store.data.logs.map { ($0.date, $0) }, uniquingKeysWith: { a, _ in a })
+        VStack(alignment: .leading, spacing: 12) {
+            Picker("Vue", selection: $view) {
+                Text("Semaine").tag(0)
+                Text("Mois").tag(1)
+                Text("Année").tag(2)
+            }
+            .pickerStyle(.segmented)
+            switch view {
+            case 0: week(byDate)
+            case 2: year()
+            default: month(byDate)
+            }
+        }
+        .padding(16)
+        .card()
+        .padding(.vertical, 4)
+    }
+
+    private func planned(_ d: Date) -> Day? {
+        let wd = (cal.component(.weekday, from: d) + 5) % 7 + 1
+        let ids = [1: "lun", 2: "mar", 4: "jeu", 6: "sam"]
+        return ids[wd].map { P.day($0) }
+    }
+
+    private func month(_ byDate: [String: LogItem]) -> some View {
+        let now = Date()
+        let start = cal.dateInterval(of: .month, for: now)?.start ?? now
+        let n = cal.range(of: .day, in: .month, for: now)?.count ?? 30
+        let lead = (cal.component(.weekday, from: start) + 5) % 7
+        let cells: [Date?] = Array(repeating: nil, count: lead) + (0..<n).compactMap { cal.date(byAdding: .day, value: $0, to: start) }
+        let count = cells.compactMap { $0 }.filter { byDate[D.string($0)] != nil }.count
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(now.formatted(.dateTime.month(.wide).year()).capitalized).font(.title3.weight(.heavy))
+                Spacer()
+                Text("\(count) séance\(count > 1 ? "s" : "")").font(.subheadline).foregroundStyle(T.sub)
+            }
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 7), spacing: 6) {
+                ForEach(["L", "M", "M", "J", "V", "S", "D"].indices, id: \.self) { i in
+                    Text(["L", "M", "M", "J", "V", "S", "D"][i]).font(.caption.bold()).foregroundStyle(T.sub)
+                }
+                ForEach(cells.indices, id: \.self) { i in
+                    if let d = cells[i] { dayCell(d, byDate) } else { Color.clear.frame(height: 40) }
+                }
+            }
+            HStack(spacing: 14) {
+                legend(T.accent, "Haut", dashed: false)
+                legend(T.ink, "Bas", dashed: false)
+                legend(Color(hex: 0xA8A8A3), "Prévue", dashed: true)
+            }
+            .font(.caption)
+        }
+    }
+
+    private func dayCell(_ d: Date, _ byDate: [String: LogItem]) -> some View {
+        let key = D.string(d)
+        let log = byDate[key]
+        let today = cal.isDateInToday(d)
+        let future = d > Date() && !today
+        let plan = planned(d)
+        let fill: Color = log.map { P.day($0.day).upper ? T.accent : T.ink } ?? .clear
+        return Text("\(cal.component(.day, from: d))")
+            .font(.subheadline.weight(.bold))
+            .foregroundStyle(log != nil ? .white : (today ? T.accent : (future ? T.ink : Color(hex: 0x8A8A8E))))
+            .frame(width: 38, height: 38)
+            .background(Circle().fill(fill))
+            .overlay(Circle().strokeBorder(today && log == nil ? T.accent : .clear, lineWidth: 2))
+            .overlay(Circle().strokeBorder(Color(hex: 0xA8A8A3), style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
+                .opacity(future && plan != nil && log == nil ? 1 : 0))
+            .frame(height: 40)
+    }
+
+    private func legend(_ c: Color, _ t: String, dashed: Bool) -> some View {
+        HStack(spacing: 5) {
+            if dashed {
+                Circle().strokeBorder(c, style: StrokeStyle(lineWidth: 1.5, dash: [2, 2])).frame(width: 12, height: 12)
+            } else {
+                Circle().fill(c).frame(width: 12, height: 12)
+            }
+            Text(t).foregroundStyle(Color(hex: 0x3A3A3C))
+        }
+    }
+
+    private func week(_ byDate: [String: LogItem]) -> some View {
+        let start = cal.dateInterval(of: .weekOfYear, for: Date())?.start ?? Date()
+        let days = (0..<7).compactMap { cal.date(byAdding: .day, value: $0, to: start) }
+        return VStack(spacing: 0) {
+            ForEach(days, id: \.self) { d in
+                let log = byDate[D.string(d)]
+                let plan = planned(d)
+                HStack(spacing: 12) {
+                    VStack(spacing: 0) {
+                        Text(d.formatted(.dateTime.weekday(.abbreviated))).font(.caption2.bold()).textCase(.uppercase).foregroundStyle(T.sub)
+                        Text("\(cal.component(.day, from: d))").font(.headline)
+                    }
+                    .frame(width: 44)
+                    Circle().fill(log != nil ? (P.day(log!.day).upper ? T.accent : T.ink) : (plan != nil ? Color(hex: 0xD6D6D1) : T.line))
+                        .frame(width: 10, height: 10)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(log.map { P.day($0.day).title } ?? plan?.title ?? "Repos")
+                            .font(.subheadline.bold()).foregroundStyle(log == nil && plan == nil ? Color(hex: 0x8A8A8E) : T.ink)
+                        Text(log != nil ? "Faite" : (plan != nil ? "Prévue · ≈ \(P.dayMinutes(plan!, week: store.week)) min" : ""))
+                            .font(.caption).foregroundStyle(T.sub)
+                    }
+                    Spacer()
+                    if log != nil { Image(systemName: "checkmark.circle.fill").foregroundStyle(T.ok) }
+                }
+                .padding(.vertical, 8)
+                if d != days.last { Divider() }
+            }
+        }
+    }
+
+    private func year() -> some View {
+        let y = cal.component(.year, from: Date())
+        let counts = (1...12).map { m in store.data.logs.filter { $0.date.hasPrefix(String(format: "%04d-%02d", y, m)) }.count }
+        let mx = max(counts.max() ?? 1, 1)
+        let names = ["Janv.", "Févr.", "Mars", "Avr.", "Mai", "Juin", "Juil.", "Août", "Sept.", "Oct.", "Nov.", "Déc."]
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("\(String(y))").font(.title3.weight(.heavy))
+                Spacer()
+                Text("\(counts.reduce(0, +)) séances").font(.subheadline).foregroundStyle(T.sub)
+            }
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
+                ForEach(0..<12, id: \.self) { i in
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(names[i]).font(.caption.bold()).foregroundStyle(T.sub)
+                        Text(counts[i] > 0 ? "\(counts[i])" : "–").font(T.display(28)).foregroundStyle(counts[i] > 0 ? T.ink : Color(hex: 0xA8A8A3))
+                        GeometryReader { g in
+                            ZStack(alignment: .leading) {
+                                Capsule().fill(T.line)
+                                Capsule().fill(T.accent).frame(width: g.size.width * CGFloat(counts[i]) / CGFloat(mx))
+                            }
+                        }
+                        .frame(height: 5)
+                    }
+                    .padding(10)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(T.bg))
+                }
+            }
+        }
     }
 }

@@ -1,0 +1,685 @@
+{
+ "version": 1,
+ "salutations": {
+  "gentil": [
+   "Coucou !",
+   "Hey, ça va ?",
+   "Salut toi !",
+   "Bonjour !",
+   "Petit coucou :",
+   "Hello !",
+   "Coucou {prenom} !",
+   "Hey !",
+   "Comment ça va ?",
+   "Bonne journée !",
+   "Salut !",
+   "Hello {prenom} !"
+  ],
+  "taquin": [
+   "Psst…",
+   "Toc toc !",
+   "Hé ho !",
+   "Alerte info :",
+   "Breaking news :",
+   "Dis donc…",
+   "Hé {prenom}…",
+   "Coucou, c'est encore moi !",
+   "Petite question :",
+   "Oh, tiens !",
+   "Allô ?",
+   "Rumeur du jour :"
+  ],
+  "coach": [
+   "Bon.",
+   "Écoute-moi bien.",
+   "Debout.",
+   "Allez.",
+   "On se concentre.",
+   "Message du coach :",
+   "{prenom}.",
+   "Pas d'excuse.",
+   "Regarde-moi.",
+   "C'est l'heure.",
+   "Fini la pause.",
+   "Attention."
+  ]
+ },
+ "messages": [
+  {
+   "id": 1,
+   "gentil": "La salle est toujours là et elle t'attend tranquillement.",
+   "taquin": "La salle n'a pas déménagé, promis. J'ai vérifié deux fois.",
+   "coach": "La salle est ouverte. Toi aussi, tu devrais l'être."
+  },
+  {
+   "id": 2,
+   "gentil": "Tes haltères ont demandé de tes nouvelles. Je leur ai dit que tu allais bien.",
+   "taquin": "Tes haltères ont demandé de tes nouvelles. J'ai dit que tu étais « en récupération active ».",
+   "coach": "Tes haltères t'attendent. Elles ne vont pas se soulever toutes seules."
+  },
+  {
+   "id": 3,
+   "gentil": "Le banc incliné garde ta place au chaud.",
+   "taquin": "Le banc incliné t'attend toujours. Il commence à pencher… ah non, c'est normal.",
+   "coach": "Le banc incliné est libre. Profites-en avant qu'il soit pris."
+  },
+  {
+   "id": 4,
+   "gentil": "Ton biceps pense fort à toi.",
+   "taquin": "Avis de recherche : un biceps, vu pour la dernière fois à la salle. Récompense : des gains.",
+   "coach": "Ton biceps ne grossira pas sur le canapé."
+  },
+  {
+   "id": 5,
+   "gentil": "Une petite séance quand tu veux, même courte, ça compte.",
+   "taquin": "Petite question : tu préfères {seance} ce soir, ou {seance} ce soir ?",
+   "coach": "{seance} ce soir. Ce n'est pas une suggestion."
+  },
+  {
+   "id": 6,
+   "gentil": "Ton record au rowing aimerait bien de la compagnie.",
+   "taquin": "Ton record au rowing se sent seul. Il parle aux murs.",
+   "coach": "Ton record au rowing ne va pas se battre tout seul."
+  },
+  {
+   "id": 7,
+   "gentil": "Chaque séance compte, et la prochaine aussi.",
+   "taquin": "Les poids ne vont pas se soulever tout seuls. On a essayé, ils refusent.",
+   "coach": "Personne ne va soulever ces charges à ta place."
+  },
+  {
+   "id": 8,
+   "gentil": "Ton corps a bien récupéré, il est prêt quand tu l'es.",
+   "taquin": "Tes muscles ont fini de récupérer. Ils commencent à s'ennuyer.",
+   "coach": "La récupération est terminée. Maintenant, on travaille."
+  },
+  {
+   "id": 9,
+   "gentil": "Prends soin de toi, et si tu peux, passe faire un tour à la salle.",
+   "taquin": "Ton tapis de sol prend la poussière. Il le vit mal.",
+   "coach": "Ton tapis de sol prend la poussière. Inacceptable."
+  },
+  {
+   "id": 10,
+   "gentil": "Tu avais une belle régularité, on la reprend ensemble ?",
+   "taquin": "Ta série de semaines te regarde avec de grands yeux tristes.",
+   "coach": "Ta série de semaines est en danger. Protège-la."
+  },
+  {
+   "id": 11,
+   "gentil": "Même 30 minutes, c'est déjà une victoire.",
+   "taquin": "30 minutes. C'est moins long qu'un épisode de série. Et sans pub.",
+   "coach": "30 minutes. Tu les as. Utilise-les."
+  },
+  {
+   "id": 12,
+   "gentil": "Tes chaussures de sport ont l'air d'attendre une sortie.",
+   "taquin": "Tes baskets se demandent si elles sont devenues des chaussures de ville.",
+   "coach": "Tes baskets ne sont pas décoratives. Mets-les."
+  },
+  {
+   "id": 13,
+   "gentil": "La barre est prête, et elle n'est pas pressée.",
+   "taquin": "La barre olympique a commencé un club de lecture en t'attendant.",
+   "coach": "La barre t'attend chargée. Pas d'excuse."
+  },
+  {
+   "id": 14,
+   "gentil": "Ton coach virtuel est là dès que tu lances la séance.",
+   "taquin": "Le coach s'entraîne à faire des chronos tout seul. C'est un peu triste.",
+   "coach": "Le coach est prêt. Le chrono aussi. Et toi ?"
+  },
+  {
+   "id": 15,
+   "gentil": "Une séance aujourd'hui te ferait du bien, je pense.",
+   "taquin": "Selon une étude très sérieuse menée par moi : une séance aujourd'hui = 100 % de bonne humeur.",
+   "coach": "Une séance aujourd'hui. Point."
+  },
+  {
+   "id": 16,
+   "gentil": "Tu te souviens comme tu te sentais bien après la dernière séance ?",
+   "taquin": "Souviens-toi de la sensation après la dernière séance. Oui, celle-là. On la refait ?",
+   "coach": "Tu connais la sensation d'après-séance. Va la chercher."
+  },
+  {
+   "id": 17,
+   "gentil": "Le squat t'envoie ses amitiés.",
+   "taquin": "Le squat dit qu'il ne t'en veut pas. Le squat ment toujours un peu.",
+   "coach": "Le squat ne t'attendra pas éternellement. Jambes, maintenant."
+  },
+  {
+   "id": 18,
+   "gentil": "Ta poulie de face pull se sent un peu seule.",
+   "taquin": "La poulie du face pull fait des allers-retours pour passer le temps.",
+   "coach": "Face pull. Poulie. Toi. Ce soir."
+  },
+  {
+   "id": 19,
+   "gentil": "Tes progrès sont toujours là, il suffit de les continuer.",
+   "taquin": "Tes progrès ont posé un congé sans solde. On les rappelle ?",
+   "coach": "Tes progrès s'arrêtent quand tu t'arrêtes."
+  },
+  {
+   "id": 20,
+   "gentil": "Ton programme t'attend, prêt à reprendre là où tu en étais.",
+   "taquin": "Ton programme a gardé le marque-page. Page « {seance} ».",
+   "coach": "Ton programme est prêt. Il ne manque que toi."
+  },
+  {
+   "id": 21,
+   "gentil": "Tu peux reprendre doucement, l'app adaptera les charges.",
+   "taquin": "Pas besoin de tout casser : on reprend en douceur, les haltères promettent d'être sympas.",
+   "coach": "On reprend aujourd'hui. Charges adaptées, aucune excuse."
+  },
+  {
+   "id": 22,
+   "gentil": "Un petit pas aujourd'hui vaut mieux que rien.",
+   "taquin": "Un petit pas pour toi, un grand pas pour tes quadriceps.",
+   "coach": "Un pas aujourd'hui. Pas demain."
+  },
+  {
+   "id": 23,
+   "gentil": "Le vestiaire a gardé ton casier, en quelque sorte.",
+   "taquin": "Le vestiaire a lancé une rumeur : tu serais parti en tournée mondiale.",
+   "coach": "Le vestiaire t'attend. Les rumeurs, on les fait taire en venant."
+  },
+  {
+   "id": 24,
+   "gentil": "Ton énergie de la semaine dernière me manque un peu.",
+   "taquin": "Je m'ennuie. Les notifications, c'est sympa, mais les séances, c'est mieux.",
+   "coach": "Je ne suis pas là pour te faire la conversation. Je suis là pour te faire bouger."
+  },
+  {
+   "id": 25,
+   "gentil": "Respire un coup, et si tu te sens prêt, on y va.",
+   "taquin": "Respire. Inspire. Expire. Et maintenant, inspire en soulevant quelque chose.",
+   "coach": "Respire. Prépare ton sac. Pars."
+  },
+  {
+   "id": 26,
+   "gentil": "Ton sac de sport est-il prêt ? Juste au cas où.",
+   "taquin": "Ton sac de sport fait la tête dans un coin.",
+   "coach": "Ton sac de sport. Maintenant. Prépare-le."
+  },
+  {
+   "id": 27,
+   "gentil": "Un peu de musique, une séance, et la journée sera meilleure.",
+   "taquin": "Ta playlist de muscu se demande si elle a fait quelque chose de mal.",
+   "coach": "Mets ta playlist. Lance la séance. Pas de débat."
+  },
+  {
+   "id": 28,
+   "gentil": "Ton corps te dira merci, j'en suis sûr.",
+   "taquin": "Ton dos a envoyé une lettre de réclamation. Motif : trop de canapé.",
+   "coach": "Ton dos a besoin de travail. Pas de repos supplémentaire."
+  },
+  {
+   "id": 29,
+   "gentil": "Tu as déjà fait le plus dur : commencer ce programme.",
+   "taquin": "Le plus dur, c'est de sortir du canapé. Après, c'est juste des haltères.",
+   "coach": "Le plus dur, c'est de commencer. Commence."
+  },
+  {
+   "id": 30,
+   "gentil": "La semaine n'est pas finie, il reste du temps pour une séance.",
+   "taquin": "La semaine n'est pas finie. Ta série non plus… pour l'instant.",
+   "coach": "Il reste des jours cette semaine. Utilise-les."
+  },
+  {
+   "id": 31,
+   "gentil": "On te garde une belle barre de progression bien au chaud.",
+   "taquin": "Ta barre d'XP fait du sur-place. Elle commence à rouiller.",
+   "coach": "Ta barre d'XP n'avance pas toute seule."
+  },
+  {
+   "id": 32,
+   "gentil": "Un nouveau skin n'attend que toi, sans pression.",
+   "taquin": "La barre « Or » te fait de l'œil depuis la vitrine.",
+   "coach": "La barre « Or » se mérite. Va la mériter."
+  },
+  {
+   "id": 33,
+   "gentil": "Les jours de repos sont importants, mais là, tu es bien reposé.",
+   "taquin": "Niveau repos : légendaire. Niveau séances : à débloquer.",
+   "coach": "Tu as eu assez de repos. On repart."
+  },
+  {
+   "id": 34,
+   "gentil": "Tu as le droit de reprendre à ton rythme.",
+   "taquin": "On peut reprendre en mode tortue. La tortue a gagné la course, je te rappelle.",
+   "coach": "Ton rythme, oui. Mais un rythme, pas un arrêt."
+  },
+  {
+   "id": 35,
+   "gentil": "Imagine-toi dans un mois si tu reprends aujourd'hui.",
+   "taquin": "Toi dans un mois : « merci d'avoir repris ce jour-là ». Toi aujourd'hui : …",
+   "coach": "Dans un mois, tu seras content d'avoir repris aujourd'hui. Fais-le."
+  },
+  {
+   "id": 36,
+   "gentil": "Tes élévations latérales s'ennuient un peu de toi.",
+   "taquin": "Tes épaules se demandent si elles sont toujours dans l'équipe.",
+   "coach": "Tes épaules ne se construiront pas toutes seules."
+  },
+  {
+   "id": 37,
+   "gentil": "Le rowing te salue chaleureusement.",
+   "taquin": "Le rowing rame tout seul. Il n'avance pas beaucoup.",
+   "coach": "Rowing ce soir. Dos droit, sans discussion."
+  },
+  {
+   "id": 38,
+   "gentil": "La poulie pecs t'envoie un petit coucou.",
+   "taquin": "La poulie pecs essaie de se faire un câlin toute seule. C'est gênant.",
+   "coach": "Poulie pecs. Deux cycles. Ce soir."
+  },
+  {
+   "id": 39,
+   "gentil": "Prendre soin de soi, c'est aussi ça, une séance.",
+   "taquin": "Prendre soin de soi : un masque au concombre… ou un superset. Je dis ça, je dis rien.",
+   "coach": "Prendre soin de toi, ça se fait à la salle aujourd'hui."
+  },
+  {
+   "id": 40,
+   "gentil": "Une séance courte vaut mieux qu'une séance annulée.",
+   "taquin": "Séance express proposée : même les haltères n'auront pas le temps de dire bonjour.",
+   "coach": "Séance courte s'il le faut. Mais séance."
+  },
+  {
+   "id": 41,
+   "gentil": "Le hip thrust te garde une place.",
+   "taquin": "Le hip thrust demande où tu es passé. Il a l'air vexé.",
+   "coach": "Hip thrust. Fessiers. Tu sais quoi faire."
+  },
+  {
+   "id": 42,
+   "gentil": "Ton soulevé de terre roumain t'attend patiemment.",
+   "taquin": "Le soulevé roumain a appris à dire « reviens » en trois langues.",
+   "coach": "Soulevé roumain cette semaine. Pas négociable."
+  },
+  {
+   "id": 43,
+   "gentil": "Ton calendrier aimerait bien voir un nouveau jour coloré.",
+   "taquin": "Ton calendrier est tout blanc. On dirait une page de mots croisés vierge.",
+   "coach": "Ton calendrier est vide. Remplis-le."
+  },
+  {
+   "id": 44,
+   "gentil": "Tu es capable de beaucoup, la preuve, tes derniers records.",
+   "taquin": "Tes records se racontent tes exploits entre eux. Ils aimeraient un nouvel épisode.",
+   "coach": "Tes records ne valent rien si tu t'arrêtes là."
+  },
+  {
+   "id": 45,
+   "gentil": "Une séance aujourd'hui, c'est un cadeau pour ton moral.",
+   "taquin": "Une séance, c'est comme un café, mais en plus musclé.",
+   "coach": "Une séance aujourd'hui. Ton moral suivra."
+  },
+  {
+   "id": 46,
+   "gentil": "Si la journée est chargée, même une étape, c'est super.",
+   "taquin": "Juste une étape. Une seule. Les autres ne sont pas jalouses.",
+   "coach": "Au minimum une étape aujourd'hui. Pas zéro."
+  },
+  {
+   "id": 47,
+   "gentil": "On ne lâche rien, à ton rythme.",
+   "taquin": "On ne lâche rien… sauf la télécommande, s'il te plaît.",
+   "coach": "On ne lâche rien. Lâche la télécommande."
+  },
+  {
+   "id": 48,
+   "gentil": "Il fait peut-être froid dehors, mais la salle est bien chauffée.",
+   "taquin": "Il fait froid ? Excellente raison de transpirer à l'intérieur.",
+   "coach": "Froid dehors. Chaud à la salle. Choisis la salle."
+  },
+  {
+   "id": 49,
+   "gentil": "Les vacances, c'est fini ? On reprend tout doucement.",
+   "taquin": "Les vacances sont finies. Les haltères, elles, n'ont pas pris de vacances.",
+   "coach": "Fin des vacances. Retour aux charges."
+  },
+  {
+   "id": 50,
+   "gentil": "Ton futur toi te remercie d'avance.",
+   "taquin": "Ton futur toi m'a appelé. Il dit : « dis-lui d'y aller ».",
+   "coach": "Ton futur toi compte sur toi. Ne le déçois pas."
+  },
+  {
+   "id": 51,
+   "gentil": "C'est normal d'avoir des semaines plus chargées. On reprend quand tu peux.",
+   "taquin": "Les semaines chargées, je connais. Moi aussi j'ai 40 notifications à envoyer.",
+   "coach": "Semaine chargée, d'accord. Une séance, quand même."
+  },
+  {
+   "id": 52,
+   "gentil": "Ta motivation est toujours là, elle se cache juste un peu.",
+   "taquin": "Ta motivation joue à cache-cache. Indice : elle est à la salle.",
+   "coach": "La motivation suit l'action. Agis d'abord."
+  },
+  {
+   "id": 53,
+   "gentil": "Le meilleur moment pour reprendre, c'est maintenant.",
+   "taquin": "Le meilleur moment pour reprendre, c'était hier. Le deuxième meilleur, c'est maintenant.",
+   "coach": "Maintenant. Pas tout à l'heure."
+  },
+  {
+   "id": 54,
+   "gentil": "Tes triceps te passent le bonjour.",
+   "taquin": "Tes triceps ont démarré une grève du « pousser ».",
+   "coach": "Triceps. Poulie. Tu connais le chemin."
+  },
+  {
+   "id": 55,
+   "gentil": "Le leg extension aimerait te revoir.",
+   "taquin": "Le leg extension fait des jambes en l'air tout seul. Ça ne ressemble à rien.",
+   "coach": "Leg extension ce soir. Quadriceps, au travail."
+  },
+  {
+   "id": 56,
+   "gentil": "Ta dernière séance était top, on continue ?",
+   "taquin": "Ta dernière séance était top. Ta prochaine aussi, si elle existe.",
+   "coach": "Ta dernière séance était bonne. Elle ne suffit pas."
+  },
+  {
+   "id": 57,
+   "gentil": "Une séance, c'est aussi une pause dans ta journée.",
+   "taquin": "Une séance, c'est une pause… avec des poids. Le meilleur genre de pause.",
+   "coach": "Ta pause du jour, c'est une séance."
+  },
+  {
+   "id": 58,
+   "gentil": "Je crois en toi, tu peux le faire.",
+   "taquin": "Je crois en toi. Le canapé aussi, mais pour de mauvaises raisons.",
+   "coach": "Je ne crois pas : je sais. Tu vas y aller."
+  },
+  {
+   "id": 59,
+   "gentil": "Ta forme de ces dernières semaines mérite d'être entretenue.",
+   "taquin": "Ta forme a demandé un abonnement d'entretien. On le renouvelle ?",
+   "coach": "La forme s'entretient. Ou elle disparaît."
+  },
+  {
+   "id": 60,
+   "gentil": "Le shrug n'attend qu'un haussement d'épaules de ta part.",
+   "taquin": "Le shrug a haussé les épaules quand j'ai dit que tu viendrais.",
+   "coach": "Shrugs. Trapèzes. Prouve-lui le contraire."
+  },
+  {
+   "id": 61,
+   "gentil": "Tes abdos te disent coucou… discrètement.",
+   "taquin": "Tes abdos jouent à cache-cache. On les aide à sortir ?",
+   "coach": "Les abdos se gagnent. Va les gagner."
+  },
+  {
+   "id": 62,
+   "gentil": "Ton avant-bras aimerait bien un peu d'attention.",
+   "taquin": "Ton avant-bras envisage une carrière solo. Retiens-le.",
+   "coach": "Avant-bras. Grip. Ce soir."
+  },
+  {
+   "id": 63,
+   "gentil": "Prends ton temps, mais n'oublie pas ton programme.",
+   "taquin": "Prends ton temps… mais pas tout le temps.",
+   "coach": "Le temps passe. Les gains aussi, si tu restes là."
+  },
+  {
+   "id": 64,
+   "gentil": "Un verre d'eau, une banane, et on y va ?",
+   "taquin": "Banane : check. Gourde : check. Toi : en attente…",
+   "coach": "Gourde. Banane. Salle. Dans cet ordre."
+  },
+  {
+   "id": 65,
+   "gentil": "Le niveau suivant n'est plus très loin.",
+   "taquin": "Le niveau suivant est tout proche. Il a préparé une petite fête.",
+   "coach": "Niveau suivant à portée. Va le chercher."
+  },
+  {
+   "id": 66,
+   "gentil": "Rien ne presse, mais une séance ferait du bien.",
+   "taquin": "Rien ne presse… sauf ta barre de progression qui fait les cent pas.",
+   "coach": "Ça presse. Ta régularité en dépend."
+  },
+  {
+   "id": 67,
+   "gentil": "Tu as des gens qui comptent sur ton énergie, et elle se recharge ici.",
+   "taquin": "Recharge de batterie disponible à la salle. Pas besoin de câble.",
+   "coach": "Tu veux de l'énergie ? Va la produire."
+  },
+  {
+   "id": 68,
+   "gentil": "Le froid, la pluie ou la fatigue, c'est OK. On fera avec.",
+   "taquin": "La pluie, la fatigue, le froid… Les excuses ont une belle collection cette semaine.",
+   "coach": "Pluie, froid, fatigue : pas des raisons. Des excuses."
+  },
+  {
+   "id": 69,
+   "gentil": "On peut caler la séance demain matin si ce soir est compliqué.",
+   "taquin": "Ce soir compliqué ? Demain matin, les haltères sont du matin.",
+   "coach": "Pas ce soir ? Demain matin. Réveil réglé."
+  },
+  {
+   "id": 70,
+   "gentil": "Tu peux être fier de tout ce que tu as déjà fait.",
+   "taquin": "Toutes tes séances passées t'applaudissent. La prochaine attend en coulisses.",
+   "coach": "Tes séances passées, bien. La prochaine, maintenant."
+  },
+  {
+   "id": 71,
+   "gentil": "La régularité, c'est la clé, et tu l'as déjà prouvé.",
+   "taquin": "La régularité, c'est comme un abonnement : ça ne marche que si on l'utilise.",
+   "coach": "La régularité ne se met pas en pause."
+  },
+  {
+   "id": 72,
+   "gentil": "Je te garde une notification spéciale pour ta prochaine séance.",
+   "taquin": "J'ai préparé des confettis pour ta prochaine séance. Ils commencent à s'impatienter.",
+   "coach": "Les confettis, c'est après l'effort. Pas avant."
+  },
+  {
+   "id": 73,
+   "gentil": "Ta musique préférée et une bonne séance, ça te dit ?",
+   "taquin": "Ton morceau de motivation passe en boucle dans ma tête. Il te réclame.",
+   "coach": "Lance ta musique. Lance ta séance. Pas l'inverse."
+  },
+  {
+   "id": 74,
+   "gentil": "Une étape à la fois, comme toujours.",
+   "taquin": "Une étape à la fois. Ou zéro étape à la fois, comme ces derniers jours…",
+   "coach": "Une étape à la fois. En commençant aujourd'hui."
+  },
+  {
+   "id": 75,
+   "gentil": "Ta place préférée à la salle est sûrement libre.",
+   "taquin": "Ton coin préféré de la salle a été squatté par un inconnu. Viens le récupérer.",
+   "coach": "Ton coin de salle. Ta place. Reprends-la."
+  },
+  {
+   "id": 76,
+   "gentil": "Les endorphines t'attendent, prêtes à te faire du bien.",
+   "taquin": "Les endorphines font la queue à l'entrée. Elles ont des billets à ton nom.",
+   "coach": "Les endorphines, ça se mérite. Va les chercher."
+  },
+  {
+   "id": 77,
+   "gentil": "Tu as fait une belle pause, tes muscles ont bien récupéré.",
+   "taquin": "Tes muscles sont tellement reposés qu'ils font du yoga.",
+   "coach": "Assez récupéré. Au travail."
+  },
+  {
+   "id": 78,
+   "gentil": "Ton programme Bas A t'attend avec bienveillance.",
+   "taquin": "Bas A t'attend. Il a fait des squats pour patienter.",
+   "coach": "Bas A. Aujourd'hui. Jambes au rendez-vous."
+  },
+  {
+   "id": 79,
+   "gentil": "Bas B a gardé tes charges en mémoire.",
+   "taquin": "Bas B a noté tes charges dans un carnet. Il les relit chaque soir.",
+   "coach": "Bas B. Les charges sont notées. Exécute."
+  },
+  {
+   "id": 80,
+   "gentil": "Haut B te réserve un bon moment.",
+   "taquin": "Haut B a prévu des supersets. Il ne t'a pas oublié, lui.",
+   "coach": "Haut B. Supersets. Pas de raccourci."
+  },
+  {
+   "id": 81,
+   "gentil": "Une séance, et tu débloqueras peut-être un nouveau skin.",
+   "taquin": "Un skin brillant te fait coucou depuis ta collection.",
+   "coach": "Les skins se gagnent en soulevant. Soulève."
+  },
+  {
+   "id": 82,
+   "gentil": "Ta série de semaines est fragile, prends-en soin.",
+   "taquin": "Ta série de semaines a mis un casque. Elle sent le danger.",
+   "coach": "Ta série tombe à la fin de la semaine. Sauve-la."
+  },
+  {
+   "id": 83,
+   "gentil": "C'est parfait pour reprendre : pas besoin d'être parfait.",
+   "taquin": "Pas besoin d'une séance parfaite. Une séance tout court, ce serait déjà parfait.",
+   "coach": "Imparfaite, mais faite. C'est la règle."
+  },
+  {
+   "id": 84,
+   "gentil": "On fait une séance plus légère si tu es fatigué ?",
+   "taquin": "Fatigué ? On peut faire une séance en mode « doudou ».",
+   "coach": "Fatigué ? Charge plus légère. Mais séance."
+  },
+  {
+   "id": 85,
+   "gentil": "Je suis là quand tu es prêt.",
+   "taquin": "Je suis là. Je ne bouge pas. Contrairement à certains…",
+   "coach": "Je suis prêt. Il ne manque que toi."
+  },
+  {
+   "id": 86,
+   "gentil": "Tu as su tenir plusieurs semaines, tu peux recommencer.",
+   "taquin": "Tu as déjà tenu des semaines d'affilée. Tes jambes s'en souviennent, même si toi tu as oublié.",
+   "coach": "Tu l'as fait des semaines durant. Refais-le."
+  },
+  {
+   "id": 87,
+   "gentil": "Un petit pas vers la salle, c'est déjà beaucoup.",
+   "taquin": "Étape 1 : mettre ses chaussures. Étape 2 : c'est tout, le reste vient tout seul.",
+   "coach": "Chaussures. Porte. Salle. Exécution."
+  },
+  {
+   "id": 88,
+   "gentil": "La forme, c'est aussi un état d'esprit, et le tien est top.",
+   "taquin": "Ton état d'esprit est au top. Ton état de fesse sur le canapé aussi, d'ailleurs.",
+   "coach": "L'état d'esprit, c'est bien. L'action, c'est mieux."
+  },
+  {
+   "id": 89,
+   "gentil": "Une séance ce week-end, ça te tente ?",
+   "taquin": "Le week-end arrive. Les haltères ne font pas la grasse matinée, elles.",
+   "coach": "Week-end ? Séance samedi. C'est noté."
+  },
+  {
+   "id": 90,
+   "gentil": "Ton corps aime le mouvement, offre-lui une séance.",
+   "taquin": "Ton corps a envoyé une invitation : « Soirée salle, tenue de sport exigée ».",
+   "coach": "Ton corps a besoin de bouger. Donne-lui ce qu'il demande."
+  },
+  {
+   "id": 91,
+   "gentil": "Les petites habitudes font les grands résultats.",
+   "taquin": "Les grandes transformations commencent par une petite séance. Pas par une grande sieste.",
+   "coach": "Les résultats viennent des habitudes. Reprends la tienne."
+  },
+  {
+   "id": 92,
+   "gentil": "Tu te sentiras mieux après, c'est garanti.",
+   "taquin": "Garantie « mieux après » : satisfait ou… bon, tu seras satisfait.",
+   "coach": "Tu seras mieux après. Garanti. Vas-y."
+  },
+  {
+   "id": 93,
+   "gentil": "Ta gourde a besoin d'une petite sortie.",
+   "taquin": "Ta gourde est pleine depuis tellement longtemps qu'elle a créé un écosystème.",
+   "coach": "Remplis ta gourde. Vide-la à la salle."
+  },
+  {
+   "id": 94,
+   "gentil": "Tu mérites ce moment rien que pour toi.",
+   "taquin": "Ce moment rien que pour toi : une heure et demie, des haltères, zéro réunion.",
+   "coach": "Ce moment est à toi. Prends-le."
+  },
+  {
+   "id": 95,
+   "gentil": "Ton dernier ressenti était « facile », on monte bientôt ?",
+   "taquin": "Ton dernier ressenti était « facile ». Les charges ont pris peur, elles t'attendent quand même.",
+   "coach": "C'était facile la dernière fois. Prouve-le encore."
+  },
+  {
+   "id": 96,
+   "gentil": "La salle est plus calme à cette heure-ci, c'est idéal.",
+   "taquin": "La salle est presque vide à cette heure-ci. Toutes les machines pour toi, comme un roi.",
+   "coach": "Salle calme. Pas d'attente. Aucune excuse."
+  },
+  {
+   "id": 97,
+   "gentil": "Un bon entraînement, c'est un bon sommeil ce soir.",
+   "taquin": "Tu veux mieux dormir ? Petit secret : une séance. Ou compter les haltères.",
+   "coach": "Séance ce soir. Sommeil ensuite. Dans cet ordre."
+  },
+  {
+   "id": 98,
+   "gentil": "Ton programme de la semaine t'attend.",
+   "taquin": "Le plan de la semaine prévoyait des séances. On en est à 0. Petit écart.",
+   "coach": "Des séances sont prévues. Rattrape le retard."
+  },
+  {
+   "id": 99,
+   "gentil": "Les petits efforts réguliers battent les grands efforts rares.",
+   "taquin": "Une séance de temps en temps, c'est bien. Une séance de temps en temps régulièrement, c'est mieux.",
+   "coach": "Régulier bat intense. Sois régulier."
+  },
+  {
+   "id": 100,
+   "gentil": "On reprend avec une étape Force pour se remettre en jambes ?",
+   "taquin": "L'étape Force a gonflé ses muscles pour t'impressionner. Ça marche ?",
+   "coach": "Étape Force. 4×5. Concentré."
+  },
+  {
+   "id": 101,
+   "gentil": "Ta photo de profil a l'air en forme, gardons ça !",
+   "taquin": "Ta photo de profil commence à te faire des reproches.",
+   "coach": "Ta photo de profil, c'est une promesse. Tiens-la."
+  },
+  {
+   "id": 102,
+   "gentil": "Tu sais ce qui serait sympa ? Une séance.",
+   "taquin": "Tu sais ce qui serait vraiment drôle ? Que tu y ailles.",
+   "coach": "Tu sais ce qu'il te reste à faire."
+  },
+  {
+   "id": 103,
+   "gentil": "Merci de prendre soin de toi, à bientôt à la salle.",
+   "taquin": "À bientôt à la salle. Dis « oui » et je me tais pendant 2 jours.",
+   "coach": "À la salle. Bientôt. C'est-à-dire aujourd'hui."
+  },
+  {
+   "id": 104,
+   "gentil": "Même les champions ont des pauses, maintenant on repart.",
+   "taquin": "Même les champions font des pauses. Mais eux, ils reviennent.",
+   "coach": "Les champions reviennent. Reviens."
+  },
+  {
+   "id": 105,
+   "gentil": "Une séance, c'est 1 h pour toi, sans téléphone (sauf moi).",
+   "taquin": "1 h sans réseaux sociaux, sauf moi. Je suis le seul réseau qui compte.",
+   "coach": "1 h. Téléphone en mode coach. Go."
+  },
+  {
+   "id": 106,
+   "gentil": "Je te souhaite une belle séance, quand tu le décideras.",
+   "taquin": "Je te souhaite une belle séance. Je le souhaite très fort. Depuis plusieurs jours.",
+   "coach": "Belle séance aujourd'hui. Ce n'est pas un souhait, c'est un programme."
+  }
+ ]
+}

@@ -19,16 +19,22 @@ final class Sante {
     private let carbs = HKQuantityType(.dietaryCarbohydrates)
     private let fat = HKQuantityType(.dietaryFatTotal)
 
-    /// Affiche la demande d'autorisation d'iOS. Renvoie false si Santé est indisponible
-    /// (iPad, ou app installée sans le droit Santé).
-    func requestAccess() async -> Bool {
-        guard available else { return false }
+    /// Affiche la demande d'autorisation d'iOS. Renvoie nil si c'est bon, sinon la raison du refus en clair.
+    func requestAccess() async -> String? {
+        guard available else { return "Santé n'est pas disponible sur cet appareil." }
         do {
             try await store.requestAuthorization(toShare: [HKObjectType.workoutType()],
                                                  read: [mass, kcal, prot, carbs, fat, HKObjectType.workoutType()])
-            return true
+            return nil
         } catch {
-            return false
+            let e = error as NSError
+            if e.domain == HKErrorDomain && e.code == HKError.Code.errorAuthorizationDenied.rawValue {
+                return "Accès refusé. Autorise-le dans Réglages › Santé › Accès aux données et appareils › Muscu 3/7."
+            }
+            if e.localizedDescription.localizedCaseInsensitiveContains("entitlement") {
+                return "iOS refuse l'accès : l'autorisation Santé manque dans la signature de cette installation (fréquent avec une installation gratuite). Détail : \(e.localizedDescription)"
+            }
+            return "iOS refuse l'accès à Santé. Détail : \(e.localizedDescription) (code \(e.code))."
         }
     }
 

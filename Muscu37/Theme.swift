@@ -1,0 +1,86 @@
+import SwiftUI
+
+/// Palette retenue : clair et framboise.
+enum T {
+    static let accent = Color(hex: 0xD7193F)
+    static let accentSoft = Color(hex: 0xFBE3E8)
+    static let accentDark = Color(hex: 0xA3112F)
+    static let bg = Color(hex: 0xF4F4F2)
+    static let card = Color.white
+    static let ink = Color(hex: 0x0B0B0C)
+    static let sub = Color(hex: 0x5C5C60)
+    static let line = Color(hex: 0xEDEDE9)
+    static let ok = Color(hex: 0x1E8E4A)
+    static let okSoft = Color(hex: 0xE2F3E8)
+    static let part = Color(hex: 0x8A5A00)
+    static let partSoft = Color(hex: 0xFFF4D6)
+    static let skip = Color(hex: 0x5C5C60)
+    static let skipSoft = Color(hex: 0xEDEDE9)
+
+    static func display(_ size: CGFloat) -> Font { .system(size: size, weight: .heavy, design: .default).width(.condensed) }
+    static let feelLabels = ["Trop facile", "Facile", "Normal", "Difficile", "Très difficile"]
+    static let feelHints = ["J'aurais pu en faire 4 de plus", "2 ou 3 de plus", "1 ou 2 de plus, bonne technique",
+                            "Plus rien dans le réservoir", "Technique dégradée ou série ratée"]
+    static let feelColors = [Color(hex: 0x2F7DD1), Color(hex: 0x1E8E4A), Color(hex: 0x9AA0A6), Color(hex: 0xE08A00), Color(hex: 0xD7193F)]
+}
+
+struct CardBackground: ViewModifier {
+    func body(content: Content) -> some View {
+        content.background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(T.card))
+    }
+}
+
+extension View {
+    func card() -> some View { modifier(CardBackground()) }
+    func sectionLabel() -> some View {
+        self.font(.caption.weight(.heavy)).tracking(1.2).textCase(.uppercase).foregroundStyle(T.sub)
+    }
+}
+
+/// Bouton principal plein, en framboise.
+struct PrimaryButton: ButtonStyle {
+    var color: Color = T.accent
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.headline.weight(.heavy))
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity, minHeight: 54)
+            .background(Capsule().fill(color.opacity(configuration.isPressed ? 0.8 : 1)))
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+    }
+}
+
+struct SecondaryButton: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.headline)
+            .foregroundStyle(T.ink)
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .background(Capsule().fill(Color(hex: 0xE4E4E0).opacity(configuration.isPressed ? 0.7 : 1)))
+    }
+}
+
+/// Barre d'haltérophilie dessinée aux couleurs d'un skin.
+struct BarbellView: View {
+    var skin: Skin
+    var body: some View {
+        Canvas { ctx, size in
+            let w = size.width, h = size.height
+            let barH = h * 0.11
+            ctx.fill(Path(roundedRect: CGRect(x: 0.04 * w, y: h / 2 - barH / 2, width: 0.92 * w, height: barH), cornerRadius: barH / 2),
+                     with: .color(skin.bar))
+            let grad = Gradient(colors: [skin.plate.0, skin.plate.1])
+            for x in [0.14, 0.75] {
+                let r = CGRect(x: x * w, y: h * 0.1, width: 0.11 * w, height: h * 0.8)
+                ctx.fill(Path(roundedRect: r, cornerRadius: w * 0.035),
+                         with: .linearGradient(grad, startPoint: CGPoint(x: r.minX, y: r.minY), endPoint: CGPoint(x: r.maxX, y: r.maxY)))
+            }
+            for x in [0.26, 0.665] {
+                let r = CGRect(x: x * w, y: h * 0.21, width: 0.075 * w, height: h * 0.58)
+                ctx.fill(Path(roundedRect: r, cornerRadius: w * 0.025), with: .color(skin.inner))
+            }
+        }
+        .aspectRatio(104.0 / 56.0, contentMode: .fit)
+        .accessibilityHidden(true)
+    }
+}

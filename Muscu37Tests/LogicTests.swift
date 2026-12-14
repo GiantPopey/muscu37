@@ -225,3 +225,119 @@ final class SanteMergeTests: XCTestCase {
         XCTAssertEqual(m.first?.kg, 94.4)
     }
 }
+
+final class AdviceTests: XCTestCase {
+    private func e(_ kg: Double, _ res: String, _ feel: Int?) -> Entry {
+        Entry(ex: "rowing", fmt: "37", kg: kg, ok: res == "ok", res: res, feel: feel)
+    }
+
+    func testNoIncreaseAfterASingleEasySession() {
+        let h = [(date: "2026-12-07", e: e(25, "ok", 1))]
+        XCTAssertNil(Store.advise(ex: "rowing", fmt: "37", history: h))
+    }
+
+    func testIncreaseAfterThreeEasySessionsOverTwoWeeks() {
+        let h = [(date: "2026-11-23", e: e(25, "ok", 2)), (date: "2026-11-30", e: e(25, "ok", 1)),
+                 (date: "2026-12-03", e: e(25, "ok", 1)), (date: "2026-12-07", e: e(25, "ok", 1))]
+        let a = Store.advise(ex: "rowing", fmt: "37", history: h)
+        XCTAssertEqual(a?.to, 27.5)
+    }
+
+    func testThreeEasySessionsTooCloseTogetherKeepTheLoad() {
+        let h = [(date: "2026-12-03", e: e(25, "ok", 1)), (date: "2026-12-05", e: e(25, "ok", 1)),
+                 (date: "2026-12-07", e: e(25, "ok", 1))]
+        XCTAssertNil(Store.advise(ex: "rowing", fmt: "37", history: h))
+    }
+
+    func testTooEasyOnceIncreasesRightAway() {
+        let h = [(date: "2026-12-07", e: e(25, "ok", 0))]
+        XCTAssertEqual(Store.advise(ex: "rowing", fmt: "37", history: h)?.to, 27.5)
+    }
+
+    func testTwoVeryHardOrPartialSessionsDecrease() {
+        let h = [(date: "2026-12-03", e: e(25, "part", 3)), (date: "2026-12-07", e: e(25, "ok", 4))]
+        let a = Store.advise(ex: "rowing", fmt: "37", history: h)
+        XCTAssertNotNil(a)
+        XCTAssertLessThan(a?.to ?? 99, 25)
+    }
+
+    func testSkippedSessionsAreIgnored() {
+        let h = [(date: "2026-12-07", e: e(25, "skip", nil))]
+        XCTAssertNil(Store.advise(ex: "rowing", fmt: "37", history: h))
+    }
+}
+
+final class RewardsTests: XCTestCase {
+    func testStepXP() {
+        XCTAssertEqual(Rewards.stepXP(["ok", "ok"]), 40)
+        XCTAssertEqual(Rewards.stepXP(["ok", "part"]), 20)
+        XCTAssertEqual(Rewards.stepXP(["ok", "skip"]), 20)
+        XCTAssertEqual(Rewards.stepXP(["skip"]), 0)
+    }
+
+    func testRecordsAndLevels() {
+        let l1 = LogItem(id: "2026-12-01-lun", date: "2026-12-01", day: "lun", week: "A",
+                         entries: [Entry(ex: "rowing", fmt: "37", kg: 25, ok: true, step: 0, res: "ok")])
+        let l2 = LogItem(id: "2026-12-08-lun", date: "2026-12-08", day: "lun", week: "A",
+                         entries: [Entry(ex: "rowing", fmt: "37", kg: 27.5, ok: true, step: 0, res: "ok")])
+        let p = Rewards.compute([l1, l2])
+        XCTAssertEqual(p.records, 1)
+        XCTAssertEqual(p.xp, 40 + 40 + 30)
+        XCTAssertEqual(p.level, 2)
+        XCTAssertEqual(Ranks.rank(forLevel: 1), 1)
+        XCTAssertEqual(Ranks.rank(forLevel: 10), 4)
+        XCTAssertEqual(Ranks.rank(forLevel: 100), 10)
+    }
+
+    func testOnlyDefaultSkinIsUnlockedAtStart() {
+        let p = Rewards.compute([])
+        XCTAssertTrue(Skins.unlocked("acier", p))
+        XCTAssertFalse(Skins.unlocked("aurore", p))
+    }
+}
+
+final class SoundTests: XCTestCase {
+    func testRepeatedWavHasConsistentHeader() throws {
+        var w = Data("RIFF".utf8) + Data(count: 4) + Data("WAVEfmt ".utf8) + Data(count: 20) + Data("data".utf8) + Data(count: 4)
+        w.append(Data(repeating: 7, count: 100))
+        let out = try XCTUnwrap(SoundKit.repeatPCM(w, 3))
+        let size = out.subdata(in: 40..<44).withUnsafeBytes { $0.load(as: UInt32.self) }
+        XCTAssertEqual(Int(size), out.count - 44)
+        XCTAssertEqual(out.count, 44 + 300 + 2 * 6615)
+    }
+}
+
+final class ProgramDataTests: XCTestCase {
+    func testDecodingSanitizesBlocks() throws {
+        let json = #"{"kind":"k37","ex":["squat","<x>","legExt","rdl"],"sets":99,"rest":1,"week":"Z"}"#
+        let b = try JSONDecoder().decode(Block.self, from: Data(json.utf8))
+        XCTAssertEqual(b.ex, ["squat", "legExt"])
+        XCTAssertEqual(b.sets, 10)
+        XCTAssertEqual(b.rest, 10)
+        XCTAssertNil(b.week)
+    }
+
+    func testDraftBecomesLogWithResultsSwapsAndFeelings() {
+        let s = Store()
+        s.data = DataFile()
+        let day = P.defaultDays[0]
+        var d = Draft()
+        d.res["devMach|37"] = ExRes(state: "ok", feel: 1)
+        d.res["rowing|37"] = ExRes(state: "skip", why: "Machine prise")
+        d.swap["devMach"] = "devInc"
+        d.kg["devMach|37"] = 30
+        let log = s.buildLog(day: day, week: "A", d)
+        XCTAssertEqual(log.entries.count, 2)
+        XCTAssertEqual(log.entries.first?.ex, "devInc")
+        XCTAssertEqual(log.entries.first?.kg, 30)
+        XCTAssertEqual(log.entries.first?.feel, 1)
+        XCTAssertEqual(log.entries.last?.res, "skip")
+        XCTAssertEqual(log.entries.first?.step, 1)
+    }
+
+    func testRelanceMessageHasGreetingAndNoPlaceholder() {
+        let m = Relances.message(tone: "coach", name: "", seance: "Haut A", seed: 12345)
+        XCTAssertNotNil(m)
+        XCTAssertFalse(m?.contains("{") ?? true)
+    }
+}

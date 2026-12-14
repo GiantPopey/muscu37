@@ -1,14 +1,48 @@
 import Foundation
 
-enum Kind { case k37, heavy, classic }
+/// Type d'étape : 3/7, Force (lourd, 4×5 ou 4×8) ou classique.
+enum Kind: String, Codable, CaseIterable, Identifiable {
+    case k37, heavy, classic
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .k37: return "3/7"
+        case .heavy: return "Force"
+        case .classic: return "Classique"
+        }
+    }
+}
 
-struct Block {
+/// Une étape du programme : un exercice seul ou un superset de deux.
+struct Block: Codable, Hashable, Identifiable {
+    var id: String = UUID().uuidString
     var kind: Kind
     var ex: [String]
     var sets: Int = 3
     var reps: String = "12"
     var rest: Int = 60
     var sw: Int = 15
+    /// nil = toutes les semaines, "A" ou "B" = une semaine sur deux
+    var week: String? = nil
+
+    init(id: String = UUID().uuidString, kind: Kind, ex: [String], sets: Int = 3, reps: String = "12",
+         rest: Int = 60, sw: Int = 15, week: String? = nil) {
+        self.id = id; self.kind = kind; self.ex = ex; self.sets = sets; self.reps = reps
+        self.rest = rest; self.sw = sw; self.week = week
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = (try? c.decode(String.self, forKey: .id)) ?? UUID().uuidString
+        kind = (try? c.decode(Kind.self, forKey: .kind)) ?? .k37
+        ex = ((try? c.decode([String].self, forKey: .ex)) ?? []).filter(P.validId).prefix(2).map { $0 }
+        sets = min(max((try? c.decode(Int.self, forKey: .sets)) ?? 3, 1), 10)
+        reps = String(((try? c.decode(String.self, forKey: .reps)) ?? "12").prefix(10))
+        rest = min(max((try? c.decode(Int.self, forKey: .rest)) ?? 60, 10), 600)
+        sw = min(max((try? c.decode(Int.self, forKey: .sw)) ?? 15, 5), 120)
+        let w = try? c.decode(String.self, forKey: .week)
+        week = (w == "A" || w == "B") ? w : nil
+    }
 }
 
 struct Step: Hashable {
@@ -18,14 +52,14 @@ struct Step: Hashable {
     var secs: Int
 }
 
-struct Day: Identifiable {
-    let id: String
-    let name: String
-    let short: String
-    let title: String
-    let upper: Bool
-    let make: (String) -> [Block]
-    func blocks(_ week: String) -> [Block] { make(week) }
+struct Day: Codable, Identifiable, Hashable {
+    var id: String
+    var name: String
+    var short: String
+    var title: String
+    var upper: Bool
+    var plan: [Block]
+    func blocks(_ week: String) -> [Block] { plan.filter { ($0.week == nil || $0.week == week) && !$0.ex.isEmpty } }
 }
 
 enum P {
@@ -39,6 +73,11 @@ enum P {
         "facePull": "Face pull", "rdl": "Soulevé de terre roumain", "presse": "Presse à cuisses",
         "hipThrust": "Hip thrust", "avantBras": "Avant-bras"
     ]
+    /// Exercices créés par l'utilisateur (identifiant → nom), tenus à jour par le Store.
+    static var custom: [String: String] = [:]
+    /// Programme en cours (modifiable), tenu à jour par le Store.
+    static var program: [Day] = defaultDays
+
     static let defaults: [String: Double] = [
         "devInc": 20, "pouHaut": 45, "devMach": 40, "rowing": 25, "poulPecs": 7.5, "biceps": 20, "elevLat": 8,
         "triceps": 12, "poulAbdos": 12, "machAbdos": 15, "squat": 60, "legExt": 50, "poulFess": 8, "basDos": 25,
@@ -46,58 +85,75 @@ enum P {
     ]
     static let uni: Set<String> = ["elevLat", "poulFess"]
     static let bigSteps: Set<String> = ["squat", "rdl", "presse", "legExt", "legCurl", "hipThrust"]
-    static func name(_ x: String) -> String { names[x] ?? x }
-    static func step(_ x: String) -> Double { bigSteps.contains(x) ? 5 : 2.5 }
 
-    static let memo: [String] = [
-        "3/7 = séries de 3, 4, 5, 6, 7 répétitions, 15 s de repos, même charge (environ ce que tu ferais 10 à 12 fois).",
-        "Super-set 3/7 : cycle complet de A, 30 s, cycle de B, 30 s, 2e cycle de A, 30 s, 2e cycle de B.",
-        "Exercice 3/7 seul : 2 min 30 entre les 2 cycles.",
-        "Lourd : alterner série par série, 1 min 30 entre chaque, ne pas aller à l'échec.",
-        "Sem. A : haut 4×5 / bas 4×8. Sem. B : haut 4×8 / bas 4×5.",
-        "2 cycles propres ou toutes les séries réussies : monte la charge la séance suivante.",
-        "Finir les 3/7 à 1 ou 2 répétitions de l'échec. Jamais d'échec sur squat et soulevé roumain."
+    /// Groupes musculaires de la bibliothèque d'exercices.
+    static let groups: [(name: String, ex: [String])] = [
+        ("Pecs", ["devInc", "devMach", "poulPecs"]),
+        ("Dos", ["pouHaut", "rowing", "facePull", "basDos", "shrugs"]),
+        ("Épaules", ["devEp", "machEp", "elevLat"]),
+        ("Bras", ["biceps", "triceps", "avantBras"]),
+        ("Jambes", ["squat", "presse", "legExt", "legCurl", "rdl", "hipThrust", "poulFess", "mollets"]),
+        ("Abdos", ["poulAbdos", "releves", "machAbdos"])
     ]
 
-    static let days: [Day] = [
-        Day(id: "lun", name: "Lundi", short: "Lun", title: "Haut A", upper: true, make: { (_: String) -> [Block] in [
+    static func validId(_ x: String) -> Bool {
+        !x.isEmpty && x.count <= 40 && x.allSatisfy { $0.isLetter || $0.isNumber || $0 == "_" || $0 == "-" }
+    }
+    static func known(_ x: String) -> Bool { names[x] != nil || custom[x] != nil }
+    static func name(_ x: String) -> String { names[x] ?? custom[x] ?? x }
+    static func step(_ x: String) -> Double { bigSteps.contains(x) ? 5 : 2.5 }
+
+    /// Icône SF Symbols propre à chaque famille d'exercices.
+    static func icon(_ x: String) -> String {
+        switch x {
+        case "devInc", "devMach": return "dumbbell.fill"
+        case "poulPecs": return "figure.arms.open"
+        case "pouHaut", "rowing", "facePull": return "figure.rower"
+        case "basDos", "rdl", "hipThrust", "poulFess": return "figure.flexibility"
+        case "shrugs", "devEp", "machEp", "elevLat": return "figure.cross.training"
+        case "biceps", "triceps", "avantBras": return "figure.strengthtraining.functional"
+        case "squat", "presse", "legExt", "legCurl", "mollets": return "figure.strengthtraining.traditional"
+        case "poulAbdos", "releves", "machAbdos": return "figure.core.training"
+        default: return "dumbbell"
+        }
+    }
+
+    static let defaultDays: [Day] = [
+        Day(id: "lun", name: "Lundi", short: "Lun", title: "Haut A", upper: true, plan: [
             Block(kind: .heavy, ex: ["devInc", "pouHaut"]),
             Block(kind: .k37, ex: ["devMach", "rowing"]),
             Block(kind: .k37, ex: ["poulPecs", "biceps"]),
             Block(kind: .k37, ex: ["elevLat", "triceps"]),
             Block(kind: .classic, ex: ["poulAbdos", "releves"], sets: 3, reps: "12-15", rest: 60, sw: 15),
             Block(kind: .classic, ex: ["shrugs", "machAbdos"], sets: 3, reps: "12", rest: 60, sw: 15)
-        ] }),
-        Day(id: "mar", name: "Mardi", short: "Mar", title: "Bas A", upper: false, make: { (_: String) -> [Block] in [
+        ]),
+        Day(id: "mar", name: "Mardi", short: "Mar", title: "Bas A", upper: false, plan: [
             Block(kind: .heavy, ex: ["squat"]),
             Block(kind: .k37, ex: ["legExt", "legCurl"]),
             Block(kind: .k37, ex: ["poulFess"]),
             Block(kind: .k37, ex: ["mollets"]),
             Block(kind: .classic, ex: ["basDos"], sets: 3, reps: "12-15", rest: 90, sw: 15)
-        ] }),
-        Day(id: "jeu", name: "Jeudi", short: "Jeu", title: "Haut B", upper: true, make: { (_: String) -> [Block] in [
+        ]),
+        Day(id: "jeu", name: "Jeudi", short: "Jeu", title: "Haut B", upper: true, plan: [
             Block(kind: .k37, ex: ["devMach", "pouHaut"]),
             Block(kind: .heavy, ex: ["devEp", "rowing"]),
             Block(kind: .k37, ex: ["biceps", "triceps"]),
             Block(kind: .k37, ex: ["machEp", "facePull"]),
             Block(kind: .classic, ex: ["machAbdos", "releves"], sets: 3, reps: "12-15", rest: 60, sw: 15)
-        ] }),
-        Day(id: "sam", name: "Samedi", short: "Sam", title: "Bas B", upper: false, make: { (w: String) -> [Block] in
-            let alt: Block = w == "A"
-                ? Block(kind: .classic, ex: ["hipThrust"], sets: 3, reps: "8-12", rest: 120, sw: 15)
-                : Block(kind: .k37, ex: ["poulFess"])
-            return [
-                Block(kind: .heavy, ex: ["rdl"]),
-                Block(kind: .k37, ex: ["presse"]),
-                Block(kind: .k37, ex: ["legCurl", "legExt"]),
-                alt,
-                Block(kind: .k37, ex: ["mollets"]),
-                Block(kind: .k37, ex: ["avantBras"])
-            ]
-        })
+        ]),
+        Day(id: "sam", name: "Samedi", short: "Sam", title: "Bas B", upper: false, plan: [
+            Block(kind: .heavy, ex: ["rdl"]),
+            Block(kind: .k37, ex: ["presse"]),
+            Block(kind: .k37, ex: ["legCurl", "legExt"]),
+            Block(kind: .classic, ex: ["hipThrust"], sets: 3, reps: "8-12", rest: 120, sw: 15, week: "A"),
+            Block(kind: .k37, ex: ["poulFess"], week: "B"),
+            Block(kind: .k37, ex: ["mollets"]),
+            Block(kind: .k37, ex: ["avantBras"])
+        ])
     ]
 
-    static func day(_ id: String) -> Day { days.first { $0.id == id } ?? days[0] }
+    static var days: [Day] { program }
+    static func day(_ id: String) -> Day { days.first { $0.id == id } ?? days.first ?? defaultDays[0] }
 
     static func fmt(_ b: Block, upper: Bool, week: String) -> String {
         switch b.kind {
@@ -107,13 +163,21 @@ enum P {
         }
     }
 
+    static func fmtLabel(_ f: String) -> String {
+        switch f {
+        case "37": return "3/7"
+        case "cl": return "classique"
+        default: return "Force " + f
+        }
+    }
+
     static func minutes(_ b: Block) -> Double {
         switch b.kind {
         case .k37:
             if b.ex.count > 1 { return b.ex.contains(where: { uni.contains($0) }) ? 11 : 10.5 }
-            return uni.contains(b.ex[0]) ? 7.5 : 7
+            return uni.contains(b.ex.first ?? "") ? 7.5 : 7
         case .heavy:
-            return b.ex.count > 1 ? 14 : (b.ex[0] == "squat" ? 15 : 14)
+            return b.ex.count > 1 ? 14 : (b.ex.first == "squat" ? 15 : 14)
         case .classic:
             if b.ex.count > 1 { return b.ex.contains("shrugs") ? 7 : 8 }
             return b.rest >= 120 ? 8 : 5
@@ -123,12 +187,16 @@ enum P {
     static func subtitle(_ b: Block, fmt: String) -> String {
         let m = nf(minutes(b)) + " min"
         switch b.kind {
-        case .k37: return "3/7 × 2 cycles · " + (b.ex.count > 1 ? "super-set" : "seul") + " · " + m
-        case .heavy: return (b.ex.count > 1 ? "série par série" : "repos 2:30") + " · " + m
+        case .k37: return "3/7 × 2 cycles · " + (b.ex.count > 1 ? "superset" : "seul") + " · " + m
+        case .heavy: return "Force \(fmt) · " + (b.ex.count > 1 ? "série par série" : "repos 2:30") + " · " + m
         case .classic:
             let r = b.rest >= 120 ? "2:00" : (b.rest >= 90 ? "1:30" : "1:00")
             return "\(b.sets) × \(b.reps) · repos \(r) · " + m
         }
+    }
+
+    static func stepTitle(_ b: Block, index: Int) -> String {
+        "Étape \(index + 1) · " + (b.kind == .heavy ? "Force" : (b.ex.count > 1 ? "Superset" : (b.kind == .k37 ? "3/7" : "Classique")))
     }
 
     static func dayMinutes(_ d: Day, week: String) -> Int {
@@ -137,6 +205,7 @@ enum P {
 
     static func steps(_ b: Block, fmt: String) -> [Step] {
         var s: [Step] = []
+        guard let first = b.ex.first else { return s }
         func w(_ x: String, _ l: String) { s.append(Step(work: true, ex: x, label: l, secs: 0)) }
         func r(_ sec: Int, _ l: String) { s.append(Step(work: false, ex: "", label: l, secs: sec)) }
         func cycle(_ x: String) {
@@ -152,11 +221,11 @@ enum P {
         }
         if b.kind == .k37 {
             if b.ex.count > 1 {
-                let a = b.ex[0], c = b.ex[1]
+                let a = first, c = b.ex[1]
                 cycle(a); r(30, "Change de poste"); cycle(c); r(30, "Change de poste")
                 cycle(a); r(30, "Change de poste"); cycle(c)
             } else {
-                cycle(b.ex[0]); r(150, "Repos entre les cycles"); cycle(b.ex[0])
+                cycle(first); r(150, "Repos entre les cycles"); cycle(first)
             }
             return s
         }
@@ -164,15 +233,15 @@ enum P {
         let n = heavy ? 4 : b.sets
         let reps = heavy ? String(fmt.split(separator: "×").last ?? "") : b.reps
         let rest = heavy ? (b.ex.count > 1 ? 90 : 150) : b.rest
-        for i in 1...n {
+        for i in 1...max(n, 1) {
             let lab = "Série \(i)/\(n) · \(reps) rép."
             if b.ex.count > 1 {
-                w(b.ex[0], lab)
+                w(first, lab)
                 r(heavy ? 90 : b.sw, heavy ? "Repos" : "Change de poste")
                 w(b.ex[1], lab)
                 if i < n { r(rest, "Repos") }
             } else {
-                w(b.ex[0], lab)
+                w(first, lab)
                 if i < n { r(rest, "Repos") }
             }
         }
