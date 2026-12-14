@@ -1,6 +1,6 @@
 name: SideStore avec Santé (HealthKit)
 
-# Version non officielle de SideStore 0.6.4 avec un seul changement (10 lignes) :
+# Version non officielle de SideStore 0.7.0-alpha avec un seul changement (10 lignes) :
 # quand une app déclare l'accès à Santé, SideStore demande à Apple de l'activer pour cette app.
 # Sans ça, Apple renvoie un profil sans Santé et le bouton Santé de Muscu 3/7 ne peut rien demander.
 # Correctif repris de github.com/scootsy/HIIT (licence MIT) : scripts/sidestore-healthkit/.
@@ -27,7 +27,7 @@ on:
       xcode:
         description: "Version d'Xcode (avancé)"
         type: string
-        default: "26.4"
+        default: "26.2"
 
 permissions:
   contents: read
@@ -38,17 +38,17 @@ concurrency:
 
 env:
   # Pinned to what the patch was written and checked against. SideStore's
-  # 0.6.4 tag, and the SideSign (signing library) revision that tag uses.
+  # 0.7.0-alpha tag (0.6.4 and earlier: sign-in broken), and the SideSign (signing library) revision that tag uses.
   SIDESTORE_REPO: SideStore/SideStore
-  SIDESTORE_TAG: "0.6.4"
-  SIDESTORE_SHA: f93a95c079057090bea355453ef24f6e8668dfa9
-  SIDESIGN_SHA: 7f818429fec3c8d7b63871b8bfdf063603cd2115
+  SIDESTORE_TAG: "0.7.0-alpha"
+  SIDESTORE_SHA: 6032424a0e56c1c319762e786099bdd9186a238b
+  SIDESIGN_SHA: a731c0d5a9a6617c7b385ae493e07ffb7f81cd5d
   BUNDLE_ID: com.SideStore.SideStore
 
 jobs:
   build:
     name: Build SideStore with HealthKit
-    # SideStore built 0.6.4 on macos-26 with Xcode 26.4; the same here.
+    # SideStore built 0.7.0-alpha on macos-26 with Xcode 26.2; the same here.
     runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 60
     steps:
@@ -91,7 +91,7 @@ jobs:
 
       - name: Select Xcode
         env:
-          WANT: ${{ inputs.xcode || '26.4' }}
+          WANT: ${{ inputs.xcode || '26.2' }}
         run: |
           DIR=$(ls -d "/Applications/Xcode_${WANT}.app" "/Applications/Xcode_${WANT}"*.app 2>/dev/null | head -n 1 || true)
           if [ -n "$DIR" ]; then
@@ -113,7 +113,7 @@ jobs:
           set -o pipefail
           mkdir -p build/logs
           NSUnbufferedIO=YES make -B build 2>&1 | tee -a build/logs/build.log | xcbeautify --renderer github-actions
-          # Stock and patched SideStore are both "0.6.4"; a different name
+          # Stock and patched SideStore have the same version; a different name
           # under the icon is the only way to tell which one is installed.
           /usr/libexec/PlistBuddy -c "Delete :CFBundleDisplayName" SideStore.xcarchive/Products/Applications/SideStore.app/Info.plist 2> /dev/null || true
           /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string SideStore HK" SideStore.xcarchive/Products/Applications/SideStore.app/Info.plist
@@ -207,5 +207,9 @@ jobs:
             gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --prerelease --latest=false \
               --title "SideStore $SIDESTORE_TAG + Santé (non officiel)" --notes-file notes.md
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file notes.md --prerelease
+          # Remove IPAs of other SideStore versions so only the current one can be picked
+          for OLD in $(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' | grep '\.ipa$' | grep -v -- "-${SIDESTORE_TAG}-" || true); do
+            gh release delete-asset "$TAG" "$OLD" --repo "$GITHUB_REPOSITORY" --yes
+          done
           gh release upload "$TAG" out/*.ipa out/BUILD-INFO.txt --repo "$GITHUB_REPOSITORY" --clobber
           echo "Publié : $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"
