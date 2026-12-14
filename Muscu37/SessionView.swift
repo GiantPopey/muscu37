@@ -142,6 +142,7 @@ struct SessionView: View {
                     Notif.cancel("manual")
                 } label: {
                     Label(mmss(e.timeIntervalSince(now)), systemImage: "xmark")
+                        .accessibilityLabel("Arrêter le minuteur")
                         .labelStyle(.titleAndIcon).monospacedDigit().bold()
                 }
                 .buttonStyle(.borderedProminent)

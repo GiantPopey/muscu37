@@ -183,5 +183,6 @@ enum P {
 func nf(_ v: Double) -> String { v.formatted(.number.precision(.fractionLength(0...1))) }
 func mmss(_ t: TimeInterval) -> String {
     let s = max(0, Int(t.rounded(.up)))
-    return "\(s / 60):" + String(format: "%02d", s % 60)
+    let r = s % 60
+    return "\(s / 60):" + (r < 10 ? "0" : "") + "\(r)"
 }

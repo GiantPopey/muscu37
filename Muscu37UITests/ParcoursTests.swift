@@ -1,0 +1,89 @@
+import XCTest
+
+final class ParcoursTests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUpWithError() throws {
+        continueAfterFailure = true
+        app = XCUIApplication()
+        app.launchArguments = ["-uitest"]
+        app.launch()
+    }
+
+    private func shot(_ name: String) {
+        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        a.name = name
+        a.lifetime = .keepAlways
+        add(a)
+    }
+
+    private func scrollTo(_ e: XCUIElement, max: Int = 12) {
+        var n = 0
+        while !e.isHittable && n < max { app.swipeUp(); n += 1 }
+    }
+
+    func testParcoursComplet() {
+        // 1. Écran Séance
+        app.segmentedControls.buttons["Lun"].tap()
+        XCTAssertTrue(app.navigationBars["Lundi"].waitForExistence(timeout: 5))
+        shot("01-seance-lundi")
+
+        // 2. Coach : série, repos, passer, quitter
+        let coach = app.buttons["Lancer le coach"].firstMatch
+        XCTAssertTrue(coach.waitForExistence(timeout: 5))
+        coach.tap()
+        let fait = app.buttons["Fait"]
+        XCTAssertTrue(fait.waitForExistence(timeout: 5))
+        shot("02-coach-serie")
+        fait.tap()
+        let passer = app.buttons["Passer le repos"]
+        XCTAssertTrue(passer.waitForExistence(timeout: 5))
+        sleep(2)
+        shot("03-coach-repos")
+        passer.tap()
+        XCTAssertTrue(fait.waitForExistence(timeout: 5))
+        app.buttons["Quitter"].tap()
+
+        // 3. Saisie d'une charge et interrupteur
+        let field = app.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.press(forDuration: 1.0)
+        if app.menuItems["Select All"].exists { app.menuItems["Select All"].tap() }
+        if app.menuItems["Tout sélectionner"].exists { app.menuItems["Tout sélectionner"].tap() }
+        field.typeText("22.5")
+        if app.toolbars.buttons["OK"].exists { app.toolbars.buttons["OK"].tap() }
+        shot("04-saisie-charge")
+
+        // 4. Réglages son et vibrations
+        app.buttons["Réglages"].tap()
+        let son = app.switches["Son"]
+        XCTAssertTrue(son.waitForExistence(timeout: 5))
+        shot("05-reglages")
+        app.navigationBars.buttons["OK"].tap()
+
+        // 5. Minuteur manuel
+        app.buttons["15 s"].tap()
+        XCTAssertTrue(app.buttons["Arrêter le minuteur"].waitForExistence(timeout: 3))
+        shot("06-minuteur")
+        app.buttons["Arrêter le minuteur"].tap()
+
+        // 6. Enregistrer la séance
+        let fin = app.buttons["Terminer et enregistrer la séance"]
+        scrollTo(fin)
+        fin.tap()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Séance enregistrée'")).firstMatch.waitForExistence(timeout: 5))
+        shot("07-seance-enregistree")
+
+        // 7. Progrès : pesée et graphique
+        app.tabBars.buttons["Progrès"].tap()
+        let poids = app.textFields["Poids en kg"]
+        scrollTo(poids)
+        poids.tap()
+        poids.typeText("95.4")
+        app.buttons["Ajouter"].tap()
+        app.swipeDown(); app.swipeDown()
+        shot("08-progres")
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'kg'")).firstMatch.exists)
+    }
+}

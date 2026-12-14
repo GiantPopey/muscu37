@@ -100,7 +100,17 @@ final class Store {
         .urls(for: .documentDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("muscu37.json")
 
-    init() { load() }
+    static var isUITest: Bool { ProcessInfo.processInfo.arguments.contains("-uitest") }
+
+    init() {
+        if Store.isUITest {
+            UserDefaults.standard.set(true, forKey: "sound")
+            UserDefaults.standard.set(true, forKey: "haptics")
+            save()
+        } else {
+            load()
+        }
+    }
 
     func load() {
         if let d = try? Data(contentsOf: url), let f = try? JSONDecoder().decode(DataFile.self, from: d) {

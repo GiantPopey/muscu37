@@ -86,7 +86,10 @@ struct Muscu37App: App {
 
     init() {
         UNUserNotificationCenter.current().delegate = NotifDelegate.shared
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+        // Pendant les tests automatiques : données vierges, pas de demande d'autorisation.
+        if !Store.isUITest {
+            UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+        }
     }
 
     var body: some Scene {

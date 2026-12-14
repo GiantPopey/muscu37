@@ -25,22 +25,19 @@ jobs:
   semgrep:
     needs: prepare
     runs-on: ubuntu-latest
-    container: semgrep/semgrep
     steps:
       - name: Récupérer le code
         run: |
           git -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
             clone --depth 1 "https://github.com/$REPO.git" src
       - name: Semgrep (OWASP Top 10, Swift, secrets, GitHub Actions)
-        working-directory: src
         run: |
-          semgrep scan --metrics=off \
+          docker run --rm -v "$PWD:/w" -w /w/src semgrep/semgrep semgrep scan --metrics=off \
             --config p/owasp-top-ten --config p/swift --config p/secrets --config p/github-actions \
-            --sarif-output=../semgrep.sarif --text-output=../semgrep.txt || true
+            --sarif-output=/w/semgrep.sarif --text-output=/w/semgrep.txt || true
+          ls -la semgrep.*
       - name: Publier
-        run: |
-          apk add --no-cache github-cli >/dev/null 2>&1 || pip install -q gh >/dev/null 2>&1 || true
-          gh release upload securite semgrep.sarif semgrep.txt --repo "$REPO" --clobber
+        run: gh release upload securite semgrep.sarif semgrep.txt --repo "$REPO" --clobber
 
   gitleaks:
     needs: prepare
