@@ -32,7 +32,7 @@ jobs:
             clone --depth 1 "https://github.com/$REPO.git" src
       - name: Semgrep (OWASP Top 10, Swift, secrets, GitHub Actions)
         run: |
-          docker run --rm -u root -v "$PWD:/w" -w /w/src semgrep/semgrep semgrep scan --metrics=off \
+          docker run --rm -u root -v "$PWD:/w" -w /w/src --entrypoint semgrep semgrep/semgrep scan --metrics=off \
             --config p/owasp-top-ten --config p/swift --config p/secrets --config p/github-actions \
             --sarif-output=/w/semgrep.sarif --text-output=/w/semgrep.txt || true
           ls -la semgrep.*
