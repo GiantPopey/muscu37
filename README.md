@@ -12,7 +12,7 @@ Carnet d'entraînement de musculation pour iPhone, construit autour de la métho
 - **Sauvegarde** : export / import JSON, compatible avec la version web.
 
 ## Installation (sans Mac)
-1. Télécharger `Muscu37.ipa` dans la dernière [Release](../../releases/latest) et vérifier son empreinte (`Muscu37.ipa.sha256`).
+1. Télécharger `Muscu37.ipa` dans la dernière version publiée ([Releases](../../releases/latest)) et vérifier son empreinte (`Muscu37.ipa.sha256`).
 2. L'installer avec [Sideloadly](https://sideloadly.io) et un identifiant Apple gratuit (valable 7 jours, puis réinstaller).
 
 ## Structure du code
@@ -29,7 +29,7 @@ Carnet d'entraînement de musculation pour iPhone, construit autour de la métho
 | `project.yml` | Description du projet Xcode (XcodeGen) |
 | `Muscu37Tests/`, `Muscu37UITests/` | Tests automatiques |
 | `web/index.html` | Version web (même programme, sans rappels), publiée comme page Claude |
-| `.github/workflows/` | Compilation, tests sur simulateur, tests de sécurité |
+| `.github/workflows/livraison.yml` | Chaîne de livraison : tests, compilation, contrôles de sécurité, publication |
 
 ## Tests
 - `Muscu37Tests` : logique du programme et sécurité des imports.

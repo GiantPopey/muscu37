@@ -9,7 +9,15 @@
 ## Référentiel
 OWASP Mobile Top 10 (2024) et OWASP MASVS. Détail des mesures par version dans `CHANGELOG.md`.
 
-## Tests automatiques (workflow « Tests de sécurité »)
+## Quand les contrôles s'exécutent (workflow « Livraison »)
+1. À chaque modification : tests fonctionnels (unitaires + parcours sur iPhone simulé).
+2. Nouvelle version (numéro changé dans `project.yml`) : compilation du candidat, puis tous les contrôles ci-dessous.
+3. Publication de la version uniquement si tout est passé.
+4. Chaque lundi : contrôle de la version en production avec les règles à jour.
+
+La sécurité est d'abord appliquée à l'écriture du code (OWASP MASVS / Mobile Top 10) ; les contrôles la vérifient.
+
+## Contrôles
 | Outil | Éditeur | Ce qu'il vérifie |
 |---|---|---|
 | CodeQL (security-extended) | GitHub | Failles dans le code Swift |

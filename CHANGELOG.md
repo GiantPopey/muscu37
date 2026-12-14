@@ -3,6 +3,15 @@
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec son empreinte SHA-256.
 
+## [1.5.0] – 2026-12-14
+### Modifications
+- Rappels : période « Début / Fin » avec un interrupteur « Toujours » quand il n'y a pas de date d'arrêt.
+### Outillage
+- Chaîne de livraison unique : tests fonctionnels à chaque modification ; compilation, contrôles de sécurité et publication seulement quand une nouvelle version est prête ; contrôle hebdomadaire de la version en production.
+- La publication est bloquée si un contrôle échoue (CodeQL, Semgrep, Gitleaks, MobSF : aucun problème grave et score ≥ 80).
+- Snyk Code et SonarQube Cloud prêts, activés par les secrets `SNYK_TOKEN` et `SONAR_TOKEN`.
+- Chaque version publiée porte son étiquette (vX.Y.Z) et sa release du même nom.
+
 ## [1.4.0] – 2026-12-14
 ### Ajouts
 - Rappels de séance et de pesée (Réglages › Rappels) : notifications de l'app, jours de la semaine, heure, fréquence (chaque semaine à toutes les 4 semaines), période avec date de début et date de fin, ou « Toujours » (sans arrêt) par un interrupteur, activation rapide, aperçu des prochains rappels.
