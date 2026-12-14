@@ -47,9 +47,9 @@ jobs:
           V=$(grep CFBundleShortVersionString project.yml | cut -d'"' -f2)
           { grep -v '^#' .github/version-tags.txt; echo "v$V $GITHUB_SHA"; } | while read -r tag sha; do
             [ -z "$tag" ] && continue
-            if gh api "repos/${{ github.repository }}/git/ref/tags/$tag" >/dev/null 2>&1; then
+            if gh api "repos/${{ github.repository }}/git/ref/tags/$tag" </dev/null >/dev/null 2>&1; then
               echo "$tag existe déjà"
             else
-              gh api -X POST "repos/${{ github.repository }}/git/refs" -f ref="refs/tags/$tag" -f sha="$sha" >/dev/null && echo "$tag créée"
+              gh api -X POST "repos/${{ github.repository }}/git/refs" -f ref="refs/tags/$tag" -f sha="$sha" </dev/null >/dev/null && echo "$tag créée" || echo "::warning::$tag non créée"
             fi
           done

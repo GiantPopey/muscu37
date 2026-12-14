@@ -66,17 +66,19 @@ final class ImportSecurityTests: XCTestCase {
 
     func testMaliciousOrInvalidValuesAreRejected() {
         let s = freshStore()
-        let json = #"{"logs":[
-          {"id":"a","date":"2026-13-45","day":"lun","week":"A","entries":[]},
-          {"id":"b","date":"2026-12-07","day":"dimanche","week":"A","entries":[]},
-          {"id":"c","date":"2026-12-07","day":"lun","week":"Z","entries":[]},
-          {"id":"d","date":"2026-12-08","day":"mar","week":"B","entries":[
-             {"ex":"squat","fmt":"4×5","kg":99999,"ok":true},
-             {"ex":"<script>","fmt":"37","kg":10,"ok":true},
-             {"ex":"squat","fmt":"drop table","kg":10,"ok":true},
-             {"ex":"squat","fmt":"4×8","kg":-5,"ok":true},
-             {"ex":"squat","fmt":"4×8","kg":70,"ok":false}]}],
-          "weights":[{"id":"w","date":"2026-12-07","kg":5000},{"id":"w2","date":"nope","kg":90}]}"#
+        let json = #"""
+        {"logs":[
+        {"id":"a","date":"2026-13-45","day":"lun","week":"A","entries":[]},
+        {"id":"b","date":"2026-12-07","day":"dimanche","week":"A","entries":[]},
+        {"id":"c","date":"2026-12-07","day":"lun","week":"Z","entries":[]},
+        {"id":"d","date":"2026-12-08","day":"mar","week":"B","entries":[
+        {"ex":"squat","fmt":"4×5","kg":99999,"ok":true},
+        {"ex":"<script>","fmt":"37","kg":10,"ok":true},
+        {"ex":"squat","fmt":"drop table","kg":10,"ok":true},
+        {"ex":"squat","fmt":"4×8","kg":-5,"ok":true},
+        {"ex":"squat","fmt":"4×8","kg":70,"ok":false}]}],
+        "weights":[{"id":"w","date":"2026-12-07","kg":5000},{"id":"w2","date":"nope","kg":90}]}
+        """#
         XCTAssertEqual(s.importJSON(json), 1)
         XCTAssertEqual(s.data.logs.first?.entries.count, 1)
         XCTAssertEqual(s.data.logs.first?.entries.first?.kg, 70)
