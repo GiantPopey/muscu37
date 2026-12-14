@@ -6,11 +6,14 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 ## [1.5.0] – 2026-12-14
 ### Modifications
 - Rappels : période « Début / Fin » avec un interrupteur « Toujours » quand il n'y a pas de date d'arrêt.
-### Outillage
-- Chaîne de livraison unique : tests fonctionnels à chaque modification ; compilation, contrôles de sécurité et publication seulement quand une nouvelle version est prête ; contrôle hebdomadaire de la version en production.
-- La publication est bloquée si un contrôle échoue (CodeQL, Semgrep, Gitleaks, MobSF : aucun problème grave et score ≥ 80).
-- Snyk Code et SonarQube Cloud prêts, activés par les secrets `SNYK_TOKEN` et `SONAR_TOKEN`.
-- Chaque version publiée porte son étiquette (vX.Y.Z) et sa release du même nom.
+### Outillage (chaîne DevSecOps)
+- Chaîne de livraison unique organisée en graphe : contrôles indépendants en parallèle, étapes dépendantes en séquence.
+- À chaque modification du code (pas pour la seule documentation) : tests fonctionnels, Gitleaks et Semgrep en parallèle ; une nouvelle modification annule le passage devenu obsolète.
+- Nouvelle version seulement : compilation du candidat, puis CodeQL, MobSF, SBOM (Syft), Snyk et SonarQube Cloud en parallèle.
+- Publication bloquée si un contrôle échoue, puis validation manuelle (environnement « production ») ; provenance du .ipa attestée (Sigstore) ; SBOM joint à la version.
+- Contrôle hebdomadaire de la version en production.
+- Fuzzing de l'import (2 000 entrées aléatoires ou malformées par passage).
+- Contrôle des secrets avant commit (pre-commit + Gitleaks) pour un poste de développement.
 
 ## [1.4.0] – 2026-12-14
 ### Ajouts

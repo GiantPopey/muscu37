@@ -1,15 +1,20 @@
-# Chaîne de livraison de Muscu 3/7
+# Chaîne de livraison de Muscu 3/7 (graphe de jobs : en parallèle quand c'est indépendant,
+# en séquence quand une étape a besoin du résultat de la précédente)
 #
-# À chaque modification : tests fonctionnels uniquement (unitaires + parcours sur iPhone simulé).
-# Quand la version de project.yml change (nouvelle version prête) :
-#   tests → compilation du candidat → contrôles de sécurité → publication de la version.
-# Chaque lundi : contrôles de sécurité de la version en production (nouvelles règles, nouvelles failles).
+# 1. À chaque modification du code (pas pour la seule documentation), en parallèle :
+#    tests unitaires + parcours sur iPhone simulé, Gitleaks (secrets), Semgrep (SAST rapide).
+# 2. Si la version de project.yml est nouvelle : compilation du candidat (attend que 1 soit vert),
+#    puis en parallèle CodeQL, MobSF, SBOM, Snyk, SonarQube Cloud.
+# 3. Publication : attend tous les contrôles bloquants, puis la validation manuelle
+#    (environnement « production »), atteste la provenance du .ipa et publie la version.
+# Chaque lundi : contrôles complets de la version en production (nouvelles règles, nouvelles failles).
 # La sécurité est appliquée dès l'écriture du code (OWASP MASVS, voir SECURITY.md) ;
 # les contrôles ne font que la vérifier avant la mise en production.
 name: Livraison
 on:
   push:
     branches: [main]
+    paths-ignore: ["**.md", "web/**", ".github/dependabot.yml"]
   schedule:
     - cron: "17 5 * * 1"
   workflow_dispatch:
@@ -44,8 +49,16 @@ jobs:
           [ "${{ inputs.forcer }}" = "true" ] && N=true
           echo "nouvelle=$N" >> "$GITHUB_OUTPUT"
           echo "Version $V — nouvelle version à publier : $N"
+      - name: Préparer les espaces de rapports
+        run: |
+          for r in tests:"Tests sur iPhone simulé" securite:"Rapports de sécurité" candidat:"Version candidate (non publiée)"; do
+            t=${r%%:*}; n=${r#*:}
+            gh release view "$t" --repo "$REPO" >/dev/null 2>&1 || \
+              gh release create "$t" --repo "$REPO" --prerelease --title "$n" --notes "Généré par la chaîne de livraison. Ne pas installer."
+          done
 
   tests:
+    needs: version
     if: github.event_name != 'schedule'
     runs-on: macos-15
     timeout-minutes: 45
@@ -83,15 +96,12 @@ jobs:
           xcrun xcresulttool export attachments --path result.xcresult --output-path out || true
           grep -E "Test Case .*(passed|failed)|error:|\*\* TEST" test.log > out/tests.txt || tail -80 test.log > out/tests.txt
           cp simulateur.txt out/ || true
-          gh release view tests --repo "$REPO" >/dev/null 2>&1 || \
-            gh release create tests --repo "$REPO" --prerelease --title "Tests sur iPhone simulé" \
-              --notes "Résultats et captures du dernier passage des tests fonctionnels."
           cd out && gh release upload tests ./* --repo "$REPO" --clobber
       - name: Résultat
         run: exit "${STATUS:-1}"
 
   candidat:
-    needs: [version, tests]
+    needs: [version, tests, semgrep, gitleaks]
     if: needs.version.outputs.nouvelle == 'true'
     runs-on: macos-15
     timeout-minutes: 30
@@ -114,9 +124,6 @@ jobs:
           shasum -a 256 Muscu37.ipa | tee Muscu37.ipa.sha256
       - name: Déposer le candidat
         run: |
-          gh release view candidat --repo "$REPO" >/dev/null 2>&1 || \
-            gh release create candidat --repo "$REPO" --prerelease --title "Version candidate (non publiée)" \
-              --notes "Version en cours de contrôle de sécurité. Ne pas installer."
           gh release upload candidat Muscu37.ipa Muscu37.ipa.sha256 --repo "$REPO" --clobber
 
   prepare-securite:
@@ -130,9 +137,6 @@ jobs:
         run: |
           if [ "${{ needs.candidat.result }}" = "success" ]; then echo "source=candidat" >> "$GITHUB_OUTPUT"
           else echo "source=$(gh release view --repo "$REPO" --json tagName --jq .tagName)" >> "$GITHUB_OUTPUT"; fi
-          gh release view securite --repo "$REPO" >/dev/null 2>&1 || \
-            gh release create securite --repo "$REPO" --prerelease --title "Rapports de sécurité" \
-              --notes "Rapports des contrôles de sécurité de la dernière version contrôlée."
 
   codeql:
     needs: prepare-securite
@@ -168,8 +172,7 @@ jobs:
           python3 -c "import json,sys;r=json.load(open('codeql-swift.sarif'))['runs'][0]['results'];print(len(r),'résultat(s)');sys.exit(1 if any(x.get('level')=='error' for x in r) else 0)"
 
   semgrep:
-    needs: prepare-securite
-    if: always() && needs.prepare-securite.result == 'success'
+    needs: version
     runs-on: ubuntu-latest
     steps:
       - name: Récupérer le code
@@ -191,8 +194,7 @@ jobs:
         run: python3 -c "import json,sys;r=json.load(open('semgrep.sarif'))['runs'][0]['results'];print(len(r),'résultat(s)');sys.exit(1 if any(x.get('level')=='error' for x in r) else 0)"
 
   gitleaks:
-    needs: prepare-securite
-    if: always() && needs.prepare-securite.result == 'success'
+    needs: version
     runs-on: ubuntu-latest
     steps:
       - name: Récupérer le code
@@ -240,6 +242,22 @@ jobs:
           print('score',s['security_score'],'graves',len(s['high']))
           sys.exit(1 if s['high'] or s['security_score']<80 else 0)"
 
+  sbom:
+    # Inventaire des composants (SBOM SPDX) : code de l'app + frameworks Apple déclarés
+    needs: prepare-securite
+    if: always() && needs.prepare-securite.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code
+        run: |
+          git -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
+            clone --depth 1 "https://github.com/$REPO.git" src
+      - name: Syft
+        run: |
+          docker run --rm -v "$PWD/src:/src:ro" anchore/syft:latest dir:/src -o spdx-json > sbom.spdx.json
+          python3 -c "import json;d=json.load(open('sbom.spdx.json'));print(len(d.get('packages',[])),'composant(s) tiers détecté(s)')"
+          gh release upload securite sbom.spdx.json --repo "$REPO" --clobber
+
   snyk:
     # SAST Snyk Code : actif dès que le secret SNYK_TOKEN existe (compte Snyk gratuit)
     needs: prepare-securite
@@ -284,16 +302,31 @@ jobs:
           gh release upload securite sonar.txt --repo "$REPO" --clobber
 
   publier:
-    # Mise en production : seulement si tests, compilation et contrôles de sécurité sont passés
-    needs: [version, candidat, codeql, semgrep, gitleaks, mobsf]
+    # Mise en production : seulement si tests, compilation et contrôles de sécurité sont passés,
+    # puis après validation manuelle (règle à activer dans Settings › Environments › production)
+    needs: [version, candidat, codeql, semgrep, gitleaks, mobsf, sbom]
     if: needs.version.outputs.nouvelle == 'true'
     runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: write
+      id-token: write       # signature Sigstore sans clé (OIDC)
+      attestations: write   # attestation de provenance du .ipa
     steps:
+      - name: Récupérer le candidat contrôlé
+        run: |
+          mkdir rel && cd rel
+          gh release download candidat --repo "$REPO" --pattern "Muscu37.ipa*"
+          gh release download securite --repo "$REPO" --pattern "sbom.spdx.json"
+          shasum -a 256 -c Muscu37.ipa.sha256
+      - name: Attester la provenance (Sigstore)
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: rel/Muscu37.ipa
       - name: Publier la version et son étiquette
         run: |
           V="${{ needs.version.outputs.v }}"
-          mkdir rel && cd rel
-          gh release download candidat --repo "$REPO" --pattern "Muscu37.ipa*"
-          gh release create "v$V" Muscu37.ipa Muscu37.ipa.sha256 --repo "$REPO" --target "$GITHUB_SHA" \
+          cd rel
+          gh release create "v$V" Muscu37.ipa Muscu37.ipa.sha256 sbom.spdx.json --repo "$REPO" --target "$GITHUB_SHA" \
             --title "Muscu 3/7 v$V" --latest \
-            --notes "Version contrôlée : tests fonctionnels, CodeQL, Semgrep, Gitleaks et MobSF passés. Nouveautés : voir CHANGELOG.md. Empreinte SHA-256 dans Muscu37.ipa.sha256."
+            --notes "Version contrôlée : tests fonctionnels, Gitleaks, Semgrep, CodeQL et MobSF passés, validée manuellement. Provenance attestée (vérifier : gh attestation verify Muscu37.ipa -R $REPO). Inventaire des composants : sbom.spdx.json. Nouveautés : voir CHANGELOG.md."

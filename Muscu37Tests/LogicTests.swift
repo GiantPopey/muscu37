@@ -153,3 +153,52 @@ final class RappelTests: XCTestCase {
         XCTAssertEqual(r.everyWeeks, 4)
     }
 }
+
+/// Fuzzing de l'import : des milliers d'entrées aléatoires ou malformées ne doivent ni planter l'app
+/// ni laisser passer une valeur hors limites.
+final class ImportFuzzTests: XCTestCase {
+    private var rng = SystemRandomNumberGenerator()
+
+    private func randomValue(_ depth: Int = 0) -> Any {
+        switch Int.random(in: 0...7, using: &rng) {
+        case 0: return Double.random(in: -1e9...1e9, using: &rng)
+        case 1: return Int.random(in: Int.min / 2...Int.max / 2, using: &rng)
+        case 2: return Bool.random(using: &rng)
+        case 3: return ["squat", "lun", "4×5", "37", "A", "2026-12-07", "<script>", "", "'; DROP", String(repeating: "x", count: 300)].randomElement(using: &rng)!
+        case 4: return NSNull()
+        case 5 where depth < 3: return (0..<Int.random(in: 0...4, using: &rng)).map { _ in randomValue(depth + 1) }
+        case 6 where depth < 3:
+            let keys = ["id", "date", "day", "week", "entries", "ex", "fmt", "kg", "ok", "logs", "weights", "v"]
+            var d: [String: Any] = [:]
+            for _ in 0..<Int.random(in: 0...6, using: &rng) { d[keys.randomElement(using: &rng)!] = randomValue(depth + 1) }
+            return d
+        default: return "2026-12-0\(Int.random(in: 0...9, using: &rng))"
+        }
+    }
+
+    func testRandomBackupsNeverBreakInvariants() throws {
+        let s = Store()
+        for _ in 0..<1500 {
+            s.data = DataFile()
+            let root: [String: Any] = ["logs": (0..<Int.random(in: 0...5, using: &rng)).map { _ in randomValue(1) },
+                                       "weights": (0..<Int.random(in: 0...5, using: &rng)).map { _ in randomValue(1) }]
+            guard JSONSerialization.isValidJSONObject(root),
+                  let d = try? JSONSerialization.data(withJSONObject: root) else { continue }
+            _ = s.importJSON(String(decoding: d, as: UTF8.self))
+            for l in s.data.logs {
+                XCTAssertTrue(Store.validDate(l.date))
+                XCTAssertTrue(["A", "B"].contains(l.week))
+                for e in l.entries { XCTAssertTrue((0...500).contains(e.kg)); XCTAssertNotNil(P.names[e.ex]) }
+            }
+            for w in s.data.weights { XCTAssertTrue(w.kg > 20 && w.kg < 300) }
+        }
+    }
+
+    func testRandomBytesAreRejectedWithoutCrash() {
+        let s = Store()
+        for _ in 0..<500 {
+            let bytes = (0..<Int.random(in: 0...400, using: &rng)).map { _ in UInt8.random(in: 0...255, using: &rng) }
+            _ = s.importJSON(String(decoding: bytes, as: UTF8.self))
+        }
+    }
+}

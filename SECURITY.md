@@ -10,10 +10,15 @@
 OWASP Mobile Top 10 (2024) et OWASP MASVS. Détail des mesures par version dans `CHANGELOG.md`.
 
 ## Quand les contrôles s'exécutent (workflow « Livraison »)
-1. À chaque modification : tests fonctionnels (unitaires + parcours sur iPhone simulé).
-2. Nouvelle version (numéro changé dans `project.yml`) : compilation du candidat, puis tous les contrôles ci-dessous.
-3. Publication de la version uniquement si tout est passé.
-4. Chaque lundi : contrôle de la version en production avec les règles à jour.
+| Moment | Contrôles | Mode |
+|---|---|---|
+| Avant commit (poste de dev) | Gitleaks via pre-commit | local |
+| Chaque modification du code | Tests unitaires + fuzzing + parcours iPhone simulé, Gitleaks, Semgrep | en parallèle, bloquants |
+| Nouvelle version | Compilation du candidat, puis CodeQL, MobSF (score ≥ 80, 0 grave), SBOM, Snyk, SonarQube Cloud | en parallèle après la compilation |
+| Publication | Validation manuelle, attestation de provenance (Sigstore), SBOM joint | séquentiel, bloquée si un contrôle échoue |
+| Chaque lundi | Tous les contrôles sur la version en production | planifié |
+
+Hors périmètre, faute d'objet : DAST et tests d'API (aucun serveur, aucune API), scan d'images de conteneurs, IaC, WAF/RASP, admission controller (l'app ne tourne pas dans un cluster).
 
 La sécurité est d'abord appliquée à l'écriture du code (OWASP MASVS / Mobile Top 10) ; les contrôles la vérifient.
 
@@ -25,6 +30,8 @@ La sécurité est d'abord appliquée à l'écriture du code (OWASP MASVS / Mobil
 | Gitleaks | Gitleaks | Secrets dans le dépôt |
 | mobsfscan | OWASP MobSF | Règles MASVS sur le code |
 | MobSF | OWASP MobSF | Analyse du binaire .ipa, score AppSec |
+| Syft | Anchore | Inventaire des composants (SBOM SPDX) |
+| Attestation de provenance | GitHub / Sigstore | Preuve que le .ipa sort de cette chaîne |
 | Snyk Code | Snyk | SAST (actif avec le secret `SNYK_TOKEN`) |
 | SonarQube Cloud | SonarSource | SAST et qualité du code (actif avec le secret `SONAR_TOKEN`) |
 
