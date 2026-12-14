@@ -55,7 +55,7 @@ struct ProgressScreen: View {
                         .interpolationMethod(.monotone)
                     PointMark(x: .value("Semaine", p.date), y: .value("kg", p.kg))
                 }
-                .chartYScale(domain: .automatic(includesZero: false))
+                .chartYScale(domain: yDomain(wk.map(\.kg)))
                 .frame(height: 200)
             } else {
                 Text("Pas encore de pesée.").foregroundColor(.secondary)
@@ -135,7 +135,7 @@ struct ProgressScreen: View {
                         LineMark(x: .value("Date", p.date), y: .value("kg", p.kg))
                         PointMark(x: .value("Date", p.date), y: .value("kg", p.kg))
                     }
-                    .chartYScale(domain: .automatic(includesZero: false))
+                    .chartYScale(domain: yDomain(pts.map(\.kg)))
                     .frame(height: 200)
                 }
             }
@@ -194,6 +194,13 @@ struct ProgressScreen: View {
         guard p.count == 2 else { return k }
         let f = p[1] == "37" ? "3/7" : (p[1] == "cl" ? "classique" : p[1])
         return P.name(p[0]) + " · " + f
+    }
+
+    /// Échelle lisible même avec un seul point : au moins 2 kg d'amplitude, marge de 10 %.
+    private func yDomain(_ v: [Double]) -> ClosedRange<Double> {
+        guard let lo = v.min(), let hi = v.max() else { return 0...1 }
+        let pad = max(1, (hi - lo) * 0.1)
+        return max(0, lo - pad)...(hi + pad)
     }
 
     private func delta(_ v: Double) -> String {

@@ -29,8 +29,9 @@ jobs:
           import sys,json
           d=json.load(sys.stdin)['devices']
           c=[(k,x) for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')]
-          c.sort(key=lambda t:(t[0],t[1]['name']))
-          print(c[-1][1]['udid'])")
+          pref=[t for t in c if t[1]['name'] in ('iPhone 16','iPhone 16 Pro','iPhone 17')] or c
+          pref.sort(key=lambda t:t[0])
+          print(pref[-1][1]['udid'])")
           echo "UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl list devices available | grep "$UDID" | tee simulateur.txt
       - name: Lancer les tests (unitaires + parcours complet)

@@ -11,6 +11,9 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 ### Sécurité
 - Binaire sans chemin de recherche @rpath (alerte MobSF levée).
 - Suppression des symboles limitée à la version Release.
+### Corrections (trouvées par les captures des tests)
+- Minuteur en cours affiché sur toute la largeur au lieu d'être écrasé sur petit écran.
+- Échelle des graphiques lisible avec un seul point.
 ### Outillage
 - Étiquettes de version (v1.0.0, v1.1.0, v1.2.0, v1.3.0) créées automatiquement par la compilation.
 - Rapport Semgrep de nouveau publié.

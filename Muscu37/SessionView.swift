@@ -131,10 +131,12 @@ struct SessionView: View {
 
     private var timerBar: some View {
         HStack(spacing: 8) {
-            ForEach([15, 30, 90, 150], id: \.self) { s in
-                Button(s < 60 ? "\(s) s" : mmss(Double(s))) { startTimer(s) }
-                    .buttonStyle(.bordered)
-                    .frame(maxWidth: .infinity)
+            if tEnd == nil {
+                ForEach([15, 30, 90, 150], id: \.self) { s in
+                    Button(s < 60 ? "\(s) s" : mmss(Double(s))) { startTimer(s) }
+                        .buttonStyle(.bordered)
+                        .frame(maxWidth: .infinity)
+                }
             }
             if let e = tEnd {
                 Button {
@@ -144,6 +146,7 @@ struct SessionView: View {
                     Label(mmss(e.timeIntervalSince(now)), systemImage: "xmark")
                         .accessibilityLabel("Arrêter le minuteur")
                         .labelStyle(.titleAndIcon).monospacedDigit().bold()
+                        .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(.orange)
