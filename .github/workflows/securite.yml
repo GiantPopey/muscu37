@@ -42,7 +42,10 @@ jobs:
           [ -s semgrep.sarif ] || cp semgrep-log.txt semgrep.txt
           [ -s semgrep.sarif ] || echo '{}' > semgrep.sarif
       - name: Publier
-        run: gh release upload securite semgrep.sarif semgrep.txt --repo "$REPO" --clobber
+        run: |
+          [ -s semgrep.txt ] || cp semgrep-log.txt semgrep.txt
+          ls -la semgrep*
+          gh release upload securite semgrep.sarif semgrep.txt semgrep-log.txt --repo "$REPO" --clobber
 
   gitleaks:
     needs: prepare
