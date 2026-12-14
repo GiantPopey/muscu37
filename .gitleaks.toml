@@ -1,0 +1,7 @@
+# Règles Gitleaks : règles par défaut + exceptions justifiées
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "sonar-project.properties ne contient que des identifiants publics du projet SonarQube Cloud (pas de jeton)"
+paths = ['''(^|/)sonar-project\.properties$''']

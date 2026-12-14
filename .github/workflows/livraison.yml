@@ -203,7 +203,7 @@ jobs:
             clone --depth 1 "https://github.com/$REPO.git" src
       - name: Gitleaks (secrets dans le code)
         run: |
-          docker run --rm -v "$PWD:/w" zricethezav/gitleaks:latest dir /w/src \
+          docker run --rm -v "$PWD:/w" zricethezav/gitleaks:latest dir /w/src --config /w/src/.gitleaks.toml \
             --report-format sarif --report-path /w/gitleaks.sarif --exit-code 0
           gh release upload securite gitleaks.sarif --repo "$REPO" --clobber
           python3 -c "import json,sys;r=json.load(open('gitleaks.sarif'))['runs'][0]['results'];print(len(r),'secret(s)');sys.exit(1 if r else 0)"
