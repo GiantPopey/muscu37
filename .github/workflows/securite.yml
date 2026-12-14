@@ -32,10 +32,15 @@ jobs:
             clone --depth 1 "https://github.com/$REPO.git" src
       - name: Semgrep (OWASP Top 10, Swift, secrets, GitHub Actions)
         run: |
-          docker run --rm -u root -v "$PWD:/w" -w /w/src --entrypoint semgrep semgrep/semgrep scan --metrics=off \
+          python3 -m venv sg && sg/bin/pip install -q semgrep
+          cd src
+          ../sg/bin/semgrep scan --metrics=off \
             --config p/owasp-top-ten --config p/swift --config p/secrets --config p/github-actions \
-            --sarif-output=/w/semgrep.sarif --text-output=/w/semgrep.txt || true
-          ls -la semgrep.*
+            --sarif-output=../semgrep.sarif --text-output=../semgrep.txt > ../semgrep-log.txt 2>&1 || true
+          cd ..
+          tail -20 semgrep-log.txt
+          [ -s semgrep.sarif ] || cp semgrep-log.txt semgrep.txt
+          [ -s semgrep.sarif ] || echo '{}' > semgrep.sarif
       - name: Publier
         run: gh release upload securite semgrep.sarif semgrep.txt --repo "$REPO" --clobber
 
