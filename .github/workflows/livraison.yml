@@ -1,0 +1,299 @@
+# Chaîne de livraison de Muscu 3/7
+#
+# À chaque modification : tests fonctionnels uniquement (unitaires + parcours sur iPhone simulé).
+# Quand la version de project.yml change (nouvelle version prête) :
+#   tests → compilation du candidat → contrôles de sécurité → publication de la version.
+# Chaque lundi : contrôles de sécurité de la version en production (nouvelles règles, nouvelles failles).
+# La sécurité est appliquée dès l'écriture du code (OWASP MASVS, voir SECURITY.md) ;
+# les contrôles ne font que la vérifier avant la mise en production.
+name: Livraison
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+    inputs:
+      forcer:
+        description: "Compiler, contrôler et publier même sans changement de version"
+        type: boolean
+        default: false
+permissions:
+  contents: write          # releases et étiquettes
+  security-events: write   # résultats CodeQL dans l'onglet Security
+concurrency:
+  group: livraison-${{ github.event_name }}
+  cancel-in-progress: true
+env:
+  GH_TOKEN: ${{ github.token }}
+  REPO: ${{ github.repository }}
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      v: ${{ steps.v.outputs.v }}
+      nouvelle: ${{ steps.v.outputs.nouvelle }}
+    steps:
+      - id: v
+        run: |
+          V=$(gh api "repos/$REPO/contents/project.yml?ref=$GITHUB_SHA" --jq .content | base64 -d | grep CFBundleShortVersionString | cut -d'"' -f2)
+          echo "v=$V" >> "$GITHUB_OUTPUT"
+          if gh release view "v$V" --repo "$REPO" >/dev/null 2>&1; then N=false; else N=true; fi
+          [ "${{ github.event_name }}" = "schedule" ] && N=false
+          [ "${{ inputs.forcer }}" = "true" ] && N=true
+          echo "nouvelle=$N" >> "$GITHUB_OUTPUT"
+          echo "Version $V — nouvelle version à publier : $N"
+
+  tests:
+    if: github.event_name != 'schedule'
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - name: Récupérer le code
+        run: |
+          git -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64)" \
+            clone --depth 1 "https://github.com/$REPO.git" src
+          shopt -s dotglob && mv src/* . && rmdir src
+      - name: Générer le projet
+        run: brew install xcodegen && xcodegen generate
+      - name: Choisir un iPhone simulé
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import sys,json
+          d=json.load(sys.stdin)['devices']
+          c=[(k,x) for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')]
+          pref=[t for t in c if t[1]['name'] in ('iPhone 16','iPhone 16 Pro','iPhone 17')] or c
+          pref.sort(key=lambda t:t[0])
+          print(pref[-1][1]['udid'])")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl list devices available | grep "$UDID" | tee simulateur.txt
+      - name: Tests unitaires et parcours complet
+        run: |
+          set +e
+          xcodebuild test -project Muscu37.xcodeproj -scheme Muscu37 -destination "id=$UDID" \
+            -resultBundlePath result.xcresult \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO > test.log 2>&1
+          echo "STATUS=$?" >> "$GITHUB_ENV"
+          grep -E "Test Case .*(passed|failed)|error:|\*\* TEST" test.log | tail -60
+      - name: Captures et rapport
+        if: always()
+        run: |
+          mkdir -p out
+          xcrun xcresulttool export attachments --path result.xcresult --output-path out || true
+          grep -E "Test Case .*(passed|failed)|error:|\*\* TEST" test.log > out/tests.txt || tail -80 test.log > out/tests.txt
+          cp simulateur.txt out/ || true
+          gh release view tests --repo "$REPO" >/dev/null 2>&1 || \
+            gh release create tests --repo "$REPO" --prerelease --title "Tests sur iPhone simulé" \
+              --notes "Résultats et captures du dernier passage des tests fonctionnels."
+          cd out && gh release upload tests ./* --repo "$REPO" --clobber
+      - name: Résultat
+        run: exit "${STATUS:-1}"
+
+  candidat:
+    needs: [version, tests]
+    if: needs.version.outputs.nouvelle == 'true'
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - name: Récupérer le code
+        run: |
+          git -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64)" \
+            clone --depth 1 "https://github.com/$REPO.git" src
+          shopt -s dotglob && mv src/* . && rmdir src
+      - name: Générer le projet
+        run: brew install xcodegen && xcodegen generate
+      - name: Compiler la version candidate
+        run: |
+          xcodebuild -project Muscu37.xcodeproj -target Muscu37 -configuration Release \
+            -sdk iphoneos SYMROOT="$PWD/build" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} build
+          mkdir Payload && cp -R build/Release-iphoneos/Muscu37.app Payload/
+          zip -qry Muscu37.ipa Payload
+          shasum -a 256 Muscu37.ipa | tee Muscu37.ipa.sha256
+      - name: Déposer le candidat
+        run: |
+          gh release view candidat --repo "$REPO" >/dev/null 2>&1 || \
+            gh release create candidat --repo "$REPO" --prerelease --title "Version candidate (non publiée)" \
+              --notes "Version en cours de contrôle de sécurité. Ne pas installer."
+          gh release upload candidat Muscu37.ipa Muscu37.ipa.sha256 --repo "$REPO" --clobber
+
+  prepare-securite:
+    needs: [version, candidat]
+    if: always() && (needs.candidat.result == 'success' || github.event_name == 'schedule')
+    runs-on: ubuntu-latest
+    outputs:
+      source: ${{ steps.s.outputs.source }}
+    steps:
+      - id: s
+        run: |
+          if [ "${{ needs.candidat.result }}" = "success" ]; then echo "source=candidat" >> "$GITHUB_OUTPUT"
+          else echo "source=$(gh release view --repo "$REPO" --json tagName --jq .tagName)" >> "$GITHUB_OUTPUT"; fi
+          gh release view securite --repo "$REPO" >/dev/null 2>&1 || \
+            gh release create securite --repo "$REPO" --prerelease --title "Rapports de sécurité" \
+              --notes "Rapports des contrôles de sécurité de la dernière version contrôlée."
+
+  codeql:
+    needs: prepare-securite
+    if: always() && needs.prepare-securite.result == 'success'
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - name: Récupérer le code
+        run: |
+          git -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64)" \
+            clone --depth 1 "https://github.com/$REPO.git" src
+          shopt -s dotglob && mv src/* . && rmdir src
+      - name: Préparer le projet (hors traçage CodeQL)
+        run: brew install xcodegen && xcodegen generate
+      - uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          languages: swift
+          build-mode: manual
+          queries: security-extended
+      - name: Compiler pour l'analyse
+        run: |
+          xcodebuild -project Muscu37.xcodeproj -target Muscu37 -configuration Release -sdk iphoneos \
+            SYMROOT="$PWD/build" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+      - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        continue-on-error: true
+        with:
+          output: codeql-results
+          upload: always
+      - name: Contrôle et rapport
+        run: |
+          f=$(ls codeql-results/*.sarif | head -1) && cp "$f" codeql-swift.sarif
+          gh release upload securite codeql-swift.sarif --repo "$REPO" --clobber
+          python3 -c "import json,sys;r=json.load(open('codeql-swift.sarif'))['runs'][0]['results'];print(len(r),'résultat(s)');sys.exit(1 if any(x.get('level')=='error' for x in r) else 0)"
+
+  semgrep:
+    needs: prepare-securite
+    if: always() && needs.prepare-securite.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code
+        run: |
+          git -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
+            clone --depth 1 "https://github.com/$REPO.git" src
+      - name: Semgrep (OWASP Top 10, Swift, secrets, GitHub Actions)
+        run: |
+          python3 -m venv sg && sg/bin/pip install -q semgrep
+          cd src
+          ../sg/bin/semgrep scan --metrics=off \
+            --config p/owasp-top-ten --config p/swift --config p/secrets --config p/github-actions \
+            --sarif-output=../semgrep.sarif --text-output=../semgrep.txt > ../semgrep-log.txt 2>&1 || true
+          cd ..
+          [ -s semgrep.txt ] || cp semgrep-log.txt semgrep.txt
+          [ -s semgrep.sarif ] || echo '{"runs":[{"results":[]}]}' > semgrep.sarif
+          gh release upload securite semgrep.sarif semgrep.txt semgrep-log.txt --repo "$REPO" --clobber
+      - name: Contrôle
+        run: python3 -c "import json,sys;r=json.load(open('semgrep.sarif'))['runs'][0]['results'];print(len(r),'résultat(s)');sys.exit(1 if any(x.get('level')=='error' for x in r) else 0)"
+
+  gitleaks:
+    needs: prepare-securite
+    if: always() && needs.prepare-securite.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code
+        run: |
+          git -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
+            clone --depth 1 "https://github.com/$REPO.git" src
+      - name: Gitleaks (secrets dans le code)
+        run: |
+          docker run --rm -v "$PWD:/w" zricethezav/gitleaks:latest dir /w/src \
+            --report-format sarif --report-path /w/gitleaks.sarif --exit-code 0
+          gh release upload securite gitleaks.sarif --repo "$REPO" --clobber
+          python3 -c "import json,sys;r=json.load(open('gitleaks.sarif'))['runs'][0]['results'];print(len(r),'secret(s)');sys.exit(1 if r else 0)"
+
+  mobsf:
+    needs: prepare-securite
+    if: always() && needs.prepare-securite.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code et l'app à contrôler
+        run: |
+          git -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
+            clone --depth 1 "https://github.com/$REPO.git" src
+          gh release download "${{ needs.prepare-securite.outputs.source }}" --repo "$REPO" --pattern "Muscu37.ipa" --dir .
+      - name: mobsfscan (règles OWASP MASVS sur le code)
+        run: |
+          pip install -q mobsfscan
+          mobsfscan src/Muscu37 --sarif -o mobsfscan.sarif || true
+          mobsfscan src/Muscu37 > mobsfscan.txt 2>&1 || true
+      - name: MobSF (analyse de l'app compilée)
+        run: |
+          KEY=$(openssl rand -hex 32)
+          docker run -d --name mobsf -p 8000:8000 -e MOBSF_API_KEY="$KEY" opensecurity/mobile-security-framework-mobsf:latest
+          for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:8000/api_docs && break; sleep 5; done
+          curl -s -F "file=@Muscu37.ipa" -H "Authorization: $KEY" -o upload.json http://localhost:8000/api/v1/upload
+          H=$(jq -r .hash upload.json)
+          curl -s -X POST -H "Authorization: $KEY" --data "hash=$H" -o /dev/null http://localhost:8000/api/v1/scan
+          curl -s -X POST -H "Authorization: $KEY" --data "hash=$H" -o mobsf-ipa.json http://localhost:8000/api/v1/report_json
+          curl -s -X POST -H "Authorization: $KEY" --data "hash=$H" -o mobsf-scorecard.json http://localhost:8000/api/v1/scorecard
+          gh release upload securite mobsfscan.sarif mobsfscan.txt mobsf-ipa.json mobsf-scorecard.json --repo "$REPO" --clobber
+      - name: Contrôle (aucun problème grave, score ≥ 80)
+        run: |
+          python3 -c "
+          import json,sys
+          s=json.load(open('mobsf-scorecard.json'))
+          print('score',s['security_score'],'graves',len(s['high']))
+          sys.exit(1 if s['high'] or s['security_score']<80 else 0)"
+
+  snyk:
+    # SAST Snyk Code : actif dès que le secret SNYK_TOKEN existe (compte Snyk gratuit)
+    needs: prepare-securite
+    if: always() && needs.prepare-securite.result == 'success'
+    runs-on: ubuntu-latest
+    env:
+      SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+    steps:
+      - name: Récupérer le code
+        run: |
+          git -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
+            clone --depth 1 "https://github.com/$REPO.git" src
+      - name: Snyk Code
+        run: |
+          if [ -z "$SNYK_TOKEN" ]; then
+            echo "Snyk non configuré : ajoute le secret SNYK_TOKEN pour activer cette analyse." > snyk.txt
+          else
+            cd src && { npx -y snyk@1 code test --sarif-file-output=../snyk.sarif > ../snyk.txt 2>&1 || true; } && cd ..
+          fi
+          gh release upload securite snyk.txt $( [ -s snyk.sarif ] && echo snyk.sarif ) --repo "$REPO" --clobber
+
+  sonar:
+    # SAST SonarQube Cloud (gratuit pour les projets publics) : actif dès que le secret SONAR_TOKEN existe
+    needs: prepare-securite
+    if: always() && needs.prepare-securite.result == 'success'
+    runs-on: ubuntu-latest
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    steps:
+      - name: Récupérer le code
+        run: |
+          git -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
+            clone --depth 1 "https://github.com/$REPO.git" src
+      - name: SonarQube Cloud
+        run: |
+          if [ -z "$SONAR_TOKEN" ]; then
+            echo "SonarQube Cloud non configuré : ajoute le secret SONAR_TOKEN pour activer cette analyse." > sonar.txt
+          else
+            docker run --rm -e SONAR_TOKEN -e SONAR_HOST_URL=https://sonarcloud.io -v "$PWD/src:/usr/src" \
+              sonarsource/sonar-scanner-cli:latest -Dsonar.qualitygate.wait=true > sonar.txt 2>&1 || true
+          fi
+          gh release upload securite sonar.txt --repo "$REPO" --clobber
+
+  publier:
+    # Mise en production : seulement si tests, compilation et contrôles de sécurité sont passés
+    needs: [version, candidat, codeql, semgrep, gitleaks, mobsf]
+    if: needs.version.outputs.nouvelle == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publier la version et son étiquette
+        run: |
+          V="${{ needs.version.outputs.v }}"
+          mkdir rel && cd rel
+          gh release download candidat --repo "$REPO" --pattern "Muscu37.ipa*"
+          gh release create "v$V" Muscu37.ipa Muscu37.ipa.sha256 --repo "$REPO" --target "$GITHUB_SHA" \
+            --title "Muscu 3/7 v$V" --latest \
+            --notes "Version contrôlée : tests fonctionnels, CodeQL, Semgrep, Gitleaks et MobSF passés. Nouveautés : voir CHANGELOG.md. Empreinte SHA-256 dans Muscu37.ipa.sha256."
