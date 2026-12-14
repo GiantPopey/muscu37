@@ -65,7 +65,9 @@ final class ParcoursTests: XCTestCase {
         shot("05-reglages")
         app.navigationBars.buttons["OK"].tap()
 
-        // 5. Minuteur manuel
+        // 5. Minuteur manuel (on arrête d'abord un minuteur déjà lancé par un toucher précédent)
+        if app.buttons["Arrêter le minuteur"].exists { app.buttons["Arrêter le minuteur"].tap() }
+        XCTAssertTrue(app.buttons["15 s"].waitForExistence(timeout: 3))
         app.buttons["15 s"].tap()
         XCTAssertTrue(app.buttons["Arrêter le minuteur"].waitForExistence(timeout: 3))
         shot("06-minuteur")
