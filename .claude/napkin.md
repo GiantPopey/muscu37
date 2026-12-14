@@ -38,3 +38,5 @@
    Do instead: every string (dates, relances, notifications) goes through the FR/EN string catalog; never hard-code a locale.
 4. **[2026-12-14] Design canvases keep only retained screens**
    Do instead: make a new canvas version rather than piling up rejected options.
+
+- Coloriage des muscles : remplir chaque zone par watershed avec les traits/gris (<=206) comme zone interdite, jamais par « pixel le plus proche » (débordait sur les zones voisines). Toujours lancer scripts/muscles/check.py (0 défaut attendu) et regarder la planche des 25 exercices zoomée avant de livrer. Tibial antérieur ≠ mollets ; tenseur du fascia lata ≠ adducteurs.

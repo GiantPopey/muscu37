@@ -40,7 +40,7 @@ enum Anatomy {
         "releves": (["abdos"], ["obliques"]),
         "shrugs": (["traps"], ["avantbras"]),
         "machAbdos": (["abdos"], ["obliques"]),
-        "squat": (["quad", "fess_max"], ["adducteurs", "lombaires", "ischios"]),
+        "squat": (["quad", "fess_max"], ["lombaires", "ischios"]),
         "legExt": (["quad"], []),
         "legCurl": (["ischios"], ["mollets"]),
         "poulFess": (["fess_max", "fess_moy"], ["ischios"]),
@@ -50,7 +50,7 @@ enum Anatomy {
         "machEp": (["delt_lat"], ["delt_ant", "traps"]),
         "facePull": (["delt_post", "infra"], ["traps"]),
         "rdl": (["ischios", "fess_max"], ["lombaires", "avantbras"]),
-        "presse": (["quad", "fess_max"], ["adducteurs", "ischios"]),
+        "presse": (["quad", "fess_max"], ["ischios"]),
         "hipThrust": (["fess_max"], ["ischios", "fess_moy"]),
         "avantBras": (["avantbras"], [])
     ]
