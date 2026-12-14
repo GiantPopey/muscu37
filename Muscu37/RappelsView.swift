@@ -84,12 +84,12 @@ struct RappelRow: View {
 struct RappelEditor: View {
     @Environment(\.dismiss) private var dismiss
     @State private var r: Rappel
-    @State private var hasEnd: Bool
+    @State private var forever: Bool
     let onSave: (Rappel) -> Void
 
     init(rappel: Rappel, onSave: @escaping (Rappel) -> Void) {
         _r = State(initialValue: rappel)
-        _hasEnd = State(initialValue: rappel.end != nil)
+        _forever = State(initialValue: rappel.end == nil)
         self.onSave = onSave
     }
 
@@ -144,11 +144,19 @@ struct RappelEditor: View {
                         Text("Toutes les 3 semaines").tag(3)
                         Text("Toutes les 4 semaines").tag(4)
                     }
-                    DatePicker("À partir du", selection: $r.start, displayedComponents: .date)
-                    Toggle("Date de fin", isOn: $hasEnd)
-                    if hasEnd {
-                        DatePicker("Jusqu'au", selection: endDate, in: r.start..., displayedComponents: .date)
+                }
+                Section {
+                    DatePicker("Début", selection: $r.start, displayedComponents: .date)
+                    Toggle("Toujours", isOn: $forever)
+                    if forever {
+                        LabeledContent("Fin", value: "Jamais")
+                    } else {
+                        DatePicker("Fin", selection: endDate, in: r.start..., displayedComponents: .date)
                     }
+                } header: {
+                    Text("Période")
+                } footer: {
+                    Text(forever ? "Le rappel continue sans date d'arrêt." : "Le rappel s'arrête après la date de fin.")
                 }
                 Section {
                     Toggle("Rappel actif", isOn: $r.on)
@@ -181,7 +189,7 @@ struct RappelEditor: View {
 
     private var final: Rappel {
         var x = r
-        if !hasEnd { x.end = nil } else if x.end == nil { x.end = endDate.wrappedValue }
+        if forever { x.end = nil } else if x.end == nil { x.end = endDate.wrappedValue }
         return x.sanitized
     }
 }

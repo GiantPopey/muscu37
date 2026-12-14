@@ -87,8 +87,10 @@ enum RappelPlanner {
         let days = s.days.count == 7 ? "tous les jours" : s.days.map { dayNames[$0 - 1] }.joined(separator: ", ")
         let freq = s.everyWeeks == 1 ? "chaque semaine" : "toutes les \(s.everyWeeks) semaines"
         let time = String(s.hour) + ":" + (s.minute < 10 ? "0" : "") + String(s.minute)
-        let fin = s.end.map { " · jusqu'au " + $0.formatted(.dateTime.day().month(.abbreviated).year()) } ?? " · sans fin"
-        return "\(days) à \(time), \(freq)\(fin)"
+        let debut = Calendar.current.startOfDay(for: s.start) > Calendar.current.startOfDay(for: Date())
+            ? " · dès le " + s.start.formatted(.dateTime.day().month(.abbreviated)) : ""
+        let fin = s.end.map { " · jusqu'au " + $0.formatted(.dateTime.day().month(.abbreviated).year()) } ?? " · toujours"
+        return "\(days) à \(time), \(freq)\(debut)\(fin)"
     }
 
     static func content(_ r: Rappel, at date: Date) -> UNMutableNotificationContent {

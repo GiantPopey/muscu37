@@ -72,7 +72,7 @@ final class ParcoursTests: XCTestCase {
         XCTAssertTrue(app.buttons["Enregistrer"].waitForExistence(timeout: 5))
         app.buttons["Fréquence"].firstMatch.tap()
         if app.buttons["Toutes les 2 semaines"].waitForExistence(timeout: 3) { app.buttons["Toutes les 2 semaines"].tap() }
-        let finSwitch = app.switches["Date de fin"]
+        let finSwitch = app.switches["Toujours"]
         if finSwitch.waitForExistence(timeout: 3) { finSwitch.switches.firstMatch.exists ? finSwitch.switches.firstMatch.tap() : finSwitch.tap() }
         shot("05b-rappel-edition")
         app.buttons["Enregistrer"].tap()

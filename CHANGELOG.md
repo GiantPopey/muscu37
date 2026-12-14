@@ -5,7 +5,7 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 
 ## [1.4.0] – 2026-12-14
 ### Ajouts
-- Rappels de séance et de pesée (Réglages › Rappels) : notifications de l'app, jours de la semaine, heure, fréquence (chaque semaine à toutes les 4 semaines), date de début, date de fin ou sans fin, activation rapide, aperçu des prochains rappels.
+- Rappels de séance et de pesée (Réglages › Rappels) : notifications de l'app, jours de la semaine, heure, fréquence (chaque semaine à toutes les 4 semaines), période avec date de début et date de fin, ou « Toujours » (sans arrêt) par un interrupteur, activation rapide, aperçu des prochains rappels.
 - Les rappels de séance indiquent la séance du jour (ex. « Lundi : Haut A »).
 ### Modifications
 - « Rappels de la méthode » devient « Mémo de la méthode » pour ne pas confondre avec les nouveaux rappels.
