@@ -3,6 +3,30 @@
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec son empreinte SHA-256.
 
+## [2.1.0] – 2026-12-14
+### Ajouts
+- Langue : l'app suit la langue du téléphone (français ou anglais), y compris les messages de relance.
+- File de séances : la séance proposée est celle qui suit la dernière faite, quel que soit le jour ; la semaine A/B change quand le cycle des séances est terminé.
+- Après plus de 7 jours sans séance : choix « Continuer », « Recommencer le cycle » ou « Choisir une autre séance ». Après 14 jours : conseil de baisse des charges (2 % par semaine d'arrêt, entre 10 % et 40 %, pourcentage modifiable après 20 semaines), puis remontée progressive. Rien ne change sans accord.
+- Échauffement en début de séance : cardio léger, puis 2 séries d'approche à ~50 % et ~70 % (réglable, se passe d'un toucher).
+- Chronomètre de séance ; chaque série, repos et étape est chronométré (durée totale, temps actif, moyennes dans le résumé).
+- Coach réductible en mini-barre (la séance continue) ; bouton « Terminer » : enregistrer ou abandonner.
+- Enregistrement sans question : chaque série validée est gardée ; carte « Séance en cours » ; séance non terminée clôturée automatiquement le lendemain, avec son résumé.
+- « Tu es toujours là ? » dans le ton choisi après plusieurs minutes sans action sur une série.
+- Muscles travaillés : animation de l'exercice (squat, biceps, développé incliné) et planche anatomique homme ou femme avec les portions principales et de soutien pour les 25 exercices.
+- Avatar avec anneau d'XP aux couleurs du rang et pastille du niveau ; silhouette neutre sans photo.
+- Mémo de la méthode en bulle, en bas à droite de l'écran Aujourd'hui.
+- Nouveaux sons de récompense, de niveau et de rang (originaux, façon jeu mobile) ; « Long bip » par défaut en fin de repos.
+### Modifications
+- Décompte des 5 dernières secondes de chaque repos, avec bip et vibration à chaque seconde ; l'app le joue même écran verrouillé (session audio en arrière-plan pendant le coach). La notification de secours part 5 s avant la fin avec tout le décompte.
+- La flèche du coach réduit au lieu de fermer.
+### Corrections
+- Pas de son ni de vibration en fin de repos dans certains cas ; animation du minuteur saccadée pendant les bips (le son ne bloque plus l'affichage).
+- Page Rangs très lente : les animations ne tournent plus hors de l'écran, les ombres sont calculées une seule fois.
+- Santé : message clair quand l'installation n'a pas l'autorisation Santé (au lieu de « Accès refusé »).
+### Outils
+- Chaîne « SideStore avec Santé » : compile SideStore 0.6.4 avec le correctif HealthKit (10 lignes) et le publie en pré-version.
+
 ## [2.0.0] – 2026-12-14
 ### Ajouts
 - Nouvelle interface claire et framboise : onglets Aujourd'hui, Rangs et Progrès ; écran d'ouverture animé d'une seconde ; nouvelle icône « Framboise ».

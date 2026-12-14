@@ -93,7 +93,7 @@ struct SessionSummarySheet: View {
                 VStack(alignment: .leading, spacing: 14) {
                     Text(log.auto == true ? String(localized: "Séance clôturée automatiquement") : String(localized: "Séance enregistrée")).sectionLabel()
                         .accessibilityIdentifier("seance-enregistree")
-                    Text("\(day.title) · \(D.label(log.date))").font(.title.weight(.heavy))
+                    Text("\(day.titleL) · \(D.label(log.date))").font(.title.weight(.heavy))
                     HStack(spacing: 10) {
                         stat(log.start.flatMap { s in log.end.map { hms($0.timeIntervalSince(s)) } } ?? "—", String(localized: "durée totale"))
                         stat(log.active.map { hms($0) } ?? "—", String(localized: "temps actif"))
@@ -173,10 +173,10 @@ struct ReturnSheet: View {
                     Text("Content de te revoir").sectionLabel()
                     Text("\(days) jours sans séance").font(.largeTitle.weight(.heavy))
                     Text("Par où veux-tu reprendre ?").font(.subheadline).foregroundStyle(T.sub)
-                    choice(String(localized: "Continuer"), String(localized: "Séance suivante : \(P.day(next).title)"), icon: "forward.fill") {
+                    choice(String(localized: "Continuer"), String(localized: "Séance suivante : \(P.day(next).titleL)"), icon: "forward.fill") {
                         onPick(next)
                     }
-                    choice(String(localized: "Recommencer le cycle"), String(localized: "Retour à \(P.day(first).title), semaine A"), icon: "arrow.counterclockwise") {
+                    choice(String(localized: "Recommencer le cycle"), String(localized: "Retour à \(P.day(first).titleL), semaine A"), icon: "arrow.counterclockwise") {
                         store.restartCycle()
                         onPick(first)
                     }

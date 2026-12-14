@@ -22,7 +22,7 @@ struct ProgramEditor: View {
             List {
                 Section {
                     Picker("Jour", selection: $dayId) {
-                        ForEach(days) { d in Text(d.short).tag(d.id) }
+                        ForEach(days) { d in Text(d.shortL).tag(d.id) }
                     }
                     .pickerStyle(.segmented)
                     .listRowBackground(Color.clear)
@@ -67,7 +67,7 @@ struct ProgramEditor: View {
                 }
             }
             .sheet(item: $adding) { t in
-                ExerciseLibrary(title: t.blockId == nil ? "Nouvelle étape" : "Ajouter au superset") { x in
+                ExerciseLibrary(title: t.blockId == nil ? L("Nouvelle étape") : L("Ajouter au superset")) { x in
                     guard let i = di else { return }
                     if let id = t.blockId, let n = days[i].plan.firstIndex(where: { $0.id == id }) {
                         if days[i].plan[n].ex.count < 2 && !days[i].plan[n].ex.contains(x) { days[i].plan[n].ex.append(x) }
@@ -142,7 +142,7 @@ struct BlockEditorRow: View {
             }
             if block.ex.count < 2 {
                 Button(action: onAdd) {
-                    Label(block.ex.isEmpty ? "Choisir un exercice" : "Ajouter un 2e exercice (superset)", systemImage: "plus")
+                    Label(block.ex.isEmpty ? L("Choisir un exercice") : L("Ajouter un 2e exercice (superset)"), systemImage: "plus")
                         .font(.subheadline)
                 }
                 .buttonStyle(.borderless)
@@ -159,14 +159,14 @@ struct ExerciseLibrary: View {
     let title: String
     let onPick: (String) -> Void
     @State private var query = ""
-    @State private var group = "Tous"
+    @State private var group = L("Tous")
     @State private var creating = false
     @State private var newName = ""
 
     private var all: [String] {
         var ids: [String] = []
-        for g in P.groups where group == "Tous" || g.name == group { ids += g.ex }
-        if group == "Tous" || group == "Mes exercices" { ids += store.data.customEx.keys.sorted() }
+        for g in P.groups where group == L("Tous") || g.name == group { ids += g.ex }
+        if group == L("Tous") || group == L("Mes exercices") { ids += store.data.customEx.keys.sorted() }
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()
         return q.isEmpty ? ids : ids.filter { P.name($0).lowercased().contains(q) }
     }
@@ -177,7 +177,7 @@ struct ExerciseLibrary: View {
                 VStack(alignment: .leading, spacing: 14) {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
-                            ForEach(["Tous"] + P.groups.map { $0.name } + (store.data.customEx.isEmpty ? [] : ["Mes exercices"]), id: \.self) { g in
+                            ForEach([L("Tous")] + P.groups.map { $0.name } + (store.data.customEx.isEmpty ? [] : [L("Mes exercices")]), id: \.self) { g in
                                 Button { group = g } label: {
                                     Text(g).font(.subheadline.bold())
                                         .padding(.horizontal, 14).padding(.vertical, 8)
@@ -215,7 +215,7 @@ struct ExerciseLibrary: View {
                 .padding(16)
             }
             .background(T.bg)
-            .searchable(text: $query, prompt: "Rechercher un exercice")
+            .searchable(text: $query, prompt: L("Rechercher un exercice"))
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } } }

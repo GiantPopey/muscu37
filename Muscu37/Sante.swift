@@ -21,7 +21,7 @@ final class Sante {
 
     /// Affiche la demande d'autorisation d'iOS. Renvoie nil si c'est bon, sinon la raison du refus en clair.
     func requestAccess() async -> String? {
-        guard available else { return "Santé n'est pas disponible sur cet appareil." }
+        guard available else { return L("Santé n'est pas disponible sur cet appareil.") }
         do {
             try await store.requestAuthorization(toShare: [HKObjectType.workoutType()],
                                                  read: [mass, kcal, prot, carbs, fat, HKObjectType.workoutType()])
@@ -29,12 +29,12 @@ final class Sante {
         } catch {
             let e = error as NSError
             if e.localizedDescription.localizedCaseInsensitiveContains("entitlement") {
-                return "iOS refuse l'accès : l'autorisation Santé manque dans la signature de cette installation (fréquent avec une installation gratuite). Détail : \(e.localizedDescription)"
+                return String(localized: "iOS refuse l'accès : l'autorisation Santé manque dans la signature de cette installation (fréquent avec une installation gratuite). Détail : \(e.localizedDescription)")
             }
             if e.domain == HKErrorDomain && e.code == HKError.Code.errorAuthorizationDenied.rawValue {
-                return "Accès refusé. Si Muscu 3/7 apparaît dans Réglages › Santé › Accès aux données et appareils, autorise-le là. Sinon, l'installation n'a pas l'autorisation Santé. Détail : \(e.localizedDescription)"
+                return String(localized: "Accès refusé. Si Muscu 3/7 apparaît dans Réglages › Santé › Accès aux données et appareils, autorise-le là. Sinon, l'installation n'a pas l'autorisation Santé. Détail : \(e.localizedDescription)")
             }
-            return "iOS refuse l'accès à Santé. Détail : \(e.localizedDescription) (code \(e.code))."
+            return String(localized: "iOS refuse l'accès à Santé. Détail : \(e.localizedDescription) (code \(e.code)).")
         }
     }
 
@@ -86,7 +86,7 @@ final class Sante {
         let b = HKWorkoutBuilder(healthStore: store, configuration: cfg, device: .local())
         do {
             try await b.beginCollection(at: start)
-            try await b.addMetadata([HKMetadataKeyWorkoutBrandName: "Muscu 3/7", "MuscuSeance": title])
+            try await b.addMetadata([HKMetadataKeyWorkoutBrandName: L("Muscu 3/7"), "MuscuSeance": title])
             try await b.endCollection(at: end)
             _ = try await b.finishWorkout()
             return true

@@ -1,0 +1,40 @@
+# Napkin Runbook
+
+## Curation Rules
+- Re-prioritize on every read.
+- Keep recurring, high-value notes only.
+- Max 10 items per category.
+- Each item includes date + "Do instead".
+- No secrets, tokens or personal data: this repository is public.
+
+## Execution & Validation (Highest Priority)
+1. **[2026-12-14] No local Swift compiler: CI is the compiler**
+   Do instead: push to main, then read `out/tests.txt` from the `tests` release for `error:` lines before touching anything else.
+2. **[2026-12-14] project.yml holds two CFBundleShortVersionString (app + widget extension)**
+   Do instead: read the version with `grep -m1`; bump both values together.
+3. **[2026-12-14] The candidate IPA must contain the signed widget extension**
+   Do instead: after `candidat`, download the IPA via the REST asset API and check `PlugIns/MuscuWidgets.appex/_CodeSignature` exists.
+
+## Shell & Command Reliability
+1. **[2026-12-14] macOS runners can stay queued 15 min then fail ("not acquired by Runner")**
+   Do instead: `gh run rerun <id> --failed`; this is GitHub capacity, not a code error.
+2. **[2026-12-14] GitHub GraphQL is blocked in this session (`gh release download` fails with 403)**
+   Do instead: use REST: `gh api repos/GiantPopey/muscu37/releases/tags/<tag>` then `gh api -H "Accept: application/octet-stream" .../releases/assets/<id>`.
+3. **[2026-12-14] Third-party repos are not reachable through `gh api`**
+   Do instead: `git clone --depth 1` the public repo, or WebFetch the raw file.
+
+## Domain Behavior Guardrails
+1. **[2026-12-14] Free Apple ID sideloading (Sideloadly) drops the HealthKit entitlement**
+   Do instead: surface the HealthKit error reason in the UI (check the "entitlement" text before code 4, both look like "denied"); confirmed 2026-12-14: app never appears in Santé › Sources. Use the Raccourcis route or the paid developer account.
+2. **[2026-12-14] Free Apple ID: the widget extension uses a second App ID (limit 10 per 7 days)**
+   Do instead: warn the user before installing builds that add new targets.
+
+## User Directives
+1. **[2026-12-14] Never build or push without the user's explicit "Build"**
+   Do instead: commit locally only and wait.
+2. **[2026-12-14] Load changes are advice, never automatic**
+   Do instead: always ask before changing a load; the user can still enter other values afterwards.
+3. **[2026-12-14] App language follows the phone's language**
+   Do instead: every string (dates, relances, notifications) goes through the FR/EN string catalog; never hard-code a locale.
+4. **[2026-12-14] Design canvases keep only retained screens**
+   Do instead: make a new canvas version rather than piling up rejected options.

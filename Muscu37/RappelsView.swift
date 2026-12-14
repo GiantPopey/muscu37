@@ -32,7 +32,7 @@ struct RappelsView: View {
                         Label("Ajouter un rappel de \(kind.label.lowercased())", systemImage: "plus")
                     }
                 } header: {
-                    Text(kind == .seance ? "Séances" : "Pesées")
+                    Text(kind == .seance ? L("Séances") : L("Pesées"))
                 }
             }
             Section {
@@ -149,14 +149,14 @@ struct RappelEditor: View {
                     DatePicker("Début", selection: $r.start, displayedComponents: .date)
                     Toggle("Toujours", isOn: $forever)
                     if forever {
-                        LabeledContent("Fin", value: "Jamais")
+                        LabeledContent(L("Fin"), value: L("Jamais"))
                     } else {
                         DatePicker("Fin", selection: endDate, in: r.start..., displayedComponents: .date)
                     }
                 } header: {
                     Text("Période")
                 } footer: {
-                    Text(forever ? "Le rappel continue sans date d'arrêt." : "Le rappel s'arrête après la date de fin.")
+                    Text(forever ? L("Le rappel continue sans date d'arrêt.") : L("Le rappel s'arrête après la date de fin."))
                 }
                 Section {
                     Toggle("Rappel actif", isOn: $r.on)
@@ -172,7 +172,7 @@ struct RappelEditor: View {
                     }
                 }
             }
-            .navigationTitle(r.kind == .seance ? "Rappel de séance" : "Rappel de pesée")
+            .navigationTitle(r.kind == .seance ? L("Rappel de séance") : L("Rappel de pesée"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Annuler") { dismiss() } }

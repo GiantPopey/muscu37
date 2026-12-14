@@ -56,14 +56,14 @@ struct ProgressScreen: View {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text("\(nf(l.kg)) kg").font(.largeTitle.bold())
                     if wk.count > 1 {
-                        Text(delta(l.kg - wk[wk.count - 2].kg) + " kg vs semaine précédente")
+                        Text(delta(l.kg - wk[wk.count - 2].kg) + L(" kg vs semaine précédente"))
                             .font(.subheadline).foregroundColor(.secondary)
                     }
                 }
                 Chart(wk) { p in
-                    LineMark(x: .value("Semaine", p.date), y: .value("kg", p.kg))
+                    LineMark(x: .value(L("Semaine"), p.date), y: .value("kg", p.kg))
                         .interpolationMethod(.monotone)
-                    PointMark(x: .value("Semaine", p.date), y: .value("kg", p.kg))
+                    PointMark(x: .value(L("Semaine"), p.date), y: .value("kg", p.kg))
                 }
                 .chartYScale(domain: yDomain(wk.map(\.kg)))
                 .frame(height: 200)
@@ -82,9 +82,9 @@ struct ProgressScreen: View {
                     Text("\(Int(n.kcal.rounded())) kcal").font(.largeTitle.bold()).monospacedDigit()
                 }
                 HStack {
-                    macro("Protéines", n.protein)
-                    macro("Glucides", n.carbs)
-                    macro("Lipides", n.fat)
+                    macro(L("Protéines"), n.protein)
+                    macro(L("Glucides"), n.carbs)
+                    macro(L("Lipides"), n.fat)
                 }
             } else {
                 Text("Aucun repas enregistré dans Santé aujourd'hui.").foregroundColor(.secondary)
@@ -175,8 +175,8 @@ struct ProgressScreen: View {
                             .font(.subheadline).foregroundColor(.secondary)
                     }
                     Chart(pts) { p in
-                        LineMark(x: .value("Date", p.date), y: .value("kg", p.kg))
-                        PointMark(x: .value("Date", p.date), y: .value("kg", p.kg))
+                        LineMark(x: .value(L("Date"), p.date), y: .value("kg", p.kg))
+                        PointMark(x: .value(L("Date"), p.date), y: .value("kg", p.kg))
                     }
                     .chartYScale(domain: yDomain(pts.map(\.kg)))
                     .frame(height: 200)
@@ -192,7 +192,7 @@ struct ProgressScreen: View {
             }
             ForEach(store.sortedLogs) { l in
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(D.label(l.date)) · \(P.day(l.day).title) · sem. \(l.week)")
+                    Text("\(D.label(l.date)) · \(P.day(l.day).titleL) · sem. \(l.week)")
                     Text("\(l.entries.filter { $0.result != "skip" }.count) exercices faits · \(l.entries.filter { $0.result == "ok" }.count) réussis").font(.caption).foregroundColor(.secondary)
                 }
                 .swipeActions {
@@ -213,11 +213,11 @@ struct ProgressScreen: View {
                 .lineLimit(2...6)
             Button("Importer la sauvegarde") {
                 if let n = store.importJSON(importText) {
-                    importMsg = "\(n) séances importées."
+                    importMsg = String(localized: "\(n) séances importées.")
                     importText = ""
                     exKey = store.exerciseKeys.first ?? ""
                 } else {
-                    importMsg = "Texte non reconnu."
+                    importMsg = L("Texte non reconnu.")
                 }
                 hideKeyboard()
             }
@@ -304,16 +304,16 @@ struct CalendarCard: View {
             }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 7), spacing: 6) {
                 ForEach(["L", "M", "M", "J", "V", "S", "D"].indices, id: \.self) { i in
-                    Text(["L", "M", "M", "J", "V", "S", "D"][i]).font(.caption.bold()).foregroundStyle(T.sub)
+                    Text(RappelPlanner.dayLetters[i]).font(.caption.bold()).foregroundStyle(T.sub)
                 }
                 ForEach(cells.indices, id: \.self) { i in
                     if let d = cells[i] { dayCell(d, byDate) } else { Color.clear.frame(height: 40) }
                 }
             }
             HStack(spacing: 14) {
-                legend(T.accent, "Haut", dashed: false)
-                legend(T.ink, "Bas", dashed: false)
-                legend(Color(hex: 0xA8A8A3), "Prévue", dashed: true)
+                legend(T.accent, L("Haut"), dashed: false)
+                legend(T.ink, L("Bas"), dashed: false)
+                legend(Color(hex: 0xA8A8A3), L("Prévue"), dashed: true)
             }
             .font(.caption)
         }
@@ -364,9 +364,9 @@ struct CalendarCard: View {
                     Circle().fill(log != nil ? (P.day(log!.day).upper ? T.accent : T.ink) : (plan != nil ? Color(hex: 0xD6D6D1) : T.line))
                         .frame(width: 10, height: 10)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(log.map { P.day($0.day).title } ?? plan?.title ?? "Repos")
+                        Text(log.map { P.day($0.day).titleL } ?? plan?.titleL ?? L("Repos"))
                             .font(.subheadline.bold()).foregroundStyle(log == nil && plan == nil ? Color(hex: 0x8A8A8E) : T.ink)
-                        Text(log != nil ? "Faite" : (plan != nil ? "Prévue · ≈ \(P.dayMinutes(plan!, week: store.week)) min" : ""))
+                        Text(log != nil ? L("Faite") : (plan != nil ? String(localized: "Prévue · ≈ \(P.dayMinutes(plan!, week: store.week)) min") : ""))
                             .font(.caption).foregroundStyle(T.sub)
                     }
                     Spacer()
@@ -382,7 +382,7 @@ struct CalendarCard: View {
         let y = cal.component(.year, from: Date())
         let counts = (1...12).map { m in store.data.logs.filter { $0.date.hasPrefix(String(format: "%04d-%02d", y, m)) }.count }
         let mx = max(counts.max() ?? 1, 1)
-        let names = ["Janv.", "Févr.", "Mars", "Avr.", "Mai", "Juin", "Juil.", "Août", "Sept.", "Oct.", "Nov.", "Déc."]
+        let names = Calendar.current.shortMonthSymbols
         return VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text("\(String(y))").font(.title3.weight(.heavy))

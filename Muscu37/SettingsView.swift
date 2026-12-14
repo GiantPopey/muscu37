@@ -54,20 +54,20 @@ struct ProfileView: View {
                 }
                 Section {
                     HStack {
-                        stat("\(p.sessions)", "séances")
+                        stat("\(p.sessions)", L("séances"))
                         stat("\(p.records)", "records")
-                        stat("\(p.weeksStreak)", "semaines d'affilée")
+                        stat("\(p.weeksStreak)", L("semaines d'affilée"))
                     }
                 }
                 Section("Mon programme") {
-                    Button { editor = true } label: { row("Modifier les séances", "square.and.pencil", "4 jours") }
-                    NavigationLink { SkinsView() } label: { row("Barres à débloquer", "sparkles", Skins.get(store.data.skin).name) }
+                    Button { editor = true } label: { row(L("Modifier les séances"), "square.and.pencil", L("4 jours")) }
+                    NavigationLink { SkinsView() } label: { row(L("Barres à débloquer"), "sparkles", Skins.get(store.data.skin).name) }
                 }
                 Section("Réglages") {
                     NavigationLink { SoundSettingsView() } label: { row(String(localized: "Son du minuteur"), "speaker.wave.2.fill", Prefs.choice.label) }
                     NavigationLink { SessionSettingsView() } label: { row(String(localized: "Échauffement et séance"), "flame", "") }
-                    NavigationLink { MotivationView() } label: { row("Motivation et relances", "flame.fill", "") }
-                    NavigationLink { RappelsView() } label: { row("Rappels de séance et de pesée", "bell.badge.fill", "\(store.data.rappels.count)") }
+                    NavigationLink { MotivationView() } label: { row(L("Motivation et relances"), "flame.fill", "") }
+                    NavigationLink { RappelsView() } label: { row(L("Rappels de séance et de pesée"), "bell.badge.fill", "\(store.data.rappels.count)") }
                 }
                 Section {
                     Picker("Planche des muscles", selection: Binding(get: { store.data.profile.sex ?? "h" }, set: {
@@ -146,7 +146,7 @@ struct SanteSection: View {
             .disabled(busy)
             if busy { ProgressView("Demande d'accès…") }
             if !santeMsg.isEmpty {
-                Text(santeMsg).font(.footnote).foregroundStyle(santeMsg.hasPrefix("Connecté") ? T.ok : T.accent)
+                Text(santeMsg).font(.footnote).foregroundStyle(santeMsg.hasPrefix(L("Connecté")) ? T.ok : T.accent)
             }
         } header: {
             Text("Santé (Apple)")
@@ -166,7 +166,7 @@ struct SanteSection: View {
             } else {
                 sante = true
                 await Sante.shared.syncWeights(into: store)
-                santeMsg = "Connecté. Les accès se règlent dans Santé › Partage › Apps › Muscu 3/7."
+                santeMsg = L("Connecté. Les accès se règlent dans Santé › Partage › Apps › Muscu 3/7.")
             }
             busy = false
         }
@@ -261,7 +261,7 @@ struct MotivationView: View {
                     ForEach(Relances.tones.indices, id: \.self) { i in Text(Relances.tones[i].1).tag(Relances.tones[i].0) }
                 }
                 .pickerStyle(.segmented)
-                if let m = Relances.message(tone: tone, name: store.data.profile.name, seance: "Haut A", seed: tone.count * 37) {
+                if let m = Relances.message(tone: tone, name: store.data.profile.name, seance: L("Haut A"), seed: tone.count * 37) {
                     Text("« \(m) »").font(.footnote).italic().foregroundStyle(T.sub)
                 }
             } header: {

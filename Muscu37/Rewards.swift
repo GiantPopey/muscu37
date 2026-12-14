@@ -94,16 +94,16 @@ struct Rank: Identifiable {
 
 enum Ranks {
     static let list: [Rank] = [
-        Rank(id: 1, name: "Recrue", from: 1, to: 3, mount: "Aucune monture", image: "rang1", ring: (Color(hex: 0xB87333), Color(hex: 0x6E4220))),
-        Rank(id: 2, name: "Apprenti", from: 4, to: 6, mount: "Âne", image: "rang2", ring: (Color(hex: 0xC98A4B), Color(hex: 0x7A4A22))),
-        Rank(id: 3, name: "Régulier", from: 7, to: 9, mount: "Bouquetin", image: "rang3", ring: (Color(hex: 0xD7DCE2), Color(hex: 0x7D8790))),
-        Rank(id: 4, name: "Solide", from: 10, to: 14, mount: "Cheval", image: "rang4", ring: (Color(hex: 0xE6EAEE), Color(hex: 0x8A949E))),
-        Rank(id: 5, name: "Costaud", from: 15, to: 19, mount: "Taureau", image: "rang5", ring: (Color(hex: 0xF5C542), Color(hex: 0x9A6A06))),
-        Rank(id: 6, name: "Athlète", from: 20, to: 29, mount: "Rhinocéros en armure", image: "rang6", ring: (Color(hex: 0xFFD966), Color(hex: 0xA8740A))),
-        Rank(id: 7, name: "Élite", from: 30, to: 39, mount: "Lion", image: "rang7", ring: (Color(hex: 0x9FE3D6), Color(hex: 0x3F7F76))),
-        Rank(id: 8, name: "Champion", from: 40, to: 59, mount: "Tigre blanc", image: "rang7", ring: (Color(hex: 0xFF6F8A), Color(hex: 0x8A0F2B))),
-        Rank(id: 9, name: "Légende", from: 60, to: 79, mount: "Licorne ailée", image: "rang7", ring: (Color(hex: 0x9AD8F5), Color(hex: 0x1F6FA8))),
-        Rank(id: 10, name: "Titan", from: 80, to: 100, mount: "Dragon", image: "rang7", ring: (Color(hex: 0xE0B8FF), Color(hex: 0x7B3FD6)))
+        Rank(id: 1, name: L("Recrue"), from: 1, to: 3, mount: L("Aucune monture"), image: "rang1", ring: (Color(hex: 0xB87333), Color(hex: 0x6E4220))),
+        Rank(id: 2, name: L("Apprenti"), from: 4, to: 6, mount: L("Âne"), image: "rang2", ring: (Color(hex: 0xC98A4B), Color(hex: 0x7A4A22))),
+        Rank(id: 3, name: L("Régulier"), from: 7, to: 9, mount: L("Bouquetin"), image: "rang3", ring: (Color(hex: 0xD7DCE2), Color(hex: 0x7D8790))),
+        Rank(id: 4, name: L("Solide"), from: 10, to: 14, mount: L("Cheval"), image: "rang4", ring: (Color(hex: 0xE6EAEE), Color(hex: 0x8A949E))),
+        Rank(id: 5, name: L("Costaud"), from: 15, to: 19, mount: L("Taureau"), image: "rang5", ring: (Color(hex: 0xF5C542), Color(hex: 0x9A6A06))),
+        Rank(id: 6, name: L("Athlète"), from: 20, to: 29, mount: L("Rhinocéros en armure"), image: "rang6", ring: (Color(hex: 0xFFD966), Color(hex: 0xA8740A))),
+        Rank(id: 7, name: L("Élite"), from: 30, to: 39, mount: L("Lion"), image: "rang7", ring: (Color(hex: 0x9FE3D6), Color(hex: 0x3F7F76))),
+        Rank(id: 8, name: L("Champion"), from: 40, to: 59, mount: L("Tigre blanc"), image: "rang7", ring: (Color(hex: 0xFF6F8A), Color(hex: 0x8A0F2B))),
+        Rank(id: 9, name: L("Légende"), from: 60, to: 79, mount: L("Licorne ailée"), image: "rang7", ring: (Color(hex: 0x9AD8F5), Color(hex: 0x1F6FA8))),
+        Rank(id: 10, name: L("Titan"), from: 80, to: 100, mount: L("Dragon"), image: "rang7", ring: (Color(hex: 0xE0B8FF), Color(hex: 0x7B3FD6)))
     ]
     static func rank(forLevel l: Int) -> Int { list.last(where: { $0.from <= l })?.id ?? 1 }
     static func get(_ id: Int) -> Rank { list[min(max(id, 1), list.count) - 1] }
@@ -121,6 +121,7 @@ enum Rarity: String {
         }
     }
     var shiny: Bool { self == .epique || self == .legendaire || self == .mythique }
+    var label: String { L(rawValue) }
 }
 
 struct Skin: Identifiable {
@@ -135,12 +136,12 @@ struct Skin: Identifiable {
 
     var condition: String {
         switch need {
-        case .none: return "Offerte"
-        case .level(let n): return "Atteindre le niveau \(n)"
-        case .records(let n): return "\(n) records personnels"
-        case .perfect(let n): return "\(n) séances parfaites"
-        case .weeks(let n): return "\(n) semaines d'affilée"
-        case .levelRecords(let l, let r): return "Niveau \(l) et \(r) records"
+        case .none: return L("Offerte")
+        case .level(let n): return String(localized: "Atteindre le niveau \(n)")
+        case .records(let n): return String(localized: "\(n) records personnels")
+        case .perfect(let n): return String(localized: "\(n) séances parfaites")
+        case .weeks(let n): return String(localized: "\(n) semaines d'affilée")
+        case .levelRecords(let l, let r): return String(localized: "Niveau \(l) et \(r) records")
         }
     }
 
@@ -148,27 +149,27 @@ struct Skin: Identifiable {
     func progress(_ p: Progression) -> [(String, Int, Int)] {
         switch need {
         case .none: return []
-        case .level(let n): return [("Niveau", p.level, n)]
-        case .records(let n): return [("Records personnels", p.records, n)]
-        case .perfect(let n): return [("Séances parfaites", p.perfect, n)]
-        case .weeks(let n): return [("Semaines d'affilée", p.weeksStreak, n)]
-        case .levelRecords(let l, let r): return [("Niveau", p.level, l), ("Records personnels", p.records, r)]
+        case .level(let n): return [(L("Niveau"), p.level, n)]
+        case .records(let n): return [(L("Records personnels"), p.records, n)]
+        case .perfect(let n): return [(L("Séances parfaites"), p.perfect, n)]
+        case .weeks(let n): return [(L("Semaines d'affilée"), p.weeksStreak, n)]
+        case .levelRecords(let l, let r): return [(L("Niveau"), p.level, l), (L("Records personnels"), p.records, r)]
         }
     }
 }
 
 enum Skins {
     static let all: [Skin] = [
-        Skin(id: "acier", name: "Acier", rarity: .commun, bar: Color(hex: 0x9AA3AD), plate: (Color(hex: 0x4A4A4E), Color(hex: 0x2A2A2E)), inner: Color(hex: 0x0B0B0C), need: .none),
-        Skin(id: "bois", name: "Bois", rarity: .commun, bar: Color(hex: 0x9AA3AD), plate: (Color(hex: 0xB07D45), Color(hex: 0x7A5028)), inner: Color(hex: 0x5A3A1C), need: .level(3)),
-        Skin(id: "chrome", name: "Chrome", rarity: .rare, bar: Color(hex: 0x9AA3AD), plate: (Color(hex: 0xF2F5F8), Color(hex: 0x8C97A3)), inner: Color(hex: 0x6B7580), need: .level(5)),
-        Skin(id: "framboise", name: "Framboise", rarity: .rare, bar: Color(hex: 0x9AA3AD), plate: (Color(hex: 0xF0476A), Color(hex: 0xA3112F)), inner: Color(hex: 0x0B0B0C), need: .weeks(4)),
-        Skin(id: "titane", name: "Titane", rarity: .epique, bar: Color(hex: 0x7D8790), plate: (Color(hex: 0xC9D6E3), Color(hex: 0x55606B)), inner: Color(hex: 0x2A2F35), need: .level(10)),
-        Skin(id: "neon", name: "Néon", rarity: .epique, bar: Color(hex: 0x3CE6FF), plate: (Color(hex: 0xB6FF5C), Color(hex: 0x3CE6FF)), inner: Color(hex: 0xFF375F), need: .records(10)),
-        Skin(id: "marbre", name: "Marbre", rarity: .epique, bar: Color(hex: 0xD8D3CA), plate: (Color.white, Color(hex: 0xBDB5A8)), inner: Color(hex: 0x8F877A), need: .perfect(20)),
-        Skin(id: "or", name: "Or 24 carats", rarity: .legendaire, bar: Color(hex: 0xE3B530), plate: (Color(hex: 0xFFE89A), Color(hex: 0xB8860B)), inner: Color(hex: 0x7A5600), need: .levelRecords(15, 3)),
-        Skin(id: "volcan", name: "Volcan", rarity: .legendaire, bar: Color(hex: 0x3A3A3C), plate: (Color(hex: 0xFFB347), Color(hex: 0xD7263D)), inner: Color(hex: 0x2A0A0A), need: .weeks(26)),
-        Skin(id: "aurore", name: "Aurore", rarity: .mythique, bar: Color(hex: 0xE8E8F0), plate: (Color(hex: 0xFF9AD5), Color(hex: 0x9AE6FF)), inner: Color(hex: 0xC6A8FF), need: .weeks(52))
+        Skin(id: "acier", name: L("Acier"), rarity: .commun, bar: Color(hex: 0x9AA3AD), plate: (Color(hex: 0x4A4A4E), Color(hex: 0x2A2A2E)), inner: Color(hex: 0x0B0B0C), need: .none),
+        Skin(id: "bois", name: L("Bois"), rarity: .commun, bar: Color(hex: 0x9AA3AD), plate: (Color(hex: 0xB07D45), Color(hex: 0x7A5028)), inner: Color(hex: 0x5A3A1C), need: .level(3)),
+        Skin(id: "chrome", name: L("Chrome"), rarity: .rare, bar: Color(hex: 0x9AA3AD), plate: (Color(hex: 0xF2F5F8), Color(hex: 0x8C97A3)), inner: Color(hex: 0x6B7580), need: .level(5)),
+        Skin(id: "framboise", name: L("Framboise"), rarity: .rare, bar: Color(hex: 0x9AA3AD), plate: (Color(hex: 0xF0476A), Color(hex: 0xA3112F)), inner: Color(hex: 0x0B0B0C), need: .weeks(4)),
+        Skin(id: "titane", name: L("Titane"), rarity: .epique, bar: Color(hex: 0x7D8790), plate: (Color(hex: 0xC9D6E3), Color(hex: 0x55606B)), inner: Color(hex: 0x2A2F35), need: .level(10)),
+        Skin(id: "neon", name: L("Néon"), rarity: .epique, bar: Color(hex: 0x3CE6FF), plate: (Color(hex: 0xB6FF5C), Color(hex: 0x3CE6FF)), inner: Color(hex: 0xFF375F), need: .records(10)),
+        Skin(id: "marbre", name: L("Marbre"), rarity: .epique, bar: Color(hex: 0xD8D3CA), plate: (Color.white, Color(hex: 0xBDB5A8)), inner: Color(hex: 0x8F877A), need: .perfect(20)),
+        Skin(id: "or", name: L("Or 24 carats"), rarity: .legendaire, bar: Color(hex: 0xE3B530), plate: (Color(hex: 0xFFE89A), Color(hex: 0xB8860B)), inner: Color(hex: 0x7A5600), need: .levelRecords(15, 3)),
+        Skin(id: "volcan", name: L("Volcan"), rarity: .legendaire, bar: Color(hex: 0x3A3A3C), plate: (Color(hex: 0xFFB347), Color(hex: 0xD7263D)), inner: Color(hex: 0x2A0A0A), need: .weeks(26)),
+        Skin(id: "aurore", name: L("Aurore"), rarity: .mythique, bar: Color(hex: 0xE8E8F0), plate: (Color(hex: 0xFF9AD5), Color(hex: 0x9AE6FF)), inner: Color(hex: 0xC6A8FF), need: .weeks(52))
     ]
 
     static func get(_ id: String) -> Skin { all.first { $0.id == id } ?? all[0] }

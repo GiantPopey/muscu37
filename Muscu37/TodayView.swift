@@ -24,7 +24,7 @@ struct TodayView: View {
                     if let o = store.openSession() { ongoing(o) }
                     hero(day: day, week: week, blocks: blocks, done: doneCount)
                     Picker("Jour", selection: $dayId) {
-                        ForEach(P.days) { d in Text(d.short).tag(d.id) }
+                        ForEach(P.days) { d in Text(d.shortL).tag(d.id) }
                     }
                     .pickerStyle(.segmented)
 
@@ -113,7 +113,7 @@ struct TodayView: View {
             Image(systemName: "timer").font(.title3.bold()).foregroundStyle(T.accent)
                 .frame(width: 44, height: 44).background(Circle().fill(T.accentSoft))
             VStack(alignment: .leading, spacing: 2) {
-                Text("Séance en cours · \(d.title)").font(.headline)
+                Text("Séance en cours · \(d.titleL)").font(.headline)
                 Text("\(o.draft.doneSets)/\(total) séries").font(.caption).foregroundStyle(T.sub)
             }
             Spacer()
@@ -155,7 +155,7 @@ struct TodayView: View {
     private func header(week: String) -> some View {
         HStack(alignment: .center) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(Date().formatted(.dateTime.weekday(.wide).day().month(.abbreviated)) + " · Semaine \(week)")
+                Text(Date().formatted(.dateTime.weekday(.wide).day().month(.abbreviated)) + String(localized: " · Semaine \(week)"))
                     .sectionLabel()
                 Text("Aujourd'hui").font(.largeTitle.weight(.heavy))
             }
@@ -185,16 +185,16 @@ struct TodayView: View {
                         .background(Capsule().fill(T.accent)).foregroundStyle(.white)
                 }
                 Spacer(minLength: 0)
-                Text(day.title.uppercased()).font(T.display(64)).foregroundStyle(T.ink).lineLimit(1).minimumScaleFactor(0.6)
+                Text(day.titleL.uppercased()).font(T.display(64)).foregroundStyle(T.ink).lineLimit(1).minimumScaleFactor(0.6)
                 HStack(alignment: .bottom) {
                     stat("\(P.dayMinutes(day, week: week))", "min")
-                    stat("\(done)/\(blocks.count)", "étapes")
+                    stat("\(done)/\(blocks.count)", L("étapes"))
                     Spacer()
                     Button {
                         let i = blocks.indices.first { !store.stepDone(blocks[$0], fmt: P.fmt(blocks[$0], upper: day.upper, week: week), store.draft(dayId, week)) } ?? 0
                         CoachEngine.shared.start(day: dayId, week: week, block: i)
                     } label: {
-                        Label(done == 0 ? "Démarrer" : "Continuer", systemImage: "play.fill")
+                        Label(done == 0 ? L("Démarrer") : L("Continuer"), systemImage: "play.fill")
                             .font(.subheadline.weight(.heavy)).textCase(.uppercase)
                             .padding(.horizontal, 18).padding(.vertical, 13)
                             .background(Capsule().fill(T.accent)).foregroundStyle(.white)
@@ -354,9 +354,9 @@ struct StepCard: View {
 
     private func status(done: Bool, skipped: Int, all: Int) -> some View {
         let (text, fg, bg): (String, Color, Color) = !done
-            ? ("À faire", T.sub, T.skipSoft)
-            : (skipped == 0 ? ("Validé", T.ok, T.okSoft)
-               : (skipped == all ? ("Non faite", T.sub, T.skipSoft) : ("Terminé · \(skipped) non fait", T.part, T.partSoft)))
+            ? (L("À faire"), T.sub, T.skipSoft)
+            : (skipped == 0 ? (L("Validé"), T.ok, T.okSoft)
+               : (skipped == all ? (L("Non faite"), T.sub, T.skipSoft) : (String(localized: "Terminé · \(skipped) non fait"), T.part, T.partSoft)))
         return Text(text).font(.caption.weight(.heavy)).foregroundStyle(fg)
             .padding(.horizontal, 9).padding(.vertical, 3)
             .background(Capsule().fill(bg))
@@ -410,16 +410,16 @@ struct ExerciseLine: View {
     private func note(_ r: ExRes?, last: (entry: Entry, date: String)?, swapped: Bool) -> String {
         var s: String
         switch r?.state {
-        case "ok": s = "Toutes les séries réussies"
-        case "part": s = "En partie" + (r?.last.map { " · " + $0.map(String.init).joined(separator: " / ") } ?? "")
-        case "skip": s = "Non fait" + (r?.why.map { " · " + $0.lowercased() } ?? "")
+        case "ok": s = L("Toutes les séries réussies")
+        case "part": s = L("En partie") + (r?.last.map { " · " + $0.map(String.init).joined(separator: " / ") } ?? "")
+        case "skip": s = L("Non fait") + (r?.why.map { " · " + L($0).lowercased() } ?? "")
         default:
-            if let l = last { s = "Dernière fois (\(D.label(l.date))) : \(nf(l.entry.kg)) kg" }
-            else if P.defaults[x] != nil { s = "Charge de départ, à ajuster" }
-            else { s = "Pas encore de charge notée" }
+            if let l = last { s = String(localized: "Dernière fois (\(D.label(l.date))) : \(nf(l.entry.kg)) kg") }
+            else if P.defaults[x] != nil { s = L("Charge de départ, à ajuster") }
+            else { s = L("Pas encore de charge notée") }
         }
-        if swapped { s = "Remplace \(P.name(x)) · " + s }
-        if P.uni.contains(x) && r == nil { s += " · 1 côté à la fois" }
+        if swapped { s = String(localized: "Remplace \(P.name(x)) · ") + s }
+        if P.uni.contains(x) && r == nil { s += L(" · 1 côté à la fois") }
         return s
     }
 }

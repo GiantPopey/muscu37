@@ -4,7 +4,7 @@ import UserNotifications
 enum RappelKind: String, Codable, CaseIterable, Identifiable {
     case seance, pesee
     var id: String { rawValue }
-    var label: String { self == .seance ? "Séance" : "Pesée" }
+    var label: String { self == .seance ? L("Séance") : L("Pesée") }
     var icon: String { self == .seance ? "dumbbell.fill" : "scalemass.fill" }
 }
 
@@ -43,8 +43,8 @@ enum RappelPlanner {
     static let idPrefix = "rappel-"
     /// iOS garde au plus 64 notifications en attente : on en laisse pour le coach et le minuteur.
     static let budget = 48
-    static let dayLetters = ["L", "M", "M", "J", "V", "S", "D"]
-    static let dayNames = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
+    static var dayLetters: [String] { let w = Calendar.current.veryShortWeekdaySymbols; return Array(w[1...]) + [w[0]] }
+    static var dayNames: [String] { let w = Calendar.current.weekdaySymbols; return Array(w[1...]) + [w[0]] }
 
     static var calendar: Calendar {
         var c = Calendar(identifier: .iso8601)
@@ -84,30 +84,30 @@ enum RappelPlanner {
 
     static func summary(_ r: Rappel) -> String {
         let s = r.sanitized
-        let days = s.days.count == 7 ? "tous les jours" : s.days.map { dayNames[$0 - 1] }.joined(separator: ", ")
-        let freq = s.everyWeeks == 1 ? "chaque semaine" : "toutes les \(s.everyWeeks) semaines"
+        let days = s.days.count == 7 ? L("tous les jours") : s.days.map { dayNames[$0 - 1] }.joined(separator: ", ")
+        let freq = s.everyWeeks == 1 ? L("chaque semaine") : String(localized: "toutes les \(s.everyWeeks) semaines")
         let time = String(s.hour) + ":" + (s.minute < 10 ? "0" : "") + String(s.minute)
         let debut = Calendar.current.startOfDay(for: s.start) > Calendar.current.startOfDay(for: Date())
-            ? " · dès le " + s.start.formatted(.dateTime.day().month(.abbreviated)) : ""
-        let fin = s.end.map { " · jusqu'au " + $0.formatted(.dateTime.day().month(.abbreviated).year()) } ?? " · toujours"
-        return "\(days) à \(time), \(freq)\(debut)\(fin)"
+            ? L(" · dès le ") + s.start.formatted(.dateTime.day().month(.abbreviated)) : ""
+        let fin = s.end.map { L(" · jusqu'au ") + $0.formatted(.dateTime.day().month(.abbreviated).year()) } ?? L(" · toujours")
+        return String(localized: "\(days) à \(time), \(freq)\(debut)\(fin)")
     }
 
     static func content(_ r: Rappel, at date: Date) -> UNMutableNotificationContent {
         let c = UNMutableNotificationContent()
         if r.kind == .seance {
-            c.title = "C'est l'heure de ta séance"
+            c.title = L("C'est l'heure de ta séance")
             let wd = isoWeekday(date, calendar)
             let ids = [1: "lun", 2: "mar", 4: "jeu", 6: "sam"]
             if let id = ids[wd] {
                 let d = P.day(id)
-                c.body = "\(d.name) : \(d.title). Ouvre l'app pour lancer le coach."
+                c.body = String(localized: "\(d.nameL) : \(d.titleL). Ouvre l'app pour lancer le coach.")
             } else {
-                c.body = "Ouvre l'app pour choisir ta séance."
+                c.body = L("Ouvre l'app pour choisir ta séance.")
             }
         } else {
-            c.title = "Pesée du matin"
-            c.body = "À jeun, avant de manger. Note-la dans Progrès."
+            c.title = L("Pesée du matin")
+            c.body = L("À jeun, avant de manger. Note-la dans Progrès.")
         }
         c.sound = Prefs.sound ? .default : nil
         return c

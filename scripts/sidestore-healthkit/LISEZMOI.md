@@ -1,0 +1,19 @@
+# SideStore avec Santé (HealthKit)
+
+**Pourquoi ?** Avec un identifiant Apple gratuit, les outils d'installation (Sideloadly, SideStore stock) ne demandent pas à Apple d'activer Santé pour l'app : le profil de signature revient sans Santé, et iOS refuse l'accès avant même d'afficher la demande.
+
+**Le correctif** (`healthkit.patch`, 10 lignes, repris de [scootsy/HIIT](https://github.com/scootsy/HIIT), licence MIT) ajoute la capacité HealthKit (`HK421J6T7P`) à la liste de ce que SideStore demande à Apple, pour les comptes gratuits et payants. Il ne touche ni à la connexion Apple, ni au réseau. `check/main.swift` vérifie la liste avant chaque build.
+
+**État** : compile et passe sa vérification. Pas encore confirmé sur un vrai iPhone avec un compte gratuit : le premier essai dira si Apple accepte.
+
+## Installation (une fois)
+
+1. Sur le PC : installer [iloader](https://github.com/nab138/iloader) (outil libre), brancher l'iPhone, se connecter avec son identifiant Apple **dans iloader** (personne d'autre ne le voit), choisir « Installer SideStore ».
+2. Sur l'iPhone : installer l'app VPN locale demandée (LocalDevVPN), l'activer, ouvrir SideStore et s'y connecter avec le même identifiant.
+3. Télécharger `SideStore-0.6.4-HealthKit.ipa` depuis la pré-version « sidestore-healthkit » du dépôt. Dans SideStore : My Apps → **+** → choisir le fichier. Le nom sous l'icône devient **SideStore HK**.
+4. Installer Muscu 3/7 avec SideStore HK (My Apps → **+** → `Muscu37.ipa`). C'est à ce moment que SideStore demande Santé à Apple.
+5. Dans Muscu 3/7 : Profil → Santé → activer. La fenêtre d'autorisation d'Apple doit s'afficher.
+
+**Renouvellement** : SideStore renouvelle les apps depuis l'iPhone (VPN activé), sans PC.
+
+**Retour arrière** : réinstaller le SideStore officiel 0.6.4 de la même façon.

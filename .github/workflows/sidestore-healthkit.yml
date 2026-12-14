@@ -1,0 +1,211 @@
+name: SideStore avec Santé (HealthKit)
+
+# Version non officielle de SideStore 0.6.4 avec un seul changement (10 lignes) :
+# quand une app déclare l'accès à Santé, SideStore demande à Apple de l'activer pour cette app.
+# Sans ça, Apple renvoie un profil sans Santé et le bouton Santé de Muscu 3/7 ne peut rien demander.
+# Correctif repris de github.com/scootsy/HIIT (licence MIT) : scripts/sidestore-healthkit/.
+# SideStore est sous licence GNU AGPL-3.0 : la source de chaque build est la révision épinglée ci-dessous
+# plus le correctif, notés dans BUILD-INFO.txt.
+#
+# Se lance quand le correctif ou ce fichier change, ou à la main (Actions → Run workflow).
+# Le .ipa est publié en pré-version « sidestore-healthkit » (lien de téléchargement direct).
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/sidestore-healthkit.yml"
+      - "scripts/sidestore-healthkit/**"
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: "Mac de GitHub (avancé)"
+        type: choice
+        options:
+          - macos-26
+          - macos-15
+        default: macos-26
+      xcode:
+        description: "Version d'Xcode (avancé)"
+        type: string
+        default: "26.4"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sidestore-healthkit
+  cancel-in-progress: true
+
+env:
+  # Pinned to what the patch was written and checked against. SideStore's
+  # 0.6.4 tag, and the SideSign (signing library) revision that tag uses.
+  SIDESTORE_REPO: SideStore/SideStore
+  SIDESTORE_TAG: "0.6.4"
+  SIDESTORE_SHA: f93a95c079057090bea355453ef24f6e8668dfa9
+  SIDESIGN_SHA: 7f818429fec3c8d7b63871b8bfdf063603cd2115
+  BUNDLE_ID: com.SideStore.SideStore
+
+jobs:
+  build:
+    name: Build SideStore with HealthKit
+    # SideStore built 0.6.4 on macos-26 with Xcode 26.4; the same here.
+    runs-on: ${{ inputs.runner || 'macos-26' }}
+    timeout-minutes: 60
+    steps:
+      - name: Check out this repository
+        uses: actions/checkout@v7
+
+      - name: Check out SideStore ${{ env.SIDESTORE_TAG }}
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ env.SIDESTORE_REPO }}
+          ref: ${{ env.SIDESTORE_SHA }}
+          path: sidestore
+          submodules: recursive
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Check these are the versions the patch was written for
+        run: |
+          test "$(git -C sidestore rev-parse HEAD)" = "$SIDESTORE_SHA"
+          test "$(git -C sidestore/Dependencies/SideSign rev-parse HEAD)" = "$SIDESIGN_SHA"
+          echo "SideStore $SIDESTORE_TAG ($SIDESTORE_SHA)"
+          echo "SideSign $SIDESIGN_SHA"
+
+      - name: Apply the HealthKit patch
+        run: |
+          cd sidestore/Dependencies/SideSign
+          git apply --check "$GITHUB_WORKSPACE/scripts/sidestore-healthkit/healthkit.patch"
+          git apply --verbose "$GITHUB_WORKSPACE/scripts/sidestore-healthkit/healthkit.patch"
+          git --no-pager diff --stat
+
+      # Compiles SideSign's own capability code with the patch and checks
+      # what it asks Apple for — in seconds, before the long build.
+      - name: Check the patched capability list
+        run: |
+          SIGN=sidestore/Dependencies/SideSign/Sources/Models
+          swiftc -swift-version 5 -o check-healthkit \
+            "$SIGN/Feature.swift" "$SIGN/Entitlement.swift" "$SIGN/Team.swift" "$SIGN/Account.swift" \
+            scripts/sidestore-healthkit/check/main.swift
+          ./check-healthkit
+
+      - name: Select Xcode
+        env:
+          WANT: ${{ inputs.xcode || '26.4' }}
+        run: |
+          DIR=$(ls -d "/Applications/Xcode_${WANT}.app" "/Applications/Xcode_${WANT}"*.app 2>/dev/null | head -n 1 || true)
+          if [ -n "$DIR" ]; then
+            sudo xcode-select -s "$DIR/Contents/Developer"
+          else
+            echo "::warning::Xcode $WANT isn't installed on this runner; using the default. Installed:"
+            ls -d /Applications/Xcode*.app || true
+          fi
+          xcodebuild -version
+
+      - name: Install the tools SideStore's build needs
+        run: brew install ldid xcbeautify
+
+      # The same three steps SideStore's own release workflow runs: archive
+      # without signing, fake-sign to keep the entitlements, zip into an IPA.
+      - name: Build (Release, unsigned)
+        working-directory: sidestore
+        run: |
+          set -o pipefail
+          mkdir -p build/logs
+          NSUnbufferedIO=YES make -B build 2>&1 | tee -a build/logs/build.log | xcbeautify --renderer github-actions
+          # Stock and patched SideStore are both "0.6.4"; a different name
+          # under the icon is the only way to tell which one is installed.
+          /usr/libexec/PlistBuddy -c "Delete :CFBundleDisplayName" SideStore.xcarchive/Products/Applications/SideStore.app/Info.plist 2> /dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string SideStore HK" SideStore.xcarchive/Products/Applications/SideStore.app/Info.plist
+          make fakesign 2>&1 | tee -a build/logs/build.log
+          make ipa 2>&1 | tee -a build/logs/build.log
+          ls -la SideStore.ipa
+
+      - name: Show compiler errors
+        if: failure()
+        working-directory: sidestore
+        run: |
+          if [ -f build/logs/build.log ]; then
+            echo "Errors from the build log:"
+            grep -E "(error|fatal error):" build/logs/build.log | sort -u | head -n 150 || true
+          fi
+
+      # The IPA replaces the installed SideStore in place, which only works
+      # if it has the same app ID.
+      - name: Check the IPA
+        working-directory: sidestore
+        run: |
+          rm -rf ipa-check && mkdir ipa-check && unzip -q SideStore.ipa -d ipa-check
+          APP=ipa-check/Payload/SideStore.app
+          ID=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP/Info.plist")
+          VERSION=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "$APP/Info.plist")
+          echo "Bundle ID: $ID"
+          echo "Version:   $VERSION"
+          test "$ID" = "$BUNDLE_ID"
+          if [ "$VERSION" != "$SIDESTORE_TAG" ]; then
+            echo "::warning::The IPA says version $VERSION, not $SIDESTORE_TAG."
+          fi
+
+      - name: Describe the build
+        run: |
+          mkdir out
+          cp sidestore/SideStore.ipa "out/SideStore-${SIDESTORE_TAG}-HealthKit.ipa"
+          {
+            echo "Unofficial SideStore build with HealthKit — not made or endorsed by the SideStore team."
+            echo
+            echo "SideStore:  $SIDESTORE_REPO $SIDESTORE_TAG ($SIDESTORE_SHA)"
+            echo "SideSign:   SideStore/SideSign $SIDESIGN_SHA"
+            echo "Patch:      scripts/sidestore-healthkit/healthkit.patch (sha256 $(shasum -a 256 scripts/sidestore-healthkit/healthkit.patch | cut -d' ' -f1))"
+            echo "Built from: $GITHUB_REPOSITORY $GITHUB_SHA"
+            echo "Run:        $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo "Runner:     ${{ inputs.runner || 'macos-26' }}, $(xcodebuild -version | tr '\n' ' ')"
+            echo "Built on:   $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "IPA:        $(stat -f%z "out/SideStore-${SIDESTORE_TAG}-HealthKit.ipa") bytes, sha256 $(shasum -a 256 "out/SideStore-${SIDESTORE_TAG}-HealthKit.ipa" | cut -d' ' -f1)"
+            echo
+            echo "SideStore is licensed under the GNU AGPL-3.0. The source of this build is the"
+            echo "SideStore and SideSign revisions above plus the patch named above."
+          } > out/BUILD-INFO.txt
+          cat out/BUILD-INFO.txt
+
+      - name: Upload the IPA
+        uses: actions/upload-artifact@v7
+        with:
+          name: SideStore-HealthKit
+          path: |
+            out/SideStore-${{ env.SIDESTORE_TAG }}-HealthKit.ipa
+            out/BUILD-INFO.txt
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    name: Publier la pré-version
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Récupérer le build
+        uses: actions/download-artifact@v8
+        with:
+          name: SideStore-HealthKit
+          path: out
+      - name: Publier
+        run: |
+          TAG=sidestore-healthkit
+          cat > notes.md <<EOF
+          **Version non officielle de SideStore $SIDESTORE_TAG, ni faite ni approuvée par l'équipe SideStore.**
+
+          Un seul changement (10 lignes, scripts/sidestore-healthkit/healthkit.patch) : quand une app déclare l'accès à Santé,
+          SideStore demande à Apple de l'activer pour cette app. Pas encore confirmé sur un iPhone avec un compte gratuit.
+
+          Source : SideStore $SIDESTORE_TAG (\`$SIDESTORE_SHA\`), SideSign (\`$SIDESIGN_SHA\`) et le correctif. Licence GNU AGPL-3.0.
+          Mode d'emploi : scripts/sidestore-healthkit/LISEZMOI.md
+          EOF
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --prerelease --latest=false \
+              --title "SideStore $SIDESTORE_TAG + Santé (non officiel)" --notes-file notes.md
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file notes.md --prerelease
+          gh release upload "$TAG" out/*.ipa out/BUILD-INFO.txt --repo "$GITHUB_REPOSITORY" --clobber
+          echo "Publié : $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"

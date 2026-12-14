@@ -185,7 +185,7 @@ struct CoachView: View {
     /// Pastilles 3-4-5-6-7 du cycle en cours
     @ViewBuilder
     private func repsDots(_ s: Step) -> some View {
-        if let n = Int(s.label.split(separator: " ").first ?? ""), [3, 4, 5, 6, 7].contains(n), s.label.contains("rép") {
+        if let n = Int(s.label.split(separator: " ").first ?? ""), [3, 4, 5, 6, 7].contains(n), !s.label.contains("/") {
             HStack(spacing: 8) {
                 ForEach([3, 4, 5, 6, 7], id: \.self) { r in
                     Text("\(r)").font(T.display(20))
@@ -248,7 +248,7 @@ struct MemoView: View {
                     Text("La méthode 3/7").font(T.display(48)).textCase(.uppercase)
                     Text("Beaucoup de répétitions avec très peu de repos : plus de travail utile en moins de temps.")
                         .foregroundStyle(Color(hex: 0x3A3A3C))
-                    card("1 · Un cycle 3/7") {
+                    card(L("1 · Un cycle 3/7")) {
                         HStack(alignment: .bottom, spacing: 10) {
                             ForEach([3, 4, 5, 6, 7], id: \.self) { n in
                                 VStack(spacing: 4) {
@@ -260,10 +260,10 @@ struct MemoView: View {
                         .frame(height: 120, alignment: .bottom)
                         Text("5 séries de **3, 4, 5, 6 puis 7** répétitions, **même charge**, **15 s** de repos entre chaque. Soit 25 répétitions.")
                     }
-                    card("2 · Une étape superset") {
-                        ForEach(Array([("≈ 2 min", "Cycle 1 · exercice A", 0), ("30 s", "Change de poste", 2), ("≈ 2 min", "Cycle 1 · exercice B", 1),
-                                       ("2 min 30", "Repos", 2), ("≈ 2 min", "Cycle 2 · exercice A", 0), ("30 s", "Change de poste", 2),
-                                       ("≈ 2 min", "Cycle 2 · exercice B", 1)].enumerated()), id: \.offset) { _, r in
+                    card(L("2 · Une étape superset")) {
+                        ForEach(Array([(L("≈ 2 min"), L("Cycle 1 · exercice A"), 0), ("30 s", L("Change de poste"), 2), (L("≈ 2 min"), L("Cycle 1 · exercice B"), 1),
+                                       (L("2 min 30"), L("Repos"), 2), (L("≈ 2 min"), L("Cycle 2 · exercice A"), 0), ("30 s", L("Change de poste"), 2),
+                                       (L("≈ 2 min"), L("Cycle 2 · exercice B"), 1)].enumerated()), id: \.offset) { _, r in
                             HStack(spacing: 10) {
                                 Text(r.0).font(.caption.bold()).foregroundStyle(T.sub).frame(width: 64, alignment: .trailing)
                                 Text(r.1).font(.subheadline.bold())
@@ -275,22 +275,22 @@ struct MemoView: View {
                         }
                         Text("On alterne des **cycles complets**, jamais série par série.")
                     }
-                    card("3 · Quelle charge ?") {
+                    card(L("3 · Quelle charge ?")) {
                         Text("≈ 70 % du max").font(T.display(36)).foregroundStyle(T.accent)
                         Text("Une charge que tu pourrais soulever **10 à 12 fois** d'affilée. La série de 7 doit être dure mais propre. Ton ressenti après chaque exercice aide l'app à ajuster.")
                     }
-                    card("4 · L'étape Force") {
+                    card(L("4 · L'étape Force")) {
                         Text("Un exercice lourd en début de séance. Le format alterne chaque semaine :")
                         Grid(horizontalSpacing: 0, verticalSpacing: 0) {
-                            GridRow { cell("", true); cell("Haut", true); cell("Bas", true) }
-                            GridRow { cell("Semaine A", false, bold: true); cell("4 × 5", false, accent: true); cell("4 × 8", false) }
-                            GridRow { cell("Semaine B", false, bold: true); cell("4 × 8", false); cell("4 × 5", false, accent: true) }
+                            GridRow { cell("", true); cell(L("Haut"), true); cell(L("Bas"), true) }
+                            GridRow { cell(L("Semaine A"), false, bold: true); cell("4 × 5", false, accent: true); cell("4 × 8", false) }
+                            GridRow { cell(L("Semaine B"), false, bold: true); cell("4 × 8", false); cell("4 × 5", false, accent: true) }
                         }
                         .clipShape(RoundedRectangle(cornerRadius: 12))
                     }
-                    card("5 · Les repos") {
-                        ForEach(Array([("Entre deux séries 3/7", "15 s"), ("Changement d'exercice", "30 s"), ("Entre deux cycles", "2 min 30"),
-                                 ("Force, entre deux séries", "1 min 30 à 2 min 30")].enumerated()), id: \.offset) { _, r in
+                    card(L("5 · Les repos")) {
+                        ForEach(Array([(L("Entre deux séries 3/7"), "15 s"), (L("Changement d'exercice"), "30 s"), (L("Entre deux cycles"), L("2 min 30")),
+                                 (L("Force, entre deux séries"), L("1 min 30 à 2 min 30"))].enumerated()), id: \.offset) { _, r in
                             HStack { Text(r.0); Spacer(); Text(r.1).bold().monospacedDigit() }
                             Divider()
                         }
@@ -298,10 +298,10 @@ struct MemoView: View {
                     }
                     VStack(alignment: .leading, spacing: 10) {
                         Text("Les règles d'or").font(.caption.weight(.heavy)).tracking(1.2).textCase(.uppercase).foregroundStyle(Color(hex: 0xFF8FA4))
-                        ForEach(["La technique avant la charge.",
-                                 "Pas d'échec volontaire : la dernière série est dure, pas ratée.",
-                                 "On ne monte pas chaque semaine : on monte quand c'est facile plusieurs fois.",
-                                 "Une douleur articulaire ? On saute l'exercice, sans culpabiliser."], id: \.self) { r in
+                        ForEach([L("La technique avant la charge."),
+                                 L("Pas d'échec volontaire : la dernière série est dure, pas ratée."),
+                                 L("On ne monte pas chaque semaine : on monte quand c'est facile plusieurs fois."),
+                                 L("Une douleur articulaire ? On saute l'exercice, sans culpabiliser.")], id: \.self) { r in
                             Label(r, systemImage: "checkmark").foregroundStyle(.white)
                         }
                     }

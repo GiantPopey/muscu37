@@ -1,6 +1,7 @@
 name: Muscu37
 options:
   bundleIdPrefix: be.yen
+  developmentLanguage: fr
   deploymentTarget:
     iOS: "17.0"
 targets:

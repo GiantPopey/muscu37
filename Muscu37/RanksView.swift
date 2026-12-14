@@ -68,7 +68,7 @@ struct RankBadge: View {
         .onDisappear { animate(false) }
         .onChange(of: live) { _, v in animate(v) }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(mode == .full ? "Rang \(rank.name)" : "Rang \(rank.name), pas encore dévoilé")
+        .accessibilityLabel(mode == .full ? String(localized: "Rang \(rank.name)") : String(localized: "Rang \(rank.name), pas encore dévoilé"))
     }
 
     /// Les badges verrouillés ne bougent pas, et rien ne tourne hors de l'écran
@@ -228,7 +228,7 @@ struct RanksView: View {
                 Text("Prochain · \(Int(p.nextRankProgress * 100)) %").font(.caption.weight(.heavy)).foregroundStyle(T.ink)
                 Text("Monture : ???").font(.caption).foregroundStyle(T.sub)
             } else {
-                Text(mode == .full ? r.mount : "Monture : ???").font(.caption).foregroundStyle(T.sub)
+                Text(mode == .full ? r.mount : L("Monture : ???")).font(.caption).foregroundStyle(T.sub)
             }
         }
         .multilineTextAlignment(left ? .leading : .trailing)
@@ -317,7 +317,7 @@ struct RewardOverlay: View {
                     .opacity(pop ? 1 : 0)
                     Text(event.newRank.map { Ranks.get($0).name.uppercased() } ?? event.label.uppercased())
                         .font(T.display(60)).foregroundStyle(.white)
-                    Text(event.newRank != nil ? "\(event.label) · nouveau rang et nouvelle monture" : "Continue comme ça")
+                    Text(event.newRank != nil ? String(localized: "\(event.label) · nouveau rang et nouvelle monture") : L("Continue comme ça"))
                         .font(.headline).foregroundStyle(Color(hex: 0xC7C7CC))
                     Spacer().frame(height: 20)
                     Button("Continuer", action: onClose).buttonStyle(PrimaryButton()).padding(.horizontal, 24)
@@ -328,7 +328,7 @@ struct RewardOverlay: View {
                     BarbellView(skin: Skins.get(Store.shared.data.skin)).frame(width: 120)
                     Text(event.label).font(.subheadline.weight(.heavy)).textCase(.uppercase).foregroundStyle(T.accent)
                     Text("+\(event.xp) XP").font(T.display(64)).foregroundStyle(T.ink)
-                    Text(event.xp >= 40 ? "Étape terminée + bonus « tout réussi »" : "Étape terminée").font(.subheadline).foregroundStyle(T.sub)
+                    Text(event.xp >= 40 ? L("Étape terminée + bonus « tout réussi »") : L("Étape terminée")).font(.subheadline).foregroundStyle(T.sub)
                 }
                 .padding(28)
                 .background(RoundedRectangle(cornerRadius: 28).fill(T.card))
@@ -386,13 +386,13 @@ struct SkinTile: View {
     var body: some View {
         let dark = skin.rarity.shiny
         VStack(alignment: .leading, spacing: 6) {
-            Text(skin.rarity.rawValue).font(.caption2.weight(.heavy)).textCase(.uppercase)
+            Text(skin.rarity.label).font(.caption2.weight(.heavy)).textCase(.uppercase)
                 .foregroundStyle(dark ? Color(hex: 0xFFD36B) : skin.rarity.color)
             BarbellView(skin: skin).frame(maxWidth: .infinity).padding(.horizontal, 4)
             Text(skin.name).font(.footnote.weight(.heavy)).foregroundStyle(dark ? .white : T.ink).frame(maxWidth: .infinity)
             HStack(spacing: 3) {
                 if !unlocked { Image(systemName: "lock.fill") }
-                Text(equipped ? "Équipée" : (unlocked ? "Débloquée" : skin.condition)).lineLimit(2)
+                Text(equipped ? L("Équipée") : (unlocked ? L("Débloquée") : skin.condition)).lineLimit(2)
             }
             .font(.caption2).foregroundStyle(equipped ? T.accent : (dark ? Color(hex: 0xC9C3D6) : T.sub))
             .frame(maxWidth: .infinity)
@@ -424,7 +424,7 @@ struct SkinDetail: View {
         let ok = Skins.unlocked(skin.id, p)
         VStack(spacing: 16) {
             HStack {
-                Text(skin.rarity.rawValue).font(.caption.weight(.heavy)).textCase(.uppercase)
+                Text(skin.rarity.label).font(.caption.weight(.heavy)).textCase(.uppercase)
                     .padding(.horizontal, 12).padding(.vertical, 5)
                     .overlay(Capsule().strokeBorder(skin.rarity.color))
                     .foregroundStyle(skin.rarity.color)
@@ -435,7 +435,7 @@ struct SkinDetail: View {
                 .shadow(color: skin.rarity.shiny ? skin.plate.0.opacity(0.6) : .clear, radius: 20)
             Text(skin.name.uppercased()).font(T.display(44))
             if ok {
-                Text(store.data.skin == skin.id ? "Équipée : elle apparaît dans le coach." : "Débloquée.").foregroundStyle(T.sub)
+                Text(store.data.skin == skin.id ? L("Équipée : elle apparaît dans le coach.") : L("Débloquée.")).foregroundStyle(T.sub)
             } else {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Pour la débloquer").sectionLabel()

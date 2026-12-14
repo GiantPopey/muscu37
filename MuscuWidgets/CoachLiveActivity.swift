@@ -52,7 +52,7 @@ private struct Buttons: View {
         if s.rest {
             HStack(spacing: 8) {
                 Button(intent: CoachPauseIntent()) {
-                    Label(s.paused == nil ? "Pause" : "Reprendre", systemImage: s.paused == nil ? "pause.fill" : "play.fill")
+                    Label(s.paused == nil ? String(localized: "Pause") : String(localized: "Reprendre"), systemImage: s.paused == nil ? "pause.fill" : "play.fill")
                         .frame(maxWidth: .infinity)
                 }
                 Button(intent: CoachPlusIntent()) {

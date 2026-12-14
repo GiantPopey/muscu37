@@ -139,7 +139,7 @@ final class SoundKit: NSObject, AVAudioPlayerDelegate {
         if choice == .voix {
             q.async {
                 self.activate(duck: Prefs.duck)
-                let u = AVSpeechUtterance(string: Array(repeating: "Go !", count: repeats).joined(separator: " "))
+                let u = AVSpeechUtterance(string: Array(repeating: L("Go !"), count: repeats).joined(separator: " "))
                 u.voice = AVSpeechSynthesisVoice(language: Locale.current.language.languageCode?.identifier == "fr" ? "fr-FR" : "en-US")
                 self.voice.speak(u)
                 self.q.asyncAfter(deadline: .now() + 2.5) { if !self.voice.isSpeaking { self.relax() } }

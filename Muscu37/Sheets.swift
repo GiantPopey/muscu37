@@ -39,9 +39,9 @@ struct ResultSheet: View {
                         Text("Étape \(target.block + 1) · \(P.fmtLabel(fmt)) · \(nf(d.kg[key] ?? store.startKg(real, fmt) ?? 0)) kg")
                             .font(.subheadline).foregroundStyle(T.sub)
                     }
-                    option("ok", "Toutes les séries réussies", fmt == "37" ? "3-4-5-6-7 sur les 2 cycles" : "Toutes les séries prévues")
-                    option("part", "En partie", "Tu indiques où tu t'es arrêté")
-                    option("skip", "Pas fait aujourd'hui", "L'étape reste enregistrable, la charge ne change pas")
+                    option("ok", L("Toutes les séries réussies"), fmt == "37" ? L("3-4-5-6-7 sur les 2 cycles") : L("Toutes les séries prévues"))
+                    option("part", L("En partie"), L("Tu indiques où tu t'es arrêté"))
+                    option("skip", L("Pas fait aujourd'hui"), L("L'étape reste enregistrable, la charge ne change pas"))
 
                     if state == "part" { partial }
                     if state == "skip" { reasons }
@@ -86,7 +86,7 @@ struct ResultSheet: View {
                 }
             }
             .sheet(isPresented: $pickSwap) {
-                ExerciseLibrary(title: "Remplacer pour cette séance") { x in
+                ExerciseLibrary(title: L("Remplacer pour cette séance")) { x in
                     var dd = store.draft(target.day, target.week)
                     dd.swap[target.ex] = x == target.ex ? nil : x
                     store.setDraft(dd, target.day, target.week)
@@ -168,7 +168,7 @@ struct ResultSheet: View {
             Text("Pourquoi ? (facultatif)").font(.subheadline.bold())
             FlowRow(items: ["Machine prise", "Douleur", "Manque de temps", "Autre"]) { r in
                 Button { why = (why == r ? nil : r) } label: {
-                    Text(r).font(.subheadline.weight(.semibold))
+                    Text(L(r)).font(.subheadline.weight(.semibold))
                         .padding(.horizontal, 14).frame(height: 38)
                         .background(Capsule().fill(why == r ? T.ink : Color(hex: 0xE4E4E0)))
                         .foregroundStyle(why == r ? .white : T.ink)
@@ -240,15 +240,15 @@ struct AdvicePreview: View {
         h.append((date: Store.today(), e: Entry(ex: ex, fmt: fmt, kg: kg, ok: result == "ok", res: result, feel: feel)))
         let a = Store.advise(ex: ex, fmt: fmt, history: h)
         let (icon, title, color): (String, String, Color) = {
-            guard let a else { return ("equal", "On garde \(nf(kg)) kg la prochaine fois", T.sub) }
-            return a.to > a.from ? ("arrow.up", "Prochaine fois : \(nf(a.to)) kg proposé", T.ok) : ("arrow.down", "Prochaine fois : \(nf(a.to)) kg proposé", T.accent)
+            guard let a else { return ("equal", String(localized: "On garde \(nf(kg)) kg la prochaine fois"), T.sub) }
+            return a.to > a.from ? ("arrow.up", String(localized: "Prochaine fois : \(nf(a.to)) kg proposé"), T.ok) : ("arrow.down", String(localized: "Prochaine fois : \(nf(a.to)) kg proposé"), T.accent)
         }()
         return HStack(alignment: .top, spacing: 12) {
             Image(systemName: icon).font(.headline).foregroundStyle(color)
                 .frame(width: 36, height: 36).background(Circle().fill(color.opacity(0.12)))
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.subheadline.bold())
-                Text(a?.reason ?? "La charge reste la même tant que ce n'est pas facile plusieurs fois de suite.")
+                Text(a?.reason ?? L("La charge reste la même tant que ce n'est pas facile plusieurs fois de suite."))
                     .font(.caption).foregroundStyle(T.sub)
             }
         }
@@ -367,7 +367,7 @@ struct AdviceSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    Text("\(day.title) · avant de commencer").sectionLabel()
+                    Text("\(day.titleL) · avant de commencer").sectionLabel()
                     Text("\(advices.count) charge\(advices.count > 1 ? "s" : "") à revoir").font(.title.weight(.heavy))
                     Text("Rien ne change sans ton accord.").font(.subheadline).foregroundStyle(T.sub)
                     ForEach(advices) { a in card(a) }
@@ -414,7 +414,7 @@ struct AdviceSheet: View {
                 }
             }
             if let d = decided[a.key] {
-                Text(d ? "Charge changée pour aujourd'hui" : "Charge gardée").font(.subheadline.bold()).foregroundStyle(T.ok)
+                Text(d ? L("Charge changée pour aujourd'hui") : L("Charge gardée")).font(.subheadline.bold()).foregroundStyle(T.ok)
             } else {
                 HStack(spacing: 8) {
                     Button("Garder \(nf(a.from))") { decided[a.key] = false }

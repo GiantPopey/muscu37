@@ -7,8 +7,8 @@ enum Kind: String, Codable, CaseIterable, Identifiable {
     var label: String {
         switch self {
         case .k37: return "3/7"
-        case .heavy: return "Force"
-        case .classic: return "Classique"
+        case .heavy: return L("Force")
+        case .classic: return L("Classique")
         }
     }
 }
@@ -63,19 +63,23 @@ struct Day: Codable, Identifiable, Hashable {
     var title: String
     var upper: Bool
     var plan: [Block]
+    /// Noms affichés, traduits (les noms enregistrés restent en français)
+    var nameL: String { L(name) }
+    var shortL: String { L(short) }
+    var titleL: String { L(title) }
     func blocks(_ week: String) -> [Block] { plan.filter { ($0.week == nil || $0.week == week) && !$0.ex.isEmpty } }
 }
 
 enum P {
     static let names: [String: String] = [
-        "devInc": "Développé incliné haltères", "pouHaut": "Poulie haut du dos", "devMach": "Développé machine",
-        "rowing": "Rowing haut du dos", "poulPecs": "Poulie pecs", "biceps": "Biceps",
-        "elevLat": "Élévation latérale 1 bras", "triceps": "Triceps", "poulAbdos": "Poulie abdos",
-        "releves": "Relevés de jambes", "shrugs": "Shrugs", "machAbdos": "Machine abdos", "squat": "Squat",
-        "legExt": "Leg extension", "legCurl": "Leg curl", "poulFess": "Poulie fessiers", "mollets": "Mollets",
-        "basDos": "Bas du dos", "devEp": "Développé épaules assis", "machEp": "Machine épaules coude plié",
-        "facePull": "Face pull", "rdl": "Soulevé de terre roumain", "presse": "Presse à cuisses",
-        "hipThrust": "Hip thrust", "avantBras": "Avant-bras"
+        "devInc": L("Développé incliné haltères"), "pouHaut": L("Poulie haut du dos"), "devMach": L("Développé machine"),
+        "rowing": L("Rowing haut du dos"), "poulPecs": L("Poulie pecs"), "biceps": L("Biceps"),
+        "elevLat": L("Élévation latérale 1 bras"), "triceps": L("Triceps"), "poulAbdos": L("Poulie abdos"),
+        "releves": L("Relevés de jambes"), "shrugs": L("Shrugs"), "machAbdos": L("Machine abdos"), "squat": L("Squat"),
+        "legExt": L("Leg extension"), "legCurl": L("Leg curl"), "poulFess": L("Poulie fessiers"), "mollets": L("Mollets"),
+        "basDos": L("Bas du dos"), "devEp": L("Développé épaules assis"), "machEp": L("Machine épaules coude plié"),
+        "facePull": L("Face pull"), "rdl": L("Soulevé de terre roumain"), "presse": L("Presse à cuisses"),
+        "hipThrust": L("Hip thrust"), "avantBras": L("Avant-bras")
     ]
     /// Exercices créés par l'utilisateur (identifiant → nom), tenus à jour par le Store.
     static var custom: [String: String] = [:]
@@ -92,12 +96,12 @@ enum P {
 
     /// Groupes musculaires de la bibliothèque d'exercices.
     static let groups: [(name: String, ex: [String])] = [
-        ("Pecs", ["devInc", "devMach", "poulPecs"]),
-        ("Dos", ["pouHaut", "rowing", "facePull", "basDos", "shrugs"]),
-        ("Épaules", ["devEp", "machEp", "elevLat"]),
-        ("Bras", ["biceps", "triceps", "avantBras"]),
-        ("Jambes", ["squat", "presse", "legExt", "legCurl", "rdl", "hipThrust", "poulFess", "mollets"]),
-        ("Abdos", ["poulAbdos", "releves", "machAbdos"])
+        (L("Pecs"), ["devInc", "devMach", "poulPecs"]),
+        (L("Dos"), ["pouHaut", "rowing", "facePull", "basDos", "shrugs"]),
+        (L("Épaules"), ["devEp", "machEp", "elevLat"]),
+        (L("Bras"), ["biceps", "triceps", "avantBras"]),
+        (L("Jambes"), ["squat", "presse", "legExt", "legCurl", "rdl", "hipThrust", "poulFess", "mollets"]),
+        (L("Abdos"), ["poulAbdos", "releves", "machAbdos"])
     ]
 
     static func validId(_ x: String) -> Bool {
@@ -170,8 +174,8 @@ enum P {
     static func fmtLabel(_ f: String) -> String {
         switch f {
         case "37": return "3/7"
-        case "cl": return "classique"
-        default: return "Force " + f
+        case "cl": return L("classique")
+        default: return L("Force ") + f
         }
     }
 
@@ -189,18 +193,18 @@ enum P {
     }
 
     static func subtitle(_ b: Block, fmt: String) -> String {
-        let m = nf(minutes(b)) + " min"
+        let m = nf(minutes(b)) + L(" min")
         switch b.kind {
-        case .k37: return "3/7 × 2 cycles · " + (b.ex.count > 1 ? "superset" : "seul") + " · " + m
-        case .heavy: return "Force \(fmt) · " + (b.ex.count > 1 ? "série par série" : "repos 2:30") + " · " + m
+        case .k37: return L("3/7 × 2 cycles · ") + (b.ex.count > 1 ? L("superset") : L("seul")) + " · " + m
+        case .heavy: return String(localized: "Force \(fmt) · ") + (b.ex.count > 1 ? L("série par série") : L("repos 2:30")) + " · " + m
         case .classic:
             let r = b.rest >= 120 ? "2:00" : (b.rest >= 90 ? "1:30" : "1:00")
-            return "\(b.sets) × \(b.reps) · repos \(r) · " + m
+            return String(localized: "\(b.sets) × \(b.reps) · repos \(r) · ") + m
         }
     }
 
     static func stepTitle(_ b: Block, index: Int) -> String {
-        "Étape \(index + 1) · " + (b.kind == .heavy ? "Force" : (b.ex.count > 1 ? "Superset" : (b.kind == .k37 ? "3/7" : "Classique")))
+        String(localized: "Étape \(index + 1) · ") + (b.kind == .heavy ? L("Force") : (b.ex.count > 1 ? L("Superset") : (b.kind == .k37 ? "3/7" : L("Classique"))))
     }
 
     static func dayMinutes(_ d: Day, week: String) -> Int {
@@ -227,21 +231,21 @@ enum P {
         func cycle(_ x: String) {
             for (i, n) in [3, 4, 5, 6, 7].enumerated() {
                 if uni.contains(x) {
-                    w(x, "\(n) rép. · côté gauche")
-                    w(x, "\(n) rép. · côté droit")
+                    w(x, String(localized: "\(n) rép. · côté gauche"))
+                    w(x, String(localized: "\(n) rép. · côté droit"))
                 } else {
-                    w(x, "\(n) répétitions")
-                    if i < 4 { r(15, "Repos") }
+                    w(x, String(localized: "\(n) répétitions"))
+                    if i < 4 { r(15, L("Repos")) }
                 }
             }
         }
         if b.kind == .k37 {
             if b.ex.count > 1 {
                 let a = first, c = b.ex[1]
-                cycle(a); r(30, "Change de poste"); cycle(c); r(30, "Change de poste")
-                cycle(a); r(30, "Change de poste"); cycle(c)
+                cycle(a); r(30, L("Change de poste")); cycle(c); r(30, L("Change de poste"))
+                cycle(a); r(30, L("Change de poste")); cycle(c)
             } else {
-                cycle(first); r(150, "Repos entre les cycles"); cycle(first)
+                cycle(first); r(150, L("Repos entre les cycles")); cycle(first)
             }
             return s
         }
@@ -250,15 +254,15 @@ enum P {
         let reps = heavy ? String(fmt.split(separator: "×").last ?? "") : b.reps
         let rest = heavy ? (b.ex.count > 1 ? 90 : 150) : b.rest
         for i in 1...max(n, 1) {
-            let lab = "Série \(i)/\(n) · \(reps) rép."
+            let lab = String(localized: "Série \(i)/\(n) · \(reps) rép.")
             if b.ex.count > 1 {
                 w(first, lab)
-                r(heavy ? 90 : b.sw, heavy ? "Repos" : "Change de poste")
+                r(heavy ? 90 : b.sw, heavy ? L("Repos") : L("Change de poste"))
                 w(b.ex[1], lab)
-                if i < n { r(rest, "Repos") }
+                if i < n { r(rest, L("Repos")) }
             } else {
                 w(first, lab)
-                if i < n { r(rest, "Repos") }
+                if i < n { r(rest, L("Repos")) }
             }
         }
         return s
@@ -271,3 +275,6 @@ func mmss(_ t: TimeInterval) -> String {
     let r = s % 60
     return "\(s / 60):" + (r < 10 ? "0" : "") + "\(r)"
 }
+
+/// Texte traduit selon la langue du téléphone (français ou anglais)
+func L(_ s: String) -> String { NSLocalizedString(s, comment: "") }

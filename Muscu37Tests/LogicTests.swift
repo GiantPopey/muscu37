@@ -7,9 +7,9 @@ final class ProgramTests: XCTestCase {
         let s = P.steps(b, fmt: "37")
         XCTAssertEqual(s.filter { $0.work }.count, 20)            // 4 cycles × 5 séries
         XCTAssertEqual(s.filter { !$0.work && $0.secs == 15 }.count, 16)
-        XCTAssertEqual(s.filter { $0.label == "Change de poste" }.count, 3)
-        XCTAssertEqual(s.first?.label, "3 répétitions")
-        XCTAssertEqual(s.last?.label, "7 répétitions")
+        XCTAssertEqual(s.filter { $0.label == L("Change de poste") }.count, 3)
+        XCTAssertEqual(s.first?.label.hasPrefix("3 "), true)
+        XCTAssertEqual(s.last?.label.hasPrefix("7 "), true)
     }
 
     func testUnilateralCycleHasNoFifteenSecondRest() {
@@ -27,7 +27,7 @@ final class ProgramTests: XCTestCase {
         XCTAssertEqual(P.fmt(b, upper: false, week: "B"), "4×5")
         let s = P.steps(b, fmt: "4×5")
         XCTAssertEqual(s.filter { $0.work }.count, 4)
-        XCTAssertTrue(s.first!.label.contains("5 rép."))
+        XCTAssertTrue(s.first!.label.contains("5 "))
     }
 
     func testSaturdayAlternatesHipThrustAndCableGlutes() {
@@ -339,5 +339,65 @@ final class ProgramDataTests: XCTestCase {
         let m = Relances.message(tone: "coach", name: "", seance: "Haut A", seed: 12345)
         XCTAssertNotNil(m)
         XCTAssertFalse(m?.contains("{") ?? true)
+    }
+
+    // MARK: v2.1 : reprise après une pause, séances interrompues, chronos
+
+    func testDetrainPercentageRule() {
+        XCTAssertNil(Store.detrainPct(days: 13))
+        XCTAssertEqual(Store.detrainPct(days: 14), 10)      // minimum 10 %
+        XCTAssertEqual(Store.detrainPct(days: 42), 12)      // 6 semaines → 12 %
+        XCTAssertEqual(Store.detrainPct(days: 70), 20)      // 10 semaines → 20 %
+        XCTAssertEqual(Store.detrainPct(days: 400), 40)     // plafond 40 %
+    }
+
+    func testInterruptedSetsBecomePartialResults() {
+        let b = Block(kind: .k37, ex: ["devMach"])
+        let now = Date()
+        func m(_ l: String) -> TimeMark { TimeMark(b: 0, x: "devMach", l: l, w: true, warm: false, s: now, e: now) }
+        let marks = [m("3 a"), m("4 a"), m("5 a"), m("6 a"), m("7 a"), m("3 a"), m("4 a")]
+        let r = Store.partial(marks, block: 0, ex: "devMach", b: b)
+        XCTAssertEqual(r?.state, "part")
+        XCTAssertEqual(r?.last, [7, 4])
+        let open = TimeMark(b: 0, x: "devMach", l: "5 a", w: true, warm: false, s: now, e: nil)
+        XCTAssertEqual(Store.partial(marks + [open], block: 0, ex: "devMach", b: b)?.last, [7, 4])
+        let warm = TimeMark(b: 0, x: "devMach", l: "8", w: true, warm: true, s: now, e: now)
+        XCTAssertNil(Store.partial([warm], block: 0, ex: "devMach", b: b))
+    }
+
+    func testClassicPartialCountsSets() {
+        let b = Block(kind: .classic, ex: ["shrugs"], sets: 3)
+        let now = Date()
+        let marks = (0..<2).map { _ in TimeMark(b: 0, x: "shrugs", l: "x", w: true, warm: false, s: now, e: now) }
+        XCTAssertEqual(Store.partial(marks, block: 0, ex: "shrugs", b: b)?.last, [2])
+        let full = (0..<3).map { _ in TimeMark(b: 0, x: "shrugs", l: "x", w: true, warm: false, s: now, e: now) }
+        XCTAssertEqual(Store.partial(full, block: 0, ex: "shrugs", b: b)?.state, "ok")
+    }
+
+    func testTimingPerStep() {
+        let t0 = Date(timeIntervalSince1970: 1_000)
+        let marks = [
+            TimeMark(b: 1, x: "a", l: "", w: true, warm: false, s: t0, e: t0.addingTimeInterval(40)),
+            TimeMark(b: 1, x: "", l: "", w: false, warm: false, s: t0.addingTimeInterval(40), e: t0.addingTimeInterval(130)),
+            TimeMark(b: 1, x: "a", l: "", w: true, warm: false, s: t0.addingTimeInterval(130), e: t0.addingTimeInterval(180)),
+            TimeMark(b: 0, x: "w", l: "", w: true, warm: true, s: t0, e: t0.addingTimeInterval(10))
+        ]
+        let t = Store.timing(marks)
+        XCTAssertEqual(t.count, 1)
+        XCTAssertEqual(t[0].total, 180)
+        XCTAssertEqual(t[0].work, [40, 50])
+        XCTAssertEqual(t[0].rest, [90])
+    }
+
+    func testWarmupStepsAreFlaggedAndUseLighterLoads() {
+        let s = P.warmup(ex: "squat", kg: 100, minutes: 5)
+        XCTAssertTrue(s.allSatisfy(\.warm))
+        XCTAssertEqual(s.first?.secs, 300)
+        XCTAssertEqual(s.compactMap(\.kg), [50, 70])
+    }
+
+    func testCountdownSoundIsFiveSecondsPlusFinal() throws {
+        let out = try XCTUnwrap(SoundKit.countdownPCM(final: nil))
+        XCTAssertEqual(out.count, 44 + 5 * 22050 * 2)
     }
 }

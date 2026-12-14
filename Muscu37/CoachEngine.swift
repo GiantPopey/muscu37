@@ -253,7 +253,7 @@ final class CoachEngine {
     private func scheduleIdleNotif() {
         Notif.cancel("presence")
         guard !free, step?.work == true else { return }
-        Notif.schedule(id: "presence", at: stepStart.addingTimeInterval(Double(Prefs.idleMinutes) * 60), title: "Muscu 3/7",
+        Notif.schedule(id: "presence", at: stepStart.addingTimeInterval(Double(Prefs.idleMinutes) * 60), title: L("Muscu 3/7"),
                        body: Relances.presence(seed: at + blockIndex * 31), sound: Prefs.sound ? .default : nil, urgent: false)
     }
 

@@ -1,0 +1,647 @@
+{
+ "version": 1,
+ "salutations": {
+  "gentil": [
+   "Hi there!",
+   "Hey, how are you?",
+   "Hi you!",
+   "Hello!",
+   "Just saying hi:",
+   "Hello!",
+   "Hi {prenom}!",
+   "Hey!",
+   "How's it going?",
+   "Have a great day!",
+   "Hi!",
+   "Hello {prenom}!"
+  ],
+  "taquin": [
+   "Psst…",
+   "Knock knock!",
+   "Hey there!",
+   "News flash:",
+   "Breaking news:",
+   "Well, well…",
+   "Hey {prenom}…",
+   "Hi, it's me again!",
+   "Quick question:",
+   "Oh, look!",
+   "Hello?",
+   "Today's rumour:"
+  ],
+  "coach": [
+   "Right.",
+   "Listen up.",
+   "On your feet.",
+   "Come on.",
+   "Focus.",
+   "Message from the coach:",
+   "{prenom}.",
+   "No excuses.",
+   "Look at me.",
+   "It's time.",
+   "Break's over.",
+   "Attention."
+  ]
+ },
+ "messages": [
+  {
+   "gentil": "The gym is still there, waiting patiently for you.",
+   "taquin": "The gym hasn't moved, promise. I checked twice.",
+   "coach": "The gym is open. You should be too."
+  },
+  {
+   "gentil": "Your dumbbells asked how you're doing. I said you're fine.",
+   "taquin": "Your dumbbells asked about you. I said you're in “active recovery”.",
+   "coach": "Your dumbbells are waiting. They won't lift themselves."
+  },
+  {
+   "gentil": "The incline bench is keeping your spot warm.",
+   "taquin": "The incline bench is still waiting. It's starting to lean… oh no, that's normal.",
+   "coach": "The incline bench is free. Grab it before someone else does."
+  },
+  {
+   "gentil": "Your biceps is thinking of you.",
+   "taquin": "Wanted: one biceps, last seen at the gym. Reward: gains.",
+   "coach": "Your biceps won't grow on the couch."
+  },
+  {
+   "gentil": "A quick workout whenever you like, even a short one, counts.",
+   "taquin": "Quick question: do you prefer {seance} tonight, or {seance} tonight?",
+   "coach": "{seance} tonight. That's not a suggestion."
+  },
+  {
+   "gentil": "Your rowing record would love some company.",
+   "taquin": "Your rowing record feels lonely. It's talking to the walls.",
+   "coach": "Your rowing record won't beat itself."
+  },
+  {
+   "gentil": "Every workout counts, and so does the next one.",
+   "taquin": "The weights won't lift themselves. We tried, they refuse.",
+   "coach": "Nobody is going to lift these loads for you."
+  },
+  {
+   "gentil": "Your body has recovered well, it's ready when you are.",
+   "taquin": "Your muscles have finished recovering. They're getting bored.",
+   "coach": "Recovery is over. Now we work."
+  },
+  {
+   "gentil": "Take care of yourself, and if you can, drop by the gym.",
+   "taquin": "Your mat is gathering dust. It's not taking it well.",
+   "coach": "Your mat is gathering dust. Unacceptable."
+  },
+  {
+   "gentil": "You had a great routine going, shall we pick it up together?",
+   "taquin": "Your week streak is looking at you with big sad eyes.",
+   "coach": "Your week streak is in danger. Protect it."
+  },
+  {
+   "gentil": "Even 30 minutes is already a win.",
+   "taquin": "30 minutes. Shorter than an episode of a series. And no ads.",
+   "coach": "30 minutes. You have them. Use them."
+  },
+  {
+   "gentil": "Your trainers look like they're waiting for an outing.",
+   "taquin": "Your trainers are wondering if they've become everyday shoes.",
+   "coach": "Your trainers aren't decorative. Put them on."
+  },
+  {
+   "gentil": "The bar is ready, and it's in no hurry.",
+   "taquin": "The Olympic bar started a book club while waiting for you.",
+   "coach": "The bar is loaded and waiting. No excuses."
+  },
+  {
+   "gentil": "Your virtual coach is there as soon as you start the workout.",
+   "taquin": "The coach is practising timing on its own. It's a bit sad.",
+   "coach": "The coach is ready. So is the timer. And you?"
+  },
+  {
+   "gentil": "A workout today would do you good, I think.",
+   "taquin": "According to a very serious study by me: one workout today = 100% good mood.",
+   "coach": "A workout today. Full stop."
+  },
+  {
+   "gentil": "Remember how good you felt after the last workout?",
+   "taquin": "Remember that post-workout feeling? Yes, that one. Shall we do it again?",
+   "coach": "You know the post-workout feeling. Go get it."
+  },
+  {
+   "gentil": "Squats send their regards.",
+   "taquin": "Squats say they're not upset with you. Squats always lie a little.",
+   "coach": "Squats won't wait forever. Legs, now."
+  },
+  {
+   "gentil": "Your face pull cable is feeling a bit lonely.",
+   "taquin": "The face pull cable is going back and forth to pass the time.",
+   "coach": "Face pull. Cable. You. Tonight."
+  },
+  {
+   "gentil": "Your progress is still there, you just need to keep it going.",
+   "taquin": "Your progress took unpaid leave. Shall we call it back?",
+   "coach": "Your progress stops when you stop."
+  },
+  {
+   "gentil": "Your program is waiting, ready to pick up where you left off.",
+   "taquin": "Your program kept the bookmark. Page “{seance}”.",
+   "coach": "Your program is ready. Only you are missing."
+  },
+  {
+   "gentil": "You can ease back in, the app will adjust the loads.",
+   "taquin": "No need to go all out: we ease back in, the dumbbells promise to be nice.",
+   "coach": "We're back today. Loads adjusted, no excuses."
+  },
+  {
+   "gentil": "A small step today beats nothing.",
+   "taquin": "One small step for you, one giant leap for your quads.",
+   "coach": "One step today. Not tomorrow."
+  },
+  {
+   "gentil": "The locker room kept your locker, sort of.",
+   "taquin": "The locker room started a rumour: you're on a world tour.",
+   "coach": "The locker room is waiting. Silence the rumours by showing up."
+  },
+  {
+   "gentil": "I kind of miss your energy from last week.",
+   "taquin": "I'm bored. Notifications are nice, but workouts are better.",
+   "coach": "I'm not here to chat. I'm here to get you moving."
+  },
+  {
+   "gentil": "Take a breath, and if you feel ready, let's go.",
+   "taquin": "Breathe. In. Out. Now breathe in while lifting something.",
+   "coach": "Breathe. Pack your bag. Go."
+  },
+  {
+   "gentil": "Is your gym bag ready? Just in case.",
+   "taquin": "Your gym bag is sulking in a corner.",
+   "coach": "Your gym bag. Now. Pack it."
+  },
+  {
+   "gentil": "A bit of music, a workout, and the day will be better.",
+   "taquin": "Your gym playlist wonders if it did something wrong.",
+   "coach": "Put your playlist on. Start the workout. No debate."
+  },
+  {
+   "gentil": "Your body will thank you, I'm sure.",
+   "taquin": "Your back sent a complaint letter. Reason: too much couch.",
+   "coach": "Your back needs work. Not more rest."
+  },
+  {
+   "gentil": "You've already done the hardest part: starting this program.",
+   "taquin": "The hardest part is getting off the couch. After that, it's just dumbbells.",
+   "coach": "The hardest part is starting. Start."
+  },
+  {
+   "gentil": "The week isn't over, there's still time for a workout.",
+   "taquin": "The week isn't over. Neither is your streak… for now.",
+   "coach": "There are days left this week. Use them."
+  },
+  {
+   "gentil": "We're keeping a nice progress bar warm for you.",
+   "taquin": "Your XP bar is standing still. It's starting to rust.",
+   "coach": "Your XP bar won't move on its own."
+  },
+  {
+   "gentil": "A new skin is waiting just for you, no pressure.",
+   "taquin": "The “Gold” bar is winking at you from the display case.",
+   "coach": "The “Gold” bar must be earned. Go earn it."
+  },
+  {
+   "gentil": "Rest days matter, but you're well rested now.",
+   "taquin": "Rest level: legendary. Workout level: to be unlocked.",
+   "coach": "You've had enough rest. We go again."
+  },
+  {
+   "gentil": "You're allowed to come back at your own pace.",
+   "taquin": "We can restart in tortoise mode. The tortoise won the race, remember.",
+   "coach": "Your pace, yes. But a pace, not a stop."
+  },
+  {
+   "gentil": "Picture yourself in a month if you start again today.",
+   "taquin": "You in a month: “thanks for starting again that day”. You today: …",
+   "coach": "In a month, you'll be glad you started today. Do it."
+  },
+  {
+   "gentil": "Your lateral raises miss you a little.",
+   "taquin": "Your shoulders are wondering if they're still on the team.",
+   "coach": "Your shoulders won't build themselves."
+  },
+  {
+   "gentil": "Rows send you warm greetings.",
+   "taquin": "The rower is rowing alone. It's not getting very far.",
+   "coach": "Rows tonight. Straight back, no discussion."
+  },
+  {
+   "gentil": "The cable fly says hi.",
+   "taquin": "The cable fly is trying to hug itself. It's awkward.",
+   "coach": "Cable fly. Two cycles. Tonight."
+  },
+  {
+   "gentil": "Taking care of yourself is also a workout.",
+   "taquin": "Self-care: a cucumber face mask… or a superset. Just saying.",
+   "coach": "Taking care of yourself happens at the gym today."
+  },
+  {
+   "gentil": "A short workout beats a cancelled one.",
+   "taquin": "Express workout on offer: even the dumbbells won't have time to say hello.",
+   "coach": "A short workout if need be. But a workout."
+  },
+  {
+   "gentil": "Hip thrusts are saving you a spot.",
+   "taquin": "Hip thrusts are asking where you went. They look offended.",
+   "coach": "Hip thrusts. Glutes. You know what to do."
+  },
+  {
+   "gentil": "Your Romanian deadlift is waiting patiently.",
+   "taquin": "The Romanian deadlift learned to say “come back” in three languages.",
+   "coach": "Romanian deadlifts this week. Not negotiable."
+  },
+  {
+   "gentil": "Your calendar would love to see a new coloured day.",
+   "taquin": "Your calendar is all blank. Like an empty crossword page.",
+   "coach": "Your calendar is empty. Fill it."
+  },
+  {
+   "gentil": "You're capable of a lot, just look at your last records.",
+   "taquin": "Your records tell each other your exploits. They'd like a new episode.",
+   "coach": "Your records mean nothing if you stop here."
+  },
+  {
+   "gentil": "A workout today is a gift for your mood.",
+   "taquin": "A workout is like a coffee, but more muscular.",
+   "coach": "A workout today. Your mood will follow."
+  },
+  {
+   "gentil": "If the day is busy, even one step is great.",
+   "taquin": "Just one step. Only one. The others won't be jealous.",
+   "coach": "At least one step today. Not zero."
+  },
+  {
+   "gentil": "We don't give up, at your own pace.",
+   "taquin": "We don't let go… except of the remote, please.",
+   "coach": "We don't let go. Let go of the remote."
+  },
+  {
+   "gentil": "It may be cold outside, but the gym is nice and warm.",
+   "taquin": "Cold? Excellent reason to sweat indoors.",
+   "coach": "Cold outside. Warm at the gym. Choose the gym."
+  },
+  {
+   "gentil": "Holidays over? We'll ease back in gently.",
+   "taquin": "The holidays are over. The dumbbells didn't take any.",
+   "coach": "End of holidays. Back to the loads."
+  },
+  {
+   "gentil": "Your future self thanks you in advance.",
+   "taquin": "Your future self called me. They said: “tell them to go”.",
+   "coach": "Your future self is counting on you. Don't let them down."
+  },
+  {
+   "gentil": "It's normal to have busier weeks. We'll start again when you can.",
+   "taquin": "Busy weeks, I get it. I have 40 notifications to send too.",
+   "coach": "Busy week, fine. One workout anyway."
+  },
+  {
+   "gentil": "Your motivation is still there, it's just hiding a little.",
+   "taquin": "Your motivation is playing hide-and-seek. Hint: it's at the gym.",
+   "coach": "Motivation follows action. Act first."
+  },
+  {
+   "gentil": "The best time to start again is now.",
+   "taquin": "The best time to start again was yesterday. The second best is now.",
+   "coach": "Now. Not later."
+  },
+  {
+   "gentil": "Your triceps say hello.",
+   "taquin": "Your triceps have gone on a “push” strike.",
+   "coach": "Triceps. Cable. You know the way."
+  },
+  {
+   "gentil": "Leg extensions would love to see you again.",
+   "taquin": "The leg extension is kicking its legs up on its own. It looks silly.",
+   "coach": "Leg extensions tonight. Quads, get to work."
+  },
+  {
+   "gentil": "Your last workout was great, shall we continue?",
+   "taquin": "Your last workout was great. So will the next one, if it happens.",
+   "coach": "Your last workout was good. It's not enough."
+  },
+  {
+   "gentil": "A workout is also a break in your day.",
+   "taquin": "A workout is a break… with weights. The best kind of break.",
+   "coach": "Today's break is a workout."
+  },
+  {
+   "gentil": "I believe in you, you can do it.",
+   "taquin": "I believe in you. So does the couch, but for the wrong reasons.",
+   "coach": "I don't believe: I know. You're going."
+  },
+  {
+   "gentil": "Your form these past weeks deserves to be kept up.",
+   "taquin": "Your fitness asked for a maintenance plan. Shall we renew it?",
+   "coach": "Fitness is maintained. Or it disappears."
+  },
+  {
+   "gentil": "The shrug just needs a shrug from you.",
+   "taquin": "The shrug shrugged when I said you'd come.",
+   "coach": "Shrugs. Traps. Prove it wrong."
+  },
+  {
+   "gentil": "Your abs say hi… discreetly.",
+   "taquin": "Your abs are playing hide-and-seek. Shall we help them come out?",
+   "coach": "Abs are earned. Go earn them."
+  },
+  {
+   "gentil": "Your forearm would like a bit of attention.",
+   "taquin": "Your forearm is considering a solo career. Hold it back.",
+   "coach": "Forearms. Grip. Tonight."
+  },
+  {
+   "gentil": "Take your time, but don't forget your program.",
+   "taquin": "Take your time… but not all of it.",
+   "coach": "Time passes. So do gains, if you stay there."
+  },
+  {
+   "gentil": "A glass of water, a banana, and off we go?",
+   "taquin": "Banana: check. Bottle: check. You: pending…",
+   "coach": "Bottle. Banana. Gym. In that order."
+  },
+  {
+   "gentil": "The next level isn't far now.",
+   "taquin": "The next level is very close. It's planned a little party.",
+   "coach": "Next level within reach. Go get it."
+  },
+  {
+   "gentil": "No rush, but a workout would do you good.",
+   "taquin": "No rush… except for your progress bar pacing up and down.",
+   "coach": "It's urgent. Your consistency depends on it."
+  },
+  {
+   "gentil": "People count on your energy, and it recharges here.",
+   "taquin": "Battery recharge available at the gym. No cable needed.",
+   "coach": "Want energy? Go produce it."
+  },
+  {
+   "gentil": "Cold, rain or tiredness, that's OK. We'll make it work.",
+   "taquin": "Rain, tiredness, cold… Excuses have a fine collection this week.",
+   "coach": "Rain, cold, tiredness: not reasons. Excuses."
+  },
+  {
+   "gentil": "We can fit the workout in tomorrow morning if tonight is tricky.",
+   "taquin": "Tricky tonight? Tomorrow morning, the dumbbells are morning people.",
+   "coach": "Not tonight? Tomorrow morning. Alarm set."
+  },
+  {
+   "gentil": "You can be proud of everything you've already done.",
+   "taquin": "All your past workouts are applauding. The next one is waiting in the wings.",
+   "coach": "Your past workouts, good. The next one, now."
+  },
+  {
+   "gentil": "Consistency is key, and you've already proven it.",
+   "taquin": "Consistency is like a subscription: it only works if you use it.",
+   "coach": "Consistency doesn't pause."
+  },
+  {
+   "gentil": "I'm keeping a special notification for your next workout.",
+   "taquin": "I've prepared confetti for your next workout. It's getting impatient.",
+   "coach": "Confetti comes after the effort. Not before."
+  },
+  {
+   "gentil": "Your favourite music and a good workout, fancy it?",
+   "taquin": "Your hype song is on repeat in my head. It's asking for you.",
+   "coach": "Start your music. Start your workout. Not the other way round."
+  },
+  {
+   "gentil": "One step at a time, as always.",
+   "taquin": "One step at a time. Or zero steps at a time, like the last few days…",
+   "coach": "One step at a time. Starting today."
+  },
+  {
+   "gentil": "Your favourite spot at the gym is probably free.",
+   "taquin": "A stranger has taken over your favourite corner of the gym. Come and reclaim it.",
+   "coach": "Your corner of the gym. Your spot. Take it back."
+  },
+  {
+   "gentil": "The endorphins are waiting, ready to make you feel good.",
+   "taquin": "The endorphins are queuing at the entrance. They have tickets in your name.",
+   "coach": "Endorphins are earned. Go get them."
+  },
+  {
+   "gentil": "You had a good break, your muscles have recovered well.",
+   "taquin": "Your muscles are so rested they're doing yoga.",
+   "coach": "Recovered enough. Get to work."
+  },
+  {
+   "gentil": "Your Lower A program is waiting kindly.",
+   "taquin": "Lower A is waiting. It did squats to pass the time.",
+   "coach": "Lower A. Today. Legs ready."
+  },
+  {
+   "gentil": "Lower B has your loads memorised.",
+   "taquin": "Lower B wrote your loads in a notebook. It rereads them every night.",
+   "coach": "Lower B. The loads are logged. Execute."
+  },
+  {
+   "gentil": "Upper B has a good time planned for you.",
+   "taquin": "Upper B planned supersets. It hasn't forgotten you.",
+   "coach": "Upper B. Supersets. No shortcuts."
+  },
+  {
+   "gentil": "One workout, and you might unlock a new skin.",
+   "taquin": "A shiny skin is waving at you from your collection.",
+   "coach": "Skins are earned by lifting. Lift."
+  },
+  {
+   "gentil": "Your week streak is fragile, take care of it.",
+   "taquin": "Your week streak put on a helmet. It senses danger.",
+   "coach": "Your streak falls at the end of the week. Save it."
+  },
+  {
+   "gentil": "This is perfect for coming back: no need to be perfect.",
+   "taquin": "No need for a perfect workout. Any workout would already be perfect.",
+   "coach": "Imperfect, but done. That's the rule."
+  },
+  {
+   "gentil": "Shall we do a lighter workout if you're tired?",
+   "taquin": "Tired? We can do a “comfort blanket” workout.",
+   "coach": "Tired? Lighter load. But a workout."
+  },
+  {
+   "gentil": "I'm here when you're ready.",
+   "taquin": "I'm here. I'm not moving. Unlike some…",
+   "coach": "I'm ready. Only you are missing."
+  },
+  {
+   "gentil": "You kept it up for weeks, you can do it again.",
+   "taquin": "You've done weeks in a row before. Your legs remember, even if you forgot.",
+   "coach": "You did it for weeks. Do it again."
+  },
+  {
+   "gentil": "A small step towards the gym is already a lot.",
+   "taquin": "Step 1: put your shoes on. Step 2: that's it, the rest follows.",
+   "coach": "Shoes. Door. Gym. Execute."
+  },
+  {
+   "gentil": "Fitness is also a state of mind, and yours is great.",
+   "taquin": "Your state of mind is great. So is your state of couch, by the way.",
+   "coach": "State of mind is good. Action is better."
+  },
+  {
+   "gentil": "A workout this weekend, tempted?",
+   "taquin": "The weekend is coming. The dumbbells don't sleep in.",
+   "coach": "Weekend? Workout on Saturday. Noted."
+  },
+  {
+   "gentil": "Your body loves to move, treat it to a workout.",
+   "taquin": "Your body sent an invite: “Gym night, sportswear required”.",
+   "coach": "Your body needs to move. Give it what it asks for."
+  },
+  {
+   "gentil": "Small habits make big results.",
+   "taquin": "Big transformations start with a small workout. Not with a big nap.",
+   "coach": "Results come from habits. Get yours back."
+  },
+  {
+   "gentil": "You'll feel better afterwards, guaranteed.",
+   "taquin": "“Better afterwards” guarantee: satisfied or… well, you'll be satisfied.",
+   "coach": "You'll feel better afterwards. Guaranteed. Go."
+  },
+  {
+   "gentil": "Your water bottle needs an outing.",
+   "taquin": "Your bottle has been full so long it has its own ecosystem.",
+   "coach": "Fill your bottle. Empty it at the gym."
+  },
+  {
+   "gentil": "You deserve this moment just for you.",
+   "taquin": "This moment just for you: an hour and a half, dumbbells, zero meetings.",
+   "coach": "This moment is yours. Take it."
+  },
+  {
+   "gentil": "Your last rating was “easy”, shall we go up soon?",
+   "taquin": "Your last rating was “easy”. The loads got scared, but they're waiting anyway.",
+   "coach": "It was easy last time. Prove it again."
+  },
+  {
+   "gentil": "The gym is quieter at this time, it's ideal.",
+   "taquin": "The gym is almost empty at this time. Every machine for you, like royalty.",
+   "coach": "Quiet gym. No waiting. No excuses."
+  },
+  {
+   "gentil": "A good workout means good sleep tonight.",
+   "taquin": "Want to sleep better? Little secret: a workout. Or counting dumbbells.",
+   "coach": "Workout tonight. Sleep after. In that order."
+  },
+  {
+   "gentil": "Your program for the week is waiting.",
+   "taquin": "The plan for the week included workouts. We're at 0. Small gap.",
+   "coach": "Workouts are planned. Catch up."
+  },
+  {
+   "gentil": "Small regular efforts beat big rare ones.",
+   "taquin": "A workout now and then is good. A workout now and then, regularly, is better.",
+   "coach": "Regular beats intense. Be regular."
+  },
+  {
+   "gentil": "Shall we restart with a Strength step to get going again?",
+   "taquin": "The Strength step puffed up its muscles to impress you. Working?",
+   "coach": "Strength step. 4×5. Focused."
+  },
+  {
+   "gentil": "Your profile photo looks fit, let's keep it that way!",
+   "taquin": "Your profile photo is starting to give you looks.",
+   "coach": "Your profile photo is a promise. Keep it."
+  },
+  {
+   "gentil": "You know what would be nice? A workout.",
+   "taquin": "You know what would be really funny? You actually going.",
+   "coach": "You know what you have to do."
+  },
+  {
+   "gentil": "Thanks for taking care of yourself, see you at the gym.",
+   "taquin": "See you at the gym. Say “yes” and I'll be quiet for 2 days.",
+   "coach": "At the gym. Soon. Meaning today."
+  },
+  {
+   "gentil": "Even champions take breaks, now we go again.",
+   "taquin": "Even champions take breaks. But they come back.",
+   "coach": "Champions come back. Come back."
+  },
+  {
+   "gentil": "A workout is 1 hour for you, no phone (except me).",
+   "taquin": "1 hour without social media, except me. I'm the only network that matters.",
+   "coach": "1 hour. Phone in coach mode. Go."
+  },
+  {
+   "gentil": "I wish you a great workout, whenever you decide.",
+   "taquin": "I wish you a great workout. I wish it very hard. For several days now.",
+   "coach": "Great workout today. That's not a wish, it's a plan."
+  }
+ ],
+ "presence": {
+  "gentil": [
+   "All good? Your set is waiting patiently.",
+   "Little break getting longer? Take your time, then we'll continue.",
+   "Are you still there? We'll continue whenever you like.",
+   "No worries if you're catching your breath. The next part is waiting.",
+   "Have some water, breathe, and back to it together.",
+   "Looks like the set has stopped. All good on your side?",
+   "Whenever you're ready, your set is here.",
+   "Quick check: are you still at the gym?",
+   "Machine taken? No problem, we'll adapt.",
+   "Take the time you need. Shall we ease back in?",
+   "You've worked well so far. Let's finish strong?",
+   "I'm keeping your place. Tell me when you're back.",
+   "Feeling tired? A sip of water and off we go.",
+   "Your workout is on a natural pause. Shall we restart it?",
+   "Gently: start again when your body is ready.",
+   "Hello, are you still with me?",
+   "Breathe deeply, the next set is waiting.",
+   "It's been a while. Do you want to continue or take a break?",
+   "No pressure: one tap and we're back.",
+   "Your progress is waiting right here."
+  ],
+  "taquin": [
+   "Hey, did you fall asleep under the bar?",
+   "The bar is starting to feel lonely…",
+   "Napping between sets? Bold.",
+   "Instagram can wait, your set can't.",
+   "Did we lose you in the locker room?",
+   "Rest was 90 seconds. Not 9 minutes.",
+   "Are you chatting with the machine or pushing it?",
+   "Hello? This is your set. It's getting impatient.",
+   "Looking for motivation? It's right here, under the bar.",
+   "Even snails would have finished this set.",
+   "If you're waiting for the weights to lift themselves, it could take a while.",
+   "Coffee break? We didn't agree on a coffee break.",
+   "Your dumbbell asked me if you were coming back.",
+   "Biceps don't grow during Netflix breaks.",
+   "Doing a lap of the gym to find your courage?",
+   "Hide-and-seek? Because I can't find you.",
+   "The next set has done 3 laps of the gym without you.",
+   "Were you meditating? Good. Now we lift.",
+   "Waiting for a sign? This is the sign.",
+   "Spoiler: the set won't do itself."
+  ],
+  "coach": [
+   "5 minutes. Muscles are cooling down. Back to it.",
+   "Up. Next set. Now.",
+   "You didn't come to watch others. To work.",
+   "The clock is ticking, you're not. Resume.",
+   "Playtime's over. Under the bar.",
+   "Every lost minute is lost progress. Go.",
+   "You wanted results? They're in the next set.",
+   "Stop negotiating with yourself. Execute.",
+   "The break ended long ago. Focus.",
+   "Your future self is watching. Don't disappoint them.",
+   "No excuses. One set, now.",
+   "Champions don't wait to feel like it. They start.",
+   "Breathe. Set up. Push.",
+   "We said 3/7, not 3 coffees. Resume.",
+   "You stop when it's done, not when it's hard.",
+   "Back to the bar. No discussion.",
+   "Discipline is now. Not later.",
+   "You still have energy. Use it.",
+   "Hands on the bar in 10 seconds.",
+   "Finish what you started."
+  ]
+ }
+}

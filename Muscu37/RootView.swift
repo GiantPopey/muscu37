@@ -114,7 +114,7 @@ struct RootView: View {
     private func saveToHealth(_ l: LogItem) {
         guard Sante.enabled, let s = l.start, let e = l.end else { return }
         let d = P.day(l.day)
-        Task { _ = await Sante.shared.saveWorkout(start: s, end: e, title: "\(d.name) · \(d.title)") }
+        Task { _ = await Sante.shared.saveWorkout(start: s, end: e, title: "\(d.nameL) · \(d.titleL)") }
     }
 }
 
