@@ -50,6 +50,10 @@ struct Step: Hashable {
     var ex: String
     var label: String
     var secs: Int
+    /// Fait partie de l'échauffement (ne compte ni dans les résultats ni dans les récompenses)
+    var warm: Bool = false
+    /// Charge conseillée pour une série d'approche
+    var kg: Double? = nil
 }
 
 struct Day: Codable, Identifiable, Hashable {
@@ -201,6 +205,18 @@ enum P {
 
     static func dayMinutes(_ d: Day, week: String) -> Int {
         Int((d.blocks(week).reduce(0.0) { $0 + minutes($1) + 1 } + (d.upper ? 10 : 15)).rounded())
+    }
+
+    /// Échauffement : cardio léger, puis 2 séries d'approche sur le premier exercice (≈ 50 % et 70 % de la charge)
+    static func warmup(ex: String, kg: Double?, minutes: Int) -> [Step] {
+        var s = [Step(work: false, ex: "", label: String(localized: "Échauffement · cardio léger"), secs: minutes * 60, warm: true)]
+        let st = step(ex)
+        func r(_ p: Double) -> Double? { kg.map { max(0, (($0 * p) / st).rounded() * st) } }
+        s.append(Step(work: true, ex: ex, label: String(localized: "Approche · 8 rép. à ~50 %"), secs: 0, warm: true, kg: r(0.5)))
+        s.append(Step(work: false, ex: "", label: String(localized: "Repos"), secs: 60, warm: true))
+        s.append(Step(work: true, ex: ex, label: String(localized: "Approche · 4 rép. à ~70 %"), secs: 0, warm: true, kg: r(0.7)))
+        s.append(Step(work: false, ex: "", label: String(localized: "Repos"), secs: 90, warm: true))
+        return s
     }
 
     static func steps(_ b: Block, fmt: String) -> [Step] {

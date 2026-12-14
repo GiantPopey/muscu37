@@ -22,8 +22,8 @@ struct RootView: View {
     @State private var engine = CoachEngine.shared
     @State private var ui = UIState()
     @State private var splash = true
-    @State private var resume: ResumeInfo?
     @State private var feelStep: FeelTarget?
+    @State private var summary: LogItem?
 
     var body: some View {
         ZStack {
@@ -40,6 +40,13 @@ struct RootView: View {
             }
             .environment(ui)
 
+            VStack(alignment: .trailing, spacing: 10) {
+                Spacer()
+                if ui.tab == 0 { MemoBubble().environment(ui).padding(.trailing, 16) }
+                if engine.active && engine.minimized { MiniCoachBar().padding(.horizontal, 12) }
+            }
+            .padding(.bottom, 58)
+
             if let r = ui.reward {
                 RewardOverlay(event: r) { ui.reward = nil }
                     .transition(.opacity)
@@ -53,13 +60,9 @@ struct RootView: View {
         }
         .animation(.easeOut(duration: 0.3), value: splash)
         .animation(.easeOut(duration: 0.25), value: ui.reward)
-        .fullScreenCover(isPresented: Binding(get: { engine.active }, set: { if !$0 { engine.quit() } })) {
+        .animation(.snappy, value: engine.minimized)
+        .fullScreenCover(isPresented: Binding(get: { engine.active && !engine.minimized }, set: { if !$0 && engine.active { engine.minimized = true } })) {
             CoachView().environment(store)
-        }
-        .sheet(item: $resume) { r in
-            ResumeSheet(info: r) { resume = nil }
-                .environment(store)
-                .presentationDetents([.medium, .large])
         }
         .sheet(item: $feelStep) { f in
             StepFeelSheet(target: f) { xp in
@@ -70,10 +73,20 @@ struct RootView: View {
             .presentationDetents([.large])
             .interactiveDismissDisabled()
         }
+        .sheet(item: $summary, onDismiss: { celebrateIfLevelUp(store, ui) }) { l in
+            SessionSummarySheet(log: l).environment(store)
+        }
         .onChange(of: engine.finished) { _, v in
             guard let i = v else { return }
             engine.finished = nil
             feelStep = FeelTarget(day: engine.dayId, week: engine.week, block: i)
+        }
+        .onChange(of: engine.ended) { _, v in
+            guard let l = v else { return }
+            engine.ended = nil
+            Relances.reschedule(store)
+            saveToHealth(l)
+            summary = l
         }
         .task {
             if store.data.seenLevel == 0 {
@@ -83,16 +96,25 @@ struct RootView: View {
             engine.cleanUpActivities()
             try? await Task.sleep(nanoseconds: Store.isUITest ? 300_000_000 : 1_000_000_000)
             splash = false
-            if !Store.isUITest, let o = store.openSession() {
-                resume = ResumeInfo(day: o.day, week: o.week)
+            // Séance d'un autre jour clôturée automatiquement : résumé montré une fois
+            if let id = store.data.summary {
+                store.data.summary = nil
+                store.save()
+                summary = store.log(id)
             }
         }
     }
 
     private func showStepReward(_ f: FeelTarget, xp: Int) {
         guard xp > 0 else { return }
-        ui.reward = RewardEvent(xp: xp, label: "Étape \(f.block + 1) terminée", level: nil, newRank: nil)
+        ui.reward = RewardEvent(xp: xp, label: String(localized: "Étape \(f.block + 1) terminée"), level: nil, newRank: nil)
         SoundKit.shared.reward()
+    }
+
+    private func saveToHealth(_ l: LogItem) {
+        guard Sante.enabled, let s = l.start, let e = l.end else { return }
+        let d = P.day(l.day)
+        Task { _ = await Sante.shared.saveWorkout(start: s, end: e, title: "\(d.name) · \(d.title)") }
     }
 }
 
@@ -103,8 +125,9 @@ func celebrateIfLevelUp(_ store: Store, _ ui: UIState) {
     let oldRank = Ranks.rank(forLevel: max(store.data.seenLevel, 1))
     store.data.seenLevel = p.level
     store.save()
-    ui.reward = RewardEvent(xp: 0, label: "Niveau \(p.level)", level: p.level, newRank: p.rank > oldRank ? p.rank : nil)
-    SoundKit.shared.reward(levelUp: true)
+    let newRank = p.rank > oldRank ? p.rank : nil
+    ui.reward = RewardEvent(xp: 0, label: String(localized: "Niveau \(p.level)"), level: p.level, newRank: newRank)
+    SoundKit.shared.reward(levelUp: true, rank: newRank != nil)
 }
 
 struct SplashView: View {

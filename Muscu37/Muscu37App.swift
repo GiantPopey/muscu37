@@ -13,13 +13,15 @@ final class NotifDelegate: NSObject, UNUserNotificationCenterDelegate {
 }
 
 enum Notif {
-    static func schedule(id: String, at date: Date, title: String, body: String) {
+    static func schedule(id: String, at date: Date, title: String, body: String, sound: UNNotificationSound?, urgent: Bool) {
         let wait = date.timeIntervalSinceNow
         guard wait > 0.5 else { return }
         let c = UNMutableNotificationContent()
         c.title = title
         c.body = body
-        c.sound = SoundKit.notificationSound()
+        c.sound = sound
+        // Urgente : sonne même pendant un mode Concentration (si l'utilisateur l'autorise)
+        if urgent { c.interruptionLevel = .timeSensitive }
         let t = UNTimeIntervalNotificationTrigger(timeInterval: wait, repeats: false)
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: c, trigger: t))
     }

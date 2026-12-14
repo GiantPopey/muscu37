@@ -1,34 +1,48 @@
 import SwiftUI
 import UIKit
 
-/// Coach plein écran, façon app Horloge : anneau fluide, Annuler, Pause, +15 s.
+/// Coach plein écran, façon app Horloge : anneau fluide, Pause, +15 s, décompte des 5 dernières secondes.
 struct CoachView: View {
     @Environment(Store.self) private var store
     @State private var engine = CoachEngine.shared
     @State private var showMemo = false
+    @State private var showEnd = false
+    @State private var confirmAbandon = false
+    @State private var muscles: String?
 
     var body: some View {
         let s = engine.step
         ZStack {
             T.bg.ignoresSafeArea()
             VStack(spacing: 0) {
-                HStack {
-                    Button { engine.quit() } label: {
+                HStack(spacing: 8) {
+                    Button { engine.minimized = true } label: {
                         Image(systemName: "chevron.down").font(.headline.bold())
                             .frame(width: 44, height: 44).background(Circle().fill(T.card))
                     }
                     .foregroundStyle(T.ink)
-                    .accessibilityLabel("Fermer le coach")
+                    .accessibilityLabel("Réduire le coach")
                     .accessibilityIdentifier("fermer-coach")
                     Spacer()
-                    Text(engine.free ? "Minuteur" : "Étape \(engine.blockIndex + 1) · \(min(engine.at + 1, engine.steps.count))/\(engine.steps.count)")
-                        .sectionLabel()
+                    VStack(spacing: 2) {
+                        Text(engine.free ? String(localized: "Minuteur") : (engine.inWarmup ? String(localized: "Échauffement") : String(localized: "Étape \(engine.blockIndex + 1) · \(min(engine.at + 1, engine.steps.count))/\(engine.steps.count)")))
+                            .sectionLabel()
+                        if !engine.free { SessionClock(dayId: engine.dayId, week: engine.week) }
+                    }
                     Spacer()
                     Button { showMemo = true } label: {
                         Text("?").font(.title3.weight(.heavy)).frame(width: 44, height: 44).background(Circle().fill(T.card))
                     }
                     .foregroundStyle(T.ink)
                     .accessibilityLabel("Mémo de la méthode")
+                    if !engine.free {
+                        Button("Terminer") { showEnd = true }
+                            .font(.subheadline.weight(.heavy))
+                            .padding(.horizontal, 12).frame(height: 44)
+                            .background(Capsule().fill(T.card))
+                            .foregroundStyle(T.accent)
+                            .accessibilityIdentifier("terminer-coach")
+                    }
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
@@ -43,10 +57,19 @@ struct CoachView: View {
                 }
                 Spacer(minLength: 10)
 
+                if engine.inWarmup {
+                    Button("Passer l'échauffement") { engine.skipWarmup() }
+                        .font(.subheadline.weight(.bold)).foregroundStyle(T.accent)
+                        .padding(.bottom, 10)
+                        .accessibilityIdentifier("passer-echauffement")
+                }
+
                 if engine.isRest {
                     HStack {
-                        circleButton(engine.free ? "Annuler" : "Quitter", fg: T.ink, bg: Color(hex: 0xE4E4E0)) { engine.quit() }
-                            .accessibilityIdentifier("annuler")
+                        circleButton(engine.free ? String(localized: "Annuler") : String(localized: "Réduire"), fg: T.ink, bg: Color(hex: 0xE4E4E0)) {
+                            if engine.free { engine.quit() } else { engine.minimized = true }
+                        }
+                        .accessibilityIdentifier("annuler")
                         Spacer()
                         Button("+15 s") { engine.addTime(15) }
                             .font(.headline.bold())
@@ -54,7 +77,7 @@ struct CoachView: View {
                             .background(Capsule().fill(T.card))
                             .foregroundStyle(T.ink)
                         Spacer()
-                        circleButton(engine.isPaused ? "Reprendre" : "Pause", fg: T.accent, bg: T.accentSoft) { engine.togglePause() }
+                        circleButton(engine.isPaused ? String(localized: "Reprendre") : String(localized: "Pause"), fg: T.accent, bg: T.accentSoft) { engine.togglePause() }
                             .accessibilityIdentifier("pause")
                     }
                     .padding(.horizontal, 26)
@@ -65,7 +88,7 @@ struct CoachView: View {
                     Haptics.tap()
                     engine.advance()
                 } label: {
-                    Text(engine.isRest ? "Passer le repos" : "Fait")
+                    Text(engine.isRest ? String(localized: "Passer le repos") : String(localized: "Fait"))
                 }
                 .buttonStyle(PrimaryButton(color: engine.isRest ? T.ink : T.accent))
                 .padding(.horizontal, 20)
@@ -76,39 +99,75 @@ struct CoachView: View {
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         .sheet(isPresented: $showMemo) { MemoView() }
+        .sheet(item: Binding(get: { muscles.map { SkinID(id: $0) } }, set: { muscles = $0?.id })) { m in
+            MuscleSheet(ex: m.id).environment(store)
+        }
+        .confirmationDialog("Terminer la séance ?", isPresented: $showEnd, titleVisibility: .visible) {
+            Button("Terminer et enregistrer") { engine.finishSession() }
+            Button("Abandonner sans enregistrer", role: .destructive) { confirmAbandon = true }
+            Button("Continuer la séance", role: .cancel) {}
+        } message: {
+            Text("Les séries faites sont enregistrées. La série en cours ne compte pas.")
+        }
+        .alert("Abandonner la séance ?", isPresented: $confirmAbandon) {
+            Button("Abandonner", role: .destructive) { engine.abandonSession() }
+            Button("Annuler", role: .cancel) {}
+        } message: {
+            Text("Rien de cette séance ne sera enregistré.")
+        }
+        .alert(Relances.presence(seed: engine.at + engine.blockIndex * 31), isPresented: Binding(get: { engine.stillThere }, set: { if !$0 { engine.stillHere() } })) {
+            Button("Je suis là") { engine.stillHere() }
+            Button("Réduire le coach") { engine.stillHere(); engine.minimized = true }
+            Button("Terminer la séance") { engine.finishSession() }
+        }
     }
 
     private func workView(_ s: Step) -> some View {
-        VStack(spacing: 14) {
-            Image(systemName: P.icon(s.ex)).font(.system(size: 40)).foregroundStyle(T.accent)
+        VStack(spacing: 12) {
+            if ExerciseAnimation.available(s.ex) {
+                ExerciseAnimation(ex: s.ex).frame(height: 170)
+                    .onTapGesture { muscles = s.ex }
+            } else {
+                Image(systemName: P.icon(s.ex)).font(.system(size: 40)).foregroundStyle(T.accent)
+            }
             Text(P.name(s.ex)).font(T.display(40)).textCase(.uppercase).multilineTextAlignment(.center)
                 .lineLimit(2).minimumScaleFactor(0.6).padding(.horizontal, 20)
-            Text(s.label).font(.system(size: 34, weight: .bold)).foregroundStyle(T.ink).multilineTextAlignment(.center)
+            Text(s.label).font(.system(size: 30, weight: .bold)).foregroundStyle(T.ink).multilineTextAlignment(.center)
+                .padding(.horizontal, 16)
             let k = s.ex + "|" + currentFmt()
-            let kg = store.draft(engine.dayId, engine.week).kg[k] ?? store.startKg(s.ex, currentFmt())
+            let kg = s.kg ?? store.draft(engine.dayId, engine.week).kg[k] ?? store.startKg(s.ex, currentFmt())
             if let kg { Text("\(nf(kg)) kg").font(.title2.weight(.semibold).monospacedDigit()).foregroundStyle(T.sub) }
-            BarbellView(skin: Skins.get(store.data.skin)).frame(width: 150).padding(.top, 6)
-            repsDots(s)
+            if Anatomy.known(s.ex) {
+                Button { muscles = s.ex } label: {
+                    Label("Muscles travaillés", systemImage: "figure.arms.open").font(.subheadline.weight(.bold))
+                }
+                .foregroundStyle(T.accent)
+            }
+            if !s.warm { repsDots(s) }
         }
     }
 
     private func restView(_ s: Step) -> some View {
         VStack(spacing: 10) {
-            Text(engine.free ? "Minuteur" : s.label).font(.subheadline.weight(.heavy)).textCase(.uppercase).foregroundStyle(T.accent)
+            Text(engine.free ? String(localized: "Minuteur") : s.label).font(.subheadline.weight(.heavy)).textCase(.uppercase).foregroundStyle(T.accent)
             if let n = engine.nextWork {
                 Text(P.name(n.ex)).font(T.display(34)).textCase(.uppercase).lineLimit(1).minimumScaleFactor(0.6)
-                Text("Ensuite : " + n.label).font(.subheadline).foregroundStyle(T.sub)
+                Text(String(localized: "Ensuite : ") + n.label).font(.subheadline).foregroundStyle(T.sub)
             }
             TimelineView(.animation(paused: engine.isPaused)) { tl in
                 let left = engine.remaining(tl.date)
                 let frac = left / max(engine.restTotal, 1)
+                // Décompte des 5 dernières secondes : le chiffre bat à chaque seconde
+                let beat = left > 0 && left <= 5 ? 1 + 0.12 * max(0, (left - left.rounded(.down)) * 2 - 1) : 1
                 ZStack {
                     Circle().stroke(Color(hex: 0xE4E4E0), lineWidth: 9)
                     Circle().trim(from: 0, to: CGFloat(min(max(frac, 0), 1)))
-                        .stroke(T.accent, style: StrokeStyle(lineWidth: 9, lineCap: .round))
+                        .stroke(T.accent, style: StrokeStyle(lineWidth: left <= 5 && left > 0 ? 12 : 9, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                     VStack(spacing: 6) {
-                        Text(mmss(left)).font(.system(size: 80, weight: .thin).monospacedDigit()).foregroundStyle(T.ink)
+                        Text(mmss(left)).font(.system(size: 80, weight: left <= 5 && left > 0 ? .semibold : .thin).monospacedDigit())
+                            .foregroundStyle(left <= 5 && left > 0 ? T.accent : T.ink)
+                            .scaleEffect(beat)
                         if let e = engine.end {
                             Label(e.formatted(date: .omitted, time: .shortened), systemImage: "bell.fill")
                                 .font(.subheadline).foregroundStyle(T.sub)
@@ -159,6 +218,27 @@ struct CoachView: View {
 }
 
 /// Mémo de la méthode, lisible en un coup d'œil
+/// Durée de la séance depuis son début
+struct SessionClock: View {
+    @Environment(Store.self) private var store
+    let dayId: String
+    let week: String
+    var body: some View {
+        if let start = store.draft(dayId, week).started {
+            TimelineView(.periodic(from: .now, by: 1)) { tl in
+                Label(hms(tl.date.timeIntervalSince(start)), systemImage: "stopwatch")
+                    .font(.caption.weight(.semibold).monospacedDigit()).foregroundStyle(T.sub)
+            }
+        }
+    }
+}
+
+func hms(_ t: TimeInterval) -> String {
+    let s = max(0, Int(t))
+    let h = s / 3600, m = (s % 3600) / 60, r = s % 60
+    return h > 0 ? String(format: "%d:%02d:%02d", h, m, r) : String(format: "%d:%02d", m, r)
+}
+
 struct MemoView: View {
     @Environment(\.dismiss) private var dismiss
     var body: some View {

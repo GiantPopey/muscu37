@@ -3,7 +3,8 @@ import SwiftUI
 struct TodayView: View {
     @Environment(Store.self) private var store
     @Environment(UIState.self) private var ui
-    @State private var dayId: String = Relances.nextDayId(Date())
+    @State private var dayId: String = Store.shared.nextDayId()
+    @State private var returnDays: Int?
     @State private var resultFor: ResultTarget?
     @State private var showAdvice = false
     @State private var showEditor = false
@@ -20,6 +21,7 @@ struct TodayView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     header(week: week)
+                    if let o = store.openSession() { ongoing(o) }
                     hero(day: day, week: week, blocks: blocks, done: doneCount)
                     Picker("Jour", selection: $dayId) {
                         ForEach(P.days) { d in Text(d.short).tag(d.id) }
@@ -62,7 +64,7 @@ struct TodayView: View {
                     }
                 }
                 .padding(.horizontal, 16)
-                .padding(.bottom, 30)
+                .padding(.bottom, 150)
             }
             .background(T.bg)
             .scrollDismissesKeyboard(.interactively)
@@ -89,6 +91,65 @@ struct TodayView: View {
         .sheet(isPresented: Binding(get: { ui.showMemo }, set: { ui.showMemo = $0 })) {
             MemoView()
         }
+        .sheet(item: Binding(get: { returnDays.map { SkinID(id: String($0)) } }, set: { returnDays = $0.flatMap { Int($0.id) } })) { r in
+            ReturnSheet(days: Int(r.id) ?? 8) { id in if !id.isEmpty { dayId = id } }
+                .environment(store)
+                .presentationDetents([.large])
+        }
+        .onAppear {
+            if store.openSession() == nil { dayId = store.nextDayId() }
+            if store.needsReturnPrompt, let d = store.daysSinceLast() {
+                store.markReturnAsked()
+                returnDays = d
+            }
+        }
+    }
+
+    /// Séance commencée et pas terminée : reprise d'un toucher, sans question à l'ouverture
+    private func ongoing(_ o: (day: String, week: String, draft: Draft)) -> some View {
+        let d = P.day(o.day)
+        let total = d.blocks(o.week).reduce(0) { n, b in n + P.steps(b, fmt: P.fmt(b, upper: d.upper, week: o.week)).filter(\.work).count }
+        return HStack(spacing: 12) {
+            Image(systemName: "timer").font(.title3.bold()).foregroundStyle(T.accent)
+                .frame(width: 44, height: 44).background(Circle().fill(T.accentSoft))
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Séance en cours · \(d.title)").font(.headline)
+                Text("\(o.draft.doneSets)/\(total) séries").font(.caption).foregroundStyle(T.sub)
+            }
+            Spacer()
+            Menu {
+                Button("Terminer et enregistrer") {
+                    if let l = store.finishSession(day: d, week: o.week) { CoachEngine.shared.ended = l }
+                }
+                Button("Recommencer la séance", role: .destructive) {
+                    CoachEngine.shared.quit()
+                    store.abandonSession(day: o.day, week: o.week)
+                }
+            } label: {
+                Image(systemName: "ellipsis").font(.headline).frame(width: 36, height: 36)
+            }
+            .foregroundStyle(T.sub)
+            Button("Reprendre") { resume(o) }
+                .font(.subheadline.weight(.heavy))
+                .padding(.horizontal, 14).frame(height: 40)
+                .background(Capsule().fill(T.accent)).foregroundStyle(.white)
+                .accessibilityIdentifier("reprendre")
+        }
+        .padding(12).card()
+    }
+
+    private func resume(_ o: (day: String, week: String, draft: Draft)) {
+        let e = CoachEngine.shared
+        if e.active { e.minimized = false; return }
+        dayId = o.day
+        if let c = store.data.coach, c.day == o.day, c.date == Store.today() {
+            e.start(day: c.day, week: c.week, block: c.block, at: c.at, end: c.end, paused: c.paused, warm: c.warm ?? false)
+            return
+        }
+        let d = P.day(o.day)
+        let blocks = d.blocks(o.week)
+        let i = blocks.indices.first { !store.stepDone(blocks[$0], fmt: P.fmt(blocks[$0], upper: d.upper, week: o.week), o.draft) } ?? 0
+        e.start(day: o.day, week: o.week, block: i, warm: false)
     }
 
     private func header(week: String) -> some View {
@@ -99,13 +160,9 @@ struct TodayView: View {
                 Text("Aujourd'hui").font(.largeTitle.weight(.heavy))
             }
             Spacer()
-            Button { ui.showMemo = true } label: {
-                Text("?").font(.title3.weight(.heavy)).frame(width: 42, height: 42).background(Circle().fill(T.card))
-            }
-            .foregroundStyle(T.ink)
-            .accessibilityLabel("Mémo de la méthode")
-            Button { ui.showProfile = true } label: { Avatar(size: 42) }
+            Button { ui.showProfile = true } label: { LevelAvatar(size: 46) }
                 .accessibilityLabel("Profil")
+                .accessibilityIdentifier("Profil")
         }
         .padding(.top, 8)
     }
@@ -151,8 +208,7 @@ struct TodayView: View {
         .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
         .overlay(alignment: .topLeading) {
             Button {
-                store.data.flip.toggle()
-                store.save()
+                store.toggleWeek()
             } label: {
                 Text("Semaine \(week)").font(.caption.weight(.heavy))
                     .padding(.horizontal, 10).padding(.vertical, 5)
@@ -172,27 +228,15 @@ struct TodayView: View {
     }
 
     private func finish(day: Day, week: String) {
-        let d = store.draft(dayId, week)
-        let log = store.buildLog(day: day, week: week, d)
-        guard !log.entries.isEmpty else {
-            msg = "Rien à enregistrer : indique au moins un exercice fait ou non fait (touche son rond)."
+        if CoachEngine.shared.active && CoachEngine.shared.dayId == day.id { CoachEngine.shared.quit() }
+        guard let log = store.finishSession(day: day, week: week) else {
+            msg = String(localized: "Rien à enregistrer : indique au moins un exercice fait ou non fait (touche son rond).")
             return
         }
-        store.saveLog(log)
-        let end = Date()
-        let start = d.started ?? end.addingTimeInterval(-Double(P.dayMinutes(day, week: week)) * 60)
-        store.setDraft(Draft(), dayId, week)
-        CoachEngine.shared.quit()
-        msg = "Séance enregistrée : \(log.entries.count) exercices notés."
+        msg = ""
         Haptics.success()
-        Relances.reschedule(store)
-        celebrateIfLevelUp(store, ui)
-        if Sante.enabled {
-            let title = "\(day.name) · \(day.title)"
-            Task {
-                if await Sante.shared.saveWorkout(start: start, end: end, title: title) { msg += " Ajoutée à Santé." }
-            }
-        }
+        dayId = store.nextDayId()
+        CoachEngine.shared.ended = log
     }
 }
 
@@ -204,15 +248,58 @@ struct Avatar: View {
             if store.data.profile.hasPhoto, let img = UIImage(contentsOfFile: store.photoURL.path) {
                 Image(uiImage: img).resizable().scaledToFill()
             } else {
-                Text(String(store.data.profile.name.prefix(1)).uppercased().ifEmpty("?"))
-                    .font(.system(size: size * 0.42, weight: .heavy))
-                    .foregroundStyle(.white)
+                // Pas de photo : silhouette neutre
+                Image(systemName: "person.fill")
+                    .font(.system(size: size * 0.52, weight: .regular))
+                    .foregroundStyle(Color(hex: 0xA9A9AE))
+                    .offset(y: size * 0.1)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(T.accent)
+                    .background(Color(hex: 0xDEDEDA))
             }
         }
         .frame(width: size, height: size)
         .clipShape(Circle())
+    }
+}
+
+/// Avatar avec le niveau : anneau d'XP aux couleurs du rang et pastille du niveau
+struct LevelAvatar: View {
+    @Environment(Store.self) private var store
+    var size: CGFloat
+    @State private var shown: Double = 0
+    @State private var pop = false
+
+    var body: some View {
+        let p = store.progression
+        let r = Ranks.get(p.rank)
+        let ring = max(3, size * 0.08)
+        ZStack(alignment: .bottomTrailing) {
+            ZStack {
+                Circle().stroke(T.line, lineWidth: ring)
+                Circle().trim(from: 0, to: shown)
+                    .stroke(AngularGradient(colors: [r.ring.0, r.ring.1, r.ring.0], center: .center),
+                            style: StrokeStyle(lineWidth: ring, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                Avatar(size: size - ring * 2 - 4)
+            }
+            .frame(width: size, height: size)
+            Text("\(p.level)")
+                .font(.system(size: max(10, size * 0.24), weight: .heavy).monospacedDigit())
+                .foregroundStyle(.white)
+                .padding(.horizontal, size * 0.08).frame(minWidth: size * 0.42, minHeight: size * 0.38)
+                .background(Capsule().fill(LinearGradient(colors: [r.ring.0, r.ring.1], startPoint: .top, endPoint: .bottom)))
+                .overlay(Capsule().strokeBorder(.white, lineWidth: max(1.5, size * 0.04)))
+                .scaleEffect(pop ? 1.25 : 1)
+                .offset(x: size * 0.08, y: size * 0.06)
+        }
+        .onAppear { withAnimation(.easeOut(duration: 0.8)) { shown = max(0.02, p.levelProgress) } }
+        .onChange(of: p.xp) { _, _ in withAnimation(.easeOut(duration: 0.8)) { shown = max(0.02, store.progression.levelProgress) } }
+        .onChange(of: p.level) { _, _ in
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.4)) { pop = true }
+            withAnimation(.spring().delay(0.35)) { pop = false }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Profil, niveau \(p.level), \(r.name)"))
     }
 }
 

@@ -4,6 +4,7 @@ import PhotosUI
 /// Profil : photo, prénom, chiffres clés et tous les réglages.
 struct ProfileView: View {
     @Environment(Store.self) private var store
+    @Environment(UIState.self) private var ui
     @Environment(\.dismiss) private var dismiss
     @State private var photo: PhotosPickerItem?
     @State private var editor = false
@@ -17,7 +18,7 @@ struct ProfileView: View {
                     VStack(spacing: 10) {
                         PhotosPicker(selection: $photo, matching: .images) {
                             ZStack(alignment: .bottomTrailing) {
-                                Avatar(size: 104)
+                                LevelAvatar(size: 116)
                                 Image(systemName: "camera.fill").font(.footnote.bold()).foregroundStyle(.white)
                                     .frame(width: 34, height: 34).background(Circle().fill(T.accent))
                                     .overlay(Circle().strokeBorder(T.bg, lineWidth: 3))
@@ -29,7 +30,15 @@ struct ProfileView: View {
                             .multilineTextAlignment(.center)
                             .submitLabel(.done)
                             .onSubmit { saveName() }
-                        Text("Niveau \(p.level) · \(Ranks.get(p.rank).name)").font(.subheadline).foregroundStyle(T.sub)
+                        Button {
+                            dismiss()
+                            ui.tab = 1
+                        } label: {
+                            Text("Niveau \(p.level) · \(Ranks.get(p.rank).name)").font(.headline).foregroundStyle(T.ink)
+                        }
+                        .buttonStyle(.plain)
+                        ProgressView(value: min(max(p.levelProgress, 0), 1)).tint(T.accent).frame(maxWidth: 220)
+                        Text("\(p.levelEnd - p.xp) XP avant le niveau \(p.level + 1)").font(.caption).foregroundStyle(T.sub)
                         if store.data.profile.hasPhoto {
                             Button("Retirer la photo", role: .destructive) {
                                 try? FileManager.default.removeItem(at: store.photoURL)
@@ -55,9 +64,19 @@ struct ProfileView: View {
                     NavigationLink { SkinsView() } label: { row("Barres à débloquer", "sparkles", Skins.get(store.data.skin).name) }
                 }
                 Section("Réglages") {
-                    NavigationLink { SoundSettingsView() } label: { row("Son du minuteur", "speaker.wave.2.fill", Prefs.choice.label) }
+                    NavigationLink { SoundSettingsView() } label: { row(String(localized: "Son du minuteur"), "speaker.wave.2.fill", Prefs.choice.label) }
+                    NavigationLink { SessionSettingsView() } label: { row(String(localized: "Échauffement et séance"), "flame", "") }
                     NavigationLink { MotivationView() } label: { row("Motivation et relances", "flame.fill", "") }
                     NavigationLink { RappelsView() } label: { row("Rappels de séance et de pesée", "bell.badge.fill", "\(store.data.rappels.count)") }
+                }
+                Section {
+                    Picker("Planche des muscles", selection: Binding(get: { store.data.profile.sex ?? "h" }, set: {
+                        store.data.profile.sex = $0
+                        store.save()
+                    })) {
+                        Text("Homme").tag("h")
+                        Text("Femme").tag("f")
+                    }
                 }
                 SanteSection()
             }
@@ -157,8 +176,8 @@ struct SanteSection: View {
 struct SoundSettingsView: View {
     @AppStorage("sound") private var sound = true
     @AppStorage("haptics") private var haptics = true
-    @AppStorage("sndChoice") private var choice = SoundChoice.double.rawValue
-    @AppStorage("sndRepeats") private var repeats = 2
+    @AppStorage("sndChoice") private var choice = SoundChoice.long.rawValue
+    @AppStorage("sndRepeats") private var repeats = 1
     @AppStorage("sndCountdown") private var countdown = true
     @AppStorage("sndDuck") private var duck = true
 
@@ -186,8 +205,8 @@ struct SoundSettingsView: View {
                 Stepper("Répétitions du son : \(repeats)", value: $repeats, in: 1...5)
                 Toggle(isOn: $countdown) {
                     VStack(alignment: .leading) {
-                        Text("Décompte 3-2-1")
-                        Text("Petits bips les 3 dernières secondes").font(.caption).foregroundStyle(T.sub)
+                        Text("Décompte 5-4-3-2-1")
+                        Text("Bips et vibrations les 5 dernières secondes de chaque repos").font(.caption).foregroundStyle(T.sub)
                     }
                 }
                 Toggle(isOn: $duck) {
@@ -199,12 +218,12 @@ struct SoundSettingsView: View {
             }
             Section {
                 Button {
-                    SoundKit.shared.end(force: true, choice: SoundChoice(rawValue: choice) ?? .double, repeats: repeats)
+                    SoundKit.shared.end(force: true, choice: SoundChoice(rawValue: choice) ?? .long, repeats: repeats)
                 } label: {
-                    Label("Écouter « \((SoundChoice(rawValue: choice) ?? .double).label) » × \(repeats)", systemImage: "speaker.wave.2.fill")
+                    Label("Écouter « \((SoundChoice(rawValue: choice) ?? .long).label) » × \(repeats)", systemImage: "speaker.wave.2.fill")
                 }
             } footer: {
-                Text("Quand l'app est fermée, la notification de fin de repos joue la même sonnerie (la voix est remplacée par un double bip).")
+                Text("Pendant un repos, l'app joue le décompte même écran verrouillé. Si iOS la met en veille, la notification de fin de repos joue le même décompte (la voix est remplacée par un long bip).")
             }
         }
         .navigationTitle("Son du minuteur")
@@ -269,5 +288,30 @@ struct MotivationView: View {
             store.save()
             Relances.reschedule(store)
         }
+    }
+}
+
+struct SessionSettingsView: View {
+    @AppStorage("warmup") private var warmup = true
+    @AppStorage("warmupMin") private var warmupMin = 5
+    @AppStorage("idleMin") private var idleMin = 5
+
+    var body: some View {
+        List {
+            Section {
+                Toggle("Échauffement en début de séance", isOn: $warmup)
+                if warmup {
+                    Stepper("Cardio léger : \(warmupMin) min", value: $warmupMin, in: 2...15)
+                }
+            } footer: {
+                Text("Quelques minutes de cardio léger, puis 2 séries d'approche sur le premier exercice : 8 répétitions à ~50 % et 4 à ~70 % de ta charge. Il se passe d'un toucher.")
+            }
+            Section {
+                Stepper("« Toujours là ? » après \(idleMin) min", value: $idleMin, in: 2...20)
+            } footer: {
+                Text("Si une série reste ouverte sans action, l'app te demande si tu es toujours là, dans le ton choisi pour les relances. Sans réponse 20 minutes plus tard, le coach se ferme et la séance reste en cours : tu la reprends d’un toucher.")
+            }
+        }
+        .navigationTitle("Échauffement et séance")
     }
 }

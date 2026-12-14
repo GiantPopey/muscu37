@@ -45,6 +45,39 @@ struct LogItem: Codable, Identifiable, Hashable {
     var day: String
     var week: String
     var entries: [Entry]
+    /// Début et fin de la séance, temps actif (sans les pauses)
+    var start: Date? = nil
+    var end: Date? = nil
+    var active: Double? = nil
+    /// Durées par étape : total, séries et repos (secondes)
+    var timing: [BlockTiming]? = nil
+    /// Séance clôturée automatiquement (pas terminée à la main)
+    var auto: Bool? = nil
+}
+
+struct BlockTiming: Codable, Hashable {
+    var step: Int
+    var total: Int
+    var work: [Int]
+    var rest: [Int]
+}
+
+/// Chronométrage d'une série ou d'un repos pendant la séance
+struct TimeMark: Codable, Hashable {
+    var b: Int
+    var x: String
+    var l: String
+    var w: Bool
+    var warm: Bool
+    var s: Date
+    var e: Date?
+}
+
+/// Remontée progressive des charges après une longue pause
+struct Ramp: Codable, Hashable {
+    var target: Double
+    var inc: Double
+    var since: String
 }
 
 struct Weigh: Codable, Identifiable, Hashable {
@@ -72,6 +105,12 @@ struct Draft: Codable {
     var rewarded: [Int] = []
     /// Suggestions de charge déjà traitées pour cette séance
     var advised: Bool = false
+    /// Chronométrage des séries et des repos
+    var times: [TimeMark] = []
+    /// Temps passé en pause (secondes)
+    var pausedSecs: Double = 0
+    /// Échauffement fait ou passé
+    var warmDone: Bool = false
 
     init() {}
     init(from decoder: Decoder) throws {
@@ -82,8 +121,13 @@ struct Draft: Codable {
         swap = (try? c.decode([String: String].self, forKey: .swap)) ?? [:]
         rewarded = (try? c.decode([Int].self, forKey: .rewarded)) ?? []
         advised = (try? c.decode(Bool.self, forKey: .advised)) ?? false
+        times = (try? c.decode([TimeMark].self, forKey: .times)) ?? []
+        pausedSecs = (try? c.decode(Double.self, forKey: .pausedSecs)) ?? 0
+        warmDone = (try? c.decode(Bool.self, forKey: .warmDone)) ?? false
     }
-    var isEmpty: Bool { started == nil && kg.isEmpty && res.isEmpty }
+    var isEmpty: Bool { started == nil && kg.isEmpty && res.isEmpty && times.isEmpty }
+    /// Séries déjà faites (hors échauffement)
+    var doneSets: Int { times.filter { $0.w && !$0.warm && $0.e != nil }.count }
 }
 
 struct CoachSave: Codable {
@@ -95,11 +139,15 @@ struct CoachSave: Codable {
     var end: Date?
     var paused: Double? = nil
     var free: Int? = nil
+    /// Les étapes incluent l'échauffement
+    var warm: Bool? = nil
 }
 
 struct Profile: Codable, Hashable {
     var name: String = ""
     var hasPhoto: Bool = false
+    /// "h" ou "f" : planche anatomique affichée
+    var sex: String? = nil
 }
 
 struct DataFile: Codable {
@@ -115,6 +163,13 @@ struct DataFile: Codable {
     var skin: String = "acier"
     var seenLevel: Int = 0
     var pauseUntil: Date? = nil
+    /// Semaine A/B du cycle en cours (change quand les séances du programme sont toutes faites)
+    var cycleWeek: String? = nil
+    /// Jour où l'app a déjà demandé comment reprendre après une pause
+    var pauseAsked: String? = nil
+    var ramps: [String: Ramp] = [:]
+    /// Séance clôturée automatiquement dont le résumé reste à montrer
+    var summary: String? = nil
 
     init() {}
     init(from decoder: Decoder) throws {
@@ -131,6 +186,11 @@ struct DataFile: Codable {
         skin = (try? c.decode(String.self, forKey: .skin)) ?? "acier"
         seenLevel = (try? c.decode(Int.self, forKey: .seenLevel)) ?? 0
         pauseUntil = try? c.decode(Date.self, forKey: .pauseUntil)
+        let cw = try? c.decode(String.self, forKey: .cycleWeek)
+        cycleWeek = (cw == "A" || cw == "B") ? cw : nil
+        pauseAsked = try? c.decode(String.self, forKey: .pauseAsked)
+        ramps = (try? c.decode([String: Ramp].self, forKey: .ramps)) ?? [:]
+        summary = try? c.decode(String.self, forKey: .summary)
     }
 }
 
@@ -190,12 +250,15 @@ final class Store {
         if Store.isUITest {
             UserDefaults.standard.set(true, forKey: "sound")
             UserDefaults.standard.set(true, forKey: "haptics")
+            UserDefaults.standard.set(false, forKey: "warmup")
+            UserDefaults.standard.set(true, forKey: "memoHintSeen")
             data.profile.name = "Yen"
             save()
         } else {
             load()
         }
         applyProgram()
+        closeStaleDrafts()
     }
 
     func load() {
@@ -258,9 +321,84 @@ final class Store {
 
     static func today() -> String { D.string(Date()) }
 
+    /// Semaine A/B : suit le cycle des séances (pas le calendrier)
     var week: String {
+        if let w = data.cycleWeek { return w }
         let w = Calendar(identifier: .iso8601).component(.weekOfYear, from: Date())
         return ((w % 2 == 1) != data.flip) ? "A" : "B"
+    }
+
+    func toggleWeek() {
+        data.cycleWeek = week == "A" ? "B" : "A"
+        save()
+    }
+
+    // MARK: File des séances
+
+    /// Séances terminées (au moins un exercice fait), de la plus ancienne à la plus récente
+    var doneLogs: [LogItem] { data.logs.filter { $0.entries.contains { $0.result != "skip" } }.sorted { $0.id < $1.id } }
+
+    /// Prochaine séance : celle qui suit la dernière faite, quel que soit le jour
+    func nextDayId() -> String {
+        let days = P.days
+        guard let last = doneLogs.last, let i = days.firstIndex(where: { $0.id == last.day }) else { return days.first?.id ?? "lun" }
+        return days[(i + 1) % days.count].id
+    }
+
+    /// Jours écoulés depuis la dernière séance (nil si aucune)
+    func daysSinceLast(_ now: Date = Date()) -> Int? {
+        guard let l = doneLogs.last else { return nil }
+        return Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: D.date(l.date)),
+                                               to: Calendar.current.startOfDay(for: now)).day
+    }
+
+    /// Après plus de 7 jours sans séance, l'app demande une fois par jour comment reprendre
+    var needsReturnPrompt: Bool { (daysSinceLast() ?? 0) > 7 && data.pauseAsked != Store.today() && openSession() == nil }
+
+    func markReturnAsked() {
+        data.pauseAsked = Store.today()
+        save()
+    }
+
+    func restartCycle() {
+        data.cycleWeek = "A"
+        save()
+    }
+
+    /// Baisse conseillée après une pause : 2 % par semaine, au moins 10 %, au plus 40 %, à partir de 14 jours
+    static func detrainPct(days: Int) -> Int? {
+        guard days >= 14 else { return nil }
+        return min(40, max(10, 2 * (days / 7)))
+    }
+
+    func detrainAdvices(day: Day, week: String, pct: Int) -> [Advice] {
+        var out: [Advice] = []
+        for b in day.blocks(week) {
+            let f = P.fmt(b, upper: day.upper, week: week)
+            for x in b.ex {
+                guard let from = last(x, f)?.entry.kg, from > 0 else { continue }
+                let st = P.step(x)
+                let to = max(st, ((from * (1 - Double(pct) / 100)) / st).rounded(.down) * st)
+                guard to < from else { continue }
+                out.append(Advice(key: x + "|" + f, ex: x, fmt: f, from: from, to: to,
+                                  reason: String(localized: "Reprise : −\(pct) % pour retrouver tes sensations."), feels: []))
+            }
+        }
+        return out
+    }
+
+    /// Applique la baisse aujourd'hui, puis remonte vers l'ancienne charge en (semaines d'arrêt ÷ 2) séances
+    func applyDetrain(_ advices: [Advice], day: String, week: String, days: Int) {
+        var d = draft(day, week)
+        let n = max(1, days / 14)
+        for a in advices {
+            d.kg[a.key] = a.to
+            let st = P.step(a.ex)
+            let inc = max(st, (((a.from - a.to) / Double(n)) / st).rounded(.up) * st)
+            data.ramps[a.key] = Ramp(target: a.from, inc: inc, since: Store.today())
+        }
+        d.advised = true
+        setDraft(d, day, week)
     }
 
     private func draftKey(_ day: String, _ week: String) -> String { Store.today() + day + week }
@@ -269,16 +407,63 @@ final class Store {
 
     func setDraft(_ d: Draft, _ day: String, _ week: String) {
         let t = Store.today()
-        data.drafts = data.drafts.filter { $0.key.hasPrefix(t) }
+        if data.drafts.keys.contains(where: { !$0.hasPrefix(t) }) { closeStaleDrafts(save: false) }
         data.drafts[draftKey(day, week)] = d
         save()
+    }
+
+    /// Une séance commencée un autre jour et jamais terminée est enregistrée telle quelle (en partie),
+    /// puis son résumé est montré une fois.
+    func closeStaleDrafts(save doSave: Bool = true) {
+        let t = Store.today()
+        for (k, d) in data.drafts where !k.hasPrefix(t) && k.count > 11 {
+            let date = String(k.prefix(10))
+            let rest = String(k.dropFirst(10))
+            let day = String(rest.dropLast()), wk = String(rest.suffix(1))
+            guard Store.validDate(date), P.defaultDays.contains(where: { $0.id == day }), ["A", "B"].contains(wk),
+                  !data.logs.contains(where: { $0.id == date + "-" + day }) else { continue }
+            var log = buildLog(day: P.day(day), week: wk, d, date: date)
+            guard !log.entries.isEmpty else { continue }
+            log.auto = true
+            data.logs.append(log)
+            data.summary = log.id
+            advanceCycle(after: log)
+        }
+        data.drafts = data.drafts.filter { $0.key.hasPrefix(t) }
+        if let c = data.coach, c.date != t { data.coach = nil }
+        if doSave { save() }
+    }
+
+    private func advanceCycle(after log: LogItem) {
+        guard log.day == P.days.last?.id else { return }
+        data.cycleWeek = log.week == "A" ? "B" : "A"
+    }
+
+    /// Termine la séance : enregistre ce qui est fait (séries en cours comprises)
+    @discardableResult
+    func finishSession(day: Day, week: String) -> LogItem? {
+        let d = draft(day.id, week)
+        let log = buildLog(day: day, week: week, d)
+        guard !log.entries.isEmpty else { return nil }
+        data.logs.removeAll { $0.id == log.id }
+        data.logs.append(log)
+        advanceCycle(after: log)
+        if data.coach?.day == day.id { data.coach = nil }
+        setDraft(Draft(), day.id, week)
+        return log
+    }
+
+    /// Abandonne la séance sans rien enregistrer
+    func abandonSession(day: String, week: String) {
+        data.coach = nil
+        setDraft(Draft(), day, week)
     }
 
     /// Séance commencée aujourd'hui et pas encore enregistrée (pour proposer de la reprendre)
     func openSession() -> (day: String, week: String, draft: Draft)? {
         let t = Store.today()
         if let c = data.coach, c.date == t, c.free == nil { return (c.day, c.week, draft(c.day, c.week)) }
-        for (k, d) in data.drafts where k.hasPrefix(t) && d.started != nil && !d.res.isEmpty {
+        for (k, d) in data.drafts where k.hasPrefix(t) && d.started != nil && (!d.res.isEmpty || d.doneSets > 0) {
             let rest = String(k.dropFirst(t.count))
             guard rest.count > 1 else { continue }
             let day = String(rest.dropLast()), wk = String(rest.suffix(1))
@@ -304,25 +489,71 @@ final class Store {
         return nil
     }
 
-    /// Charge proposée par défaut : la dernière notée (exercice non sauté), sinon la charge de départ
-    func startKg(_ ex: String, _ fmt: String) -> Double? { last(ex, fmt)?.entry.kg ?? P.defaults[ex] }
+    /// Charge proposée par défaut : la dernière notée (exercice non sauté), sinon la charge de départ.
+    /// Après une longue pause, remonte vers l'ancienne charge par paliers (le ressenti peut accélérer ou freiner).
+    func startKg(_ ex: String, _ fmt: String) -> Double? {
+        guard let l = last(ex, fmt) else { return P.defaults[ex] }
+        let kg = l.entry.kg
+        guard let r = data.ramps[ex + "|" + fmt], kg < r.target, l.date >= r.since else { return kg }
+        if l.entry.feel == 0 { return r.target }
+        if l.entry.feel == 4 || l.entry.result == "part" { return kg }
+        return min(r.target, kg + r.inc)
+    }
 
-    /// Construit la séance à enregistrer à partir du brouillon : toutes les étapes, faites ou non.
-    func buildLog(day: Day, week: String, _ d: Draft) -> LogItem {
+    /// Résultat d'un exercice d'après les séries chronométrées (séance interrompue)
+    static func partial(_ marks: [TimeMark], block: Int, ex: String, b: Block) -> ExRes? {
+        let done = marks.filter { $0.b == block && $0.w && !$0.warm && $0.x == ex && $0.e != nil }
+        guard !done.isEmpty else { return nil }
+        if b.kind == .k37 {
+            var cycles: [Int] = []
+            var prev = 0
+            for m in done {
+                let n = Int(String(m.l.prefix { $0.isNumber })) ?? 0
+                if cycles.isEmpty || n < prev { cycles.append(n) } else { cycles[cycles.count - 1] = n }
+                prev = n
+            }
+            let full = cycles.count >= 2 && cycles.prefix(2).allSatisfy { $0 >= 7 }
+            return ExRes(state: full ? "ok" : "part", last: full ? nil : Array(cycles.prefix(2)))
+        }
+        let n = b.kind == .heavy ? 4 : b.sets
+        let sets = P.uni.contains(ex) ? done.count / 2 : done.count
+        return sets >= n ? ExRes(state: "ok") : ExRes(state: "part", last: [sets])
+    }
+
+    /// Durées par étape à partir des chronos
+    static func timing(_ marks: [TimeMark]) -> [BlockTiming] {
+        let real = marks.filter { !$0.warm && $0.e != nil }
+        return Set(real.map(\.b)).sorted().map { b in
+            let m = real.filter { $0.b == b }
+            let start = m.map(\.s).min() ?? Date(), end = m.compactMap(\.e).max() ?? start
+            func secs(_ t: TimeMark) -> Int { Int(((t.e ?? t.s).timeIntervalSince(t.s)).rounded()) }
+            return BlockTiming(step: b, total: Int(end.timeIntervalSince(start).rounded()),
+                               work: m.filter(\.w).map(secs), rest: m.filter { !$0.w }.map(secs))
+        }
+    }
+
+    /// Construit la séance à enregistrer à partir du brouillon : toutes les étapes, faites ou non,
+    /// y compris celles interrompues en cours de route (d'après les séries chronométrées).
+    func buildLog(day: Day, week: String, _ d: Draft, date: String = Store.today()) -> LogItem {
         var entries: [Entry] = []
         for (i, b) in day.blocks(week).enumerated() {
             let f = P.fmt(b, upper: day.upper, week: week)
             for x in b.ex {
                 let k = x + "|" + f
-                guard let r = d.res[k] else { continue }
                 let real = actual(x, d)
+                guard let r = d.res[k] ?? Store.partial(d.times, block: i, ex: real, b: b) else { continue }
                 let kg = d.kg[k] ?? startKg(real, f) ?? 0
                 entries.append(Entry(ex: real, fmt: f, kg: kg, ok: r.state == "ok", step: i, res: r.state,
                                      last: r.last, why: r.why, feel: r.feel))
             }
         }
-        let t = Store.today()
-        return LogItem(id: t + "-" + day.id, date: t, day: day.id, week: week, entries: entries)
+        var log = LogItem(id: date + "-" + day.id, date: date, day: day.id, week: week, entries: entries)
+        let real = d.times.filter { !$0.warm }
+        log.start = d.started ?? d.times.map(\.s).min()
+        log.end = date == Store.today() ? Date() : (d.times.compactMap(\.e).max() ?? log.start)
+        if let s = log.start, let e = log.end, e > s { log.active = max(0, e.timeIntervalSince(s) - d.pausedSecs) }
+        if !real.isEmpty { log.timing = Store.timing(d.times) }
+        return log
     }
 
     func saveLog(_ l: LogItem) {
@@ -330,6 +561,8 @@ final class Store {
         data.logs.append(l)
         save()
     }
+
+    func log(_ id: String) -> LogItem? { data.logs.first { $0.id == id } }
 
     func deleteLog(_ id: String) {
         data.logs.removeAll { $0.id == id }
@@ -411,21 +644,21 @@ final class Store {
         let feels = run.suffix(4).map { $0.e.feel }
         if lastOne.e.result == "ok" && lastOne.e.feel == 0 {
             return Advice(key: key, ex: ex, fmt: fmt, from: kg, to: kg + step,
-                          reason: "Tout réussi et jugé trop facile la dernière fois.", feels: feels)
+                          reason: String(localized: "Tout réussi et jugé trop facile la dernière fois."), feels: feels)
         }
         let last3 = Array(run.suffix(3))
         if last3.count == 3, last3.allSatisfy({ $0.e.result == "ok" && ($0.e.feel ?? 2) <= 1 }),
            let first = run.first,
            D.date(lastOne.date).timeIntervalSince(D.date(first.date)) >= 13 * 86_400 {
             return Advice(key: key, ex: ex, fmt: fmt, from: kg, to: kg + step,
-                          reason: "À \(nf(kg)) kg depuis plus de 2 semaines, tout réussi et jugé facile 3 fois de suite.",
+                          reason: String(localized: "À \(nf(kg)) kg depuis plus de 2 semaines, tout réussi et jugé facile 3 fois de suite."),
                           feels: feels)
         }
         let last2 = Array(h.suffix(2))
         if last2.count == 2, last2.allSatisfy({ $0.e.kg == kg && ($0.e.feel == 4 || $0.e.result == "part") }) {
             let down = max(step, ((kg * 0.9) / step).rounded(.down) * step)
             return Advice(key: key, ex: ex, fmt: fmt, from: kg, to: min(down, max(kg - step, 0)),
-                          reason: "Très difficile ou séries ratées 2 séances de suite.", feels: feels)
+                          reason: String(localized: "Très difficile ou séries ratées 2 séances de suite."), feels: feels)
         }
         return nil
     }

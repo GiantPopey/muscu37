@@ -7,10 +7,18 @@ enum Relances {
         struct Msg: Decodable { var gentil: String; var taquin: String; var coach: String }
         var salutations: [String: [String]]
         var messages: [Msg]
+        var presence: [String: [String]]?
+    }
+
+    /// « Tu es toujours là ? » dans le ton choisi
+    static func presence(seed: Int) -> String {
+        let list = bank?.presence?[tone] ?? bank?.presence?["taquin"] ?? []
+        guard !list.isEmpty else { return String(localized: "Tu es toujours là ?") }
+        return list[abs(seed) % list.count]
     }
 
     static let idPrefix = "relance-"
-    static let tones = [("gentil", "Gentil"), ("taquin", "Taquin"), ("coach", "Coach sévère")]
+    static let tones = [("gentil", String(localized: "Gentil")), ("taquin", String(localized: "Taquin")), ("coach", String(localized: "Coach sévère"))]
 
     static let bank: Bank? = {
         guard let u = Bundle.main.url(forResource: "Relances", withExtension: "json"),
@@ -41,7 +49,7 @@ enum Relances {
         let lastDay = store.data.logs.map(\.date).max().map(D.date) ?? now
         let pause = store.data.pauseUntil
         let name = store.data.profile.name
-        let seance = P.day(nextDayId(now)).title
+        let seance = P.day(store.nextDayId()).title
         let tone = self.tone
         center.getPendingNotificationRequests { pending in
             center.removePendingNotificationRequests(withIdentifiers: pending.map(\.identifier).filter { $0.hasPrefix(idPrefix) })
@@ -64,13 +72,4 @@ enum Relances {
         }
     }
 
-    /// Prochaine séance prévue dans le programme (lundi, mardi, jeudi, samedi)
-    static func nextDayId(_ d: Date) -> String {
-        switch Calendar.current.component(.weekday, from: d) {
-        case 3: return "mar"
-        case 4, 5: return "jeu"
-        case 6, 7: return "sam"
-        default: return "lun"
-        }
-    }
 }

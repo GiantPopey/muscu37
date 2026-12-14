@@ -28,11 +28,11 @@ final class Sante {
             return nil
         } catch {
             let e = error as NSError
-            if e.domain == HKErrorDomain && e.code == HKError.Code.errorAuthorizationDenied.rawValue {
-                return "Accès refusé. Autorise-le dans Réglages › Santé › Accès aux données et appareils › Muscu 3/7."
-            }
             if e.localizedDescription.localizedCaseInsensitiveContains("entitlement") {
                 return "iOS refuse l'accès : l'autorisation Santé manque dans la signature de cette installation (fréquent avec une installation gratuite). Détail : \(e.localizedDescription)"
+            }
+            if e.domain == HKErrorDomain && e.code == HKError.Code.errorAuthorizationDenied.rawValue {
+                return "Accès refusé. Si Muscu 3/7 apparaît dans Réglages › Santé › Accès aux données et appareils, autorise-le là. Sinon, l'installation n'a pas l'autorisation Santé. Détail : \(e.localizedDescription)"
             }
             return "iOS refuse l'accès à Santé. Détail : \(e.localizedDescription) (code \(e.code))."
         }

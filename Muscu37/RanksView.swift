@@ -7,6 +7,8 @@ struct RankBadge: View {
     let rank: Rank
     var size: CGFloat = 150
     var mode: RevealMode = .full
+    /// Animations actives seulement quand le badge est visible à l'écran
+    var live: Bool = true
     @State private var move = false
     @State private var shine = false
     @State private var taps = 0
@@ -20,7 +22,7 @@ struct RankBadge: View {
                 .fill(mode == .full ? Color.white : Color(hex: 0xECEAE4))
                 .padding(8)
                 .overlay {
-                    if mode == .full && rank.id >= 5 && Prefs.rewardAnim {
+                    if mode == .full && rank.id >= 5 && Prefs.rewardAnim && live {
                         Rectangle().fill(.white.opacity(0.45)).frame(width: size * 0.28).blur(radius: 8)
                             .rotationEffect(.degrees(25))
                             .offset(x: shine ? size : -size)
@@ -29,7 +31,7 @@ struct RankBadge: View {
                     }
                 }
             art
-            if mode == .full && rank.id >= 5 && Prefs.rewardAnim {
+            if mode == .full && rank.id >= 5 && Prefs.rewardAnim && live {
                 ForEach(0..<3, id: \.self) { i in
                     Image(systemName: "sparkle").font(.system(size: 13)).foregroundStyle(Color(hex: 0xFFE08A))
                         .offset(x: [-size * 0.42, size * 0.38, size * 0.44][i], y: [-size * 0.30, -size * 0.40, size * 0.25][i])
@@ -62,13 +64,23 @@ struct RankBadge: View {
             taps += 1
             Haptics.tap()
         }
-        .onAppear {
-            guard Prefs.rewardAnim else { return }
-            withAnimation(.easeInOut(duration: rank.id == 1 ? 3.2 : 2.3).repeatForever(autoreverses: true)) { move = true }
-            withAnimation(.easeInOut(duration: 3.2).repeatForever(autoreverses: false)) { shine = true }
-        }
+        .onAppear { animate(live) }
+        .onDisappear { animate(false) }
+        .onChange(of: live) { _, v in animate(v) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(mode == .full ? "Rang \(rank.name)" : "Rang \(rank.name), pas encore dévoilé")
+    }
+
+    /// Les badges verrouillés ne bougent pas, et rien ne tourne hors de l'écran
+    private func animate(_ on: Bool) {
+        guard on, Prefs.rewardAnim, mode == .full else {
+            var t = Transaction()
+            t.disablesAnimations = true
+            withTransaction(t) { move = false; shine = false }
+            return
+        }
+        withAnimation(.easeInOut(duration: rank.id == 1 ? 3.2 : 2.3).repeatForever(autoreverses: true)) { move = true }
+        withAnimation(.easeInOut(duration: 3.2).repeatForever(autoreverses: false)) { shine = true }
     }
 
     @ViewBuilder private var art: some View {
@@ -80,11 +92,11 @@ struct RankBadge: View {
                 .rotationEffect(.degrees(rockAngle), anchor: .bottom)
                 .scaleEffect(x: 1, y: rank.id == 1 && move ? 0.985 : 1, anchor: .bottom)
         case .near:
-            img.offset(y: -size * 0.09).grayscale(0.5).blur(radius: 3)
+            img.offset(y: -size * 0.09).grayscale(0.5).blur(radius: 3).drawingGroup()
         case .hint:
-            img.offset(y: -size * 0.09).brightness(-1).blur(radius: 4).opacity(0.6)
+            img.offset(y: -size * 0.09).brightness(-1).blur(radius: 4).opacity(0.6).drawingGroup()
         case .shadow:
-            img.offset(y: -size * 0.05).brightness(-1).blur(radius: 11).opacity(0.45).scaleEffect(0.8)
+            img.offset(y: -size * 0.05).brightness(-1).blur(radius: 11).opacity(0.45).scaleEffect(0.8).drawingGroup()
         }
     }
 
@@ -126,16 +138,18 @@ struct Burst: View {
 /// Parcours des rangs : chemin sinueux qui se remplit avec l'expérience
 struct RanksView: View {
     @Environment(Store.self) private var store
+    @Environment(UIState.self) private var ui
     @State private var showSkins = false
     private let gap: CGFloat = 210
     private let top: CGFloat = 110
 
     var body: some View {
         let p = store.progression
+        let live = Prefs.rewardAnim && ui.tab == 1
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    xpCard(p).padding(.horizontal, 16)
+                    xpCard(p, live: live).padding(.horizontal, 16)
                     GeometryReader { geo in
                         let w = geo.size.width
                         let pts = (0..<10).map { CGPoint(x: $0 % 2 == 0 ? w * 0.28 : w * 0.72, y: top + CGFloat($0) * gap) }
@@ -143,7 +157,7 @@ struct RanksView: View {
                         let path = RankPath(points: pts)
                         ZStack(alignment: .topLeading) {
                             path.stroke(Color(hex: 0xE2DFD7), style: StrokeStyle(lineWidth: 18, lineCap: .round, lineJoin: .round))
-                            TimelineView(.animation(paused: !Prefs.rewardAnim)) { tl in
+                            TimelineView(.animation(minimumInterval: 1 / 30, paused: !live)) { tl in
                                 let t = tl.date.timeIntervalSinceReferenceDate
                                 ZStack {
                                     path.stroke(Color(hex: 0xCFCAC0), style: StrokeStyle(lineWidth: 4, lineCap: .round, dash: [6, 12], dashPhase: -CGFloat(t * 22)))
@@ -153,16 +167,18 @@ struct RanksView: View {
                                         .stroke(.white.opacity(0.75), style: StrokeStyle(lineWidth: 5, lineCap: .round, dash: [10, 14], dashPhase: -CGFloat(t * 48)))
                                     if done > 0.01 {
                                         let c = (t.truncatingRemainder(dividingBy: 3)) / 3 * done
+                                        path.trim(from: max(0, c - 0.012), to: c)
+                                            .stroke(Color(hex: 0xFFE9A8).opacity(0.7), style: StrokeStyle(lineWidth: 16, lineCap: .round))
                                         path.trim(from: max(0, c - 0.006), to: c)
-                                            .stroke(.white, style: StrokeStyle(lineWidth: 12, lineCap: .round))
-                                            .shadow(color: Color(hex: 0xFFD66B), radius: 8)
+                                            .stroke(.white, style: StrokeStyle(lineWidth: 10, lineCap: .round))
                                     }
                                 }
+                                .drawingGroup()
                             }
                             ForEach(Ranks.list) { r in
                                 let i = r.id - 1
                                 let mode = revealMode(r.id, p)
-                                RankBadge(rank: r, size: 150, mode: mode)
+                                RankBadge(rank: r, size: 150, mode: mode, live: live)
                                     .position(pts[i])
                                 label(r, p: p, mode: mode, left: i % 2 == 0)
                                     .frame(width: w * 0.44, alignment: i % 2 == 0 ? .leading : .trailing)
@@ -218,7 +234,7 @@ struct RanksView: View {
         .multilineTextAlignment(left ? .leading : .trailing)
     }
 
-    private func xpCard(_ p: Progression) -> some View {
+    private func xpCard(_ p: Progression, live: Bool) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Niveau \(p.level)").font(.headline.weight(.heavy))
@@ -228,7 +244,7 @@ struct RanksView: View {
             GeometryReader { g in
                 ZStack(alignment: .leading) {
                     Capsule().fill(T.line)
-                    TimelineView(.animation(paused: !Prefs.rewardAnim)) { tl in
+                    TimelineView(.animation(minimumInterval: 1 / 30, paused: !live)) { tl in
                         let off = CGFloat(tl.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1)) * 28
                         Capsule().fill(T.accent)
                             .overlay(

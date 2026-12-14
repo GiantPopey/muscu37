@@ -11,6 +11,8 @@ final class CoachEngine {
     static let shared = CoachEngine()
 
     var active = false
+    /// Coach réduit en mini-barre : la séance continue
+    var minimized = false
     var free = false
     var dayId = ""
     var week = "A"
@@ -24,16 +26,27 @@ final class CoachEngine {
     var restTotal: Double = 0
     /// Étape que le coach vient de terminer : l'écran demande alors le ressenti
     var finished: Int?
+    /// Séance terminée depuis le coach : l'écran montre le résumé
+    var ended: LogItem?
+    /// « Tu es toujours là ? » affiché
+    var stillThere = false
+    /// Début de la série en cours (pour « toujours là ? »)
+    var stepStart = Date()
+    /// Les étapes incluent l'échauffement
+    var withWarm = false
 
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var activity: Activity<CoachAttributes>?
     @ObservationIgnored private var lastSecond = -1
+    @ObservationIgnored private var pauseStart: Date?
+    @ObservationIgnored private var quietNotif = false
     private var store: Store { Store.shared }
 
     var step: Step? { at < steps.count ? steps[at] : nil }
     var isRest: Bool { step.map { !$0.work } ?? false }
     var nextWork: Step? { steps.dropFirst(at + 1).first { $0.work } }
     var isPaused: Bool { paused != nil }
+    var inWarmup: Bool { step?.warm ?? false }
 
     func remaining(_ now: Date = Date()) -> Double {
         if let p = paused { return p }
@@ -43,7 +56,7 @@ final class CoachEngine {
 
     // MARK: Démarrage
 
-    func start(day: String, week: String, block: Int, at: Int = 0, end: Date? = nil, paused: Double? = nil) {
+    func start(day: String, week: String, block: Int, at: Int = 0, end: Date? = nil, paused: Double? = nil, warm: Bool? = nil) {
         let d = P.day(day)
         let blocks = d.blocks(week)
         guard !blocks.isEmpty else { return }
@@ -51,11 +64,18 @@ final class CoachEngine {
         let b = blocks[i]
         let f = P.fmt(b, upper: d.upper, week: week)
         let draft = store.draft(day, week)
-        steps = P.steps(b, fmt: f).map { s in
+        var list = P.steps(b, fmt: f).map { s in
             var s = s
             if s.work { s.ex = store.actual(s.ex, draft) }
             return s
         }
+        let useWarm = warm ?? (Prefs.warmup && i == 0 && at == 0 && !draft.warmDone && draft.doneSets == 0 && draft.res.isEmpty)
+        if useWarm, let first = b.ex.first {
+            let x = store.actual(first, draft)
+            list = P.warmup(ex: x, kg: draft.kg[first + "|" + f] ?? store.startKg(x, f), minutes: Prefs.warmupMinutes) + list
+        }
+        steps = list
+        withWarm = useWarm
         title = b.ex.map { P.name(store.actual($0, draft)) }.joined(separator: " ↔ ")
         dayId = day
         self.week = week
@@ -65,23 +85,31 @@ final class CoachEngine {
         self.end = end
         self.paused = paused
         finished = nil
+        stillThere = false
+        minimized = false
         active = true
         markStarted()
+        closeMark(done: false)
         adoptActivity()
+        SoundKit.shared.startCoachSession()
         enter(keepEnd: end != nil || paused != nil)
         startTimer()
     }
 
     func startFree(seconds: Int) {
-        steps = [Step(work: false, ex: "", label: "Minuteur", secs: seconds)]
-        title = "Minuteur"
+        steps = [Step(work: false, ex: "", label: String(localized: "Minuteur"), secs: seconds)]
+        title = String(localized: "Minuteur")
         free = true
+        withWarm = false
         at = 0
         end = nil
         paused = nil
         finished = nil
+        stillThere = false
+        minimized = false
         active = true
         adoptActivity()
+        SoundKit.shared.startCoachSession()
         enter(keepEnd: false)
         startTimer()
     }
@@ -89,12 +117,14 @@ final class CoachEngine {
     /// Relance le coach depuis la sauvegarde (après un redémarrage de l'app, ou depuis un bouton de la Live Activity)
     func restoreIfNeeded() {
         guard !active, let c = store.data.coach, c.date == Store.today(), c.free == nil else { return }
-        start(day: c.day, week: c.week, block: c.block, at: c.at, end: c.end, paused: c.paused)
+        start(day: c.day, week: c.week, block: c.block, at: c.at, end: c.end, paused: c.paused, warm: c.warm ?? false)
     }
 
     // MARK: Actions
 
     func advance() {
+        if let p = pauseStart { addPaused(Date().timeIntervalSince(p)) }
+        pauseStart = nil
         end = nil
         paused = nil
         at += 1
@@ -103,16 +133,29 @@ final class CoachEngine {
 
     func skipRest() { if isRest { advance() } }
 
+    /// Passe directement à la première vraie série
+    func skipWarmup() {
+        guard let i = steps.firstIndex(where: { !$0.warm }) else { return }
+        end = nil
+        paused = nil
+        at = i
+        enter(keepEnd: false)
+    }
+
     func togglePause() {
         guard isRest else { return }
         if let p = paused {
             end = Date().addingTimeInterval(p)
             paused = nil
+            if let s = pauseStart { addPaused(Date().timeIntervalSince(s)) }
+            pauseStart = nil
         } else {
             paused = remaining()
             end = nil
+            pauseStart = Date()
         }
         Haptics.tap()
+        lastSecond = -1
         scheduleNotif()
         persist()
         updateActivity()
@@ -128,57 +171,105 @@ final class CoachEngine {
         updateActivity()
     }
 
+    /// Réponse à « Tu es toujours là ? »
+    func stillHere() {
+        stillThere = false
+        stepStart = Date()
+        scheduleIdleNotif()
+    }
+
     /// Ferme le coach. La séance reste en cours : ce qui est fait est gardé.
     func quit() {
+        closeMark(done: false)
         Notif.cancel("coach")
+        Notif.cancel("presence")
         stopTimer()
         endActivity()
+        SoundKit.shared.stopCoachSession()
         store.data.coach = nil
         store.save()
+        stillThere = false
+        minimized = false
         active = false
+    }
+
+    /// Termine la séance depuis le coach : ce qui est fait est enregistré
+    func finishSession() {
+        let day = P.day(dayId), wk = week
+        quit()
+        guard !free, let log = store.finishSession(day: day, week: wk) else { return }
+        ended = log
+    }
+
+    /// Abandonne la séance sans rien enregistrer
+    func abandonSession() {
+        let day = dayId, wk = week
+        quit()
+        guard !free else { return }
+        store.abandonSession(day: day, week: wk)
     }
 
     // MARK: Interne
 
     private func enter(keepEnd: Bool) {
         Notif.cancel("coach")
+        Notif.cancel("presence")
+        closeMark()
         guard let s = step else {
             complete()
             return
         }
+        if withWarm && !s.warm { markWarmDone() }
+        openMark(s)
+        stepStart = Date()
+        stillThere = false
         if s.work {
             end = nil
             paused = nil
             restTotal = 0
+            scheduleIdleNotif()
         } else {
             restTotal = max(Double(s.secs), paused ?? 0, end.map { $0.timeIntervalSinceNow } ?? 0)
             if !keepEnd { end = Date().addingTimeInterval(Double(s.secs)); paused = nil; restTotal = Double(s.secs) }
             scheduleNotif()
         }
         lastSecond = -1
+        quietNotif = false
         persist()
         updateActivity()
     }
 
+    /// Notification de fin de repos : 5 s avant la fin, avec tout le décompte dans le son
     private func scheduleNotif() {
         Notif.cancel("coach")
         guard paused == nil, let e = end else { return }
-        let body = free ? "C'est reparti." : (nextWork.map { "\(P.name($0.ex)) · \($0.label)" } ?? "Fin de l'étape")
-        Notif.schedule(id: "coach", at: e, title: "Repos terminé", body: body)
+        let body = free ? String(localized: "C'est reparti.") : (nextWork.map { "\(P.name($0.ex)) · \($0.label)" } ?? String(localized: "Fin de l'étape"))
+        let countdown = Prefs.countdown && e.timeIntervalSinceNow > 6
+        Notif.schedule(id: "coach", at: countdown ? e.addingTimeInterval(-5) : e, title: String(localized: "Repos terminé"), body: body,
+                       sound: SoundKit.notificationSound(countdown: countdown), urgent: true)
+    }
+
+    /// « Toujours là ? » en notification si l'app n'est pas au premier plan
+    private func scheduleIdleNotif() {
+        Notif.cancel("presence")
+        guard !free, step?.work == true else { return }
+        Notif.schedule(id: "presence", at: stepStart.addingTimeInterval(Double(Prefs.idleMinutes) * 60), title: "Muscu 3/7",
+                       body: Relances.presence(seed: at + blockIndex * 31), sound: Prefs.sound ? .default : nil, urgent: false)
     }
 
     private func complete() {
         Notif.cancel("coach")
+        Notif.cancel("presence")
         stopTimer()
         endActivity()
+        SoundKit.shared.stopCoachSession()
         store.data.coach = nil
         store.save()
         if !free {
             finished = blockIndex
             Haptics.success()
-        } else {
-            Haptics.alert()
         }
+        minimized = false
         active = false
     }
 
@@ -190,21 +281,57 @@ final class CoachEngine {
         }
     }
 
+    private func markWarmDone() {
+        var d = store.draft(dayId, week)
+        guard !d.warmDone else { return }
+        d.warmDone = true
+        store.setDraft(d, dayId, week)
+    }
+
+    // MARK: Chronos des séries et des repos
+
+    private func openMark(_ s: Step) {
+        guard !free else { return }
+        var d = store.draft(dayId, week)
+        d.times.append(TimeMark(b: blockIndex, x: s.ex, l: s.label, w: s.work, warm: s.warm, s: Date(), e: nil))
+        if d.times.count > 600 { d.times.removeFirst(d.times.count - 600) }
+        store.setDraft(d, dayId, week)
+    }
+
+    /// Ferme le chrono en cours. Une série interrompue (coach fermé avant « Fait ») n'est pas comptée.
+    private func closeMark(done: Bool = true) {
+        guard !free, !dayId.isEmpty else { return }
+        var d = store.draft(dayId, week)
+        guard let i = d.times.lastIndex(where: { $0.e == nil }) else { return }
+        if !done && d.times[i].w { d.times.remove(at: i) } else { d.times[i].e = Date() }
+        store.setDraft(d, dayId, week)
+    }
+
+    private func addPaused(_ secs: Double) {
+        guard !free, secs > 0 else { return }
+        var d = store.draft(dayId, week)
+        d.pausedSecs += secs
+        store.setDraft(d, dayId, week)
+    }
+
     private func persist() {
         if free {
             store.data.coach = nil
         } else {
             store.data.coach = CoachSave(date: Store.today(), day: dayId, week: week, block: blockIndex, at: at,
-                                         end: end, paused: paused, free: nil)
+                                         end: end, paused: paused, free: nil, warm: withWarm)
         }
         store.save()
     }
 
     private func startTimer() {
         timer?.invalidate()
-        timer = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { [weak self] _ in
+        let t = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.tick() }
         }
+        // Mode commun : le minuteur continue même pendant un défilement
+        RunLoop.main.add(t, forMode: .common)
+        timer = t
     }
 
     private func stopTimer() {
@@ -213,16 +340,35 @@ final class CoachEngine {
     }
 
     private func tick() {
-        guard active, isRest, paused == nil, let e = end else { return }
+        guard active else { return }
+        // Série sans action depuis longtemps : « Tu es toujours là ? », puis pause automatique après 20 min
+        if let s = step, s.work, !free {
+            let idle = Date().timeIntervalSince(stepStart)
+            if !stillThere && idle > Double(Prefs.idleMinutes) * 60 {
+                stillThere = true
+                minimized = false
+                Haptics.tap()
+            }
+            if stillThere && idle > Double(Prefs.idleMinutes) * 60 + 20 * 60 { quit() }
+            return
+        }
+        guard isRest, paused == nil, let e = end else { return }
         let left = e.timeIntervalSinceNow
         let sec = Int(left.rounded(.up))
+        // L'app tourne encore en arrière-plan : elle joue le décompte elle-même, la notification devient muette
+        if !quietNotif && left <= 6.5 && left > 0 {
+            quietNotif = true
+            let body = free ? String(localized: "C'est reparti.") : (nextWork.map { "\(P.name($0.ex)) · \($0.label)" } ?? String(localized: "Fin de l'étape"))
+            Notif.cancel("coach")
+            Notif.schedule(id: "coach", at: e, title: String(localized: "Repos terminé"), body: body, sound: nil, urgent: true)
+        }
         if sec != lastSecond {
             lastSecond = sec
-            if (1...3).contains(sec) && UIApplication.shared.applicationState == .active { SoundKit.shared.tick() }
+            if (1...5).contains(sec) && Prefs.countdown { Haptics.countdown() }
         }
         if left <= 0 {
-            // Revenu longtemps après la fin (app en arrière-plan) : la notification a déjà sonné
-            if left > -3 && UIApplication.shared.applicationState == .active { Haptics.alert() }
+            // Revenu longtemps après la fin : la notification a déjà sonné
+            if left > -3 { Haptics.alert() }
             advance()
         }
     }
@@ -231,10 +377,10 @@ final class CoachEngine {
 
     private func state() -> CoachAttributes.ContentState {
         let rest = isRest
-        let next = nextWork.map { "Ensuite : \(P.name($0.ex)) · \($0.label)" } ?? (free ? "" : "Fin de l'étape")
+        let next = nextWork.map { String(localized: "Ensuite : ") + "\(P.name($0.ex)) · \($0.label)" } ?? (free ? "" : String(localized: "Fin de l'étape"))
         return CoachAttributes.ContentState(
             rest: rest,
-            title: rest ? (free ? "Minuteur" : "Repos") : P.name(step?.ex ?? ""),
+            title: rest ? (free ? String(localized: "Minuteur") : (step?.warm == true ? step?.label ?? "" : String(localized: "Repos"))) : P.name(step?.ex ?? ""),
             detail: rest ? next : (step?.label ?? ""),
             end: paused == nil ? end : nil,
             paused: paused,

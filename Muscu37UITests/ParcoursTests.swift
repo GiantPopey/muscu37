@@ -48,7 +48,10 @@ final class ParcoursTests: XCTestCase {
         if app.buttons["+15 s"].exists { app.buttons["+15 s"].tap() }
         app.buttons["passer"].tap()
         XCTAssertTrue(fait.waitForExistence(timeout: 5))
+        // La flèche réduit le coach : la séance continue dans la mini-barre
         app.buttons["fermer-coach"].tap()
+        XCTAssertTrue(app.buttons["mini-coach"].waitForExistence(timeout: 6))
+        shot("04b-mini-coach")
         XCTAssertTrue(demarrer.waitForExistence(timeout: 6))
 
         // 3. Résultat d'un exercice : en partie, avec ressenti
@@ -83,9 +86,10 @@ final class ParcoursTests: XCTestCase {
         let fin = app.buttons["terminer"]
         scrollTo(fin)
         fin.tap()
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Séance enregistrée'")).firstMatch.waitForExistence(timeout: 6))
+        XCTAssertTrue(app.staticTexts["seance-enregistree"].waitForExistence(timeout: 6))
         shot("08-seance-enregistree")
-        if app.buttons["Continuer"].exists { app.buttons["Continuer"].tap() }
+        app.buttons["Terminé"].tap()
+        if app.buttons["Continuer"].waitForExistence(timeout: 3) { app.buttons["Continuer"].tap() }
 
         // 6. Rangs
         app.tabBars.buttons["Rangs"].tap()
