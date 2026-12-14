@@ -43,3 +43,12 @@ Claire, énergique, sportive (esprit Nike Training / App Store). Un seul accent 
 
 ## Mouvement et son
 Animations courtes et douces ; rien ne tourne hors de l'écran. Sons désactivables séparément (minuteur, récompenses). La musique baisse mais ne s'arrête pas.
+
+## Contrôle avant livraison (iOS)
+Repris d'Anti-UI Slop (Uizze, MIT/Apache-2.0), points utiles pour une app SwiftUI :
+- **États** : chaque écran qui affiche des données prévoit chargement, vide, erreur, succès et, si besoin, permission refusée (Santé, notifications) et hors ligne. Ne jamais indiquer un état par la couleur seule.
+- **Une seule couleur d'accent** (framboise #D7193F) ; arrondis pris dans une seule échelle ; pas d'emoji dans l'interface ; pas de dégradé sans raison de marque ; un seul libellé par action ; aucun bouton inerte.
+- **Accessibilité** : texte agrandi (Dynamic Type) sans coupure, Réduire les animations respecté avec une version sans animation aussi utilisable, zones tactiles d'au moins 44 pt, libellés VoiceOver.
+- **Natif d'abord** : pile de navigation, barre d'onglets, feuilles, menus et alertes système ; geste de retour par balayage et zones sûres préservés ; clavier pris en compte.
+- **Textes longs** : noms d'exercices, e-mails et valeurs longues restent lisibles sur le plus petit iPhone.
+- **Vérification** : je regarde moi-même le rendu (captures du parcours de test, planches zoomées) avant de livrer ; un problème non résolu est signalé, jamais présenté comme réussi.
