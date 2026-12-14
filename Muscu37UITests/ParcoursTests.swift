@@ -29,13 +29,17 @@ final class ParcoursTests: XCTestCase {
         shot("01-seance-lundi")
 
         // 2. Coach : série, repos, passer, quitter
-        let coach = app.buttons["Lancer le coach"].firstMatch
-        XCTAssertTrue(coach.waitForExistence(timeout: 5))
-        // Remonte le bouton au-dessus de la barre des minuteurs avant de toucher
-        app.swipeUp()
-        if !app.buttons["Fait"].exists { coach.tap() }
+        // Ouvre le coach : réessaie en faisant défiler si le bouton est caché par la barre des minuteurs
         let fait = app.buttons["Fait"]
-        XCTAssertTrue(fait.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Lancer le coach"].firstMatch.waitForExistence(timeout: 5))
+        for _ in 0..<4 {
+            let b = app.buttons["Lancer le coach"].firstMatch
+            if b.isHittable { b.tap() }
+            if fait.waitForExistence(timeout: 3) { break }
+            if app.buttons["Arrêter le minuteur"].exists { app.buttons["Arrêter le minuteur"].tap() }
+            app.swipeUp(velocity: .slow)
+        }
+        XCTAssertTrue(fait.exists)
         shot("02-coach-serie")
         fait.tap()
         let passer = app.buttons["Passer le repos"]

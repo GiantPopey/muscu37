@@ -17,8 +17,17 @@ OWASP Mobile Top 10 (2024) et OWASP MASVS. Détail des mesures par version dans 
 | Gitleaks | Gitleaks | Secrets dans le dépôt |
 | mobsfscan | OWASP MobSF | Règles MASVS sur le code |
 | MobSF | OWASP MobSF | Analyse du binaire .ipa, score AppSec |
+| Snyk Code | Snyk | SAST (actif avec le secret `SNYK_TOKEN`) |
+| SonarQube Cloud | SonarSource | SAST et qualité du code (actif avec le secret `SONAR_TOKEN`) |
 
 Rapports publiés dans la release **securite** ; résultats CodeQL dans l'onglet Security.
+
+## Environnements
+| Environnement | Où | Données | Cloisonnement |
+|---|---|---|---|
+| Test | Machines GitHub éphémères (macOS / Linux) et iPhone simulé, recréés à chaque passage | Fictives : l'app démarre en mode test (`-uitest`) avec des données vierges | Machines détruites après chaque passage ; aucun accès aux données réelles |
+| Validation | Compilations `build-N` + captures du parcours automatisé, puis contrôle sur l'iPhone | Aucune donnée réelle tant que l'app n'est pas installée | Rien n'est installé sans action manuelle |
+| Production | L'iPhone de l'utilisateur | Réelles, uniquement sur le téléphone (chiffrées par iOS) | Aucune liaison avec GitHub ni avec un serveur ; la version web garde ses propres données |
 
 ## Veille
 - Dépendances de l'app : aucune bibliothèque tierce, donc aucun CVE de dépendance à suivre. Les failles d'iOS lui-même sont corrigées par les mises à jour d'Apple : garder l'iPhone à jour.
