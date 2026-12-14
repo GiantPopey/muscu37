@@ -14,10 +14,12 @@ struct ProgressScreen: View {
     @State private var exKey = ""
     @State private var importText = ""
     @State private var importMsg = ""
+    @State private var nutrition: Sante.Nutrition?
 
     var body: some View {
         NavigationStack {
             List {
+                if Sante.enabled { nutritionSection }
                 weightSection
                 weighInSection
                 recentWeightsSection
@@ -32,6 +34,11 @@ struct ProgressScreen: View {
                     Spacer()
                     Button("OK") { hideKeyboard() }
                 }
+            }
+            .task {
+                guard Sante.enabled else { return }
+                await Sante.shared.syncWeights(into: store)
+                nutrition = await Sante.shared.todayNutrition()
             }
             .onAppear {
                 if exKey.isEmpty || !store.exerciseKeys.contains(exKey) { exKey = store.exerciseKeys.first ?? "" }
@@ -63,6 +70,35 @@ struct ProgressScreen: View {
         } header: {
             Text("Poids de corps · moyenne par semaine")
         }
+    }
+
+    private var nutritionSection: some View {
+        Section {
+            if let n = nutrition, !n.isEmpty {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text("\(Int(n.kcal.rounded())) kcal").font(.largeTitle.bold()).monospacedDigit()
+                }
+                HStack {
+                    macro("Protéines", n.protein)
+                    macro("Glucides", n.carbs)
+                    macro("Lipides", n.fat)
+                }
+            } else {
+                Text("Aucun repas enregistré dans Santé aujourd'hui.").foregroundColor(.secondary)
+            }
+        } header: {
+            Text("Apports du jour · Santé")
+        } footer: {
+            Text("Repris de Santé (ex. CalAI, si son partage vers Santé est activé).")
+        }
+    }
+
+    private func macro(_ label: String, _ g: Double) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text("\(Int(g.rounded())) g").font(.headline).monospacedDigit()
+            Text(label).font(.caption).foregroundColor(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var weighInSection: some View {
@@ -97,6 +133,10 @@ struct ProgressScreen: View {
                 HStack {
                     Text(D.label(w.date))
                     Spacer()
+                    if w.source == "sante" {
+                        Image(systemName: "heart.fill").font(.caption).foregroundColor(.pink)
+                            .accessibilityLabel("Importée de Santé")
+                    }
                     Text("\(nf(w.kg)) kg").monospacedDigit().foregroundColor(.secondary)
                 }
                 .swipeActions {

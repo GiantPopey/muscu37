@@ -3,6 +3,17 @@
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec son empreinte SHA-256.
 
+## [1.6.0] – 2026-12-14
+### Ajouts
+- Connexion facultative à Santé (Réglages › Santé) :
+  - pesées importées automatiquement (ex. Feelfit), une saisie manuelle du même jour restant prioritaire, marquées d'un cœur ;
+  - apports du jour affichés dans Progrès (calories, protéines, glucides, lipides ; ex. CalAI) ;
+  - chaque séance enregistrée comme entraînement « Musculation » (visible dans Forme, et dans Strava s'il est relié à Santé), de la première action à l'enregistrement.
+### Sécurité
+- Accès Santé limité aux 6 types utiles (moindre privilège), autorisation demandée à l'activation, données lues et écrites uniquement sur le téléphone ; valeurs importées bornées.
+### Tests
+- Fusion des pesées Santé / saisies manuelles et rejet des valeurs absurdes.
+
 ## [1.5.0] – 2026-12-14
 ### Modifications
 - Rappels : période « Début / Fin » avec un interrupteur « Toujours » quand il n'y a pas de date d'arrêt.

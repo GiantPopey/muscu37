@@ -31,9 +31,11 @@ struct Weigh: Codable, Identifiable, Hashable {
     var id: String
     var date: String
     var kg: Double
+    var source: String? = nil   // nil = saisie dans l'app, "sante" = importée de Santé
 }
 
 struct Draft: Codable {
+    var started: Date? = nil
     var done: [Int] = []
     var kg: [String: Double] = [:]
     var ok: [String: Bool] = [:]
@@ -184,6 +186,17 @@ final class Store {
         data.rappels.removeAll { $0.id == id }
         save()
         RappelPlanner.reschedule(data.rappels)
+    }
+
+    /// Fusionne les pesées de Santé : une saisie manuelle du même jour reste prioritaire ; valeurs bornées.
+    static func merge(_ current: [Weigh], with sante: [Weigh]) -> [Weigh] {
+        var byDate: [String: Weigh] = [:]
+        for w in current { byDate[w.date] = w }
+        for w in sante where validDate(w.date) && w.kg.isFinite && w.kg > 20 && w.kg < 300 {
+            if let e = byDate[w.date], e.source == nil { continue }
+            byDate[w.date] = Weigh(id: w.date, date: w.date, kg: (w.kg * 10).rounded() / 10, source: "sante")
+        }
+        return byDate.values.sorted { $0.date < $1.date }
     }
 
     func deleteWeight(_ id: String) {

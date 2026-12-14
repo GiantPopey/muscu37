@@ -202,3 +202,26 @@ final class ImportFuzzTests: XCTestCase {
         }
     }
 }
+
+final class SanteMergeTests: XCTestCase {
+    func testManualEntryWinsAndHealthFillsOtherDays() {
+        let manual = [Weigh(id: "2026-12-10", date: "2026-12-10", kg: 95.0)]
+        let sante = [Weigh(id: "2026-12-10", date: "2026-12-10", kg: 94.2, source: "sante"),
+                     Weigh(id: "2026-12-11", date: "2026-12-11", kg: 94.6, source: "sante")]
+        let m = Store.merge(manual, with: sante)
+        XCTAssertEqual(m.count, 2)
+        XCTAssertEqual(m.first { $0.date == "2026-12-10" }?.kg, 95.0)
+        XCTAssertNil(m.first { $0.date == "2026-12-10" }?.source)
+        XCTAssertEqual(m.first { $0.date == "2026-12-11" }?.source, "sante")
+    }
+
+    func testHealthUpdatesItsOwnPreviousImportAndRejectsAbsurdValues() {
+        let old = [Weigh(id: "2026-12-11", date: "2026-12-11", kg: 94.6, source: "sante")]
+        let sante = [Weigh(id: "2026-12-11", date: "2026-12-11", kg: 94.44, source: "sante"),
+                     Weigh(id: "2026-12-12", date: "2026-12-12", kg: 4000, source: "sante"),
+                     Weigh(id: "x", date: "pas une date", kg: 90, source: "sante")]
+        let m = Store.merge(old, with: sante)
+        XCTAssertEqual(m.count, 1)
+        XCTAssertEqual(m.first?.kg, 94.4)
+    }
+}

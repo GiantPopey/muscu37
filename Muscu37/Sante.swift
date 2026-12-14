@@ -1,0 +1,100 @@
+import Foundation
+import HealthKit
+
+/// Connexion à l'app Santé d'Apple (facultative, activée dans Réglages).
+/// - lit : pesées (ex. Feelfit), apports du jour (ex. CalAI), entraînements ;
+/// - écrit : les séances de musculation, comme entraînements (visibles dans Forme, et Strava s'il est relié à Santé).
+/// Principe du moindre privilège : seuls ces types sont demandés ; rien ne quitte le téléphone.
+@MainActor
+final class Sante {
+    static let shared = Sante()
+    private let store = HKHealthStore()
+
+    static var enabled: Bool { UserDefaults.standard.bool(forKey: "sante") && !Store.isUITest }
+    var available: Bool { HKHealthStore.isHealthDataAvailable() }
+
+    private let mass = HKQuantityType(.bodyMass)
+    private let kcal = HKQuantityType(.dietaryEnergyConsumed)
+    private let prot = HKQuantityType(.dietaryProtein)
+    private let carbs = HKQuantityType(.dietaryCarbohydrates)
+    private let fat = HKQuantityType(.dietaryFatTotal)
+
+    /// Affiche la demande d'autorisation d'iOS. Renvoie false si Santé est indisponible
+    /// (iPad, ou app installée sans le droit Santé).
+    func requestAccess() async -> Bool {
+        guard available else { return false }
+        do {
+            try await store.requestAuthorization(toShare: [HKObjectType.workoutType()],
+                                                 read: [mass, kcal, prot, carbs, fat, HKObjectType.workoutType()])
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    /// Une pesée par jour : la première mesure de la journée (celle du matin).
+    func dailyWeights(days: Int = 180) async -> [Weigh] {
+        guard available, let start = Calendar.current.date(byAdding: .day, value: -days, to: Date()) else { return [] }
+        let pred = HKQuery.predicateForSamples(withStart: start, end: Date())
+        let q = HKSampleQueryDescriptor(predicates: [.quantitySample(type: mass, predicate: pred)],
+                                        sortDescriptors: [SortDescriptor(\.startDate, order: .forward)])
+        guard let samples = try? await q.result(for: store) else { return [] }
+        var byDay: [String: Weigh] = [:]
+        for s in samples {
+            let day = D.string(s.startDate)
+            guard byDay[day] == nil else { continue }
+            let kg = s.quantity.doubleValue(for: .gramUnit(with: .kilo))
+            byDay[day] = Weigh(id: day, date: day, kg: (kg * 10).rounded() / 10, source: "sante")
+        }
+        return Array(byDay.values)
+    }
+
+    struct Nutrition {
+        var kcal: Double
+        var protein: Double
+        var carbs: Double
+        var fat: Double
+        var isEmpty: Bool { kcal == 0 && protein == 0 && carbs == 0 && fat == 0 }
+    }
+
+    func todayNutrition() async -> Nutrition? {
+        guard available else { return nil }
+        let pred = HKQuery.predicateForSamples(withStart: Calendar.current.startOfDay(for: Date()), end: Date())
+        func sum(_ t: HKQuantityType, _ u: HKUnit) async -> Double {
+            let q = HKStatisticsQueryDescriptor(predicate: .quantitySample(type: t, predicate: pred), options: .cumulativeSum)
+            return (try? await q.result(for: store))?.sumQuantity()?.doubleValue(for: u) ?? 0
+        }
+        return Nutrition(kcal: await sum(kcal, .kilocalorie()),
+                         protein: await sum(prot, .gram()),
+                         carbs: await sum(carbs, .gram()),
+                         fat: await sum(fat, .gram()))
+    }
+
+    /// Enregistre la séance comme entraînement « Musculation » dans Santé.
+    @discardableResult
+    func saveWorkout(start: Date, end: Date, title: String) async -> Bool {
+        guard Sante.enabled, available, end > start else { return false }
+        let cfg = HKWorkoutConfiguration()
+        cfg.activityType = .traditionalStrengthTraining
+        cfg.locationType = .indoor
+        let b = HKWorkoutBuilder(healthStore: store, configuration: cfg, device: .local())
+        do {
+            try await b.beginCollection(at: start)
+            try await b.addMetadata([HKMetadataKeyWorkoutBrandName: "Muscu 3/7", "MuscuSeance": title])
+            try await b.endCollection(at: end)
+            _ = try await b.finishWorkout()
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    /// Importe les pesées de Santé dans l'app (une saisie manuelle du même jour reste prioritaire).
+    func syncWeights(into s: Store) async {
+        guard Sante.enabled else { return }
+        let w = await dailyWeights()
+        guard !w.isEmpty else { return }
+        s.data.weights = Store.merge(s.data.weights, with: w)
+        s.save()
+    }
+}

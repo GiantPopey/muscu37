@@ -120,6 +120,9 @@ jobs:
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             CURRENT_PROJECT_VERSION=${{ github.run_number }} build
           mkdir Payload && cp -R build/Release-iphoneos/Muscu37.app Payload/
+          # Signature provisoire avec les droits déclarés (Santé) : Sideloadly les reprend en signant avec ton identifiant Apple
+          codesign --force --sign - --timestamp=none --entitlements Muscu37/Muscu37.entitlements Payload/Muscu37.app
+          codesign -d --entitlements - Payload/Muscu37.app
           zip -qry Muscu37.ipa Payload
           shasum -a 256 Muscu37.ipa | tee Muscu37.ipa.sha256
       - name: Déposer le candidat

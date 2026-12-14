@@ -3,7 +3,8 @@
 ## Surface d'attaque
 - App iPhone **100 % locale** : aucun serveur, aucun compte, aucun appel réseau, aucune bibliothèque tierce (uniquement les frameworks d'Apple).
 - Données : séances, charges et pesées, dans un seul fichier JSON du dossier de l'app, chiffré par iOS.
-- Seule entrée externe : le texte collé dans « Importer la sauvegarde », strictement validé.
+- Entrées externes : le texte collé dans « Importer la sauvegarde » et, si l'utilisateur l'active, les données de Santé (pesées, apports) ; les deux sont validées.
+- Santé : accès limité aux pesées, apports et entraînements, demandé à l'activation et révocable dans Santé ; aucune donnée ne quitte le téléphone.
 - Aucune porte dérobée, aucun compte de secours, aucun accès à distance : il n'existe aucun mécanisme pour accéder aux données hors du téléphone.
 
 ## Référentiel

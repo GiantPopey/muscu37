@@ -103,7 +103,10 @@ struct Muscu37App: App {
             }
             .environment(store)
             .onChange(of: scenePhase) { _, phase in
-                if phase == .active && !Store.isUITest { RappelPlanner.reschedule(store.data.rappels) }
+                if phase == .active && !Store.isUITest {
+                    RappelPlanner.reschedule(store.data.rappels)
+                    Task { await Sante.shared.syncWeights(into: store) }
+                }
             }
         }
     }

@@ -94,6 +94,7 @@ struct CoachView: View {
             UIApplication.shared.isIdleTimerDisabled = true
             if !started {
                 started = true
+                markStarted()
                 enter(keepEnd: true)
             }
         }
@@ -131,6 +132,11 @@ struct CoachView: View {
         end = nil
         at += 1
         enter(keepEnd: false)
+    }
+
+    private func markStarted() {
+        var d = store.draft(dayId, week)
+        if d.started == nil { d.started = Date(); store.setDraft(d, dayId, week) }
     }
 
     private func persist() {

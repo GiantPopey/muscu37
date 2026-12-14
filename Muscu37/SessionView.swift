@@ -179,9 +179,19 @@ struct SessionView: View {
         }
         let t = Store.today()
         store.saveLog(LogItem(id: t + "-" + dayId, date: t, day: dayId, week: week, entries: entries))
+        let end = Date()
+        let start = d.started ?? end.addingTimeInterval(-Double(P.dayMinutes(day, week: week)) * 60)
         store.setDraft(Draft(), dayId, week)
         msg = "Séance enregistrée : \(entries.count) charges notées."
         Haptics.alert()
+        if Sante.enabled {
+            let title = "\(day.name) · \(day.title)"
+            Task {
+                if await Sante.shared.saveWorkout(start: start, end: end, title: title) {
+                    msg += " Ajoutée à Santé."
+                }
+            }
+        }
     }
 }
 
@@ -207,6 +217,7 @@ struct BlockSection: View {
         Section {
             Button {
                 var d = store.draft(dayId, week)
+                if d.started == nil { d.started = Date() }
                 if let p = d.done.firstIndex(of: index) { d.done.remove(at: p) } else { d.done.append(index) }
                 store.setDraft(d, dayId, week)
                 Haptics.tap()
