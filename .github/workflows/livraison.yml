@@ -42,7 +42,7 @@ jobs:
     steps:
       - id: v
         run: |
-          V=$(gh api "repos/$REPO/contents/project.yml?ref=$GITHUB_SHA" --jq .content | base64 -d | grep CFBundleShortVersionString | cut -d'"' -f2)
+          V=$(gh api "repos/$REPO/contents/project.yml?ref=$GITHUB_SHA" --jq .content | base64 -d | grep -m1 CFBundleShortVersionString | cut -d'"' -f2)
           echo "v=$V" >> "$GITHUB_OUTPUT"
           if gh release view "v$V" --repo "$REPO" >/dev/null 2>&1; then N=false; else N=true; fi
           [ "${{ github.event_name }}" = "schedule" ] && N=false
