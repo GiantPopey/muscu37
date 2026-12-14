@@ -68,15 +68,13 @@ final class ParcoursTests: XCTestCase {
         XCTAssertTrue(son.waitForExistence(timeout: 5))
         shot("05-reglages")
 
-        // 4 bis. Rappels : ajout d'un rappel de pesée toutes les 2 semaines avec date de fin
+        // 4 bis. Rappels : ajout d'un rappel de pesée avec date de fin
         app.buttons["Rappels de séance et de pesée"].tap()
         let ajout = app.buttons["Ajouter un rappel de pesée"]
         XCTAssertTrue(ajout.waitForExistence(timeout: 5))
         ajout.tap()
         XCTAssertTrue(app.buttons["Enregistrer"].waitForExistence(timeout: 5))
-        let freq = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Chaque semaine' OR label CONTAINS 'Fréquence'")).firstMatch
-        if freq.waitForExistence(timeout: 3) { freq.tap() }
-        if app.buttons["Toutes les 2 semaines"].waitForExistence(timeout: 3) { app.buttons["Toutes les 2 semaines"].tap() }
+        // La fréquence « toutes les 2 semaines » est vérifiée par les tests unitaires (menu non pilotable ici)
         let finSwitch = app.switches["Toujours"]
         if finSwitch.waitForExistence(timeout: 3) { finSwitch.switches.firstMatch.exists ? finSwitch.switches.firstMatch.tap() : finSwitch.tap() }
         shot("05b-rappel-edition")
