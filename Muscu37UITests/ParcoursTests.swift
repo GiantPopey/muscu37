@@ -76,7 +76,9 @@ final class ParcoursTests: XCTestCase {
         // 6. Enregistrer la séance
         let fin = app.buttons["Terminer et enregistrer la séance"]
         scrollTo(fin)
+        app.swipeUp(); app.swipeUp()          // dégage le bouton de la barre des minuteurs
         fin.tap()
+        app.swipeUp()
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Séance enregistrée'")).firstMatch.waitForExistence(timeout: 5))
         shot("07-seance-enregistree")
 
@@ -89,6 +91,9 @@ final class ParcoursTests: XCTestCase {
         app.buttons["Ajouter"].tap()
         app.swipeDown(); app.swipeDown()
         shot("08-progres")
+        app.swipeUp(); app.swipeUp()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'charges notées'")).firstMatch.waitForExistence(timeout: 5))
+        shot("09-historique")
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'kg'")).firstMatch.exists)
     }
 }
