@@ -32,7 +32,8 @@
    Do instead: Grid ou rangées de HStack. Le calendrier de Progrès (LazyVGrid dans une List) faisait planter l'app sous le SDK iOS 26 : boucle `UICollectionView _updateVisibleCellsNow` puis assertion (rapport crash-*.txt).
 
 ## Shell & Command Reliability
-1. **[2026-12-14] macOS runners can stay queued 15 min then fail ("not acquired by Runner")**
+1. **[2026-12-15] macos-26 runners: queues of 15 min then « not acquired by Runner » (3 fois le 15/12) → passé sur macos-15 + Xcode 26 choisi par xcode-select**
+   Previous: **[2026-12-14] macOS runners can stay queued 15 min then fail ("not acquired by Runner")**
    Do instead: `gh run rerun <id> --failed`; this is GitHub capacity, not a code error.
 2. **[2026-12-14] GitHub GraphQL is blocked in this session (`gh release download` fails with 403)**
    Do instead: use REST: `gh api repos/GiantPopey/muscu37/releases/tags/<tag>` then `gh api -H "Accept: application/octet-stream" .../releases/assets/<id>`.
