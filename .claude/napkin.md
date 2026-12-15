@@ -7,6 +7,16 @@
 - Each item includes date + "Do instead".
 - No secrets, tokens or personal data: this repository is public.
 
+## Images : à relire avant chaque modification ou aperçu d'image (Highest Priority)
+1. **[2026-12-15] Ne jamais envoyer une image ou un aperçu sans l'avoir vérifié en zoom**
+   Do instead, à chaque fois :
+   - formes tracées (cercles, anneaux, courbes) en anticrénelage (cairo), jamais `ImageDraw.ellipse` brut ;
+   - proportions d'origine gardées : jamais de `resize` vers une taille fixe qui déforme (les sources ne sont pas toutes en 2:3) ;
+   - aperçu aux mêmes mesures que l'app (taille, marges, dégradés, décalages) ;
+   - zoom ×2 sur au moins deux zones (contours, détourage, petit et grand personnage) avant d'envoyer ;
+   - superposition chiffrée quand des images doivent s'aligner (pieds, tête, objets) ;
+   - comparer avec la version précédente pour repérer une régression (couleurs, visage, accessoires, côté du bracelet).
+
 ## Execution & Validation (Highest Priority)
 1. **[2026-12-14] No local Swift compiler: CI is the compiler**
    Do instead: push to main, then read `out/tests.txt` from the `tests` release for `error:` lines before touching anything else.
