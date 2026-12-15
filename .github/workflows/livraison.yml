@@ -90,15 +90,22 @@ jobs:
         run: |
           set +e
           xcodebuild test -project Muscu37.xcodeproj -scheme Muscu37 -destination "id=$UDID" \
-            -resultBundlePath result.xcresult \
+            -resultBundlePath result.xcresult -skip-testing:Muscu37UITests/RangsPerformanceTests \
             CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO > test.log 2>&1
-          echo "STATUS=$?" >> "$GITHUB_ENV"
+          S1=$?
+          # Fluidité mesurée sur l'app compilée en Release, comme celle installée sur l'iPhone (le Debug exagère les lenteurs)
+          xcodebuild test -project Muscu37.xcodeproj -scheme Muscu37 -destination "id=$UDID" -configuration Release \
+            -resultBundlePath perf.xcresult -only-testing:Muscu37UITests/RangsPerformanceTests ENABLE_TESTABILITY=YES \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO >> test.log 2>&1
+          S2=$?
+          echo "STATUS=$(( S1 || S2 ))" >> "$GITHUB_ENV"
           grep -E "Test Case .*(passed|failed)|error:|MESURE|\*\* TEST" test.log | tail -60
       - name: Captures et rapport
         if: always()
         run: |
           mkdir -p out
           xcrun xcresulttool export attachments --path result.xcresult --output-path out || true
+          xcrun xcresulttool export attachments --path perf.xcresult --output-path out || true
           grep -E "Test Case .*(passed|failed)|error:|MESURE|\*\* TEST" test.log > out/tests.txt || tail -80 test.log > out/tests.txt
           cp simulateur.txt out/ || true
           # Plantages de l'app pendant les tests : rapports du simulateur + fin du journal
