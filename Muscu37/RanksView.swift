@@ -207,7 +207,7 @@ struct RanksView: View {
                 }
             }
             .background(T.bg)
-            .overlay(alignment: .topLeading) { if Store.isUITest { FrameProbeLabel() } }
+            .overlay(alignment: .topLeading) { if FrameProbeLabel.enabled { FrameProbeLabel() } }
             .navigationTitle("Rangs")
             .navigationDestination(isPresented: $showSkins) { SkinsView() }
         }
@@ -521,11 +521,12 @@ enum RankArt {
     private var link: CADisplayLink?
     private var last: CFTimeInterval = 0
     private var gaps: [Double] = []
+    /// Publié seulement à l'arrêt : pendant la mesure rien ne change à l'écran, sinon XCTest attend sans fin que l'app soit au repos
     var summary = "n=0"
 
     func start() {
-        guard link == nil else { return }
-        gaps = []; last = 0
+        link?.invalidate()
+        gaps = []; last = 0; summary = "mesure"
         let l = CADisplayLink(target: self, selector: #selector(step(_:)))
         l.add(to: .main, forMode: .common)
         link = l
@@ -534,29 +535,34 @@ enum RankArt {
     @objc private func step(_ l: CADisplayLink) {
         if last > 0 { gaps.append((l.timestamp - last) * 1000) }
         last = l.timestamp
-        if gaps.count % 30 == 0, !gaps.isEmpty {
-            let sorted = gaps.sorted()
-            let p95 = sorted[Int(Double(sorted.count - 1) * 0.95)]
-            let slow = gaps.filter { $0 > 50 }.count
-            summary = "n=\(gaps.count) p95=\(Int(p95.rounded())) max=\(Int((sorted.last ?? 0).rounded())) slow=\(slow)"
-        }
     }
 
-    func reset() { gaps = []; last = 0; summary = "n=0" }
+    func stop() {
+        link?.invalidate(); link = nil
+        guard !gaps.isEmpty else { summary = "n=0"; return }
+        let sorted = gaps.sorted()
+        let p95 = sorted[Int(Double(sorted.count - 1) * 0.95)]
+        let slow = gaps.filter { $0 > 50 }.count
+        summary = "n=\(gaps.count) p95=\(Int(p95.rounded())) max=\(Int((sorted.last ?? 0).rounded())) slow=\(slow)"
+    }
 }
 
+/// Uniquement pour le test de fluidité (argument « -probe ») : démarrer, défiler, arrêter, lire le résultat
 struct FrameProbeLabel: View {
     @State private var probe = FrameProbe.shared
+    static var enabled: Bool { ProcessInfo.processInfo.arguments.contains("-probe") }
     var body: some View {
         HStack(spacing: 0) {
             Text(probe.summary).font(.system(size: 1))
                 .accessibilityIdentifier("frame-probe")
                 .accessibilityLabel(probe.summary)
-            Button("reset") { probe.reset() }.font(.system(size: 1))
-                .accessibilityIdentifier("frame-probe-reset")
+            Button("start") { probe.start() }.font(.system(size: 1))
+                .accessibilityIdentifier("frame-probe-start")
+            Button("stop") { probe.stop() }.font(.system(size: 1))
+                .accessibilityIdentifier("frame-probe-stop")
         }
-        .frame(width: 2, height: 2)
+        .frame(width: 6, height: 2)
         .opacity(0.02)
-        .onAppear { probe.start() }
+        .onDisappear { probe.stop() }
     }
 }

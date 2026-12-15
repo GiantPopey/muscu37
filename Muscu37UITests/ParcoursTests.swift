@@ -113,7 +113,7 @@ final class ParcoursTests: XCTestCase {
 final class RangsPerformanceTests: XCTestCase {
     func testRangsOuvertureEtDefilement() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-uitest", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
+        app.launchArguments = ["-uitest", "-probe", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
         app.launch()
         XCTAssertTrue(app.tabBars.buttons["Rangs"].waitForExistence(timeout: 10))
         sleep(2)   // images préparées au lancement
@@ -126,11 +126,12 @@ final class RangsPerformanceTests: XCTestCase {
         print("MESURE rangs ouverture=\(String(format: "%.2f", open))s")
         XCTAssertLessThan(open, 2.5, "La page Rangs met trop de temps à s'ouvrir")
 
-        app.buttons["frame-probe-reset"].tap()
+        app.buttons["frame-probe-start"].tap()
         let scroll = app.scrollViews.firstMatch
         for _ in 0..<4 { scroll.swipeUp(velocity: .fast) }
         for _ in 0..<4 { scroll.swipeDown(velocity: .fast) }
         sleep(1)
+        app.buttons["frame-probe-stop"].tap()
         let summary = probe.label
         print("MESURE rangs defilement \(summary)")
         let parts = Dictionary(uniqueKeysWithValues: summary.split(separator: " ").compactMap { p -> (String, Int)? in
