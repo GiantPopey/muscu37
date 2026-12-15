@@ -27,7 +27,7 @@ on:
       xcode:
         description: "Version d'Xcode (avancé)"
         type: string
-        default: "26.2"
+        default: "27.2"
 
 permissions:
   contents: read
@@ -38,17 +38,17 @@ concurrency:
 
 env:
   # Pinned to what the patch was written and checked against. SideStore's
-  # 0.7.0-alpha tag (0.6.4 and earlier: sign-in broken), and the SideSign (signing library) revision that tag uses.
+  # nightly of 2026-10-27, the build iloader installs (0.6.4: sign-in broken; alpha: older pairing handling), and the SideSign (signing library) revision that tag uses.
   SIDESTORE_REPO: SideStore/SideStore
-  SIDESTORE_TAG: "0.7.0-alpha"
-  SIDESTORE_SHA: 6032424a0e56c1c319762e786099bdd9186a238b
-  SIDESIGN_SHA: a731c0d5a9a6617c7b385ae493e07ffb7f81cd5d
+  SIDESTORE_TAG: "0.7.0-nightly-cd260851"
+  SIDESTORE_SHA: cd260851ae99bf1fc946b123db24e89c8cd21dc6
+  SIDESIGN_SHA: 752d1ef602aa792a432ffa1e71646dc1ecf7363c
   BUNDLE_ID: com.SideStore.SideStore
 
 jobs:
   build:
     name: Build SideStore with HealthKit
-    # SideStore built 0.7.0-alpha on macos-26 with Xcode 26.2; the same here.
+    # SideStore nightly cd260851 is built with Xcode 27.2; the same here.
     runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 60
     steps:
@@ -75,8 +75,8 @@ jobs:
       - name: Apply the HealthKit patch
         run: |
           cd sidestore/Dependencies/SideSign
-          git apply --check "$GITHUB_WORKSPACE/scripts/sidestore-healthkit/healthkit.patch"
-          git apply --verbose "$GITHUB_WORKSPACE/scripts/sidestore-healthkit/healthkit.patch"
+          git apply --check "$GITHUB_WORKSPACE/scripts/sidestore-healthkit/healthkit-nightly.patch"
+          git apply --verbose "$GITHUB_WORKSPACE/scripts/sidestore-healthkit/healthkit-nightly.patch"
           git --no-pager diff --stat
 
       # Compiles SideSign's own capability code with the patch and checks
@@ -91,7 +91,7 @@ jobs:
 
       - name: Select Xcode
         env:
-          WANT: ${{ inputs.xcode || '26.2' }}
+          WANT: ${{ inputs.xcode || '27.2' }}
         run: |
           DIR=$(ls -d "/Applications/Xcode_${WANT}.app" "/Applications/Xcode_${WANT}"*.app 2>/dev/null | head -n 1 || true)
           if [ -n "$DIR" ]; then
@@ -155,7 +155,7 @@ jobs:
             echo
             echo "SideStore:  $SIDESTORE_REPO $SIDESTORE_TAG ($SIDESTORE_SHA)"
             echo "SideSign:   SideStore/SideSign $SIDESIGN_SHA"
-            echo "Patch:      scripts/sidestore-healthkit/healthkit.patch (sha256 $(shasum -a 256 scripts/sidestore-healthkit/healthkit.patch | cut -d' ' -f1))"
+            echo "Patch:      scripts/sidestore-healthkit/healthkit-nightly.patch (sha256 $(shasum -a 256 scripts/sidestore-healthkit/healthkit-nightly.patch | cut -d' ' -f1))"
             echo "Built from: $GITHUB_REPOSITORY $GITHUB_SHA"
             echo "Run:        $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
             echo "Runner:     ${{ inputs.runner || 'macos-26' }}, $(xcodebuild -version | tr '\n' ' ')"
@@ -197,7 +197,7 @@ jobs:
           cat > notes.md <<EOF
           **Version non officielle de SideStore $SIDESTORE_TAG, ni faite ni approuvée par l'équipe SideStore.**
 
-          Un seul changement (10 lignes, scripts/sidestore-healthkit/healthkit.patch) : quand une app déclare l'accès à Santé,
+          Un seul changement (10 lignes, scripts/sidestore-healthkit/healthkit-nightly.patch) : quand une app déclare l'accès à Santé,
           SideStore demande à Apple de l'activer pour cette app. Pas encore confirmé sur un iPhone avec un compte gratuit.
 
           Source : SideStore $SIDESTORE_TAG (\`$SIDESTORE_SHA\`), SideSign (\`$SIDESIGN_SHA\`) et le correctif. Licence GNU AGPL-3.0.
