@@ -173,7 +173,7 @@ struct RanksView: View {
                         let path = RankPath(points: pts)
                         ZStack(alignment: .topLeading) {
                             path.stroke(Color(hex: 0xE2DFD7), style: StrokeStyle(lineWidth: 18, lineCap: .round, lineJoin: .round))
-                            // Chemin dessiné une seule fois : rien ne se redessine pendant le défilement
+                            // Chemin tracé en vecteurs (pas de drawingGroup : une image de 1170 × 7400 px gelait l'ouverture de l'onglet)
                             ZStack {
                                 path.stroke(Color(hex: 0xCFCAC0), style: StrokeStyle(lineWidth: 4, lineCap: .round, dash: [6, 12]))
                                 path.trim(from: 0, to: done)
@@ -181,7 +181,6 @@ struct RanksView: View {
                                 path.trim(from: 0, to: done)
                                     .stroke(.white.opacity(0.75), style: StrokeStyle(lineWidth: 5, lineCap: .round, dash: [10, 14]))
                             }
-                            .drawingGroup()
                             ForEach(Ranks.list) { r in
                                 let i = r.id - 1
                                 let mode = revealMode(r.id, p)
@@ -553,15 +552,15 @@ struct FrameProbeLabel: View {
     static var enabled: Bool { ProcessInfo.processInfo.arguments.contains("-probe") }
     var body: some View {
         HStack(spacing: 0) {
-            Text(probe.summary).font(.system(size: 1))
+            Text(probe.summary).font(.system(size: 1)).frame(width: 40, height: 40)
                 .accessibilityIdentifier("frame-probe")
                 .accessibilityLabel(probe.summary)
-            Button("start") { probe.start() }.font(.system(size: 1))
+            // Zones de 40 pt bien séparées : un toucher du test ne peut pas tomber sur le mauvais bouton
+            Button { probe.start() } label: { Color.clear.frame(width: 40, height: 40).contentShape(Rectangle()) }
                 .accessibilityIdentifier("frame-probe-start")
-            Button("stop") { probe.stop() }.font(.system(size: 1))
+            Button { probe.stop() } label: { Color.clear.frame(width: 40, height: 40).contentShape(Rectangle()) }
                 .accessibilityIdentifier("frame-probe-stop")
         }
-        .frame(width: 6, height: 2)
         .opacity(0.02)
         .onDisappear { probe.stop() }
     }
