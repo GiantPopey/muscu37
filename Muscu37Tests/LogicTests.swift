@@ -565,6 +565,27 @@ final class AnimTests: XCTestCase {
                 let dev = F.map { abs(AnimEngine.cross(AnimEngine.sub(p1, p0), AnimEngine.sub($0[j]!, p0))) / d }.max()!
                 XCTAssertLessThan(dev, 1, "\(ex) : \(j) quitte son rail")
             }
+            // Presse : rail dans l'axe de la hanche, pied à plat sur le plateau, plateau sur sa glissière
+            if let j = s.rail, let through = s.railThrough {
+                let p0 = F[0][j]!, p1 = F.max { AnimEngine.dist($0[j]!, p0) < AnimEngine.dist($1[j]!, p0) }![j]!
+                let q = F[0][through]!
+                XCTAssertLessThan(abs(AnimEngine.cross(AnimEngine.sub(p1, p0), AnimEngine.sub(q, p0))) / max(AnimEngine.dist(p0, p1), 1), 3, "\(ex) : rail décalé")
+            }
+            if let pa = s.plate {
+                let u = AnimEngine.pol(.zero, 1, pa), v = CGPoint(x: -u.y, y: u.x)
+                var track: (CGPoint, CGPoint)?
+                for p in s.props { if case let .line(a, b, _, c) = p, c == 0xB5B5BC { track = (a, b) } }
+                XCTAssertNotNil(track, "\(ex) : glissière absente")
+                for f in F {
+                    let c = f["plateC"]!, a = f["ankle"]!, t = f["toe"]!
+                    let heel = CGPoint(x: c.x - u.x * 7, y: c.y - u.y * 7), mid = CGPoint(x: (a.x + t.x) / 2, y: (a.y + t.y) / 2)
+                    XCTAssertLessThan(AnimEngine.dist(heel, mid), 0.5, "\(ex) : pied décollé du plateau")
+                    if let (t0, t1) = track {
+                        let low = CGPoint(x: c.x + v.x * 24, y: c.y + v.y * 24)
+                        XCTAssertLessThan(abs(AnimEngine.cross(AnimEngine.sub(t1, t0), AnimEngine.sub(low, t0))) / AnimEngine.dist(t0, t1), 3, "\(ex) : plateau hors glissière")
+                    }
+                }
+            }
             if let j = s.vertical {
                 let xs = F.map { $0[j]!.x }
                 XCTAssertLessThan(xs.max()! - xs.min()!, 14, "\(ex) : barre pas verticale")

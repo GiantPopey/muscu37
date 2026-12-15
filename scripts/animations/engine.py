@@ -83,6 +83,10 @@ def joints(ex, k):
     else:
         rel = tor if s.get("armRel") else 0
         J["elbow"] = pol(J["sh"], L["up"], val(a["up"], k)+rel); J["hand"] = pol(J["elbow"], L["fore"], val(a["fore"], k)+rel)
+    if s.get("plate") is not None:   # pied à plat sur le plateau, perpendiculaire au rail
+        J["toe"] = pol(J["ankle"], L["foot"], s["plate"]-90)
+        u = pol((0, 0), 1, s["plate"]); m = ((J["ankle"][0]+J["toe"][0])/2, (J["ankle"][1]+J["toe"][1])/2)
+        J["plateC"] = (m[0]+u[0]*7, m[1]+u[1]*7)
     if "palm" in a: J["handEnd"] = pol(J["hand"], L["palm"], val(a["palm"], k))
     if "thigh2" in a:
         J["knee2"] = pol(J["hip"], L["thigh"], val(a["thigh2"], k)); J["ankle2"] = pol(J["knee2"], L["shin"], val(a["shin2"], k))
@@ -139,6 +143,25 @@ def check(ex):
         d = math.dist(p0, p1) or 1
         dev = max(abs(cross(sub(p1, p0), sub(f[j], p0)))/d for f in F)
         if dev > 1: err.append(f"{j} quitte son rail ({dev:.1f} px)")
+    if s.get("railThrough"):   # le rail doit être dans l'axe de la hanche (on pousse dans l'axe des jambes)
+        j = s["rail"]; p0, p1 = F[0][j], F[-1][j] if math.dist(F[-1][j], F[0][j]) > 1 else max(F, key=lambda f: math.dist(f[j], F[0][j]))[j]
+        q = F[0][s["railThrough"]]; d = math.dist(p0, p1) or 1
+        off = abs(cross(sub(p1, p0), sub(q, p0)))/d
+        if off > 3: err.append(f"rail décalé de {off:.0f} px par rapport à {s['railThrough']}")
+    if s.get("plate") is not None:   # le bas du plateau glisse sur la glissière dessinée
+        track = next(p for p in s["props"] if p[0] == "line" and p[4] == "#B5B5BC")
+        u = pol((0, 0), 1, s["plate"]); v = (-u[1], u[0])
+        for f in F:
+            low = (f["plateC"][0]+v[0]*24, f["plateC"][1]+v[1]*24)
+            t0, t1 = track[1], track[2]
+            off = abs(cross(sub(t1, t0), sub(low, t0)))/math.dist(t0, t1)
+            if off > 3: err.append(f"plateau à {off:.0f} px de sa glissière"); break
+    if s.get("plate") is not None:   # la semelle touche le plateau à chaque image
+        for f in F:
+            u = pol((0, 0), 1, s["plate"])
+            heel = (f["plateC"][0]-u[0]*7, f["plateC"][1]-u[1]*7)
+            mid = ((f["ankle"][0]+f["toe"][0])/2, (f["ankle"][1]+f["toe"][1])/2)
+            if math.dist(heel, mid) > 0.5: err.append("pied décollé du plateau"); break
     if s.get("vertical"):
         xs = [f[s["vertical"]][0] for f in F]
         if max(xs)-min(xs) > 14: err.append(f"barre pas verticale ({max(xs)-min(xs):.0f} px)")

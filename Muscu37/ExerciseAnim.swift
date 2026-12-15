@@ -33,6 +33,10 @@ struct AnimSpec {
     var elbowUp: Bool
     var both: Bool
     var foreScale: Double
+    /// Presse : angle du rail ; le pied reste à plat sur un plateau perpendiculaire
+    var plate: Double?
+    /// Le rail doit passer par cette articulation (on pousse dans l'axe des jambes)
+    var railThrough: String?
     var props: [AnimProp]
     var hi: [String]
     var fixed: [String]
@@ -143,6 +147,12 @@ enum AnimEngine {
             J["elbow"] = pol(J["sh"]!, len["up"]!, v("up") + rel)
             J["hand"] = pol(J["elbow"]!, len["fore"]!, v("fore") + rel)
         }
+        if let pa = s.plate, let ank = J["ankle"] {
+            let toe = pol(ank, len["foot"]!, pa - 90)
+            let u = pol(.zero, 1, pa)
+            J["toe"] = toe
+            J["plateC"] = CGPoint(x: (ank.x + toe.x) / 2 + u.x * 7, y: (ank.y + toe.y) / 2 + u.y * 7)
+        }
         if s.a["palm"] != nil { J["handEnd"] = pol(J["hand"]!, len["palm"]!, v("palm")) }
         if s.a["thigh2"] != nil {
             J["knee2"] = pol(J["hip"]!, len["thigh"]!, v("thigh2"))
@@ -206,6 +216,10 @@ enum AnimEngine {
             line(sh, J["elbow"]!, 10, col("upper"), outline: true)
             line(J["elbow"]!, J["hand"]!, 9, col("fore"), outline: true)
             if let e = J["handEnd"] { line(J["hand"]!, e, 8, Pose.ink, outline: true) }
+        }
+        if let pa = s.plate, let c = J["plateC"] {
+            let u = pol(.zero, 1, pa), v = CGPoint(x: -u.y, y: u.x)
+            line(CGPoint(x: c.x - v.x * 24, y: c.y - v.y * 24), CGPoint(x: c.x + v.x * 24, y: c.y + v.y * 24), 8, Color(hex: 0x9A9AA2))
         }
         for p in s.props {
             switch p {

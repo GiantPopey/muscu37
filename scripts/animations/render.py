@@ -51,6 +51,10 @@ def draw(ex,k,scale=2):
         dot(J["head"],13,INK)
         line(J["sh"],J["elbow"],10,col("upper"),True); line(J["elbow"],J["hand"],9,col("fore"),True)
         if "handEnd" in J: line(J["hand"],J["handEnd"],8,INK,True)
+    if "plateC" in J:
+        u=pol((0,0),1,s["plate"]); v=(-u[1],u[0]); c0=J["plateC"]
+        line((c0[0]-v[0]*24,c0[1]-v[1]*24),(c0[0]+v[0]*24,c0[1]+v[1]*24),8,hx('#9A9AA2'))
+        line((c0[0]+u[0]*4,c0[1]+u[1]*4),(c0[0]+u[0]*4+v[0]*0,c0[1]+u[1]*4),1,hx('#9A9AA2'))
     for pr in s.get("props",[]):
         if pr[0]=="weight": weight(J[pr[1]])
         if pr[0]=="bar": line((J[pr[1]][0]-14,J[pr[1]][1]),(J[pr[1]][0]+14,J[pr[1]][1]),5,HUB)

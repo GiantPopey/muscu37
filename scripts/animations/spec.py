@@ -87,13 +87,14 @@ S["rdl"] = dict(tempo="down", root="ankle", pos=[118, G-6],
     shIK=dict(fr=[125, 41], to=[134, 90]),
     props=[["weight","hand"]],
     hi=["thigh","glute"], fixed=["ankle"], vertical="hand")
-# Presse à cuisses 45° : pieds sur un plateau qui glisse sur un rail
-S["presse"] = dict(tempo="down", root="hip", pos=[96, G-50],
+# Presse à cuisses 45° : le plateau glisse sur un rail aligné avec la hanche ;
+# les pieds restent à plat sur le plateau (appui = semelle), le bassin reste calé dans le siège
+S["presse"] = dict(tempo="down", root="hip", pos=[92, G-54],
     a=dict(torso=-58, up=150, fore=118),
-    legIK=dict(fr=[68, -66], to=[30, -26]),
-    props=[["line",[60,G-30],[108,G-30],10,B],["line",[60,G-26],[34,G-80],10,B],["line",[96,G-26],[96,G],6,B],
-           ["line",[118,G-30],[210,G-122],4,"#DCDCE0"],["plate","ankle"]],
-    hi=["thigh","glute"], fixed=["hip"], rail="ankle")
+    legIK=dict(fr=[67, -67], to=[37, -37]), plate=45,
+    props=[["line",[56,G-34],[104,G-34],10,B],["line",[56,G-30],[30,G-84],10,B],["line",[92,G-30],[92,G],6,B],
+           ["line",[138,G-78],[214,G-154],6,"#B5B5BC"],["line",[164,G-104],[164,G],6,B]],
+    hi=["thigh","glute"], fixed=["hip"], rail="ankle", railThrough="hip")
 # Hip thrust : épaules sur le banc, pieds au sol, le bassin monte
 S["hipThrust"] = dict(tempo="up", root="shoulder", pos=[84, G-50],
     a=dict(torso=[126, 94], head=-80),
