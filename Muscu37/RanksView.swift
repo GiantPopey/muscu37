@@ -21,12 +21,13 @@ struct RankBadge: View {
         ZStack {
             Circle()
                 .fill(LinearGradient(colors: [rank.ring.0, rank.ring.1], startPoint: .topLeading, endPoint: .bottomTrailing))
-                .shadow(color: .black.opacity(0.18), radius: 8, y: 5)
             Circle()
                 .fill(mode == .full ? Color.white : Color(hex: 0xECEAE4))
                 .padding(8)
         }
         .frame(width: size, height: size)
+        // Ombre douce préparée une fois pour toutes (une vraie ombre se recalculait pour chaque médaillon)
+        .background { Image("medaillon_ombre").resizable().frame(width: size * 1.4, height: size * 1.4) }
         // Le personnage est posé par-dessus : il dépasse du médaillon sans jamais agrandir le cercle
         .overlay { art }
         .overlay {
@@ -563,7 +564,11 @@ struct FrameProbeLabel: View {
         }
         .opacity(0.02)
         // Mesure lancée dès l'ouverture (le bouton start la remet à zéro) : rien n'est publié avant l'arrêt
-        .onAppear { probe.start() }
+        .onAppear {
+            probe.start()
+            // Résultat publié tout seul : le test n'a pas besoin de toucher un bouton invisible
+            Task { @MainActor in try? await Task.sleep(for: .seconds(30)); probe.stop() }
+        }
         .onDisappear { probe.stop() }
     }
 }

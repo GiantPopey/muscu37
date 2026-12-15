@@ -126,12 +126,12 @@ final class RangsPerformanceTests: XCTestCase {
         print("MESURE rangs ouverture=\(String(format: "%.2f", open))s")
         XCTAssertLessThan(open, 2.5, "La page Rangs met trop de temps à s'ouvrir")
 
-        app.buttons["frame-probe-start"].tap()
         let scroll = app.scrollViews.firstMatch
         for _ in 0..<4 { scroll.swipeUp(velocity: .fast) }
         for _ in 0..<4 { scroll.swipeDown(velocity: .fast) }
-        sleep(1)
-        app.buttons["frame-probe-stop"].tap()
+        // La sonde publie son résultat 30 s après l'ouverture de la page
+        let done = NSPredicate(format: "label BEGINSWITH 'n=' AND label != 'n=0'")
+        _ = XCTWaiter.wait(for: [expectation(for: done, evaluatedWith: probe)], timeout: 45)
         let summary = probe.label
         print("MESURE rangs defilement \(summary)")
         let parts = Dictionary(uniqueKeysWithValues: summary.split(separator: " ").compactMap { p -> (String, Int)? in
