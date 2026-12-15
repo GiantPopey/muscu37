@@ -22,3 +22,6 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 
 ## Plus tard (en attente de ton feu vert)
 - [x] Nouveaux rangs dans l'esprit JoJo (bébé → M. Olympia, poses de compétition, trophée aux 3 derniers) : 10 personnages + animation de pose au toucher (rangs 4 à 10), intégrés le 15/12, à vérifier sur l'iPhone après le prochain build.
+
+## Erreurs ouvertes (à vérifier sur l'iPhone après installation)
+- **15/12, v2.2.0 — Page Rangs, à-coups au défilement.** Sur le simulateur GitHub (sans carte graphique, Release) : ouverture 4,4 s, 95 % des images en 18 ms, pire à-coup 0,41 s (44 images > 50 ms). Avant (v2.1 sur l'iPhone) : « ça beugue uniquement quand j'essaie de défiler ». Questions à poser après installation : ouverture de l'onglet rapide ou non ? à-coups en défilant (où : en haut, vers les rangs floutés, en bas) ? au toucher d'un personnage, l'animation est-elle fluide ?

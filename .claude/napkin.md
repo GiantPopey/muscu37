@@ -17,6 +17,12 @@
    - superposition chiffrée quand des images doivent s'aligner (pieds, tête, objets) ;
    - comparer avec la version précédente pour repérer une régression (couleurs, visage, accessoires, côté du bracelet).
 
+## Suivi des erreurs entre deux versions (Highest Priority)
+1. **[2026-12-15] Garder les rapports d'erreur non résolus et questionner Yen sur le test réel**
+   Do instead: tenir dans RAPPELS.md la section « Erreurs ouvertes » (date, build, symptôme, rapport, hypothèse). À chaque nouvelle version installée, s'il restait une erreur ouverte au build précédent, demander à Yen comment ça s'est passé sur l'iPhone (question précise par erreur : quand, quel geste, à quelle fréquence) avant de chercher une correction. Rien à demander si le dernier build n'avait aucune erreur.
+2. **[2026-12-15] Messages de commit au format Conventional Commits**
+   Do instead: `feat(rangs): …`, `fix(progres): …`, `ci: …`, `test: …`, `docs: …`, `perf: …` ; description en français après le préfixe.
+
 ## Execution & Validation (Highest Priority)
 1. **[2026-12-14] No local Swift compiler: CI is the compiler**
    Do instead: push to main, then read `out/tests.txt` from the `tests` release for `error:` lines before touching anything else.
