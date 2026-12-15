@@ -206,7 +206,7 @@ struct RanksView: View {
                 }
             }
             .background(T.bg)
-            .overlay(alignment: .topLeading) { if FrameProbeLabel.enabled { FrameProbeLabel() } }
+            .overlay(alignment: .center) { if FrameProbeLabel.enabled { FrameProbeLabel() } }
             .navigationTitle("Rangs")
             .navigationDestination(isPresented: $showSkins) { SkinsView() }
         }
