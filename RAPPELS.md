@@ -6,9 +6,9 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 - [ ] **Dire « grill me » avant de commencer.** Claude te pose les questions numérotées, avec sa réponse recommandée, jusqu'à ce que tout soit clair. Il ne code qu'ensuite. Si tu oublies, Claude te le propose.
 
 ## À faire maintenant
-- [ ] **Installer LocalDevVPN** (retiré de l'App Store le 10/12/2026) : depuis AltStore PAL (source https://localdevvpn-repo.surge.sh/repo.json), ou via App Store › compte › Achats si tu l'as déjà eu. Ne plus jamais le supprimer, et désactiver le déchargement des apps inutilisées.
-- [ ] **Tester Santé** : installer SideStore HK puis Muscu 3/7 v2.1.0. Vérifier que la fenêtre d'autorisation d'Apple s'affiche et que l'app apparaît dans Santé. En cas de refus, envoyer une capture du message.
-- [ ] **Avant de changer d'installation** : exporter ses données (Progrès › Sauvegarde), puis les réimporter dans la nouvelle app.
+- [x] **LocalDevVPN installé** (AltStore PAL, source https://localdevvpn-repo.surge.sh/repo.json) — ne jamais le supprimer, déchargement des apps désactivé.
+- [x] **Santé fonctionne** (15/12/2026) avec SideStore HK (Nightly cd260851) + Muscu 3/7 v2.1.0.
+- [ ] **Réimporter la sauvegarde** dans la nouvelle app si ce n'est pas fait, puis supprimer l'ancienne app. **Avant toute réinstallation** : exporter ses données (Progrès › Sauvegarde), puis les réimporter dans la nouvelle app.
 - [ ] **Ancienne icône dans les notifications** : redémarrer l'iPhone.
 
 ## Quand tu les auras

@@ -4,7 +4,7 @@
 
 **Le correctif** (`healthkit.patch`, 10 lignes, repris de [scootsy/HIIT](https://github.com/scootsy/HIIT), licence MIT) ajoute la capacité HealthKit (`HK421J6T7P`) à la liste de ce que SideStore demande à Apple, pour les comptes gratuits et payants. Il ne touche ni à la connexion Apple, ni au réseau. `check/main.swift` vérifie la liste avant chaque build.
 
-**État** : compile et passe sa vérification. Pas encore confirmé sur un vrai iPhone avec un compte gratuit : le premier essai dira si Apple accepte.
+**État** : **confirmé le 15/12/2026** sur iPhone (iOS 26.5) avec un compte Apple gratuit : la fenêtre d'autorisation Santé s'affiche et Muscu 3/7 apparaît dans Santé.
 
 ## Installation (une fois)
 
@@ -23,3 +23,6 @@
 - Settings › Pairing File Management : appui long sur « Remote Pairing File » › **Set as Preferred** (Lockdown échoue en « Broken pipe »).
 - Settings › Connection Config : Use Local VPN activé, **Device IP = 10.7.0.1**.
 - Connexion Apple : User Customizations › On-Device Anisette **désactivé**, serveur mac-ani.jkcoxson.com, Anisette Client Configuration › Remote Server Sync › **Fetch** puis **Save as Overrides**, Reset adi.pb, fermer et rouvrir SideStore.
+- Installer les IPA par My Apps › « + » › **Fichier** (pas URL : cette version prend alors le nom du fichier pour identifiant et refuse l'installation).
+- Extensions : SideStore HK → « Remove App Extensions » ; Muscu 3/7 → « Keep App Extensions (Register App ID for Each Extension) » pour garder le widget et la Live Activity.
+- Après le remplacement par SideStore HK, il faut se reconnecter avec l'identifiant Apple.
