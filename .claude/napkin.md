@@ -28,6 +28,9 @@
 4. **[2026-12-15] Test UI en échec ou app qui se ferme : lire les rapports avant de corriger**
    Do instead: télécharger du release `tests` : tests.txt, plantages.txt, crash-*.txt (rapports .ips du simulateur) et la vidéo .mp4 (planche horodatée ffmpeg). Corriger seulement une cause vue dans ces rapports, jamais à l'aveugle. Les tests tournent en Debug : les temps mesurés sont plus lents que sur l'iPhone (Release).
 
+5. **[2026-12-15] Jamais de LazyVGrid dans une List (iOS 26)**
+   Do instead: Grid ou rangées de HStack. Le calendrier de Progrès (LazyVGrid dans une List) faisait planter l'app sous le SDK iOS 26 : boucle `UICollectionView _updateVisibleCellsNow` puis assertion (rapport crash-*.txt).
+
 ## Shell & Command Reliability
 1. **[2026-12-14] macOS runners can stay queued 15 min then fail ("not acquired by Runner")**
    Do instead: `gh run rerun <id> --failed`; this is GitHub capacity, not a code error.

@@ -302,12 +302,23 @@ struct CalendarCard: View {
                 Spacer()
                 Text("\(count) séance\(count > 1 ? "s" : "")").font(.subheadline).foregroundStyle(T.sub)
             }
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 7), spacing: 6) {
-                ForEach(["L", "M", "M", "J", "V", "S", "D"].indices, id: \.self) { i in
-                    Text(RappelPlanner.dayLetters[i]).font(.caption.bold()).foregroundStyle(T.sub)
+            // Grille simple (pas de LazyVGrid dans une List : boucle de mise en page puis plantage sous iOS 26)
+            let rows = stride(from: 0, to: cells.count, by: 7).map { Array(cells[$0..<min($0 + 7, cells.count)]) }
+            VStack(spacing: 6) {
+                HStack(spacing: 0) {
+                    ForEach(0..<7, id: \.self) { i in
+                        Text(RappelPlanner.dayLetters[i]).font(.caption.bold()).foregroundStyle(T.sub).frame(maxWidth: .infinity)
+                    }
                 }
-                ForEach(cells.indices, id: \.self) { i in
-                    if let d = cells[i] { dayCell(d, byDate) } else { Color.clear.frame(height: 40) }
+                ForEach(rows.indices, id: \.self) { r in
+                    HStack(spacing: 0) {
+                        ForEach(0..<7, id: \.self) { c in
+                            Group {
+                                if c < rows[r].count, let d = rows[r][c] { dayCell(d, byDate) } else { Color.clear.frame(height: 40) }
+                            }
+                            .frame(maxWidth: .infinity)
+                        }
+                    }
                 }
             }
             HStack(spacing: 14) {
@@ -389,8 +400,10 @@ struct CalendarCard: View {
                 Spacer()
                 Text("\(counts.reduce(0, +)) séances").font(.subheadline).foregroundStyle(T.sub)
             }
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
-                ForEach(0..<12, id: \.self) { i in
+            Grid(horizontalSpacing: 8, verticalSpacing: 8) {
+              ForEach(0..<4, id: \.self) { r in
+               GridRow {
+                ForEach((r * 3)..<(r * 3 + 3), id: \.self) { i in
                     VStack(alignment: .leading, spacing: 6) {
                         Text(names[i]).font(.caption.bold()).foregroundStyle(T.sub)
                         Text(counts[i] > 0 ? "\(counts[i])" : "–").font(T.display(28)).foregroundStyle(counts[i] > 0 ? T.ink : Color(hex: 0xA8A8A3))
@@ -405,6 +418,8 @@ struct CalendarCard: View {
                     .padding(10)
                     .background(RoundedRectangle(cornerRadius: 12).fill(T.bg))
                 }
+               }
+              }
             }
         }
     }
