@@ -140,7 +140,7 @@ struct Draft: Codable {
         confirmed = (try? c.decode(Bool.self, forKey: .confirmed)) ?? false
     }
     /// Dernière action notée dans la séance
-    var lastActivity: Date? { ([started, declaredAt] + times.map(\.s) + times.map(\.e)).compactMap { $0 }.max() }
+    var lastActivity: Date? { (times.map(\.s) + times.compactMap(\.e) + [started, declaredAt].compactMap { $0 }).max() }
     /// Séance encore ouverte : moins de 24 h depuis la dernière action (pas « le même jour » : pense aux oiseaux de nuit)
     func isOpen(_ now: Date = Date()) -> Bool {
         guard let l = lastActivity else { return false }
