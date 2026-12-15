@@ -1,0 +1,152 @@
+import math
+from spec import S, G, HI_FOR
+L = dict(shin=50, thigh=52, torso=60, up=33, fore=31, neck=22, foot=18, palm=11)
+CYCLE = 3.5
+TOP = 12   # marge au-dessus du cadre 240×220 (bras et têtes levés)
+
+def ease(x): return x*x*(3-2*x)
+def phase(t, down):
+    if t < 0.3: return 0.0
+    if down:
+        if t < 2.3: return ease((t-0.3)/2)
+        if t < 2.5: return 1.0
+        return 1-ease(min(1,(t-2.5)/1))
+    if t < 1.3: return ease(t-0.3)
+    if t < 1.5: return 1.0
+    return 1-ease(min(1,(t-1.5)/2))
+def pol(p, l, deg):
+    r = math.radians(deg); return (p[0]+l*math.sin(r), p[1]-l*math.cos(r))
+def lerp(a, b, k): return a+(b-a)*k
+def val(v, k):
+    if v is None: return None
+    return lerp(v[0], v[1], k) if isinstance(v, (list, tuple)) else v
+def cross(u, v): return u[0]*v[1]-u[1]*v[0]
+def sub(a, b): return (a[0]-b[0], a[1]-b[1])
+def ik(a, b, l1, l2, want):
+    """Milieu d'une chaîne à 2 segments ; want(+1/-1) = signe voulu de cross(a→m, m→b)"""
+    dx, dy = b[0]-a[0], b[1]-a[1]; d = max(1e-6, min(math.hypot(dx, dy), l1+l2-1e-3))
+    c = max(-1, min(1, (l1*l1+d*d-l2*l2)/(2*l1*d)))
+    base = math.atan2(dy, dx)
+    for s in (1, -1):
+        ang = base+s*math.acos(c)
+        m = (a[0]+l1*math.cos(ang), a[1]+l1*math.sin(ang))
+        if cross(sub(m, a), sub(b, m))*want >= 0: return m
+    return m
+
+def joints(ex, k):
+    s = S[ex]; a = s["a"]; J = {}
+    if s.get("view") == "front":
+        hip = (120, G-6-L["shin"]-L["thigh"]); sh = (120, hip[1]-L["torso"])
+        J.update(hip=hip, sh=(138, sh[1]+4), shL=(102, sh[1]+4), head=(120, sh[1]-20), ankle=(132, G-6), ankleL=(108, G-6))
+        J["elbow"] = pol(J["sh"], L["up"], val(a["up"], k))
+        J["hand"] = pol(J["elbow"], L["fore"]*s.get("foreScale", 1), val(a["fore"], k))
+        if s.get("both"):
+            J["elbowL"] = pol(J["shL"], L["up"], -val(a["up"], k)); J["handL"] = pol(J["elbowL"], L["fore"], -val(a["fore"], k))
+        return J
+    root = s["root"]; pos = s["pos"]
+    if root == "ankle":
+        J["ankle"] = tuple(pos); J["knee"] = pol(J["ankle"], L["shin"], val(a["shin"], k))
+        if "shIK" not in s: J["hip"] = pol(J["knee"], L["thigh"], val(a["thigh"], k))
+    elif root == "toe":
+        J["toe"] = tuple(pos); J["ankle"] = pol(J["toe"], L["foot"], val(a["foot"], k))
+        if "hipAt" in s:   # assis : hanche posée sur le siège, genou par IK
+            J["hip"] = tuple(s["hipAt"]); J["knee"] = ik(J["hip"], J["ankle"], L["thigh"], L["shin"], +1)
+        else:
+            J["knee"] = pol(J["ankle"], L["shin"], val(a["shin"], k)); J["hip"] = pol(J["knee"], L["thigh"], val(a["thigh"], k))
+    elif root == "hip":
+        J["hip"] = tuple(pos)
+    elif root == "shoulder":
+        J["sh"] = tuple(pos); J["hip"] = pol(J["sh"], L["torso"], val(a["torso"], k))
+    if root in ("hip", "shoulder"):
+        if "legIK" in s:
+            t = s["legIK"]; o = (0, 0) if t.get("abs") else J["hip"]
+            J["ankle"] = (o[0]+lerp(t["fr"][0], t["to"][0], k), o[1]+lerp(t["fr"][1], t["to"][1], k))
+            J["knee"] = ik(J["hip"], J["ankle"], L["thigh"], L["shin"], +1)
+        else:
+            J["knee"] = pol(J["hip"], L["thigh"], val(a["thigh"], k)); J["ankle"] = pol(J["knee"], L["shin"], val(a["shin"], k))
+    tor = val(a.get("torso", 0), k)
+    if "shIK" in s:    # épaules au-dessus du milieu du pied, les hanches reculent (charnière de hanche)
+        t = s["shIK"]; J["sh"] = (lerp(t["fr"][0], t["to"][0], k), lerp(t["fr"][1], t["to"][1], k))
+        J["hip"] = ik(J["knee"], J["sh"], L["thigh"], L["torso"], +1)
+        tor = math.degrees(math.atan2(J["sh"][0]-J["hip"][0], J["hip"][1]-J["sh"][1]))
+        J["head"] = pol(J["sh"], L["neck"], tor*0.5+4)
+    elif root != "shoulder":
+        J["sh"] = pol(J["hip"], L["torso"], tor)
+        lift = val(a.get("lift", 0), k); J["sh"] = (J["sh"][0], J["sh"][1]-lift)
+        hd = val(a.get("head"), k); J["head"] = pol(J["sh"], L["neck"], tor*0.5+4 if hd is None else hd)
+    else:
+        J["head"] = pol(J["sh"], 16, val(a["head"], k))
+    if "armIK" in s:
+        t = s["armIK"]; o = J[t["at"]] if t.get("at") else (0, 0) if t.get("abs") else J["sh"]
+        J["hand"] = (o[0]+lerp(t["fr"][0], t["to"][0], k), o[1]+lerp(t["fr"][1], t["to"][1], k))
+        J["elbow"] = ik(J["sh"], J["hand"], L["up"], L["fore"], +1 if s.get("elbowUp") else -1)
+    else:
+        rel = tor if s.get("armRel") else 0
+        J["elbow"] = pol(J["sh"], L["up"], val(a["up"], k)+rel); J["hand"] = pol(J["elbow"], L["fore"], val(a["fore"], k)+rel)
+    if "palm" in a: J["handEnd"] = pol(J["hand"], L["palm"], val(a["palm"], k))
+    if "thigh2" in a:
+        J["knee2"] = pol(J["hip"], L["thigh"], val(a["thigh2"], k)); J["ankle2"] = pol(J["knee2"], L["shin"], val(a["shin2"], k))
+    return J
+
+SEGS = [("ankle","knee","shin"),("knee","hip","thigh"),("hip","sh","torso"),("sh","elbow","up"),("elbow","hand","fore"),
+        ("knee2","hip","thigh"),("ankle2","knee2","shin"),("toe","ankle","foot"),("hand","handEnd","palm")]
+
+def frames(ex, fps=60):
+    s = S[ex]; n = int(CYCLE*fps)
+    return [joints(ex, phase(i/fps, s["tempo"] == "down")) for i in range(n)]
+
+def check(ex):
+    s = S[ex]; F = frames(ex); err = []
+    front = s.get("view") == "front"
+    # 1. longueurs constantes
+    for a_, b_, name in SEGS:
+        if a_ in F[0] and b_ in F[0] and not (front and name == "fore" and s.get("foreScale")):
+            ls = [math.dist(f[a_], f[b_]) for f in F]
+            if max(ls)-min(ls) > 0.5 and not (name == "torso" and s["a"].get("lift")): err.append(f"segment {name} change de longueur ({min(ls):.1f}→{max(ls):.1f})")
+            if not front and abs(ls[0]-L[name]) > 0.5: err.append(f"segment {name} mal dimensionné")
+    # 2. sol et cadre
+    for f in F:
+        for j, p in f.items():
+            r = 13 if j == "head" else 4
+            if p[1]+r > G+2: err.append(f"{j} passe sous le sol"); break
+            if not (r-2 <= p[0] <= 240-r+2 and p[1]-r >= -TOP): err.append(f"{j} sort du cadre"); break
+    # 3. points d'appui fixes
+    for j in s.get("fixed", []):
+        xs = [f[j][0] for f in F]; ys = [f[j][1] for f in F]
+        if max(xs)-min(xs) > 0.6 or max(ys)-min(ys) > 0.6: err.append(f"appui {j} bouge ({max(xs)-min(xs):.1f}, {max(ys)-min(ys):.1f})")
+    # 4. articulations dans le bon sens et l'amplitude humaine
+    for f in F:
+        if not front and "knee" in f:
+            c = cross(sub(f["knee"], f["hip"]), sub(f["ankle"], f["knee"]))
+            ang = math.degrees(math.acos(max(-1, min(1, (sub(f["knee"], f["hip"])[0]*sub(f["ankle"], f["knee"])[0]+sub(f["knee"], f["hip"])[1]*sub(f["ankle"], f["knee"])[1])/(L["thigh"]*L["shin"])))))
+            if c < -0.02*L["thigh"]*L["shin"]: err.append("genou en hyperextension"); break
+            if ang > 160: err.append("genou trop fléchi"); break
+        if s.get("arm", "sagittal") == "sagittal" and not front:
+            u, v = sub(f["elbow"], f["sh"]), sub(f["hand"], f["elbow"])
+            ang = math.degrees(math.acos(max(-1, min(1, (u[0]*v[0]+u[1]*v[1])/(L["up"]*L["fore"])))))
+            if cross(u, v) > 0.05*L["up"]*L["fore"]: err.append("coude plié à l'envers"); break
+            if ang > 160: err.append("coude trop fléchi"); break
+    # 5. fluidité : pas de saut, accélérations douces, arrêt net aux extrémités (mouvement non linéaire)
+    vmax = 0; amax = 0
+    for j in F[0]:
+        v = [math.dist(F[i][j], F[i-1][j]) for i in range(1, len(F))]
+        vmax = max(vmax, max(v)); amax = max(amax, max(abs(v[i]-v[i-1]) for i in range(1, len(v))))
+    if vmax > 3.5: err.append(f"trop rapide ({vmax:.1f} px/image)")
+    if amax > 0.25: err.append(f"à-coup ({amax:.2f} px/image²)")
+    # 6. rail : trajectoire droite imposée par la machine
+    if s.get("rail"):
+        j = s["rail"]; p0, p1 = F[0][j], max(F, key=lambda f: math.dist(f[j], F[0][j]))[j]
+        d = math.dist(p0, p1) or 1
+        dev = max(abs(cross(sub(p1, p0), sub(f[j], p0)))/d for f in F)
+        if dev > 1: err.append(f"{j} quitte son rail ({dev:.1f} px)")
+    if s.get("vertical"):
+        xs = [f[s["vertical"]][0] for f in F]
+        if max(xs)-min(xs) > 14: err.append(f"barre pas verticale ({max(xs)-min(xs):.0f} px)")
+    # 7. amplitude visible
+    amp = max(math.dist(F[0][j], f[j]) for f in F for j in F[0])
+    if amp < s.get("minAmp", 15): err.append(f"mouvement trop petit ({amp:.0f} px)")
+    return sorted(set(err))
+
+def hi_ok(ex, primary):
+    want = set().union(*(HI_FOR.get(m, set()) for m in primary)) if primary else set()
+    return bool(want & set(S[ex]["hi"]))

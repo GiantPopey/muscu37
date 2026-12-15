@@ -1,0 +1,131 @@
+# Source unique des animations d'exercices (vue de profil, personnage tourné vers la droite).
+# Angles en degrés : 0 = vers le haut, 90 = vers l'avant (droite), 180 = vers le bas, -90 = vers l'arrière.
+# Une valeur [a, b] va de a (k = 0, position de départ) à b (k = 1, autre extrémité).
+G = 206
+B = "#C9C9CF"   # matériel
+S = {}
+
+# Tirage poulie haute : barre sur un rail vertical, assis, cuisses calées
+S["pouHaut"] = dict(tempo="up", root="hip", pos=[112, G-58],
+    a=dict(thigh=88, shin=178, torso=-12),
+    armIK=dict(fr=[22, -54], to=[20, 4]),
+    props=[["line",[86,G-48],[140,G-48],10,B],["line",[112,G-42],[112,G],6,B],["pad","knee",[0,-12],7],
+           ["cable",[138,6],"hand"],["bar","hand"]],
+    hi=["torsoBack"], fixed=["hip","ankle"], rail="hand")
+# Développé machine assis : poignées sur un rail horizontal
+S["devMach"] = dict(tempo="up", root="hip", pos=[100, G-58],
+    a=dict(thigh=88, shin=178, torso=-8),
+    armIK=dict(fr=[16, 6], to=[60, 4]),
+    props=[["line",[78,G-48],[128,G-48],10,B],["line",[100,G-42],[100,G],6,B],["line",[86,G-56],[82,G-128],10,B],
+           ["handle","hand"]],
+    hi=["torsoFront"], fixed=["hip","ankle"], rail="hand")
+# Rowing haut du dos assis : poignées sur un rail horizontal, buste droit
+S["rowing"] = dict(tempo="up", root="hip", pos=[96, G-58],
+    a=dict(thigh=86, shin=176, torso=0),
+    armIK=dict(fr=[60, 6], to=[12, 10]),
+    props=[["line",[74,G-48],[124,G-48],10,B],["line",[96,G-42],[96,G],6,B],["line",[150,G-60],[150,G],8,B],
+           ["cable",[220,100],"hand"],["handle","hand"]],
+    hi=["torsoBack"], fixed=["hip","ankle"], rail="hand")
+# Poulie pecs (vis-à-vis depuis le haut) : bras presque tendus qui descendent devant le bassin
+S["poulPecs"] = dict(tempo="up", view="front", both=True, a=dict(up=[58, 160], fore=[70, 206]),
+    props=[["cable",[226,14],"hand"],["cable",[14,14],"handL"],["handle","hand"],["handle","handL"]],
+    hi=["chest"], fixed=["sh"], arm="front")
+# Triceps poulie haute : coude fixe contre le buste, avant-bras qui descend
+S["triceps"] = dict(tempo="up", root="ankle", pos=[108, G-6],
+    a=dict(shin=3, thigh=-3, torso=10, up=176, fore=[42, 172]),
+    props=[["cable",[150,12],"hand"],["handle","hand"]],
+    hi=["upper"], fixed=["ankle","elbow"])
+# Poulie abdos à genoux : buste qui s'enroule vers l'avant, mains près du front
+S["poulAbdos"] = dict(tempo="up", root="hip", pos=[96, G-58],
+    a=dict(thigh=178, shin=-88, torso=[14, 82], up=[56, 56], fore=[-74, -74]), armRel=True,
+    props=[["cable",[118,6],"hand"],["handle","hand"]],
+    hi=["torsoFront"], fixed=["hip","knee"], arm="sagittal")
+# Relevés de jambes sur chaise romaine : bassin calé, genoux qui montent
+S["releves"] = dict(tempo="up", root="hip", pos=[112, G-110],
+    a=dict(thigh=[176, 84], shin=[178, 168], torso=0, up=176, fore=92),
+    props=[["line",[100,G-116],[100,G-186],10,B],["line",[100,G-152],[140,G-152],8,B],["line",[100,G-116],[100,G],6,B]],
+    hi=["torsoFront"], fixed=["hip","sh"])
+# Machine abdos assise : buste qui s'enroule, pieds calés
+S["machAbdos"] = dict(tempo="up", root="hip", pos=[100, G-58],
+    a=dict(thigh=88, shin=178, torso=[-4, 40], up=[150, 150], fore=[22, 22]), armRel=True,
+    props=[["line",[78,G-48],[128,G-48],10,B],["line",[100,G-42],[100,G],6,B],["pad","ankle",[8,-4],7]],
+    hi=["torsoFront"], fixed=["hip","ankle"], arm="sagittal")
+# Leg extension : jambe qui se tend, rouleau devant la cheville
+S["legExt"] = dict(tempo="up", root="hip", pos=[102, G-68],
+    a=dict(thigh=86, shin=[178, 94], torso=-12, up=176, fore=150),
+    props=[["line",[76,G-58],[150,G-58],10,B],["line",[80,G-64],[72,G-140],10,B],["line",[104,G-52],[104,G],6,B],["pad","ankle",[7,-2],8]],
+    hi=["thigh"], fixed=["hip","knee"])
+# Leg curl allongé : talons qui montent vers les fessiers
+S["legCurl"] = dict(tempo="up", root="hip", pos=[118, G-74], view="prone",
+    a=dict(thigh=-90, shin=[-90, 6], torso=90, up=176, fore=166, head=60),
+    props=[["line",[48,G-62],[196,G-62],10,B],["line",[80,G-56],[80,G],6,B],["line",[170,G-56],[170,G],6,B],["pad","ankle",[0,-8],8]],
+    hi=["thigh"], fixed=["hip","knee"])
+# Poulie fessiers : jambe libre tendue vers l'arrière, câble à la cheville
+S["poulFess"] = dict(tempo="up", root="ankle", pos=[124, G-6],
+    a=dict(shin=4, thigh=-4, torso=24, up=118, fore=102, thigh2=[176, 214], shin2=[186, 222]),
+    props=[["cable",[40,G-10],"ankle2"],["line",[178,G-120],[178,G],8,B]],
+    hi=["glute"], fixed=["ankle","hand"])
+# Mollets debout sur une marche : talons qui montent
+S["mollets"] = dict(tempo="up", root="toe", pos=[156, G-14], hipAt=[100, G-62],
+    a=dict(foot=[-100, -52], torso=-4, up=[160, 160], fore=[60, 60]),
+    props=[["line",[78,G-52],[128,G-52],10,B],["line",[100,G-46],[100,G],6,B],["line",[146,G-8],[176,G-8],12,B],["pad","knee",[0,-10],7]],
+    hi=["shin"], fixed=["toe","hip"])
+# Bas du dos (banc à 45°) : buste qui remonte dans l'axe des jambes
+S["basDos"] = dict(tempo="up", root="hip", pos=[118, G-92],
+    a=dict(thigh=-132, shin=-132, torso=[152, 48], up=[168, 168], fore=[30, 30]), armRel=True,
+    props=[["line",[100,G-78],[132,G-110],10,B],["line",[112,G-86],[112,G],6,B],["pad","ankle",[6,4],7],["line",[64,G-30],[64,G],6,B]],
+    hi=["torsoBack"], fixed=["hip","ankle"], arm="sagittal")
+# Développé épaules assis : haltères sur une ligne verticale au-dessus de l'épaule
+S["devEp"] = dict(tempo="up", root="hip", pos=[106, G-58],
+    a=dict(thigh=88, shin=178, torso=-4),
+    armIK=dict(fr=[20, -12], to=[12, -60]),
+    props=[["line",[84,G-48],[134,G-48],10,B],["line",[106,G-42],[106,G],6,B],["line",[94,G-56],[92,G-128],10,B],["weight","hand"]],
+    hi=["shoulder"], fixed=["hip","ankle"], rail="hand")
+# Soulevé de terre roumain : hanches vers l'arrière, barre le long des jambes
+S["rdl"] = dict(tempo="down", root="ankle", pos=[118, G-6],
+    a=dict(shin=[4, 12], up=180, fore=180),
+    shIK=dict(fr=[125, 41], to=[134, 90]),
+    props=[["weight","hand"]],
+    hi=["thigh","glute"], fixed=["ankle"], vertical="hand")
+# Presse à cuisses 45° : pieds sur un plateau qui glisse sur un rail
+S["presse"] = dict(tempo="down", root="hip", pos=[96, G-50],
+    a=dict(torso=-58, up=150, fore=118),
+    legIK=dict(fr=[68, -66], to=[30, -26]),
+    props=[["line",[60,G-30],[108,G-30],10,B],["line",[60,G-26],[34,G-80],10,B],["line",[96,G-26],[96,G],6,B],
+           ["line",[118,G-30],[210,G-122],4,"#DCDCE0"],["plate","ankle"]],
+    hi=["thigh","glute"], fixed=["hip"], rail="ankle")
+# Hip thrust : épaules sur le banc, pieds au sol, le bassin monte
+S["hipThrust"] = dict(tempo="up", root="shoulder", pos=[84, G-50],
+    a=dict(torso=[126, 94], head=-80),
+    armIK=dict(fr=[-6, -10], to=[-6, -10], at="hip"),
+    legIK=dict(fr=[186, G-6], to=[186, G-6], abs=True),
+    props=[["line",[40,G-40],[86,G-40],12,B],["line",[60,G-34],[60,G],6,B],["weight","hip"]],
+    hi=["glute"], fixed=["sh","ankle"])
+# Shrugs : épaules qui montent, bras tendus
+S["shrugs"] = dict(tempo="up", root="ankle", pos=[118, G-6],
+    a=dict(shin=3, thigh=-3, torso=2, up=180, fore=180, lift=[0, 9]),
+    props=[["weight","hand"]],
+    hi=["traps"], fixed=["ankle"], minAmp=8)
+# Avant-bras (flexion des poignets) : avant-bras posés sur les cuisses, la main monte
+S["avantBras"] = dict(tempo="up", root="hip", pos=[96, G-58],
+    a=dict(thigh=88, shin=178, torso=32, palm=[150, 52]),
+    armIK=dict(fr=[30, 40], to=[30, 40]),
+    props=[["line",[74,G-48],[124,G-48],10,B],["line",[96,G-42],[96,G],6,B],["weight","handEnd"]],
+    hi=["fore"], fixed=["hip","hand"], arm="sagittal")
+# Face pull : coudes hauts qui reculent, mains vers le visage
+S["facePull"] = dict(tempo="up", root="ankle", pos=[104, G-6],
+    a=dict(shin=6, thigh=-4, torso=-6),
+    armIK=dict(fr=[58, -4], to=[16, -8]), elbowUp=True,
+    props=[["cable",[226,62],"hand"],["handle","hand"]],
+    hi=["shoulderBack"], fixed=["ankle"], arm="mixed", rail="hand")
+# Vues de face : élévation latérale 1 bras et machine épaules coude plié
+S["elevLat"] = dict(tempo="up", view="front", a=dict(up=[178, 96], fore=[176, 92]),
+    props=[["weight","hand"]], hi=["shoulder"], fixed=["sh"], arm="front")
+S["machEp"] = dict(tempo="up", view="front", a=dict(up=[178, 98], fore=[178, 180]), foreScale=0.4,
+    props=[["pad","elbow",[0,-6],7]], hi=["shoulder"], fixed=["sh"], arm="front")
+
+# Muscle principal (Anatomy.map) → partie colorée attendue
+HI_FOR = {"dorsaux": {"torsoBack"}, "pec_mil": {"torsoFront", "chest"}, "pec_haut": {"torsoFront", "chest"}, "traps": {"traps", "torsoBack"},
+          "biceps": {"upper"}, "triceps": {"upper"}, "abdos": {"torsoFront"}, "quad": {"thigh"}, "ischios": {"thigh"},
+          "fess_max": {"glute"}, "mollets": {"shin"}, "lombaires": {"torsoBack"}, "delt_ant": {"shoulder"},
+          "delt_lat": {"shoulder"}, "delt_post": {"shoulderBack", "shoulder"}, "avantbras": {"fore"}}

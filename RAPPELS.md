@@ -21,5 +21,4 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 - [ ] **Compte Apple gratuit** : 3 apps installées au maximum de cette façon, SideStore compris. 10 identifiants d'app par 7 jours : chaque nouvelle cible, comme un widget, en consomme un.
 
 ## Plus tard (en attente de ton feu vert)
-- [ ] Animations des 22 autres exercices (seuls squat, curl biceps et développé incliné sont faits).
 - [ ] Nouveaux rangs dans l'esprit JoJo (bébé → M. Olympia, poses de compétition, trophée aux 3 derniers) : croquis faits, répartition des poses à valider, puis génération.

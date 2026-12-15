@@ -1,0 +1,77 @@
+import cairocffi as cairo, math, io
+from PIL import Image
+from engine import *
+INK=(0x1E/255,0x1E/255,0x22/255); HIc=(0xD7/255,0x19/255,0x3F/255); PLATE=(0x8E/255,0x8E/255,0x96/255); HUB=(0x3A/255,0x3A/255,0x40/255)
+def hx(c): c=c.lstrip('#'); return tuple(int(c[i:i+2],16)/255 for i in (0,2,4))
+def draw(ex,k,scale=2):
+    s=S[ex]; J=joints(ex,k)
+    surf=cairo.ImageSurface(cairo.FORMAT_RGB24,240*scale,(220+TOP)*scale); c=cairo.Context(surf); c.scale(scale,scale); c.translate(0,TOP)
+    c.set_source_rgb(1,1,1); c.paint()
+    def line(a,b,w,col,ol=False):
+        c.set_line_cap(cairo.LINE_CAP_ROUND)
+        if ol: c.set_source_rgb(1,1,1); c.set_line_width(w+4); c.move_to(*a); c.line_to(*b); c.stroke()
+        c.set_source_rgb(*col); c.set_line_width(w); c.move_to(*a); c.line_to(*b); c.stroke()
+    def dot(p,r,col): c.set_source_rgb(*col); c.arc(p[0],p[1],r,0,2*math.pi); c.fill()
+    def weight(p): dot(p,18,(1,1,1)); dot(p,16,PLATE); dot(p,4.5,HUB)
+    line((20,G+1),(220,G+1),3,hx('#D8D8DC'))
+    hi=set(s["hi"])
+    for pr in s.get("props",[]):
+        if pr[0]=="line": line(pr[1],pr[2],pr[3],hx(pr[4]))
+        if pr[0]=="cable": line(pr[1],J[pr[2]],2,hx('#8E8E96')); dot(pr[1],5,HUB)
+    col=lambda seg: HIc if seg in hi else INK
+    if s.get("view")=="front":
+        line(J["ankle"],J["hip"],14,INK); line(J["ankleL"],J["hip"],14,INK)
+        line(J["hip"],((J["sh"][0]+J["shL"][0])/2,J["sh"][1]),24,INK)
+        line(J["shL"],J["sh"],14,INK); dot(J["head"],13,INK)
+        if "handL" not in J: line(J["shL"],(J["shL"][0]-4,J["shL"][1]+60),10,INK,True)
+        if "chest" in hi: line((112,J["sh"][1]+10),(128,J["sh"][1]+10),12,HIc)
+        if "handL" in J: line(J["shL"],J["elbowL"],10,INK,True); line(J["elbowL"],J["handL"],9,INK,True)
+        line(J["sh"],J["elbow"],10,INK,True); line(J["elbow"],J["hand"],9,INK,True)
+        if "shoulder" in hi: dot(J["sh"],8,HIc)
+    else:
+        if "ankle2" in J: line(J["hip"],J["knee2"],15,INK,True); line(J["knee2"],J["ankle2"],12,INK,True)
+        toe = J.get("toe", (J["ankle"][0]+18, J["ankle"][1]+5) if S[ex].get("view")!="prone" else None)
+        if toe: line(J["ankle"],toe,9,INK)
+        line(J["knee"],J["ankle"],13,col("shin"))
+        line(J["hip"],J["knee"],16,col("thigh"),True)
+        line(J["hip"],J["sh"],22,INK)
+        d=sub(J["sh"],J["hip"]); n=math.hypot(*d); u=(d[0]/n,d[1]/n); fwd=(-u[1],u[0]) if True else None
+        # avant du buste = rotation horaire de l'axe hanche→épaule
+        fwd=(-u[1], u[0])
+        def mark(f0,f1,side):
+            a=(J["hip"][0]+d[0]*f0+fwd[0]*6*side, J["hip"][1]+d[1]*f0+fwd[1]*6*side)
+            b=(J["hip"][0]+d[0]*f1+fwd[0]*6*side, J["hip"][1]+d[1]*f1+fwd[1]*6*side)
+            line(a,b,10,HIc)
+        if "torsoFront" in hi: mark(0.55,0.95,1)
+        if "torsoBack" in hi: mark(0.2,0.9,-1)
+        if "traps" in hi: mark(0.85,1.05,-1)
+        if "glute" in hi: dot((J["hip"][0]-fwd[0]*6,J["hip"][1]-fwd[1]*6),10,HIc)
+        if "shoulder" in hi: dot(J["sh"],8,HIc)
+        if "shoulderBack" in hi: dot((J["sh"][0]-fwd[0]*4,J["sh"][1]-fwd[1]*4),8,HIc)
+        dot(J["head"],13,INK)
+        line(J["sh"],J["elbow"],10,col("upper"),True); line(J["elbow"],J["hand"],9,col("fore"),True)
+        if "handEnd" in J: line(J["hand"],J["handEnd"],8,INK,True)
+    for pr in s.get("props",[]):
+        if pr[0]=="weight": weight(J[pr[1]])
+        if pr[0]=="bar": line((J[pr[1]][0]-14,J[pr[1]][1]),(J[pr[1]][0]+14,J[pr[1]][1]),5,HUB)
+        if pr[0]=="handle": dot(J[pr[1]],5,HUB)
+        if pr[0]=="plate":
+            p=J[pr[1]]; line((p[0]-14,p[1]+14),(p[0]+16,p[1]-16),8,hx('#9A9AA2'))
+        if pr[0]=="pad": p=J[pr[1]]; dot((p[0]+pr[2][0],p[1]+pr[2][1]),pr[3],hx('#B5B5BC'))
+    buf=io.BytesIO(); surf.write_to_png(buf); return Image.open(buf).convert('RGB')
+def sheet(exs,name,scale=1):
+    W=240*scale*3+20; H=((220+TOP)*scale+30)
+    from PIL import ImageDraw
+    cols=2
+    out=Image.new('RGB',(cols*W,((len(exs)+1)//2)*H),'white'); d=ImageDraw.Draw(out)
+    for i,ex in enumerate(exs):
+        x0=(i%cols)*W; y0=(i//cols)*H
+        for j,k in enumerate((0,0.5,1)):
+            out.paste(draw(ex,k,scale),(x0+j*240*scale,y0+24))
+        e=check(ex)
+        d.text((x0+4,y0+4),ex+('  OK' if not e else '  '+'; '.join(e))[:110],fill=(0,140,0) if not e else (200,0,0))
+    out.save(name)
+if __name__=="__main__":
+    import sys
+    exs=sys.argv[1:] or list(S)
+    sheet(exs,'/tmp/sheet.png')

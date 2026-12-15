@@ -495,3 +495,82 @@ final class RenouvellementTests: XCTestCase {
         XCTAssertTrue((104.0...156.0).contains(weeks), "\(weeks) semaines")
     }
 }
+
+/// Animations d'exercices : mêmes contrôles que scripts/animations/engine.py, rejoués sur le code livré.
+final class AnimTests: XCTestCase {
+    private let segs: [(String, String, String)] = [("ankle", "knee", "shin"), ("knee", "hip", "thigh"), ("hip", "sh", "torso"), ("sh", "elbow", "up"),
+                                                   ("elbow", "hand", "fore"), ("knee2", "hip", "thigh"), ("ankle2", "knee2", "shin"), ("toe", "ankle", "foot"), ("hand", "handEnd", "palm")]
+    private let hiFor: [String: Set<String>] = ["dorsaux": ["torsoBack"], "pec_mil": ["torsoFront", "chest"], "pec_haut": ["torsoFront", "chest"], "traps": ["traps", "torsoBack"],
+                                                "biceps": ["upper"], "triceps": ["upper"], "abdos": ["torsoFront"], "quad": ["thigh"], "ischios": ["thigh"], "fess_max": ["glute"],
+                                                "mollets": ["shin"], "lombaires": ["torsoBack"], "delt_ant": ["shoulder"], "delt_lat": ["shoulder"],
+                                                "delt_post": ["shoulderBack", "shoulder"], "avantbras": ["fore"]]
+
+    private func frames(_ s: AnimSpec) -> [[String: CGPoint]] {
+        (0..<210).map { AnimEngine.joints(s, Pose.phase(Double($0) / 60, down: s.down)) }
+    }
+
+    func testEveryExerciseHasAnAnimation() {
+        for ex in P.names.keys { XCTAssertTrue(ExerciseAnimation.available(ex), "\(ex) sans animation") }
+    }
+
+    func testHighlightMatchesMainMuscle() {
+        for (ex, s) in AnimSpec.all {
+            let want = (Anatomy.map[ex]?.0 ?? []).reduce(into: Set<String>()) { $0.formUnion(hiFor[$1] ?? []) }
+            XCTAssertFalse(want.isDisjoint(with: s.hi), "\(ex) : la partie colorée ne correspond pas au muscle principal")
+        }
+    }
+
+    func testMovementsAreCoherent() {
+        let L = AnimEngine.len, g = AnimEngine.g
+        for (ex, s) in AnimSpec.all {
+            let F = frames(s)
+            let front = s.view == .front
+            // Longueurs constantes (pas de membre qui s'étire)
+            for (a, b, n) in segs where F[0][a] != nil && F[0][b] != nil {
+                if front && n == "fore" && s.foreScale != 1 { continue }
+                if n == "torso" && s.a["lift"] != nil { continue }
+                let ls = F.map { AnimEngine.dist($0[a]!, $0[b]!) }
+                XCTAssertLessThan(ls.max()! - ls.min()!, 0.5, "\(ex) : \(n) change de longueur")
+                if !front { XCTAssertEqual(ls[0], L[n]!, accuracy: 0.5, "\(ex) : \(n) mal dimensionné") }
+            }
+            for f in F {
+                for (j, p) in f {
+                    let r: CGFloat = j == "head" ? 13 : 4
+                    XCTAssertLessThanOrEqual(p.y + r, g + 2, "\(ex) : \(j) passe sous le sol")
+                    XCTAssertGreaterThanOrEqual(p.y - r, -AnimEngine.top, "\(ex) : \(j) sort du cadre")
+                }
+                // Genou jamais en hyperextension ; coude jamais plié à l'envers (mouvements dans le plan du profil)
+                if !front, let hip = f["hip"], let knee = f["knee"], let ank = f["ankle"] {
+                    XCTAssertGreaterThanOrEqual(AnimEngine.cross(AnimEngine.sub(knee, hip), AnimEngine.sub(ank, knee)), -0.02 * L["thigh"]! * L["shin"]!, "\(ex) : genou à l'envers")
+                }
+                if !front && s.arm == "sagittal", let sh = f["sh"], let el = f["elbow"], let h = f["hand"] {
+                    XCTAssertLessThanOrEqual(AnimEngine.cross(AnimEngine.sub(el, sh), AnimEngine.sub(h, el)), 0.05 * L["up"]! * L["fore"]!, "\(ex) : coude à l'envers")
+                }
+            }
+            // Appuis fixes
+            for j in s.fixed {
+                let xs = F.map { $0[j]!.x }, ys = F.map { $0[j]!.y }
+                XCTAssertLessThan(max(xs.max()! - xs.min()!, ys.max()! - ys.min()!), 0.6, "\(ex) : l'appui \(j) bouge")
+            }
+            // Fluidité : pas de saut, accélérations douces (départs et arrêts progressifs, pas un mouvement linéaire mécanique)
+            for j in F[0].keys {
+                let v = (1..<F.count).map { AnimEngine.dist(F[$0][j]!, F[$0 - 1][j]!) }
+                XCTAssertLessThan(v.max()!, 3.5, "\(ex) : \(j) trop rapide")
+                XCTAssertLessThan((1..<v.count).map { abs(v[$0] - v[$0 - 1]) }.max()!, 0.25, "\(ex) : à-coup sur \(j)")
+            }
+            // Machines : trajectoire droite imposée par le rail
+            if let j = s.rail {
+                let p0 = F[0][j]!, p1 = F.max { AnimEngine.dist($0[j]!, p0) < AnimEngine.dist($1[j]!, p0) }![j]!
+                let d = max(AnimEngine.dist(p0, p1), 1)
+                let dev = F.map { abs(AnimEngine.cross(AnimEngine.sub(p1, p0), AnimEngine.sub($0[j]!, p0))) / d }.max()!
+                XCTAssertLessThan(dev, 1, "\(ex) : \(j) quitte son rail")
+            }
+            if let j = s.vertical {
+                let xs = F.map { $0[j]!.x }
+                XCTAssertLessThan(xs.max()! - xs.min()!, 14, "\(ex) : barre pas verticale")
+            }
+            let amp = F.flatMap { f in f.keys.map { AnimEngine.dist(F[0][$0]!, f[$0]!) } }.max()!
+            XCTAssertGreaterThanOrEqual(amp, CGFloat(s.minAmp), "\(ex) : mouvement trop petit")
+        }
+    }
+}

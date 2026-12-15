@@ -273,14 +273,16 @@ struct MuscleSheet: View {
 struct ExerciseAnimation: View {
     let ex: String
     var paused = false
-    static func available(_ ex: String) -> Bool { ["squat", "biceps", "devInc"].contains(ex) }
+    static func available(_ ex: String) -> Bool { ["squat", "biceps", "devInc"].contains(ex) || AnimSpec.all[ex] != nil }
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1 / 30, paused: paused)) { tl in
             Canvas { ctx, size in
                 let t = tl.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: Pose.cycle)
-                let k = min(size.width / 240, size.height / 220)
-                ctx.translateBy(x: (size.width - 240 * k) / 2, y: (size.height - 220 * k) / 2)
+                // Cadre 240 × 220, plus une marge en haut pour les bras et les têtes levés
+                let h = 220 + AnimEngine.top
+                let k = min(size.width / 240, size.height / h)
+                ctx.translateBy(x: (size.width - 240 * k) / 2, y: (size.height - h * k) / 2 + AnimEngine.top * k)
                 ctx.scaleBy(x: k, y: k)
                 Pose.draw(ex, t: t, in: &ctx)
             }
@@ -341,7 +343,7 @@ enum Pose {
         case "squat": squat(t, &ctx)
         case "biceps": curl(t, &ctx)
         case "devInc": incline(t, &ctx)
-        default: break
+        default: if let s = AnimSpec.all[ex] { AnimEngine.draw(s, t: t, in: &ctx) }
         }
     }
 
