@@ -84,3 +84,16 @@ struct BarbellView: View {
         .accessibilityHidden(true)
     }
 }
+
+extension View {
+    /// Verre « Liquid Glass » d'iOS 26 (comme la barre d'onglets) ; matériau flouté sur les versions plus anciennes
+    @ViewBuilder func liquidGlass(_ radius: CGFloat) -> some View {
+        if #available(iOS 26.0, *) {
+            self.glassEffect(.regular.interactive(), in: .rect(cornerRadius: radius))
+        } else {
+            self.background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(.regularMaterial))
+                .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(T.line))
+                .shadow(color: .black.opacity(0.12), radius: 12, y: 4)
+        }
+    }
+}

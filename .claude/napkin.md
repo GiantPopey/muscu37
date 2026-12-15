@@ -48,3 +48,4 @@
 - Page Rangs : pas de TimelineView sur tout le chemin, pas de flou ni d'ombre animés en direct (images floutées préparées : rangN_near/_hint/_shadow, marge 64 px autour des 512 px). Test RangsPerformanceTests : sonde d'images dans l'app (frame-probe), lignes « MESURE » dans out/tests.txt.
 - Décompte de repos : un seul fichier son (5 bips à 1 s + fin) programmé avec play(atTime:), jamais un bip par seconde (activation de session audio = retard variable).
 - Muscles combinés : masques par groupe (mg_h_*, mg_f_*) + planche face/dos (anat_fb_*), teinte SwiftUI (template). Générés par /home/claude/muscles/masks_fb.py.
+- Compilation de l'app sur macos-26 (Xcode 26, SDK iOS 26) : barre d'onglets Liquid Glass flottante automatique ; `liquidGlass()` (Theme.swift) pour le mini-coach, repli sur matériau avant iOS 26. Ne pas ajouter UIDesignRequiresCompatibility.

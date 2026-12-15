@@ -38,9 +38,7 @@ struct MiniCoachBar: View {
                 // Fine ligne rouge : où j'en suis dans l'étape
                 if !engine.free { StepProgressBar().scaleEffect(y: 0.5).padding(.horizontal, 16).padding(.bottom, 3) }
             }
-            .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(.regularMaterial))
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(T.line))
-            .shadow(color: .black.opacity(0.12), radius: 12, y: 4)
+            .liquidGlass(22)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Rouvrir le coach")
