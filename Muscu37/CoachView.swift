@@ -10,6 +10,8 @@ struct CoachView: View {
     @State private var confirmAbandon = false
     @State private var muscles: String?
     @State private var showSets = false
+    /// Glisser vers le bas réduit le coach (comme la flèche en haut à gauche)
+    @State private var drag: CGFloat = 0
 
     var body: some View {
         let s = engine.step
@@ -107,6 +109,20 @@ struct CoachView: View {
                 .accessibilityIdentifier(engine.isRest ? "passer" : "fait")
             }
         }
+        .offset(y: drag)
+        .gesture(
+            DragGesture(minimumDistance: 24)
+                .onChanged { v in
+                    guard !engine.free, v.translation.height > 0, abs(v.translation.height) > abs(v.translation.width) else { return }
+                    drag = v.translation.height
+                }
+                .onEnded { v in
+                    if !engine.free && (drag > 140 || v.predictedEndTranslation.height > 400) {
+                        engine.minimized = true
+                    }
+                    withAnimation(.snappy) { drag = 0 }
+                }
+        )
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         .sheet(isPresented: $showMemo) { MemoView() }
