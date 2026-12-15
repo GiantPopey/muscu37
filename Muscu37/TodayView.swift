@@ -23,7 +23,6 @@ struct TodayView: View {
           ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    header(week: week)
                     // Coach en route : la mini-barre du bas suffit, pas de deuxième carte
                     if !CoachEngine.shared.active, let o = store.openSession() { ongoing(o) }
                     hero(day: day, week: week, blocks: blocks, done: doneCount)
@@ -73,6 +72,17 @@ struct TodayView: View {
                 .padding(.bottom, 150)
             }
             .background(T.bg)
+            // En-tête figé façon App Store : date, « Aujourd'hui » et photo restent en haut ;
+            // la page défile dessous, à peine floutée pour ne pas gêner la lecture
+            .safeAreaInset(edge: .top, spacing: 0) {
+                header(week: week)
+                    .padding(.horizontal, 16).padding(.bottom, 10)
+                    .background {
+                        Rectangle().fill(.ultraThinMaterial)
+                            .overlay(T.bg.opacity(0.55))
+                            .ignoresSafeArea(edges: .top)
+                    }
+            }
             .scrollDismissesKeyboard(.interactively)
             .toolbar(.hidden, for: .navigationBar)
             .toolbar {
@@ -92,6 +102,14 @@ struct TodayView: View {
         }
         .sheet(isPresented: $showAdvice) {
             AdviceSheet(dayId: dayId, week: week).environment(store).presentationDetents([.large])
+        }
+        .confirmationDialog("Une séance est déjà en cours", isPresented: Binding(get: { ui.conflict != nil }, set: { if !$0 { ui.conflict = nil } }),
+                            titleVisibility: .visible, presenting: ui.conflict) { c in
+            Button("L'enregistrer") { resolveConflict(c, save: true, store: store) }
+            Button("L'effacer", role: .destructive) { resolveConflict(c, save: false, store: store) }
+            Button("Annuler", role: .cancel) {}
+        } message: { c in
+            Text("\(P.day(c.openDay).titleL) n'est pas terminée. Avant de commencer \(P.day(c.day).titleL), tu veux l'enregistrer ou l'effacer ?")
         }
         .sheet(isPresented: $showEditor) {
             ProgramEditor(initialDay: dayId).environment(store)
@@ -193,7 +211,7 @@ struct TodayView: View {
                 Text("Aujourd'hui").font(.largeTitle.weight(.heavy))
             }
             Spacer()
-            ProfileHeaderButton(size: 46)
+            ProfileHeaderButton(size: 56)
         }
         .padding(.top, 8)
     }
@@ -223,7 +241,7 @@ struct TodayView: View {
                     Spacer()
                     Button {
                         let i = blocks.indices.first { !store.stepDone(blocks[$0], fmt: P.fmt(blocks[$0], upper: day.upper, week: week), store.draft(dayId, week)) } ?? 0
-                        if kgReady(store: store, ui: ui, day: day, week: week, block: i) { CoachEngine.shared.start(day: dayId, week: week, block: i) }
+                        launchCoach(store: store, ui: ui, day: day, week: week, block: i)
                     } label: {
                         Label(done == 0 ? L("Démarrer") : L("Continuer"), systemImage: "play.fill")
                             .font(.subheadline.weight(.heavy)).textCase(.uppercase)
@@ -410,7 +428,7 @@ struct StepCard: View {
                 }
                 if !done {
                     Button {
-                        if kgReady(store: store, ui: ui, day: day, week: week, block: index) { CoachEngine.shared.start(day: day.id, week: week, block: index) }
+                        launchCoach(store: store, ui: ui, day: day, week: week, block: index)
                     } label: {
                         Label("Lancer le coach", systemImage: "play.fill").font(.subheadline.weight(.bold))
                             .frame(maxWidth: .infinity, minHeight: 44)
@@ -546,4 +564,35 @@ struct ResultDot: View {
     DispatchQueue.main.async { ui.missingFocus = ids.first }
     Haptics.missing()
     return false
+}
+
+/// Séance à lancer alors qu'une autre est encore ouverte
+struct CoachStart: Equatable {
+    var day: String, week: String, block: Int
+    var openDay: String, openWeek: String
+}
+
+/// Lance le coach. Une seule séance à la fois : si une autre est ouverte, on demande d'abord quoi en faire.
+@MainActor func launchCoach(store: Store, ui: UIState, day: Day, week: String, block: Int) {
+    guard kgReady(store: store, ui: ui, day: day, week: week, block: block) else { return }
+    let e = CoachEngine.shared
+    let open: (String, String)? = e.active && !e.free ? (e.dayId, e.week) : store.openSession().map { ($0.day, $0.week) }
+    if let open, open != (day.id, week) {
+        ui.conflict = CoachStart(day: day.id, week: week, block: block, openDay: open.0, openWeek: open.1)
+        return
+    }
+    e.start(day: day.id, week: week, block: block)
+}
+
+/// Réponse à « une séance est déjà en cours » : l'enregistrer ou l'effacer, puis lancer la nouvelle
+@MainActor func resolveConflict(_ c: CoachStart, save: Bool, store: Store) {
+    let e = CoachEngine.shared
+    if e.active && e.dayId == c.openDay {
+        if save { e.finishSession() } else { e.abandonSession() }
+    } else if save {
+        store.finishSession(day: P.day(c.openDay), week: c.openWeek)
+    } else {
+        store.abandonSession(day: c.openDay, week: c.openWeek)
+    }
+    e.start(day: c.day, week: c.week, block: c.block)
 }

@@ -16,6 +16,7 @@ struct ProgressScreen: View {
     @State private var importMsg = ""
     @State private var nutrition: Sante.Nutrition?
     @State private var toDelete: LogItem?
+    @State private var exportSheet = false
 
     var body: some View {
         NavigationStack {
@@ -210,9 +211,11 @@ struct ProgressScreen: View {
 
     private var backupSection: some View {
         Section {
-            ShareLink(item: store.exportJSON()) {
-                Label("Exporter mes données", systemImage: "square.and.arrow.up")
+            // On choisit ce qu'on exporte (séances, pesées, programme)
+            Button { exportSheet = true } label: {
+                Label("Exporter mes données…", systemImage: "square.and.arrow.up")
             }
+            .sheet(isPresented: $exportSheet) { ExportSheet().environment(store) }
             TextField("Colle ici une sauvegarde (app web ou iPhone)", text: $importText, axis: .vertical)
                 .lineLimit(2...6)
             Button("Importer la sauvegarde") {

@@ -144,10 +144,12 @@ struct Draft: Codable {
     }
     /// Dernière action notée dans la séance
     var lastActivity: Date? { (times.map(\.s) + times.compactMap(\.e) + [started, declaredAt].compactMap { $0 }).max() }
-    /// Séance encore ouverte : moins de 24 h depuis la dernière action (pas « le même jour » : pense aux oiseaux de nuit)
+    /// Début de la séance (première action notée)
+    var startedAt: Date? { started ?? times.map(\.s).min() ?? lastActivity }
+    /// Séance encore ouverte : moins de 6 h depuis son début (pas « le même jour » : pense aux oiseaux de nuit)
     func isOpen(_ now: Date = Date()) -> Bool {
-        guard let l = lastActivity else { return false }
-        return now.timeIntervalSince(l) < Store.openWindow
+        guard let s = startedAt else { return false }
+        return now.timeIntervalSince(s) < Store.openWindow
     }
     var isEmpty: Bool { started == nil && kg.isEmpty && res.isEmpty && times.isEmpty }
     /// Séries déjà faites (hors échauffement)
@@ -215,6 +217,33 @@ struct DataFile: Codable {
         pauseAsked = try? c.decode(String.self, forKey: .pauseAsked)
         ramps = (try? c.decode([String: Ramp].self, forKey: .ramps)) ?? [:]
         summary = try? c.decode(String.self, forKey: .summary)
+    }
+}
+
+/// Familles de données, à cocher pour réinitialiser ou exporter
+enum DataPart: String, CaseIterable, Identifiable {
+    case seances, enCours, pesees, programme, rappels, profil
+    var id: String { rawValue }
+    static let exportable: [DataPart] = [.seances, .pesees, .programme]
+    var title: String {
+        switch self {
+        case .seances: return String(localized: "Séances, charges et XP")
+        case .enCours: return String(localized: "Séance en cours")
+        case .pesees: return String(localized: "Pesées saisies dans l'app")
+        case .programme: return String(localized: "Programme modifié")
+        case .rappels: return String(localized: "Rappels")
+        case .profil: return String(localized: "Profil, photo et barre")
+        }
+    }
+    var icon: String {
+        switch self {
+        case .seances: return "dumbbell.fill"
+        case .enCours: return "timer"
+        case .pesees: return "scalemass.fill"
+        case .programme: return "square.and.pencil"
+        case .rappels: return "bell.fill"
+        case .profil: return "person.crop.circle.fill"
+        }
     }
 }
 
@@ -425,8 +454,8 @@ final class Store {
         setDraft(d, day, week)
     }
 
-    /// Durée pendant laquelle une séance non terminée reste ouverte
-    static let openWindow: TimeInterval = 24 * 3600
+    /// Une séance ne reste pas ouverte plus de 6 h : passé ce délai, elle est enregistrée et fermée
+    static let openWindow: TimeInterval = 6 * 3600
 
     /// Clé du brouillon : la séance ouverte de ce jour de programme (commencée il y a moins de 24 h), sinon celle d'aujourd'hui
     private func draftKey(_ day: String, _ week: String) -> String {
@@ -437,7 +466,7 @@ final class Store {
     /// Date (jour de début) de la séance en cours pour ce jour de programme
     func draftDate(_ day: String, _ week: String) -> String { String(draftKey(day, week).prefix(10)) }
     /// Brouillon à garder : celui d'aujourd'hui ou une séance encore ouverte
-    private func isLive(_ k: String, _ d: Draft) -> Bool { k.hasPrefix(Store.today()) || d.isOpen() }
+    private func isLive(_ k: String, _ d: Draft) -> Bool { d.startedAt == nil ? k.hasPrefix(Store.today()) : d.isOpen() }
 
     func draft(_ day: String, _ week: String) -> Draft { data.drafts[draftKey(day, week)] ?? Draft() }
 
@@ -448,7 +477,7 @@ final class Store {
         Rattrapage.reschedule(self)
     }
 
-    /// Une séance sans action depuis plus de 24 h est enregistrée telle quelle (ce qui a été noté),
+    /// Une séance ouverte depuis plus de 6 h est enregistrée telle quelle (ce qui a été noté),
     /// puis son résumé est montré une fois.
     func closeStaleDrafts(save doSave: Bool = true) {
         for (k, d) in data.drafts where !isLive(k, d) && k.count > 11 {
@@ -674,16 +703,22 @@ final class Store {
 
     func log(_ id: String) -> LogItem? { data.logs.first { $0.id == id } }
 
-    /// Repart de zéro : tout est effacé sauf les pesées lues dans Santé (elles restent dans Santé de toute façon)
-    func resetAll() {
-        let fromHealth = data.weights.filter { $0.source == "sante" }
-        data = DataFile()
-        data.weights = fromHealth
-        try? FileManager.default.removeItem(at: photoURL)
+    /// Efface les données choisies. Les pesées lues dans Santé ne sont jamais effacées (elles restent dans Santé de toute façon).
+    func reset(_ parts: Set<DataPart>) {
+        if parts.contains(.seances) { data.logs = []; data.ramps = [:]; data.summary = nil; data.seenLevel = 0; data.cycleWeek = nil }
+        if parts.contains(.enCours) { data.drafts = [:]; data.coach = nil }
+        if parts.contains(.pesees) { data.weights.removeAll { $0.source != "sante" } }
+        if parts.contains(.programme) { data.program = nil; data.customEx = [:]; data.flip = false; applyProgram() }
+        if parts.contains(.rappels) { data.rappels = []; RappelPlanner.reschedule([]) }
+        if parts.contains(.profil) {
+            data.profile = Profile(); data.skin = "acier"
+            try? FileManager.default.removeItem(at: photoURL)
+        }
         save()
         Rattrapage.reschedule(self)
-        RappelPlanner.reschedule([])
     }
+
+    func resetAll() { reset(Set(DataPart.allCases)) }
 
     func deleteLog(_ id: String) {
         data.logs.removeAll { $0.id == id }
@@ -813,8 +848,12 @@ final class Store {
 
     // MARK: Sauvegarde
 
-    func exportJSON() -> String {
-        let e = ExportFile(v: 2, logs: data.logs, weights: data.weights, customEx: data.customEx, program: data.program)
+    /// Sauvegarde des données choisies (séances, pesées, programme)
+    func exportJSON(_ parts: Set<DataPart> = Set(DataPart.exportable)) -> String {
+        let e = ExportFile(v: 2, logs: parts.contains(.seances) ? data.logs : nil,
+                           weights: parts.contains(.pesees) ? data.weights : nil,
+                           customEx: parts.contains(.programme) ? data.customEx : nil,
+                           program: parts.contains(.programme) ? data.program : nil)
         guard let d = try? JSONEncoder().encode(e) else { return "{}" }
         return String(decoding: d, as: UTF8.self)
     }

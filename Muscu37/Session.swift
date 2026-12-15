@@ -94,7 +94,7 @@ struct MiniCoachBar: View {
 // MARK: Bulle du mémo
 
 /// Bulle du mémo : déplaçable au doigt, se colle au bord le plus proche (tout le pourtour de l'écran).
-/// Un appui long la masque jusqu'au prochain lancement de l'app.
+/// Bouton enfoncé, une croix apparaît dessous : la lâcher dessus masque la bulle (Profil › Bouton d'aide pour la remettre).
 struct MemoBubble: View {
     @Environment(UIState.self) private var ui
     @AppStorage("memoHintSeen") private var hintSeen = false
@@ -106,6 +106,8 @@ struct MemoBubble: View {
     @State private var drag: CGSize = .zero
     @State private var dragging = false
     @State private var overX = false
+    @State private var pressed = false
+    @State private var moved = false
     private let d: CGFloat = 56
 
     var body: some View {
@@ -128,22 +130,36 @@ struct MemoBubble: View {
                 }
                 bubble
                     .position(x: base.x + drag.width, y: base.y + drag.height)
-                    .simultaneousGesture(
-                        DragGesture(minimumDistance: 6)
+                    // Un seul geste : toucher ouvre le mémo ; bouton enfoncé, la croix apparaît ; glisser déplace, lâcher sur la croix masque
+                    .gesture(
+                        DragGesture(minimumDistance: 0)
                             .onChanged { v in
-                                if !dragging { withAnimation(.snappy) { dragging = true } }
+                                if !pressed {
+                                    pressed = true
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                                        if pressed { withAnimation(.snappy) { dragging = true } }
+                                    }
+                                }
+                                if !moved && hypot(v.translation.width, v.translation.height) > 8 {
+                                    moved = true
+                                    withAnimation(.snappy) { dragging = true }
+                                }
+                                guard moved else { return }
                                 drag = v.translation
                                 let p = CGPoint(x: base.x + v.translation.width, y: base.y + v.translation.height)
                                 let near = hypot(p.x - cross.x, p.y - cross.y) < 48
                                 if near != overX { overX = near; if near { Haptics.tap() } }
                             }
                             .onEnded { v in
-                                if overX {
+                                if !moved {
+                                    openMemo()
+                                } else if overX {
                                     Haptics.success()
                                     withAnimation(.spring(response: 0.3)) { visible = false }
                                 } else {
                                     snap(CGPoint(x: base.x + v.translation.width, y: base.y + v.translation.height), in: area)
                                 }
+                                pressed = false; moved = false
                                 drag = .zero; overX = false
                                 withAnimation(.snappy) { dragging = false }
                             }
@@ -177,7 +193,6 @@ struct MemoBubble: View {
             .shadow(color: T.accent.opacity(0.35), radius: 10, y: 4)
             .scaleEffect(dragging ? (overX ? 0.8 : 1.1) : 1)
             .contentShape(Circle())
-            .onTapGesture { openMemo() }
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { openMemo() }
             .accessibilityAction(named: Text("Masquer la bulle")) { visible = false }

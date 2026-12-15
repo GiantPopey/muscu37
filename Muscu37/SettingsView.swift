@@ -12,7 +12,8 @@ struct ProfileView: View {
     @State private var camera = false
     @State private var files = false
     @AppStorage("memoVisible") private var memoVisible = true
-    @State private var resetAsk = false
+    @State private var resetSheet = false
+    @State private var viewer = false
     @State private var editor = false
     @State private var name = ""
 
@@ -24,7 +25,12 @@ struct ProfileView: View {
                     VStack(spacing: 10) {
                         // Le chiffre du niveau mène aux rangs ; l'appareil photo propose trois sources
                         ZStack(alignment: .topTrailing) {
+                            // Toucher la photo : la voir en grand ; toucher le chiffre : les rangs
                             LevelAvatar(size: 116) { dismiss(); ui.tab = 1 }
+                                .contentShape(Circle())
+                                .onTapGesture { if store.data.profile.hasPhoto { viewer = true } }
+                                .accessibilityAddTraits(store.data.profile.hasPhoto ? .isButton : [])
+                                .accessibilityHint(store.data.profile.hasPhoto ? Text("Voir la photo en grand") : Text(""))
                             Menu {
                                 if UIImagePickerController.isSourceTypeAvailable(.camera) {
                                     Button { camera = true } label: { Label("Prendre une photo", systemImage: "camera") }
@@ -100,23 +106,14 @@ struct ProfileView: View {
                 }
                 SanteSection()
                 Section {
-                    Button("Réinitialiser mes données", role: .destructive) { resetAsk = true }
+                    Button("Réinitialiser des données…", role: .destructive) { resetSheet = true }
                         .accessibilityIdentifier("reinitialiser")
                 } footer: {
-                    Text("Efface séances, charges, XP, programme, rappels et profil. Les données lues dans Santé restent.")
+                    Text("Tu choisis ce que tu effaces. Les données lues dans Santé restent.")
                 }
             }
-            .alert("Réinitialiser toutes tes données ?", isPresented: $resetAsk) {
-                Button("Tout effacer", role: .destructive) {
-                    if CoachEngine.shared.active { CoachEngine.shared.abandonSession() }
-                    store.resetAll()
-                    name = ""
-                    Haptics.success()
-                }
-                Button("Annuler", role: .cancel) {}
-            } message: {
-                Text("C'est définitif. Exporte d'abord une sauvegarde (Progrès › Sauvegarde) si tu veux pouvoir revenir en arrière.")
-            }
+            .sheet(isPresented: $resetSheet) { ResetSheet().environment(store) }
+            .fullScreenCover(isPresented: $viewer) { PhotoViewer().environment(store) }
             .navigationTitle("Profil")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Terminé") { saveName(); dismiss() } } }

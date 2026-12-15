@@ -18,6 +18,8 @@ final class UIState {
     /// Charges à renseigner avant de lancer le coach (« jour|semaine|exercice|format ») et champ à montrer
     var missingKg: Set<String> = []
     var missingFocus: String?
+    /// Lancement demandé alors qu'une autre séance est ouverte
+    var conflict: CoachStart?
 }
 
 struct RootView: View {
@@ -72,6 +74,18 @@ struct RootView: View {
         .animation(.easeOut(duration: 0.3), value: splash)
         .animation(.easeOut(duration: 0.25), value: ui.reward)
         .animation(.snappy, value: engine.minimized)
+        // Une séance ne reste jamais ouverte plus de 6 h : enregistrée et fermée automatiquement
+        .task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(60))
+                if engine.active, !engine.free, !store.draft(engine.dayId, engine.week).isOpen() {
+                    engine.quit()
+                    store.closeStaleDrafts()
+                } else if !engine.active {
+                    store.closeStaleDrafts()
+                }
+            }
+        }
         // Profil ouvrable depuis les trois onglets
         .sheet(isPresented: $ui.showProfile) { ProfileView().environment(store).environment(ui) }
         .fullScreenCover(isPresented: Binding(get: { engine.active && !engine.minimized }, set: { if !$0 && engine.active { engine.minimized = true } })) {

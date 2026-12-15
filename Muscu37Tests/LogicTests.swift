@@ -484,13 +484,14 @@ final class CatchUpTests: XCTestCase {
         XCTAssertTrue(Store.declarable(planned: [], away: 0))
     }
 
-    func testSessionStaysOpen24HoursNotJustTheSameDay() {
+    func testSessionClosesSixHoursAfterItStarted() {
         var d = Draft()
         d.started = t0
-        XCTAssertTrue(d.isOpen(t0.addingTimeInterval(23 * 3600)))
-        XCTAssertFalse(d.isOpen(t0.addingTimeInterval(25 * 3600)))
-        d.times = [TimeMark(b: 0, x: "rowing", l: "3", w: true, warm: false, s: t0.addingTimeInterval(20 * 3600), e: nil)]
-        XCTAssertTrue(d.isOpen(t0.addingTimeInterval(40 * 3600)))
+        XCTAssertTrue(d.isOpen(t0.addingTimeInterval(5 * 3600)), "Ouverte la même nuit, même après minuit")
+        XCTAssertFalse(d.isOpen(t0.addingTimeInterval(6 * 3600 + 60)), "Jamais plus de 6 h")
+        // Même avec une action récente : le délai part du début de la séance
+        d.times = [TimeMark(b: 0, x: "rowing", l: "3", w: true, warm: false, s: t0.addingTimeInterval(5.5 * 3600), e: nil)]
+        XCTAssertFalse(d.isOpen(t0.addingTimeInterval(6.5 * 3600)))
         XCTAssertFalse(Draft().isOpen(t0))
     }
 }
@@ -665,5 +666,21 @@ final class ResetTests: XCTestCase {
         XCTAssertTrue(s.data.logs.isEmpty)
         XCTAssertEqual(s.data.profile.name, "")
         XCTAssertEqual(s.progression.xp, 0)
+    }
+
+    /// On n'efface que ce qui est coché
+    func testResetOnlyPickedParts() {
+        let s = Store()
+        let saved = s.data
+        defer { s.data = saved; s.save() }
+        s.data.weights = [Weigh(id: "2026-12-02", date: "2026-12-02", kg: 81)]
+        s.data.logs = [LogItem(id: "x", date: "2026-12-01", day: "lun", week: "A", entries: [])]
+        s.reset([.pesees])
+        XCTAssertTrue(s.data.weights.isEmpty)
+        XCTAssertEqual(s.data.logs.count, 1, "Les séances ne sont pas cochées : elles restent")
+        // Export partiel : seulement les pesées cochées
+        let json = s.exportJSON([.seances])
+        XCTAssertTrue(json.contains("\"logs\""))
+        XCTAssertFalse(json.contains("\"weights\""))
     }
 }
