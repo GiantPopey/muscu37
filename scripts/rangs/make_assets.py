@@ -16,7 +16,9 @@ H = 640
 FRAMES = ['', '_mid1', '_mid2', '_pose']
 
 def cutout(path):
-    im = np.array(Image.open(path).convert('RGB').resize((1024, 1536), Image.LANCZOS))
+    src = Image.open(path).convert('RGB')
+    # Hauteur commune de 1536 px sans jamais déformer (certaines sources sont carrées)
+    im = np.array(src.resize((round(src.width * 1536 / src.height), 1536), Image.LANCZOS))
     bg = (im.min(2) > 236).astype(np.uint8)
     n, lab = cv2.connectedComponents(bg)
     edge = set(np.unique(np.r_[lab[0], lab[-1], lab[:, 0], lab[:, -1]])) - {0}
@@ -55,7 +57,8 @@ for k in range(1, 11):
     x0, y0 = min(b[0] for b in boxes), min(b[1] for b in boxes)
     x1, y1 = max(b[2] for b in boxes), max(b[3] for b in boxes)
     p = round((y1 - y0) * 0.01)
-    box = (max(0, x0 - p), max(0, y0 - p), min(1024, x1 + p), y1)
+    wmax = min(c.width for c in cuts.values())
+    box = (max(0, x0 - p), max(0, y0 - p), min(wmax, x1 + p), y1)
     for n, c in cuts.items():
         c = c.crop(box); c = c.resize((round(c.width * H / c.height), H), Image.LANCZOS)
         save(c, n)

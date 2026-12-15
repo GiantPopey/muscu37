@@ -112,16 +112,16 @@ struct Rank: Identifiable {
 
 enum Ranks {
     static let list: [Rank] = [
-        Rank(id: 1, name: L("Recrue"), from: 1, to: 3, pose: L("Double biceps de bébé"), image: "rang1", ring: (Color(hex: 0xB87333), Color(hex: 0x6E4220))),
-        Rank(id: 2, name: L("Apprenti"), from: 4, to: 6, pose: L("Premier biceps"), image: "rang2", ring: (Color(hex: 0xC98A4B), Color(hex: 0x7A4A22))),
-        Rank(id: 3, name: L("Régulier"), from: 7, to: 9, pose: L("Relâché de face"), image: "rang3", ring: (Color(hex: 0xD7DCE2), Color(hex: 0x7D8790))),
-        Rank(id: 4, name: L("Solide"), from: 10, to: 14, pose: L("Écarté des dorsaux"), image: "rang4", ring: (Color(hex: 0xE6EAEE), Color(hex: 0x8A949E))),
-        Rank(id: 5, name: L("Costaud"), from: 15, to: 19, pose: L("Poitrine de profil"), image: "rang5", ring: (Color(hex: 0xF5C542), Color(hex: 0x9A6A06))),
-        Rank(id: 6, name: L("Athlète"), from: 20, to: 29, pose: L("Triceps de profil"), image: "rang6", ring: (Color(hex: 0xFFD966), Color(hex: 0xA8740A))),
-        Rank(id: 7, name: L("Élite"), from: 30, to: 39, pose: L("Abdos et cuisse"), image: "rang7", ring: (Color(hex: 0x9FE3D6), Color(hex: 0x3F7F76))),
-        Rank(id: 8, name: L("Champion"), from: 40, to: 59, pose: L("Most muscular"), image: "rang8", ring: (Color(hex: 0xFF6F8A), Color(hex: 0x8A0F2B))),
-        Rank(id: 9, name: L("Légende"), from: 60, to: 79, pose: L("Double biceps de dos"), image: "rang9", ring: (Color(hex: 0x9AD8F5), Color(hex: 0x1F6FA8))),
-        Rank(id: 10, name: L("Titan"), from: 80, to: 100, pose: L("Double biceps du champion"), image: "rang10", ring: (Color(hex: 0xE0B8FF), Color(hex: 0x7B3FD6)))
+        Rank(id: 1, name: L("Recrue"), from: 1, to: 3, pose: L("Double biceps de bébé"), image: "rang1", ring: (Color(hex: 0x8E8A84), Color(hex: 0x55514C))),
+        Rank(id: 2, name: L("Apprenti"), from: 4, to: 6, pose: L("Premier biceps"), image: "rang2", ring: (Color(hex: 0x9C7A5B), Color(hex: 0x5A4230))),
+        Rank(id: 3, name: L("Régulier"), from: 7, to: 9, pose: L("Relâché de face"), image: "rang3", ring: (Color(hex: 0xC07A3A), Color(hex: 0x6E4220))),
+        Rank(id: 4, name: L("Solide"), from: 10, to: 14, pose: L("Écarté des dorsaux"), image: "rang4", ring: (Color(hex: 0xE4E8EC), Color(hex: 0x7D8790))),
+        Rank(id: 5, name: L("Costaud"), from: 15, to: 19, pose: L("Poitrine de profil"), image: "rang5", ring: (Color(hex: 0x4FC39A), Color(hex: 0x1C7556))),
+        Rank(id: 6, name: L("Athlète"), from: 20, to: 29, pose: L("Triceps de profil"), image: "rang6", ring: (Color(hex: 0x4D8DF0), Color(hex: 0x1A3C96))),
+        Rank(id: 7, name: L("Élite"), from: 30, to: 39, pose: L("Abdos et cuisse"), image: "rang7", ring: (Color(hex: 0xB46BF5), Color(hex: 0x5420A6))),
+        Rank(id: 8, name: L("Champion"), from: 40, to: 59, pose: L("Most muscular"), image: "rang8", ring: (Color(hex: 0xFFD54A), Color(hex: 0xA86F00))),
+        Rank(id: 9, name: L("Légende"), from: 60, to: 79, pose: L("Double biceps de dos"), image: "rang9", ring: (Color(hex: 0xFF4D6D), Color(hex: 0x940C2A))),
+        Rank(id: 10, name: L("Titan"), from: 80, to: 100, pose: L("Double biceps du champion"), image: "rang10", ring: (Color(hex: 0xFFC400), Color(hex: 0xFF1E00)))
     ]
     static func rank(forLevel l: Int) -> Int { list.last(where: { $0.from <= l })?.id ?? 1 }
     static func get(_ id: Int) -> Rank { list[min(max(id, 1), list.count) - 1] }
