@@ -73,6 +73,7 @@ struct RankBadge: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(mode == .full ? String(localized: "Rang \(rank.name)") : String(localized: "Rang \(rank.name), pas encore dévoilé"))
         .accessibilityAddTraits(mode == .full ? .isButton : [])
+        .accessibilityIdentifier("rang-\(rank.id)")
     }
 
     private var hasPose: Bool { RankArt.exists(rank.image + "_pose") }

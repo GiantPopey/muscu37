@@ -142,6 +142,23 @@ final class RangsPerformanceTests: XCTestCase {
         XCTAssertLessThanOrEqual(parts["p95", default: 999], 40, "Défilement saccadé (95e centile trop haut)")
         XCTAssertLessThanOrEqual(parts["max", default: 999], 250, "Blocage pendant le défilement")
     }
+    /// Toucher un perso le fait poser ; un glisser qui commence sur un perso fait quand même défiler la page
+    func testToucherUnPersoNeBloquePasLeDefilement() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uitest", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Rangs"].waitForExistence(timeout: 10))
+        app.tabBars.buttons["Rangs"].tap()
+        let badge = app.descendants(matching: .any)["rang-2"]
+        XCTAssertTrue(badge.waitForExistence(timeout: 5))
+        badge.tap()
+        badge.tap()   // deuxième toucher pendant la pose : pas de blocage
+        XCTAssertTrue(badge.exists)
+        let y0 = badge.frame.minY
+        badge.swipeUp()
+        sleep(1)
+        XCTAssertLessThan(badge.frame.minY, y0 - 80, "Le glisser commencé sur un perso n'a pas fait défiler la page")
+    }
 }
 
 /// Échauffement : « Passer le repos » mène à la série d'approche suivante, « Passer l'échauffement » à la 1re vraie série
