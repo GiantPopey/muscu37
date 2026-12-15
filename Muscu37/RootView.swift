@@ -15,6 +15,8 @@ final class UIState {
     var reward: RewardEvent?
     var showProfile = false
     var showMemo = false
+    /// Bulle du mémo masquée par un appui long : elle revient au prochain lancement
+    var memoHidden = false
 }
 
 struct RootView: View {
@@ -42,10 +44,17 @@ struct RootView: View {
 
             VStack(alignment: .trailing, spacing: 10) {
                 Spacer()
-                if ui.tab == 0 { MemoBubble().environment(ui).padding(.trailing, 16) }
                 if engine.active && engine.minimized { MiniCoachBar().padding(.horizontal, 12) }
             }
             .padding(.bottom, 58)
+
+            // Mémo déplaçable sur tout le pourtour (au-dessus de la barre d'onglets et de la mini-barre)
+            if ui.tab == 0 && !ui.memoHidden {
+                MemoBubble().environment(ui)
+                    .padding(.top, 50)
+                    .padding(.bottom, engine.active && engine.minimized ? 150 : 70)
+                    .transition(.scale.combined(with: .opacity))
+            }
 
             if let r = ui.reward {
                 RewardOverlay(event: r) { ui.reward = nil }
@@ -89,6 +98,7 @@ struct RootView: View {
             summary = l
         }
         .task {
+            RankArt.preload()
             if store.data.seenLevel == 0 {
                 store.data.seenLevel = store.progression.level
                 store.save()

@@ -56,6 +56,147 @@ enum Anatomy {
     ]
 
     static func known(_ ex: String) -> Bool { map[ex] != nil }
+
+    /// Groupes musculaires, dans l'ordre d'affichage (haut du corps puis bas)
+    static let order = ["pec_haut", "pec_mil", "pec_bas", "delt_ant", "delt_lat", "delt_post", "traps", "dorsaux", "infra",
+                        "biceps", "triceps", "avantbras", "abdos", "obliques", "lombaires", "fess_max", "fess_moy",
+                        "quad", "adducteurs", "ischios", "mollets"]
+
+    /// Noms courts pour les étiquettes (plusieurs portions → un seul muscle)
+    static let family: [String: String] = [
+        "pec_haut": String(localized: "Pectoraux"), "pec_mil": String(localized: "Pectoraux"), "pec_bas": String(localized: "Pectoraux"),
+        "delt_ant": String(localized: "Épaules"), "delt_lat": String(localized: "Épaules"), "delt_post": String(localized: "Épaules"),
+        "traps": String(localized: "Trapèzes"), "dorsaux": String(localized: "Grand dorsal"), "infra": String(localized: "Coiffe des rotateurs"),
+        "biceps": String(localized: "Biceps"), "triceps": String(localized: "Triceps"), "avantbras": String(localized: "Avant-bras"),
+        "abdos": String(localized: "Abdos"), "obliques": String(localized: "Obliques"), "lombaires": String(localized: "Lombaires"),
+        "fess_max": String(localized: "Fessiers"), "fess_moy": String(localized: "Fessiers"), "quad": String(localized: "Quadriceps"),
+        "adducteurs": String(localized: "Adducteurs"), "ischios": String(localized: "Ischio-jambiers"), "mollets": String(localized: "Mollets")
+    ]
+
+    /// Muscles de plusieurs exercices : principaux, puis en soutien (sans ceux déjà principaux)
+    static func muscles(_ exs: [String]) -> (primary: [String], support: [String]) {
+        var p = Set<String>(), s = Set<String>()
+        for e in exs { if let m = map[e] { p.formUnion(m.0); s.formUnion(m.1) } }
+        s.subtract(p)
+        return (order.filter(p.contains), order.filter(s.contains))
+    }
+
+    /// Noms courts sans doublon, dans l'ordre
+    static func families(_ groups: [String]) -> [String] {
+        var seen = Set<String>(), out: [String] = []
+        for g in groups { if let f = family[g], seen.insert(f).inserted { out.append(f) } }
+        return out
+    }
+}
+
+/// Face et dos d'un coup d'œil : muscles principaux en framboise, muscles en soutien en rose
+struct MuscleBoard: View {
+    @Environment(Store.self) private var store
+    let primary: [String]
+    let support: [String]
+    var body: some View {
+        let sx = store.data.profile.sex == "f" ? "f" : "h"
+        ZStack {
+            Image("anat_fb_\(sx)").resizable().scaledToFit()
+            ForEach(support, id: \.self) { g in
+                Image("mg_\(sx)_\(g)").resizable().renderingMode(.template).scaledToFit().foregroundStyle(Color(hex: 0xF59AAE))
+            }
+            ForEach(primary, id: \.self) { g in
+                Image("mg_\(sx)_\(g)").resizable().renderingMode(.template).scaledToFit().foregroundStyle(Color(hex: 0xD7193F))
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Muscles travaillés : \(Anatomy.families(primary).joined(separator: ", "))"))
+    }
+}
+
+/// Légende et étiquettes des muscles
+struct MuscleChips: View {
+    let primary: [String]
+    let support: [String]
+    var missed: [String] = []
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 14) {
+                Label { Text("Principal") } icon: { Circle().fill(Color(hex: 0xD7193F)).frame(width: 10, height: 10) }
+                Label { Text("En soutien") } icon: { Circle().fill(Color(hex: 0xF59AAE)).frame(width: 10, height: 10) }
+            }
+            .font(.caption.weight(.semibold)).foregroundStyle(T.sub)
+            ChipFlow(items: Anatomy.families(primary).map { ($0, 0) } + Anatomy.families(support).filter { !Anatomy.families(primary).contains($0) }.map { ($0, 1) })
+            if !missed.isEmpty {
+                Text("Pas fait aujourd'hui").sectionLabel().padding(.top, 4)
+                ChipFlow(items: Anatomy.families(missed).map { ($0, 2) })
+            }
+        }
+    }
+}
+
+/// Étiquettes qui passent à la ligne
+struct ChipFlow: View {
+    let items: [(String, Int)]
+    var body: some View {
+        FlowLayout(spacing: 6) {
+            ForEach(Array(items.enumerated()), id: \.offset) { _, it in
+                Text(it.0)
+                    .font(.caption.weight(.semibold))
+                    .strikethrough(it.1 == 2)
+                    .padding(.horizontal, 9).padding(.vertical, 5)
+                    .background(Capsule().fill(it.1 == 0 ? Color(hex: 0xC8313F) : it.1 == 1 ? Color(hex: 0xF7C9D3) : Color(hex: 0xECECEA)))
+                    .foregroundStyle(it.1 == 0 ? .white : it.1 == 1 ? Color(hex: 0x8A1A2B) : T.sub)
+            }
+        }
+    }
+}
+
+struct FlowLayout: Layout {
+    var spacing: CGFloat = 6
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let w = proposal.width ?? 320
+        var x: CGFloat = 0, y: CGFloat = 0, line: CGFloat = 0
+        for v in subviews {
+            let s = v.sizeThatFits(.unspecified)
+            if x + s.width > w && x > 0 { x = 0; y += line + spacing; line = 0 }
+            x += s.width + spacing; line = max(line, s.height)
+        }
+        return CGSize(width: w, height: y + line)
+    }
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x = bounds.minX, y = bounds.minY, line: CGFloat = 0
+        for v in subviews {
+            let s = v.sizeThatFits(.unspecified)
+            if x + s.width > bounds.maxX && x > bounds.minX { x = bounds.minX; y += line + spacing; line = 0 }
+            v.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(s))
+            x += s.width + spacing; line = max(line, s.height)
+        }
+    }
+}
+
+/// Muscles de la séance du jour (ouvert depuis la ligne « Muscles du jour »)
+struct DayMusclesSheet: View {
+    @Environment(Store.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    let dayId: String
+    let week: String
+    var body: some View {
+        let day = P.day(dayId)
+        let d = store.draft(dayId, week)
+        let exs = day.blocks(week).flatMap(\.ex).map { store.actual($0, d) }
+        let m = Anatomy.muscles(exs)
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text(day.titleL + " · " + L("Semaine \(week)")).sectionLabel()
+                    MuscleBoard(primary: m.primary, support: m.support).frame(maxHeight: 420).frame(maxWidth: .infinity)
+                    MuscleChips(primary: m.primary, support: m.support)
+                }
+                .padding(16)
+            }
+            .background(T.bg)
+            .navigationTitle("Muscles du jour")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fermer") { dismiss() } } }
+        }
+    }
 }
 
 /// Planche anatomique : face, profil et dos, muscles de l'exercice en couleur

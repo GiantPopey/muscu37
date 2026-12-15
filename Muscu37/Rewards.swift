@@ -50,11 +50,12 @@ enum Rewards {
             p.sessions += 1
             // XP par étape
             var byStep: [Int: [String]] = [:]
-            for (i, e) in l.entries.enumerated() { byStep[e.step ?? 1000 + i, default: []].append(e.result) }
+            // Une étape validée trop vite est enregistrée mais ne rapporte rien
+            for (i, e) in l.entries.enumerated() where e.fast != true { byStep[e.step ?? 1000 + i, default: []].append(e.result) }
             for (_, r) in byStep { p.xp += stepXP(r) }
             if !l.entries.isEmpty && l.entries.allSatisfy({ $0.result == "ok" }) { p.perfect += 1 }
             // Records : charge réussie plus lourde que toutes les précédentes du même exercice et format
-            for e in l.entries where e.result == "ok" {
+            for e in l.entries where e.result == "ok" && e.fast != true {
                 let k = e.ex + "|" + e.fmt
                 if let b = best[k], e.kg > b { p.xp += recordXP; p.records += 1 }
                 best[k] = max(best[k] ?? 0, e.kg)

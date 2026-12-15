@@ -108,3 +108,71 @@ final class ParcoursTests: XCTestCase {
         shot("11-progres")
     }
 }
+
+/// Page Rangs : ouverture rapide et défilement sans à-coups, mesurés image par image dans l'app
+final class RangsPerformanceTests: XCTestCase {
+    func testRangsOuvertureEtDefilement() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uitest", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Rangs"].waitForExistence(timeout: 10))
+        sleep(2)   // images préparées au lancement
+
+        let t0 = Date()
+        app.tabBars.buttons["Rangs"].tap()
+        let probe = app.staticTexts["frame-probe"]
+        XCTAssertTrue(probe.waitForExistence(timeout: 5))
+        let open = Date().timeIntervalSince(t0)
+        print("MESURE rangs ouverture=\(String(format: "%.2f", open))s")
+        XCTAssertLessThan(open, 2.5, "La page Rangs met trop de temps à s'ouvrir")
+
+        app.buttons["frame-probe-reset"].tap()
+        let scroll = app.scrollViews.firstMatch
+        for _ in 0..<4 { scroll.swipeUp(velocity: .fast) }
+        for _ in 0..<4 { scroll.swipeDown(velocity: .fast) }
+        sleep(1)
+        let summary = probe.label
+        print("MESURE rangs defilement \(summary)")
+        let parts = Dictionary(uniqueKeysWithValues: summary.split(separator: " ").compactMap { p -> (String, Int)? in
+            let kv = p.split(separator: "="); guard kv.count == 2, let v = Int(kv[1]) else { return nil }
+            return (String(kv[0]), v)
+        })
+        XCTAssertGreaterThan(parts["n", default: 0], 60, "Pas assez d'images mesurées")
+        // Sur le simulateur de GitHub (sans GPU) les seuils restent larges ; ils attrapent les vrais blocages
+        XCTAssertLessThanOrEqual(parts["p95", default: 999], 40, "Défilement saccadé (95e centile trop haut)")
+        XCTAssertLessThanOrEqual(parts["max", default: 999], 250, "Blocage pendant le défilement")
+    }
+}
+
+/// Échauffement : « Passer le repos » mène à la série d'approche suivante, « Passer l'échauffement » à la 1re vraie série
+final class EchauffementTests: XCTestCase {
+    private func lancer() -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uitest", "-warmup", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
+        app.launch()
+        XCTAssertTrue(app.buttons["demarrer"].waitForExistence(timeout: 8))
+        app.buttons["demarrer"].tap()
+        XCTAssertTrue(app.buttons["passer"].waitForExistence(timeout: 6))
+        return app
+    }
+    private func texte(_ app: XCUIApplication, _ s: String) -> XCUIElement {
+        app.staticTexts.containing(NSPredicate(format: "label CONTAINS[c] %@", s)).firstMatch
+    }
+
+    func testPasserLeReposMeneALaSerieDApproche() {
+        let app = lancer()
+        XCTAssertTrue(texte(app, "cardio").exists, "Le coach commence par le cardio d'échauffement")
+        app.buttons["passer"].tap()
+        XCTAssertTrue(app.buttons["fait"].waitForExistence(timeout: 5))
+        XCTAssertTrue(texte(app, "8 rép").waitForExistence(timeout: 3), "Après le cardio vient la série d'approche à 8 répétitions")
+        XCTAssertTrue(texte(app, "Développé incliné").exists, "…du premier exercice, pas du suivant")
+    }
+
+    func testPasserLEchauffementMeneALaPremiereVraieSerie() {
+        let app = lancer()
+        app.buttons["passer-echauffement"].tap()
+        XCTAssertTrue(app.buttons["fait"].waitForExistence(timeout: 5))
+        XCTAssertFalse(texte(app, "Approche").exists, "Plus de série d'approche")
+        XCTAssertTrue(texte(app, "Développé incliné").exists, "On reste sur le premier exercice")
+    }
+}

@@ -49,6 +49,7 @@ final class SoundKit: NSObject, AVAudioPlayerDelegate {
     private var cache: [String: AVAudioPlayer] = [:]
     private var current: AVAudioPlayer?
     private var keepAlive: AVAudioPlayer?
+    private var countdownPlayer: AVAudioPlayer?
     private var sessionOn = false
     private var ducked = false
     private let voice = AVSpeechSynthesizer()
@@ -149,7 +150,37 @@ final class SoundKit: NSObject, AVAudioPlayerDelegate {
         play("fin-\(choice.file)-\(repeats)", duck: true) { SoundKit.repeated(choice.file, repeats) }
     }
 
-    /// Petit bip du décompte des 5 dernières secondes
+    /// Décompte des 5 dernières secondes joué d'un seul tenant : 5 bips à exactement 1 s d'écart, puis le son de fin.
+    /// (Des bips lancés un par un partaient chacun avec un retard différent : le rythme semblait s'accélérer.)
+    func countdown(endingAt end: Date) {
+        guard Prefs.sound, Prefs.countdown else { return }
+        let c = Prefs.choice, n = Prefs.repeats
+        q.async {
+            self.countdownPlayer?.stop()
+            self.activate(duck: Prefs.duck)
+            let key = "decompte-\(c.file)-\(n)"
+            guard let p = self.player(key, { SoundKit.countdownPCM(final: c == .voix ? nil : SoundKit.repeated(c.file, n)) }) else { return }
+            let delay = end.timeIntervalSinceNow - 5
+            if delay <= 0 {
+                p.currentTime = min(-delay, max(p.duration - 0.05, 0))
+                p.play()
+            } else {
+                p.currentTime = 0
+                p.play(atTime: p.deviceCurrentTime + delay)
+            }
+            self.current = p
+            self.countdownPlayer = p
+        }
+    }
+
+    func cancelCountdown() {
+        q.async {
+            self.countdownPlayer?.stop()
+            self.countdownPlayer = nil
+        }
+    }
+
+    /// Petit bip seul (aperçu dans les réglages)
     func tick() {
         guard Prefs.sound, Prefs.countdown else { return }
         play("tic", duck: true) { SoundKit.repeated("tic", 1) }
@@ -239,18 +270,17 @@ enum Haptics {
     @MainActor private static var foreground: Bool { UIApplication.shared.applicationState == .active }
 
     /// Fin de repos : son de fin et vibration forte
-    @MainActor static func alert() {
+    @MainActor static func alert(sound: Bool = true) {
         if Prefs.haptics {
             if foreground { notif.notificationOccurred(.success) } else { AudioServicesPlaySystemSound(kSystemSoundID_Vibrate) }
         }
-        SoundKit.shared.end()
+        if sound { SoundKit.shared.end() }
     }
     /// Une seconde du décompte : bip court et vibration courte
     @MainActor static func countdown() {
         if Prefs.haptics {
             if foreground { rigid.impactOccurred(intensity: 0.9); rigid.prepare() } else { AudioServicesPlaySystemSound(kSystemSoundID_Vibrate) }
         }
-        SoundKit.shared.tick()
     }
     @MainActor static func tap() {
         if Prefs.haptics { light.impactOccurred() }

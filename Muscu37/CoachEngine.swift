@@ -40,6 +40,8 @@ final class CoachEngine {
     @ObservationIgnored private var lastSecond = -1
     @ObservationIgnored private var pauseStart: Date?
     @ObservationIgnored private var quietNotif = false
+    /// Décompte sonore déjà programmé pour ce repos
+    @ObservationIgnored private var countdownArmed = false
     private var store: Store { Store.shared }
 
     var step: Step? { at < steps.count ? steps[at] : nil }
@@ -133,6 +135,20 @@ final class CoachEngine {
 
     func skipRest() { if isRest { advance() } }
 
+    /// Va directement à une série de l'étape, en avant ou en arrière.
+    /// La série en cours n'est pas comptée ; en revenant en arrière, les séries refaites ne comptent qu'une fois.
+    func jump(to i: Int) {
+        guard i >= 0, i < steps.count, i != at else { return }
+        if let p = pauseStart { addPaused(Date().timeIntervalSince(p)) }
+        pauseStart = nil
+        closeMark(done: false)
+        if i < at { forgetMarks(i, at - 1) }
+        end = nil
+        paused = nil
+        at = i
+        enter(keepEnd: false)
+    }
+
     /// Passe directement à la première vraie série
     func skipWarmup() {
         guard let i = steps.firstIndex(where: { !$0.warm }) else { return }
@@ -156,6 +172,7 @@ final class CoachEngine {
         }
         Haptics.tap()
         lastSecond = -1
+        resetCountdown()
         scheduleNotif()
         persist()
         updateActivity()
@@ -166,6 +183,7 @@ final class CoachEngine {
         if let p = paused { paused = p + s } else if let e = end { end = e.addingTimeInterval(s) }
         restTotal += s
         lastSecond = -1
+        resetCountdown()
         scheduleNotif()
         persist()
         updateActivity()
@@ -180,6 +198,7 @@ final class CoachEngine {
 
     /// Ferme le coach. La séance reste en cours : ce qui est fait est gardé.
     func quit() {
+        resetCountdown()
         closeMark(done: false)
         Notif.cancel("coach")
         Notif.cancel("presence")
@@ -234,9 +253,16 @@ final class CoachEngine {
             scheduleNotif()
         }
         lastSecond = -1
-        quietNotif = false
+        resetCountdown()
         persist()
         updateActivity()
+    }
+
+    /// Annule le décompte sonore programmé (pause, +15 s, série suivante, sortie)
+    private func resetCountdown() {
+        if countdownArmed { SoundKit.shared.cancelCountdown() }
+        countdownArmed = false
+        quietNotif = false
     }
 
     /// Notification de fin de repos : 5 s avant la fin, avec tout le décompte dans le son
@@ -307,6 +333,15 @@ final class CoachEngine {
         store.setDraft(d, dayId, week)
     }
 
+    private func forgetMarks(_ a: Int, _ b: Int) {
+        guard !free, a <= b, b < steps.count else { return }
+        var d = store.draft(dayId, week)
+        for s in steps[a...b] where s.work {
+            if let k = d.times.lastIndex(where: { $0.b == blockIndex && $0.x == s.ex && $0.l == s.label && $0.w }) { d.times.remove(at: k) }
+        }
+        store.setDraft(d, dayId, week)
+    }
+
     private func addPaused(_ secs: Double) {
         guard !free, secs > 0 else { return }
         var d = store.draft(dayId, week)
@@ -362,13 +397,21 @@ final class CoachEngine {
             Notif.cancel("coach")
             Notif.schedule(id: "coach", at: e, title: String(localized: "Repos terminé"), body: body, sound: nil, urgent: true)
         }
+        // Un seul son pour tout le décompte, programmé à l'échantillon près
+        if !countdownArmed && Prefs.countdown && left <= 6.2 && left > 0.4 {
+            countdownArmed = true
+            SoundKit.shared.countdown(endingAt: e)
+        }
         if sec != lastSecond {
             lastSecond = sec
             if (1...5).contains(sec) && Prefs.countdown { Haptics.countdown() }
         }
         if left <= 0 {
-            // Revenu longtemps après la fin : la notification a déjà sonné
-            if left > -3 { Haptics.alert() }
+            // Revenu longtemps après la fin : la notification a déjà sonné.
+            // Le son de fin fait partie du décompte, sauf pour la voix.
+            let played = countdownArmed && Prefs.choice != .voix
+            countdownArmed = false
+            if left > -3 { Haptics.alert(sound: !played) }
             advance()
         }
     }

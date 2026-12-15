@@ -17,11 +17,13 @@ struct Entry: Codable, Hashable {
     var why: String? = nil
     /// Ressenti : 0 trop facile, 1 facile, 2 normal, 3 difficile, 4 très difficile
     var feel: Int? = nil
+    /// Étape validée en moins de la moitié de son temps prévu : enregistrée, mais sans XP ni record
+    var fast: Bool? = nil
 
     init(ex: String, fmt: String, kg: Double, ok: Bool, step: Int? = nil, res: String? = nil,
-         last: [Int]? = nil, why: String? = nil, feel: Int? = nil) {
+         last: [Int]? = nil, why: String? = nil, feel: Int? = nil, fast: Bool? = nil) {
         self.ex = ex; self.fmt = fmt; self.kg = kg; self.ok = ok; self.step = step
-        self.res = res; self.last = last; self.why = why; self.feel = feel
+        self.res = res; self.last = last; self.why = why; self.feel = feel; self.fast = fast
     }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -34,6 +36,7 @@ struct Entry: Codable, Hashable {
         last = try? c.decode([Int].self, forKey: .last)
         why = try? c.decode(String.self, forKey: .why)
         feel = try? c.decode(Int.self, forKey: .feel)
+        fast = try? c.decode(Bool.self, forKey: .fast)
     }
     /// Résultat, y compris pour les anciennes séances (avant la v2 : seulement « réussi » ou non)
     var result: String { res ?? (ok ? "ok" : "part") }
@@ -250,7 +253,7 @@ final class Store {
         if Store.isUITest {
             UserDefaults.standard.set(true, forKey: "sound")
             UserDefaults.standard.set(true, forKey: "haptics")
-            UserDefaults.standard.set(false, forKey: "warmup")
+            UserDefaults.standard.set(ProcessInfo.processInfo.arguments.contains("-warmup"), forKey: "warmup")
             UserDefaults.standard.set(true, forKey: "memoHintSeen")
             data.profile.name = "Yen"
             save()
@@ -534,17 +537,30 @@ final class Store {
 
     /// Construit la séance à enregistrer à partir du brouillon : toutes les étapes, faites ou non,
     /// y compris celles interrompues en cours de route (d'après les séries chronométrées).
+    /// Temps prévu d'une étape : repos + environ 25 s par série
+    static func plannedSecs(_ b: Block, fmt: String) -> Double {
+        let st = P.steps(b, fmt: fmt)
+        return st.reduce(0) { $0 + ($1.work ? 25 : Double($1.secs)) }
+    }
+
+    /// Étape faite en moins de la moitié de son temps prévu (d'après les chronos), ou cochée sans coach
+    static func tooFast(_ times: [TimeMark], block i: Int, b: Block, fmt: String, now: Date = Date()) -> Bool {
+        let spent = times.filter { $0.b == i && !$0.warm }.reduce(0.0) { $0 + max(0, ($1.e ?? now).timeIntervalSince($1.s)) }
+        return spent < plannedSecs(b, fmt: fmt) * 0.5
+    }
+
     func buildLog(day: Day, week: String, _ d: Draft, date: String = Store.today()) -> LogItem {
         var entries: [Entry] = []
         for (i, b) in day.blocks(week).enumerated() {
             let f = P.fmt(b, upper: day.upper, week: week)
+            let fast = Store.tooFast(d.times, block: i, b: b, fmt: f)
             for x in b.ex {
                 let k = x + "|" + f
                 let real = actual(x, d)
                 guard let r = d.res[k] ?? Store.partial(d.times, block: i, ex: real, b: b) else { continue }
                 let kg = d.kg[k] ?? startKg(real, f) ?? 0
                 entries.append(Entry(ex: real, fmt: f, kg: kg, ok: r.state == "ok", step: i, res: r.state,
-                                     last: r.last, why: r.why, feel: r.feel))
+                                     last: r.last, why: r.why, feel: r.feel, fast: fast && r.state != "skip" ? true : nil))
             }
         }
         var log = LogItem(id: date + "-" + day.id, date: date, day: day.id, week: week, entries: entries)

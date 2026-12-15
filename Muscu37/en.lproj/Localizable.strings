@@ -486,3 +486,19 @@
 "Étape terminée + bonus « tout réussi »" = "Step done + “all completed” bonus";
 "étapes" = "steps";
 "≈ 70 % du max" = "≈ 70% of max";
+
+/* v2.2 */
+"Pectoraux" = "Chest";
+"Coiffe des rotateurs" = "Rotator cuff";
+"Fessiers" = "Glutes";
+"Principal" = "Main";
+"Muscles du jour" = "Muscles worked today";
+"Ouvre la liste des séries pour aller directement à l'une d'elles" = "Opens the list of sets to jump straight to one";
+"Progression de l'étape" = "Step progress";
+"Séries de l'étape" = "Sets in this step";
+"Mémo de la méthode · maintiens pour masquer" = "Method memo · hold to hide";
+"Maintiens pour masquer la bulle jusqu'à la prochaine ouverture" = "Hold to hide the bubble until the app is reopened";
+"Étape validée trop vite : elle est enregistrée, mais sans XP." = "Step validated too fast: it is saved, but earns no XP.";
+"%lld %% fait" = "%lld%% done";
+"%lld sur %lld" = "%1$lld of %2$lld";
+"Masquer la bulle" = "Hide the bubble";

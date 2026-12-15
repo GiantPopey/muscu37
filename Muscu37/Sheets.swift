@@ -79,6 +79,8 @@ struct ResultSheet: View {
                         Button("Effacer") {
                             var dd = store.draft(target.day, target.week)
                             dd.res[key] = nil
+                            // Étape décochée : ses XP ne comptent plus (elle pourra être récompensée à nouveau)
+                            dd.rewarded.removeAll { $0 == target.block }
                             store.setDraft(dd, target.day, target.week)
                             dismiss()
                         }
@@ -302,6 +304,22 @@ struct StepFeelSheet: View {
                     Text("Étape \(target.block + 1) terminée").sectionLabel()
                     Text("Comment c'était ?").font(.largeTitle.weight(.heavy))
                     Text("Pense à la dernière série, la plus dure.").font(.subheadline).foregroundStyle(T.sub)
+                    if let b = block, Store.tooFast(d.times, block: target.block, b: b, fmt: fmt) {
+                        Label("Étape validée trop vite : elle est enregistrée, mais sans XP.", systemImage: "hourglass")
+                            .font(.footnote.weight(.semibold)).foregroundStyle(T.accent)
+                            .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                            .background(RoundedRectangle(cornerRadius: 12).fill(T.accentSoft))
+                    }
+                    // Muscles travaillés pendant cette étape
+                    let mm = Anatomy.muscles((block?.ex ?? []).map { store.actual($0, d) })
+                    if !mm.primary.isEmpty {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Muscles travaillés").sectionLabel()
+                            MuscleBoard(primary: mm.primary, support: mm.support).frame(height: 260).frame(maxWidth: .infinity)
+                            MuscleChips(primary: mm.primary, support: mm.support)
+                        }
+                        .padding(14).card()
+                    }
                     ForEach(block?.ex ?? [], id: \.self) { x in
                         let real = store.actual(x, d)
                         VStack(alignment: .leading, spacing: 8) {
@@ -343,7 +361,8 @@ struct StepFeelSheet: View {
             results.append(s)
         }
         var xp = 0
-        if !dd.rewarded.contains(target.block) {
+        let fast = block.map { Store.tooFast(dd.times, block: target.block, b: $0, fmt: fmt) } ?? true
+        if !dd.rewarded.contains(target.block) && !fast {
             dd.rewarded.append(target.block)
             xp = Rewards.stepXP(results)
         }

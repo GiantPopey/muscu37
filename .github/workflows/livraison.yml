@@ -88,13 +88,13 @@ jobs:
             -resultBundlePath result.xcresult \
             CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO > test.log 2>&1
           echo "STATUS=$?" >> "$GITHUB_ENV"
-          grep -E "Test Case .*(passed|failed)|error:|\*\* TEST" test.log | tail -60
+          grep -E "Test Case .*(passed|failed)|error:|MESURE|\*\* TEST" test.log | tail -60
       - name: Captures et rapport
         if: always()
         run: |
           mkdir -p out
           xcrun xcresulttool export attachments --path result.xcresult --output-path out || true
-          grep -E "Test Case .*(passed|failed)|error:|\*\* TEST" test.log > out/tests.txt || tail -80 test.log > out/tests.txt
+          grep -E "Test Case .*(passed|failed)|error:|MESURE|\*\* TEST" test.log > out/tests.txt || tail -80 test.log > out/tests.txt
           cp simulateur.txt out/ || true
           cd out && gh release upload tests ./* --repo "$REPO" --clobber
       - name: Résultat

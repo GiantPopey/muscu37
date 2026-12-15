@@ -7,6 +7,7 @@ struct TodayView: View {
     @State private var returnDays: Int?
     @State private var resultFor: ResultTarget?
     @State private var showAdvice = false
+    @State private var showMuscles = false
     @State private var showEditor = false
     @State private var msg = ""
 
@@ -21,8 +22,10 @@ struct TodayView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     header(week: week)
-                    if let o = store.openSession() { ongoing(o) }
+                    // Coach en route : la mini-barre du bas suffit, pas de deuxième carte
+                    if !CoachEngine.shared.active, let o = store.openSession() { ongoing(o) }
                     hero(day: day, week: week, blocks: blocks, done: doneCount)
+                    musclesRow(day: day, week: week, draft: draft)
                     Picker("Jour", selection: $dayId) {
                         ForEach(P.days) { d in Text(d.shortL).tag(d.id) }
                     }
@@ -105,16 +108,41 @@ struct TodayView: View {
         }
     }
 
+    /// Muscles du jour : une ligne repliée ; l'image s'ouvre au toucher
+    private func musclesRow(day: Day, week: String, draft: Draft) -> some View {
+        let m = Anatomy.muscles(day.blocks(week).flatMap(\.ex).map { store.actual($0, draft) })
+        return Button { showMuscles = true } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "figure.arms.open").font(.headline).foregroundStyle(T.accent)
+                    .frame(width: 40, height: 40).background(Circle().fill(T.accentSoft))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Muscles du jour").font(.headline).foregroundStyle(T.ink)
+                    Text(Anatomy.families(m.primary).joined(separator: ", ")).font(.caption).foregroundStyle(T.sub).lineLimit(2)
+                }
+                Spacer()
+                Image(systemName: "chevron.right").foregroundStyle(T.sub)
+            }
+            .padding(14).card()
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("muscles-du-jour")
+        .sheet(isPresented: $showMuscles) {
+            DayMusclesSheet(dayId: day.id, week: week).environment(store).presentationDetents([.large])
+        }
+    }
+
     /// Séance commencée et pas terminée : reprise d'un toucher, sans question à l'ouverture
     private func ongoing(_ o: (day: String, week: String, draft: Draft)) -> some View {
         let d = P.day(o.day)
-        let total = d.blocks(o.week).reduce(0) { n, b in n + P.steps(b, fmt: P.fmt(b, upper: d.upper, week: o.week)).filter(\.work).count }
+        // Les paliers 3-4-5-6-7 comptent chacun : on montre un pourcentage plutôt qu'un nombre de « séries » trompeur
+        let total = d.blocks(o.week).reduce(0) { n, b in n + P.steps(b, fmt: P.fmt(b, upper: d.upper, week: o.week)).filter { $0.work && !$0.warm }.count }
+        let pct = total > 0 ? Int((Double(o.draft.doneSets) / Double(total) * 100).rounded()) : 0
         return HStack(spacing: 12) {
             Image(systemName: "timer").font(.title3.bold()).foregroundStyle(T.accent)
                 .frame(width: 44, height: 44).background(Circle().fill(T.accentSoft))
             VStack(alignment: .leading, spacing: 2) {
                 Text("Séance en cours · \(d.titleL)").font(.headline)
-                Text("\(o.draft.doneSets)/\(total) séries").font(.caption).foregroundStyle(T.sub)
+                Text("\(min(pct, 100)) % fait").font(.caption).foregroundStyle(T.sub)
             }
             Spacer()
             Menu {

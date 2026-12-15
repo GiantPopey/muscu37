@@ -23,7 +23,9 @@ struct RankBadge: View {
                 .padding(8)
                 .overlay {
                     if mode == .full && rank.id >= 5 && Prefs.rewardAnim && live {
-                        Rectangle().fill(.white.opacity(0.45)).frame(width: size * 0.28).blur(radius: 8)
+                        // Reflet en dégradé : même rendu qu'un flou, sans recalcul à chaque image
+                        Rectangle().fill(LinearGradient(colors: [.white.opacity(0), .white.opacity(0.45), .white.opacity(0)], startPoint: .leading, endPoint: .trailing))
+                            .frame(width: size * 0.36)
                             .rotationEffect(.degrees(25))
                             .offset(x: shine ? size : -size)
                             .padding(8)
@@ -42,7 +44,13 @@ struct RankBadge: View {
             }
         }
         .frame(width: size, height: size)
-        .shadow(color: mode == .full && rank.id >= 7 ? Color(hex: 0xFFD76E).opacity(move ? 0.9 : 0) : .clear, radius: 14)
+        .background {
+            // Halo fixe des grands rangs (une ombre animée se recalcule à chaque image)
+            if mode == .full && rank.id >= 7 {
+                Circle().fill(RadialGradient(colors: [Color(hex: 0xFFD76E).opacity(0.75), .clear], center: .center, startRadius: size * 0.42, endRadius: size * 0.62))
+                    .frame(width: size * 1.3, height: size * 1.3)
+            }
+        }
         .keyframeAnimator(initialValue: BoomValues(), trigger: taps) { v, k in
             v.scaleEffect(k.scale).rotationEffect(.degrees(k.angle))
         } keyframes: { _ in
@@ -85,18 +93,17 @@ struct RankBadge: View {
 
     @ViewBuilder private var art: some View {
         let big = size * 1.18
-        let img = Image(rank.image).resizable().scaledToFit().frame(width: big, height: big)
         switch mode {
         case .full:
-            img.offset(y: -size * 0.09 + idleOffset)
+            RankArt.image(rank.image).resizable().scaledToFit().frame(width: big, height: big)
+                .offset(y: -size * 0.09 + idleOffset)
                 .rotationEffect(.degrees(rockAngle), anchor: .bottom)
                 .scaleEffect(x: 1, y: rank.id == 1 && move ? 0.985 : 1, anchor: .bottom)
-        case .near:
-            img.offset(y: -size * 0.09).grayscale(0.5).blur(radius: 3).drawingGroup()
-        case .hint:
-            img.offset(y: -size * 0.09).brightness(-1).blur(radius: 4).opacity(0.6).drawingGroup()
-        case .shadow:
-            img.offset(y: -size * 0.05).brightness(-1).blur(radius: 11).opacity(0.45).scaleEffect(0.8).drawingGroup()
+        case .near, .hint, .shadow:
+            // Versions floutées calculées une fois pour toutes (marge de 64 px autour des 512 px d'origine)
+            RankArt.image(rank.image + (mode == .near ? "_near" : mode == .hint ? "_hint" : "_shadow"))
+                .resizable().scaledToFit().frame(width: big * 1.25, height: big * 1.25)
+                .offset(y: -size * (mode == .shadow ? 0.05 : 0.09))
         }
     }
 
@@ -140,6 +147,7 @@ struct RanksView: View {
     @Environment(Store.self) private var store
     @Environment(UIState.self) private var ui
     @State private var showSkins = false
+    @State private var stripes = false
     private let gap: CGFloat = 210
     private let top: CGFloat = 110
 
@@ -157,24 +165,15 @@ struct RanksView: View {
                         let path = RankPath(points: pts)
                         ZStack(alignment: .topLeading) {
                             path.stroke(Color(hex: 0xE2DFD7), style: StrokeStyle(lineWidth: 18, lineCap: .round, lineJoin: .round))
-                            TimelineView(.animation(minimumInterval: 1 / 30, paused: !live)) { tl in
-                                let t = tl.date.timeIntervalSinceReferenceDate
-                                ZStack {
-                                    path.stroke(Color(hex: 0xCFCAC0), style: StrokeStyle(lineWidth: 4, lineCap: .round, dash: [6, 12], dashPhase: -CGFloat(t * 22)))
-                                    path.trim(from: 0, to: done)
-                                        .stroke(T.accent, style: StrokeStyle(lineWidth: 18, lineCap: .round, lineJoin: .round))
-                                    path.trim(from: 0, to: done)
-                                        .stroke(.white.opacity(0.75), style: StrokeStyle(lineWidth: 5, lineCap: .round, dash: [10, 14], dashPhase: -CGFloat(t * 48)))
-                                    if done > 0.01 {
-                                        let c = (t.truncatingRemainder(dividingBy: 3)) / 3 * done
-                                        path.trim(from: max(0, c - 0.012), to: c)
-                                            .stroke(Color(hex: 0xFFE9A8).opacity(0.7), style: StrokeStyle(lineWidth: 16, lineCap: .round))
-                                        path.trim(from: max(0, c - 0.006), to: c)
-                                            .stroke(.white, style: StrokeStyle(lineWidth: 10, lineCap: .round))
-                                    }
-                                }
-                                .drawingGroup()
+                            // Chemin dessiné une seule fois : rien ne se redessine pendant le défilement
+                            ZStack {
+                                path.stroke(Color(hex: 0xCFCAC0), style: StrokeStyle(lineWidth: 4, lineCap: .round, dash: [6, 12]))
+                                path.trim(from: 0, to: done)
+                                    .stroke(T.accent, style: StrokeStyle(lineWidth: 18, lineCap: .round, lineJoin: .round))
+                                path.trim(from: 0, to: done)
+                                    .stroke(.white.opacity(0.75), style: StrokeStyle(lineWidth: 5, lineCap: .round, dash: [10, 14]))
                             }
+                            .drawingGroup()
                             ForEach(Ranks.list) { r in
                                 let i = r.id - 1
                                 let mode = revealMode(r.id, p)
@@ -200,6 +199,7 @@ struct RanksView: View {
                 }
             }
             .background(T.bg)
+            .overlay(alignment: .topLeading) { if Store.isUITest { FrameProbeLabel() } }
             .navigationTitle("Rangs")
             .navigationDestination(isPresented: $showSkins) { SkinsView() }
         }
@@ -244,16 +244,14 @@ struct RanksView: View {
             GeometryReader { g in
                 ZStack(alignment: .leading) {
                     Capsule().fill(T.line)
-                    TimelineView(.animation(minimumInterval: 1 / 30, paused: !live)) { tl in
-                        let off = CGFloat(tl.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1)) * 28
-                        Capsule().fill(T.accent)
-                            .overlay(
-                                HStack(spacing: 14) { ForEach(0..<40, id: \.self) { _ in Rectangle().fill(.white.opacity(0.22)).frame(width: 14).rotationEffect(.degrees(30)) } }
-                                    .offset(x: -off)
-                            )
-                            .clipShape(Capsule())
-                            .frame(width: max(22, g.size.width * min(max(p.levelProgress, 0), 1)))
-                    }
+                    Capsule().fill(T.accent)
+                        .overlay(alignment: .leading) {
+                            HStack(spacing: 14) { ForEach(0..<40, id: \.self) { _ in Rectangle().fill(.white.opacity(0.22)).frame(width: 14).rotationEffect(.degrees(30)) } }
+                                .offset(x: stripes && live ? -28 : 0)
+                        }
+                        .clipShape(Capsule())
+                        .frame(width: max(22, g.size.width * min(max(p.levelProgress, 0), 1)))
+                        .onAppear { withAnimation(.linear(duration: 1).repeatForever(autoreverses: false)) { stripes = true } }
                     Text("\(p.level + 1)").font(.caption.weight(.heavy)).foregroundStyle(T.sub)
                         .frame(maxWidth: .infinity, alignment: .trailing).padding(.trailing, 8)
                 }
@@ -403,7 +401,7 @@ struct SkinTile: View {
         .background(RoundedRectangle(cornerRadius: 16).fill(dark ? Color(hex: skin.rarity == .legendaire ? 0x1E1708 : 0x160F26) : T.card))
         .overlay {
             if dark && Prefs.rewardAnim {
-                Rectangle().fill(.white.opacity(0.35)).frame(width: 30).blur(radius: 8).rotationEffect(.degrees(25))
+                Rectangle().fill(LinearGradient(colors: [.white.opacity(0), .white.opacity(0.35), .white.opacity(0)], startPoint: .leading, endPoint: .trailing)).frame(width: 46).rotationEffect(.degrees(25))
                     .offset(x: shine ? 120 : -120)
                     .clipShape(RoundedRectangle(cornerRadius: 16))
                     .allowsHitTesting(false)
@@ -458,5 +456,75 @@ struct SkinDetail: View {
         }
         .padding(20)
         .background(T.bg)
+    }
+}
+
+/// Images des rangs décodées à l'avance (au lancement), pour une ouverture instantanée de l'onglet
+enum RankArt {
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var cache: [String: UIImage] = [:]
+
+    static func image(_ name: String) -> Image {
+        lock.lock(); let ui = cache[name]; lock.unlock()
+        if let ui { return Image(uiImage: ui) }
+        return Image(name)
+    }
+
+    static func preload() {
+        var names: [String] = []
+        for r in Ranks.list { names += [r.image, r.image + "_near", r.image + "_hint", r.image + "_shadow"] }
+        let all = Set(names)
+        Task.detached(priority: .utility) {
+            for n in all {
+                guard let ui = UIImage(named: n)?.preparingForDisplay() else { continue }
+                lock.lock(); cache[n] = ui; lock.unlock()
+            }
+        }
+    }
+}
+
+/// Tests automatiques seulement : mesure l'écart entre deux images affichées pendant que la page Rangs est ouverte
+@Observable final class FrameProbe: NSObject {
+    static let shared = FrameProbe()
+    private var link: CADisplayLink?
+    private var last: CFTimeInterval = 0
+    private var gaps: [Double] = []
+    var summary = "n=0"
+
+    func start() {
+        guard link == nil else { return }
+        gaps = []; last = 0
+        let l = CADisplayLink(target: self, selector: #selector(step(_:)))
+        l.add(to: .main, forMode: .common)
+        link = l
+    }
+
+    @objc private func step(_ l: CADisplayLink) {
+        if last > 0 { gaps.append((l.timestamp - last) * 1000) }
+        last = l.timestamp
+        if gaps.count % 30 == 0, !gaps.isEmpty {
+            let sorted = gaps.sorted()
+            let p95 = sorted[Int(Double(sorted.count - 1) * 0.95)]
+            let slow = gaps.filter { $0 > 50 }.count
+            summary = "n=\(gaps.count) p95=\(Int(p95.rounded())) max=\(Int((sorted.last ?? 0).rounded())) slow=\(slow)"
+        }
+    }
+
+    func reset() { gaps = []; last = 0; summary = "n=0" }
+}
+
+struct FrameProbeLabel: View {
+    @State private var probe = FrameProbe.shared
+    var body: some View {
+        HStack(spacing: 0) {
+            Text(probe.summary).font(.system(size: 1))
+                .accessibilityIdentifier("frame-probe")
+                .accessibilityLabel(probe.summary)
+            Button("reset") { probe.reset() }.font(.system(size: 1))
+                .accessibilityIdentifier("frame-probe-reset")
+        }
+        .frame(width: 2, height: 2)
+        .opacity(0.02)
+        .onAppear { probe.start() }
     }
 }

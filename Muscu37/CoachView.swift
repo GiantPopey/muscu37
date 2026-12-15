@@ -9,6 +9,7 @@ struct CoachView: View {
     @State private var showEnd = false
     @State private var confirmAbandon = false
     @State private var muscles: String?
+    @State private var showSets = false
 
     var body: some View {
         let s = engine.step
@@ -24,11 +25,20 @@ struct CoachView: View {
                     .accessibilityLabel("Réduire le coach")
                     .accessibilityIdentifier("fermer-coach")
                     Spacer()
-                    VStack(spacing: 2) {
-                        Text(engine.free ? String(localized: "Minuteur") : (engine.inWarmup ? String(localized: "Échauffement") : String(localized: "Étape \(engine.blockIndex + 1) · \(min(engine.at + 1, engine.steps.count))/\(engine.steps.count)")))
-                            .sectionLabel()
-                        if !engine.free { SessionClock(dayId: engine.dayId, week: engine.week) }
+                    // Un toucher ouvre la liste des séries de l'étape pour aller directement à l'une d'elles
+                    Button { if !engine.free { showSets = true } } label: {
+                        VStack(spacing: 2) {
+                            HStack(spacing: 4) {
+                                Text(engine.free ? String(localized: "Minuteur") : (engine.inWarmup ? String(localized: "Échauffement") : String(localized: "Étape \(engine.blockIndex + 1) · \(min(engine.at + 1, engine.steps.count))/\(engine.steps.count)")))
+                                    .sectionLabel()
+                                if !engine.free { Image(systemName: "list.bullet").font(.caption2.bold()).foregroundStyle(T.sub) }
+                            }
+                            if !engine.free { SessionClock(dayId: engine.dayId, week: engine.week) }
+                        }
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("liste-series")
+                    .accessibilityHint("Ouvre la liste des séries pour aller directement à l'une d'elles")
                     Spacer()
                     Button { showMemo = true } label: {
                         Text("?").font(.title3.weight(.heavy)).frame(width: 44, height: 44).background(Circle().fill(T.card))
@@ -47,9 +57,10 @@ struct CoachView: View {
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
 
-                ProgressView(value: Double(engine.at), total: Double(max(engine.steps.count, 1)))
-                    .tint(T.accent)
+                StepProgressBar()
                     .padding(.horizontal, 16).padding(.top, 10)
+                    .contentShape(Rectangle())
+                    .onTapGesture { if !engine.free { showSets = true } }
 
                 Spacer(minLength: 10)
                 if let s {
@@ -99,6 +110,7 @@ struct CoachView: View {
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         .sheet(isPresented: $showMemo) { MemoView() }
+        .sheet(isPresented: $showSets) { SetListSheet().presentationDetents([.medium, .large]) }
         .sheet(item: Binding(get: { muscles.map { SkinID(id: $0) } }, set: { muscles = $0?.id })) { m in
             MuscleSheet(ex: m.id).environment(store)
         }
@@ -148,11 +160,14 @@ struct CoachView: View {
     }
 
     private func restView(_ s: Step) -> some View {
-        VStack(spacing: 10) {
-            Text(engine.free ? String(localized: "Minuteur") : s.label).font(.subheadline.weight(.heavy)).textCase(.uppercase).foregroundStyle(T.accent)
+        VStack(spacing: 8) {
+            // Ce qui se passe maintenant en gros (repos, échauffement) ; la suite en petit, pour ne pas croire que l'exercice dure
+            Text(engine.free ? String(localized: "Minuteur") : s.label).font(T.display(44)).textCase(.uppercase)
+                .foregroundStyle(T.accent).lineLimit(1).minimumScaleFactor(0.5).padding(.horizontal, 20)
             if let n = engine.nextWork {
-                Text(P.name(n.ex)).font(T.display(34)).textCase(.uppercase).lineLimit(1).minimumScaleFactor(0.6)
-                Text(String(localized: "Ensuite : ") + n.label).font(.subheadline).foregroundStyle(T.sub)
+                Text(String(localized: "Ensuite : ") + P.name(n.ex) + " · " + n.label)
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(T.sub)
+                    .multilineTextAlignment(.center).lineLimit(2).padding(.horizontal, 24)
             }
             TimelineView(.animation(paused: engine.isPaused)) { tl in
                 let left = engine.remaining(tl.date)
@@ -331,5 +346,69 @@ struct MemoView: View {
             .foregroundStyle(accent ? T.accent : T.ink)
             .frame(maxWidth: .infinity, minHeight: 38)
             .background(head ? T.line : T.card)
+    }
+}
+
+/// Barre de progression de l'étape : la part faite est rouge dès le début et avance pendant les repos
+struct StepProgressBar: View {
+    @State private var engine = CoachEngine.shared
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { tl in
+            let total = Double(max(engine.steps.count, 1))
+            let inRest = engine.isRest && engine.restTotal > 0 ? 1 - engine.remaining(tl.date) / engine.restTotal : 0
+            let frac = min(max((Double(engine.at) + inRest) / total, 0.015), 1)
+            GeometryReader { g in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color(hex: 0xE4E4E0))
+                    Capsule().fill(T.accent).frame(width: g.size.width * frac)
+                }
+            }
+            .frame(height: 6)
+            .animation(.easeInOut(duration: 0.4), value: frac)
+        }
+        .accessibilityElement()
+        .accessibilityLabel("Progression de l'étape")
+        .accessibilityValue("\(min(engine.at + 1, engine.steps.count)) sur \(engine.steps.count)")
+    }
+}
+
+/// Liste des séries de l'étape : un toucher y va directement, en avant ou en arrière
+struct SetListSheet: View {
+    @State private var engine = CoachEngine.shared
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        NavigationStack {
+            ScrollViewReader { proxy in
+                List {
+                    ForEach(Array(engine.steps.enumerated()), id: \.offset) { i, s in
+                        if s.work || s.warm {
+                            Button {
+                                engine.jump(to: i)
+                                Haptics.tap()
+                                dismiss()
+                            } label: {
+                                HStack(spacing: 12) {
+                                    Image(systemName: i < engine.at ? "checkmark.circle.fill" : (i == engine.at ? "play.circle.fill" : "circle"))
+                                        .foregroundStyle(i < engine.at ? T.ok : (i == engine.at ? T.accent : T.sub))
+                                    VStack(alignment: .leading, spacing: 1) {
+                                        Text(s.work ? P.name(s.ex) : s.label).font(.subheadline.weight(i == engine.at ? .heavy : .semibold))
+                                        if s.work { Text(s.label).font(.caption).foregroundStyle(T.sub) }
+                                    }
+                                    Spacer()
+                                    if s.warm { Text("Échauffement").font(.caption2.weight(.heavy)).foregroundStyle(T.sub) }
+                                }
+                            }
+                            .foregroundStyle(T.ink)
+                            .disabled(i == engine.at)
+                            .id(i)
+                        }
+                    }
+                }
+                .onAppear { proxy.scrollTo(engine.at, anchor: .center) }
+            }
+            .navigationTitle("Séries de l'étape")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } } }
+        }
     }
 }

@@ -17,11 +17,13 @@ struct ProfileView: View {
                 Section {
                     VStack(spacing: 10) {
                         PhotosPicker(selection: $photo, matching: .images) {
-                            ZStack(alignment: .bottomTrailing) {
+                            // Appareil photo en haut à droite : la pastille du niveau (en bas à droite) reste visible
+                            ZStack(alignment: .topTrailing) {
                                 LevelAvatar(size: 116)
-                                Image(systemName: "camera.fill").font(.footnote.bold()).foregroundStyle(.white)
-                                    .frame(width: 34, height: 34).background(Circle().fill(T.accent))
+                                Image(systemName: "camera.fill").font(.caption.bold()).foregroundStyle(.white)
+                                    .frame(width: 30, height: 30).background(Circle().fill(T.accent))
                                     .overlay(Circle().strokeBorder(T.bg, lineWidth: 3))
+                                    .offset(x: 4, y: -2)
                             }
                         }
                         .accessibilityLabel("Changer la photo de profil")

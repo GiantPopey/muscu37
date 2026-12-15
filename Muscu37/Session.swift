@@ -34,6 +34,10 @@ struct MiniCoachBar: View {
                 }
             }
             .padding(.horizontal, 12).padding(.vertical, 10)
+            .overlay(alignment: .bottom) {
+                // Fine ligne rouge : où j'en suis dans l'étape
+                if !engine.free { StepProgressBar().scaleEffect(y: 0.5).padding(.horizontal, 16).padding(.bottom, 3) }
+            }
             .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(.regularMaterial))
             .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(T.line))
             .shadow(color: .black.opacity(0.12), radius: 12, y: 4)
@@ -46,35 +50,100 @@ struct MiniCoachBar: View {
 
 // MARK: Bulle du mémo
 
+/// Bulle du mémo : déplaçable au doigt, se colle au bord le plus proche (tout le pourtour de l'écran).
+/// Un appui long la masque jusqu'au prochain lancement de l'app.
 struct MemoBubble: View {
     @Environment(UIState.self) private var ui
     @AppStorage("memoHintSeen") private var hintSeen = false
+    /// Bord (0 gauche, 1 droite, 2 haut, 3 bas) et position le long de ce bord (0…1)
+    @AppStorage("memoEdge") private var edge = 1
+    @AppStorage("memoAlong") private var along = 0.78
+    @State private var drag: CGSize = .zero
+    @State private var dragging = false
+    private let d: CGFloat = 56
+
     var body: some View {
-        HStack(spacing: 8) {
-            if !hintSeen {
-                Text("Mémo de la méthode")
-                    .font(.caption.weight(.heavy)).foregroundStyle(.white)
-                    .padding(.horizontal, 12).padding(.vertical, 8)
-                    .background(Capsule().fill(T.ink))
-                    .transition(.opacity.combined(with: .move(edge: .trailing)))
-            }
-            Button {
-                hintSeen = true
-                ui.showMemo = true
-            } label: {
-                Image(systemName: "questionmark.bubble.fill")
-                    .font(.system(size: 24, weight: .bold)).foregroundStyle(.white)
-                    .frame(width: 56, height: 56)
-                    .background(Circle().fill(T.accent))
-                    .shadow(color: T.accent.opacity(0.35), radius: 10, y: 4)
-            }
-            .accessibilityLabel("Mémo de la méthode")
-            .accessibilityIdentifier("memo")
+        GeometryReader { geo in
+            let area = CGRect(x: 12 + d / 2, y: 12 + d / 2, width: geo.size.width - 24 - d, height: geo.size.height - 24 - d)
+            let base = point(in: area)
+            bubble
+                .position(x: base.x + drag.width, y: base.y + drag.height)
+                .simultaneousGesture(
+                    DragGesture(minimumDistance: 6)
+                        .onChanged { v in dragging = true; drag = v.translation }
+                        .onEnded { v in
+                            let p = CGPoint(x: base.x + v.translation.width, y: base.y + v.translation.height)
+                            snap(p, in: area)
+                            drag = .zero
+                            dragging = false
+                        }
+                )
+                .overlay(alignment: .topLeading) {
+                    if !hintSeen {
+                        Text("Mémo de la méthode · maintiens pour masquer")
+                            .font(.caption.weight(.heavy)).foregroundStyle(.white)
+                            .padding(.horizontal, 12).padding(.vertical, 8)
+                            .background(Capsule().fill(T.ink))
+                            .fixedSize()
+                            .position(x: min(max(base.x, 150), geo.size.width - 150), y: base.y - d * 0.9)
+                            .transition(.opacity)
+                            .allowsHitTesting(false)
+                    }
+                }
         }
         .task {
             guard !hintSeen else { return }
             try? await Task.sleep(nanoseconds: 6_000_000_000)
             withAnimation { hintSeen = true }
+        }
+    }
+
+    private var bubble: some View {
+        // Toucher : ouvre le mémo. Appui long : masque la bulle (géré à part pour ne pas ouvrir le mémo en même temps)
+        Image(systemName: "questionmark.bubble.fill")
+            .font(.system(size: 24, weight: .bold)).foregroundStyle(.white)
+            .frame(width: d, height: d)
+            .background(Circle().fill(T.accent))
+            .shadow(color: T.accent.opacity(0.35), radius: 10, y: 4)
+            .scaleEffect(dragging ? 1.1 : 1)
+            .contentShape(Circle())
+            .onTapGesture { openMemo() }
+            .onLongPressGesture(minimumDuration: 0.6) {
+                guard !dragging else { return }
+                Haptics.success()
+                withAnimation(.spring(response: 0.3)) { ui.memoHidden = true }
+            }
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { openMemo() }
+            .accessibilityAction(named: Text("Masquer la bulle")) { ui.memoHidden = true }
+            .accessibilityLabel("Mémo de la méthode")
+        .accessibilityHint("Maintiens pour masquer la bulle jusqu'à la prochaine ouverture")
+        .accessibilityIdentifier("memo")
+    }
+
+    private func openMemo() {
+        hintSeen = true
+        ui.showMemo = true
+    }
+
+    private func point(in r: CGRect) -> CGPoint {
+        let t = min(max(along, 0), 1)
+        switch edge {
+        case 0: return CGPoint(x: r.minX, y: r.minY + r.height * t)
+        case 2: return CGPoint(x: r.minX + r.width * t, y: r.minY)
+        case 3: return CGPoint(x: r.minX + r.width * t, y: r.maxY)
+        default: return CGPoint(x: r.maxX, y: r.minY + r.height * t)
+        }
+    }
+
+    /// Colle la bulle au bord le plus proche du point lâché
+    private func snap(_ p: CGPoint, in r: CGRect) {
+        let x = min(max(p.x, r.minX), r.maxX), y = min(max(p.y, r.minY), r.maxY)
+        let dists = [x - r.minX, r.maxX - x, y - r.minY, r.maxY - y]
+        let e = dists.firstIndex(of: dists.min() ?? 0) ?? 1
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) {
+            edge = e
+            along = e < 2 ? Double((y - r.minY) / max(r.height, 1)) : Double((x - r.minX) / max(r.width, 1))
         }
     }
 }
@@ -98,6 +167,18 @@ struct SessionSummarySheet: View {
                         stat(log.start.flatMap { s in log.end.map { hms($0.timeIntervalSince(s)) } } ?? "—", String(localized: "durée totale"))
                         stat(log.active.map { hms($0) } ?? "—", String(localized: "temps actif"))
                         stat("\(log.entries.filter { $0.result != "skip" }.count)", String(localized: "exercices"))
+                    }
+                    // Muscles réellement travaillés, et ceux prévus mais pas faits
+                    let done = Anatomy.muscles(log.entries.filter { $0.result != "skip" }.map(\.ex))
+                    let planned = Anatomy.muscles(day.blocks(log.week).flatMap(\.ex)).primary
+                    let missed = planned.filter { !done.primary.contains($0) && !done.support.contains($0) }
+                    if !done.primary.isEmpty {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Muscles travaillés").sectionLabel()
+                            MuscleBoard(primary: done.primary, support: done.support).frame(height: 280).frame(maxWidth: .infinity)
+                            MuscleChips(primary: done.primary, support: done.support, missed: missed)
+                        }
+                        .padding(14).card()
                     }
                     if log.auto == true {
                         Text("Tu n'avais pas terminé cette séance : ce qui était fait a été enregistré en partie. Tu peux corriger dans l'historique.")

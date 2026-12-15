@@ -401,3 +401,30 @@ final class ProgramDataTests: XCTestCase {
         XCTAssertEqual(out.count, 44 + 5 * 22050 * 2)
     }
 }
+
+/// Règle « validée trop vite » : enregistrée, mais sans XP
+final class FastStepTests: XCTestCase {
+    func testFastStepGivesNoXPNorRecord() {
+        let l1 = LogItem(id: "2026-12-01-lun", date: "2026-12-01", day: "lun", week: "A",
+                         entries: [Entry(ex: "rowing", fmt: "37", kg: 25, ok: true, step: 0, res: "ok")])
+        let l2 = LogItem(id: "2026-12-08-lun", date: "2026-12-08", day: "lun", week: "A",
+                         entries: [Entry(ex: "rowing", fmt: "37", kg: 30, ok: true, step: 0, res: "ok", fast: true)])
+        let p = Rewards.compute([l1, l2])
+        XCTAssertEqual(p.xp, 40)
+        XCTAssertEqual(p.records, 0)
+    }
+
+    func testTooFastComparesTimedSetsWithPlannedTime() {
+        let b = P.defaultDays[0].plan[1]
+        let planned = Store.plannedSecs(b, fmt: "37")
+        XCTAssertGreaterThan(planned, 60)
+        let t0 = Date(timeIntervalSince1970: 1_000_000)
+        func mark(_ secs: Double) -> TimeMark { TimeMark(b: 1, x: "devMach", l: "3", w: true, warm: false, s: t0, e: t0.addingTimeInterval(secs)) }
+        XCTAssertTrue(Store.tooFast([mark(planned * 0.2)], block: 1, b: b, fmt: "37", now: t0))
+        XCTAssertFalse(Store.tooFast([mark(planned * 0.7)], block: 1, b: b, fmt: "37", now: t0))
+        // Cochée à la main sans coach : aucun chrono, donc pas d'XP
+        XCTAssertTrue(Store.tooFast([], block: 1, b: b, fmt: "37"))
+        // Les séries d'une autre étape ne comptent pas
+        XCTAssertTrue(Store.tooFast([TimeMark(b: 2, x: "x", l: "3", w: true, warm: false, s: t0, e: t0.addingTimeInterval(planned))], block: 1, b: b, fmt: "37", now: t0))
+    }
+}
