@@ -397,7 +397,7 @@ final class ProgramDataTests: XCTestCase {
         XCTAssertEqual(s[0].secs, 300)
         let tips = P.warmupTips(region: "bas", first: "squat", kg: 100)
         XCTAssertTrue(tips.contains { $0.contains("50") && $0.contains("70") }, "Charges d'approche conseillées (~50 % et ~70 %)")
-        XCTAssertTrue(tips.contains { $0.localizedCaseInsensitiveContains("élastique") })
+        XCTAssertTrue(tips.contains { $0.localizedCaseInsensitiveContains("élastique") || $0.localizedCaseInsensitiveContains("band") }, "Conseil élastique (FR ou EN selon la langue du simulateur)")
     }
 
     func testWarmupOncePerBodyPart() {

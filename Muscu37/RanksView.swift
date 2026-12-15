@@ -25,7 +25,11 @@ struct RankBadge: View {
             Circle()
                 .fill(mode == .full ? Color.white : Color(hex: 0xECEAE4))
                 .padding(8)
-            art
+        }
+        .frame(width: size, height: size)
+        // Le personnage est posé par-dessus : il dépasse du médaillon sans jamais agrandir le cercle
+        .overlay { art }
+        .overlay {
             if mode == .full && rank.id >= 5 {
                 ForEach(0..<3, id: \.self) { i in
                     Image(systemName: "sparkle").font(.system(size: 13)).foregroundStyle(Color(hex: 0xFFE08A))
@@ -33,7 +37,6 @@ struct RankBadge: View {
                 }
             }
         }
-        .frame(width: size, height: size)
         .background {
             // Halo fixe des grands rangs
             if mode == .full && rank.id >= 7 {
@@ -256,7 +259,11 @@ struct RanksView: View {
                         }
                         .clipShape(Capsule())
                         .frame(width: max(22, g.size.width * min(max(p.levelProgress, 0), 1)))
-                        .onAppear { withAnimation(.linear(duration: 1).repeatForever(autoreverses: false)) { stripes = true } }
+                        .onAppear {
+                            // Animation continue : coupée en test automatique, sinon XCTest attend indéfiniment que l'app soit au repos
+                            guard !Store.isUITest else { return }
+                            withAnimation(.linear(duration: 1).repeatForever(autoreverses: false)) { stripes = true }
+                        }
                     Text("\(p.level + 1)").font(.caption.weight(.heavy)).foregroundStyle(T.sub)
                         .frame(maxWidth: .infinity, alignment: .trailing).padding(.trailing, 8)
                 }
@@ -477,8 +484,10 @@ enum RankArt {
     }
 
     /// Images de l'animation d'un rang, dans l'ordre : relâché, intermédiaires, pose
+    /// Liste fixe (aucune recherche d'image pendant l'affichage) : les rangs 4 à 10 ont 2 intermédiaires et une pose
     static func frames(_ base: String) -> [String] {
-        [base] + ["_mid1", "_mid2", "_pose"].map { base + $0 }.filter { exists($0) }
+        guard let k = Int(base.dropFirst(4)), k >= 4 else { return [base] }
+        return [base] + ["_mid1", "_mid2", "_pose"].map { base + $0 }
     }
 
     /// L'image existe-t-elle dans l'app ?
@@ -492,9 +501,11 @@ enum RankArt {
     }
 
     static func preload() {
+        // D'abord ce qui s'affiche à l'ouverture de l'onglet, ensuite les images de pose (utiles seulement au toucher)
         var names: [String] = []
-        for r in Ranks.list { names += [r.image, r.image + "_mid1", r.image + "_mid2", r.image + "_pose", r.image + "_near", r.image + "_hint", r.image + "_shadow"] }
-        let all = Set(names)
+        for r in Ranks.list { names += [r.image, r.image + "_near", r.image + "_hint", r.image + "_shadow"] }
+        for r in Ranks.list { names += frames(r.image).dropFirst() }
+        let all = names
         Task.detached(priority: .utility) {
             for n in all {
                 guard let ui = UIImage(named: n)?.preparingForDisplay() else { continue }
