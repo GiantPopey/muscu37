@@ -115,8 +115,10 @@ struct Draft: Codable {
     var times: [TimeMark] = []
     /// Temps passé en pause (secondes)
     var pausedSecs: Double = 0
-    /// Échauffement fait ou passé
+    /// Échauffement fait ou passé (ancien format, une seule fois par séance)
     var warmDone: Bool = false
+    /// Parties déjà échauffées dans cette séance : « haut », « bas »
+    var warmed: [String] = []
     /// Étapes déclarées après coup, et quand (une seule fois par séance)
     var declared: [Int] = []
     var declaredAt: Date? = nil
@@ -135,6 +137,7 @@ struct Draft: Codable {
         times = (try? c.decode([TimeMark].self, forKey: .times)) ?? []
         pausedSecs = (try? c.decode(Double.self, forKey: .pausedSecs)) ?? 0
         warmDone = (try? c.decode(Bool.self, forKey: .warmDone)) ?? false
+        warmed = (try? c.decode([String].self, forKey: .warmed)) ?? []
         declared = (try? c.decode([Int].self, forKey: .declared)) ?? []
         declaredAt = try? c.decode(Date.self, forKey: .declaredAt)
         confirmed = (try? c.decode(Bool.self, forKey: .confirmed)) ?? false
@@ -549,6 +552,20 @@ final class Store {
         d.declaredAt = now
         d.confirmed = confirmed
         setDraft(d, day, week)
+    }
+
+    /// Exercices au poids du corps : pas de charge à demander
+    static let bodyweight: Set<String> = ["releves"]
+
+    /// Exercices de l'étape sans charge connue (ni notée, ni précédente, ni de départ) : clés « exercice|format »
+    func missingKg(day: Day, week: String, block i: Int) -> [String] {
+        let blocks = day.blocks(week)
+        guard i < blocks.count else { return [] }
+        let b = blocks[i], f = P.fmt(b, upper: day.upper, week: week), d = draft(day.id, week)
+        return b.ex.filter { x in
+            let real = actual(x, d)
+            return !Store.bodyweight.contains(real) && d.kg[x + "|" + f] == nil && startKg(real, f) == nil
+        }.map { $0 + "|" + f }
     }
 
     /// Exercice réellement fait (prévu ou remplaçant)

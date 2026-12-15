@@ -211,16 +211,45 @@ enum P {
         Int((d.blocks(week).reduce(0.0) { $0 + minutes($1) + 1 } + (d.upper ? 10 : 15)).rounded())
     }
 
-    /// Échauffement : cardio léger, puis 2 séries d'approche sur le premier exercice (≈ 50 % et 70 % de la charge)
-    static func warmup(ex: String, kg: Double?, minutes: Int) -> [Step] {
-        var s = [Step(work: false, ex: "", label: String(localized: "Échauffement · cardio léger"), secs: minutes * 60, warm: true)]
-        let st = step(ex)
-        func r(_ p: Double) -> Double? { kg.map { max(0, (($0 * p) / st).rounded() * st) } }
-        s.append(Step(work: true, ex: ex, label: String(localized: "Approche · 8 rép. à ~50 %"), secs: 0, warm: true, kg: r(0.5)))
-        s.append(Step(work: false, ex: "", label: String(localized: "Repos"), secs: 60, warm: true))
-        s.append(Step(work: true, ex: ex, label: String(localized: "Approche · 4 rép. à ~70 %"), secs: 0, warm: true, kg: r(0.7)))
-        s.append(Step(work: false, ex: "", label: String(localized: "Repos"), secs: 90, warm: true))
-        return s
+    /// Partie du corps d'une étape : « haut » ou « bas » (nil pour une étape d'abdos seule, qui ne déclenche pas d'échauffement)
+    static func region(_ b: Block, dayUpper: Bool) -> String? {
+        let lower: Set<String> = ["quad", "ischios", "fess_max", "fess_moy", "mollets", "adducteurs", "lombaires"]
+        let core: Set<String> = ["abdos", "obliques"]
+        var up = 0, low = 0
+        for x in b.ex {
+            guard let m = Anatomy.map[x]?.0 else { if dayUpper { up += 1 } else { low += 1 }; continue }
+            if m.allSatisfy({ core.contains($0) }) { continue }
+            if m.contains(where: { lower.contains($0) }) { low += 1 } else { up += 1 }
+        }
+        if up == 0 && low == 0 { return nil }
+        return low > up ? "bas" : "haut"
+    }
+
+    /// Échauffement libre : un minuteur, et des conseils (pas de séries imposées)
+    static func warmup(region: String, minutes: Int) -> [Step] {
+        [Step(work: false, ex: "", label: region == "bas" ? String(localized: "Échauffement · bas du corps") : String(localized: "Échauffement · haut du corps"),
+              secs: minutes * 60, warm: true)]
+    }
+
+    /// Conseils d'échauffement ; `first` et `kg` : premier exercice de la partie et sa charge, pour proposer des séries d'approche
+    static func warmupTips(region: String, first: String?, kg: Double?) -> [String] {
+        var t = region == "bas" ? [
+            String(localized: "3 à 5 min de vélo ou de marche inclinée"),
+            String(localized: "Squats au poids du corps et fentes, 2 × 10"),
+            String(localized: "Élastique autour des genoux : pas latéraux et ponts fessiers, 2 × 12")
+        ] : [
+            String(localized: "3 à 5 min de rameur ou de vélo, bras actifs"),
+            String(localized: "Élastique : rotations d'épaules et tirages vers le visage, 2 × 15"),
+            String(localized: "Pompes inclinées ou mouvements à vide, 1 × 10")
+        ]
+        if let first, let kg, kg > 0 {
+            let st = step(first)
+            func r(_ p: Double) -> String { nf(max(0, ((kg * p) / st).rounded() * st)) }
+            t.append(String(localized: "Approche sur \(name(first)) : 8 rép. à ~\(r(0.5)) kg, puis 4 rép. à ~\(r(0.7)) kg"))
+        } else if let first {
+            t.append(String(localized: "Approche sur \(name(first)) : 2 séries légères avant la première vraie série"))
+        }
+        return t
     }
 
     static func steps(_ b: Block, fmt: String) -> [Step] {

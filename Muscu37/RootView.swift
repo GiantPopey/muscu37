@@ -17,6 +17,9 @@ final class UIState {
     var showMemo = false
     /// Bulle du mémo masquée par un appui long : elle revient au prochain lancement
     var memoHidden = false
+    /// Charges à renseigner avant de lancer le coach (« jour|semaine|exercice|format ») et champ à montrer
+    var missingKg: Set<String> = []
+    var missingFocus: String?
 }
 
 struct RootView: View {

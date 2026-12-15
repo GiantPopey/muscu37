@@ -185,13 +185,14 @@ struct CoachView: View {
                 let frac = left / max(engine.restTotal, 1)
                 // Décompte des 5 dernières secondes : le chiffre bat à chaque seconde
                 let beat = left > 0 && left <= 5 ? 1 + 0.12 * max(0, (left - left.rounded(.down)) * 2 - 1) : 1
+                let ring: CGFloat = engine.inWarmup ? 220 : 290
                 ZStack {
                     Circle().stroke(Color(hex: 0xE4E4E0), lineWidth: 9)
                     Circle().trim(from: 0, to: CGFloat(min(max(frac, 0), 1)))
                         .stroke(T.accent, style: StrokeStyle(lineWidth: left <= 5 && left > 0 ? 12 : 9, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                     VStack(spacing: 6) {
-                        Text(mmss(left)).font(.system(size: 80, weight: left <= 5 && left > 0 ? .semibold : .thin).monospacedDigit())
+                        Text(mmss(left)).font(.system(size: engine.inWarmup ? 64 : 80, weight: left <= 5 && left > 0 ? .semibold : .thin).monospacedDigit())
                             .foregroundStyle(left <= 5 && left > 0 ? T.accent : T.ink)
                             .scaleEffect(beat)
                         if let e = engine.end {
@@ -202,9 +203,20 @@ struct CoachView: View {
                         }
                     }
                 }
-                .frame(width: 290, height: 290)
+                .frame(width: ring, height: ring)
             }
             .padding(.top, 10)
+            // Échauffement libre : des idées, pas un programme imposé
+            if engine.inWarmup && !engine.warmTips.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(engine.warmTips, id: \.self) { t in
+                        Label(t, systemImage: "checkmark.circle").font(.subheadline).foregroundStyle(T.ink)
+                    }
+                }
+                .padding(14).frame(maxWidth: .infinity, alignment: .leading).card()
+                .padding(.horizontal, 20).padding(.top, 6)
+                .accessibilityIdentifier("conseils-echauffement")
+            }
         }
     }
 

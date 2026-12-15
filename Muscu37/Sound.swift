@@ -293,6 +293,10 @@ enum Haptics {
     @MainActor static func tap() {
         if Prefs.haptics { light.impactOccurred() }
     }
+    /// Charge manquante : vibration d'erreur
+    @MainActor static func missing() {
+        if Prefs.haptics { notif.notificationOccurred(.error) }
+    }
     @MainActor static func success() {
         if Prefs.haptics { notif.notificationOccurred(.success) }
     }

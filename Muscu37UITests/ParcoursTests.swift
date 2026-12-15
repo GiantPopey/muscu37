@@ -176,20 +176,21 @@ final class EchauffementTests: XCTestCase {
         app.staticTexts.containing(NSPredicate(format: "label CONTAINS[c] %@", s)).firstMatch
     }
 
-    func testPasserLeReposMeneALaSerieDApproche() {
+    func testEchauffementLibreAvecConseils() {
         let app = lancer()
-        XCTAssertTrue(texte(app, "cardio").exists, "Le coach commence par le cardio d'échauffement")
+        XCTAssertTrue(texte(app, "haut du corps").exists, "Échauffement du haut du corps en début de séance du haut")
+        XCTAssertTrue(app.descendants(matching: .any)["conseils-echauffement"].exists, "Conseils affichés (élastiques, charges d'approche)")
         app.buttons["passer"].tap()
         XCTAssertTrue(app.buttons["fait"].waitForExistence(timeout: 5))
-        XCTAssertTrue(texte(app, "8 rép").waitForExistence(timeout: 3), "Après le cardio vient la série d'approche à 8 répétitions")
-        XCTAssertTrue(texte(app, "Développé incliné").exists, "…du premier exercice, pas du suivant")
+        XCTAssertFalse(texte(app, "Approche ·").exists, "Plus de séries d'approche imposées")
+        XCTAssertTrue(texte(app, "Développé incliné").exists, "Après l'échauffement vient la première vraie série")
     }
 
     func testPasserLEchauffementMeneALaPremiereVraieSerie() {
         let app = lancer()
         app.buttons["passer-echauffement"].tap()
         XCTAssertTrue(app.buttons["fait"].waitForExistence(timeout: 5))
-        XCTAssertFalse(texte(app, "Approche").exists, "Plus de série d'approche")
+        XCTAssertFalse(texte(app, "Échauffement").exists, "L'échauffement est terminé")
         XCTAssertTrue(texte(app, "Développé incliné").exists, "On reste sur le premier exercice")
     }
 }

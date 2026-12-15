@@ -520,3 +520,16 @@
 "Renouveler l'app" = "Renew the app";
 "Muscu 3/7 expire dans 3 h (%@). Active LocalDevVPN puis ouvre SideStore pour la renouveler." = "Muscu 3/7 expires in 3 h (%@). Turn on LocalDevVPN, then open SideStore to renew it.";
 "Muscu 3/7 expire %@. Active LocalDevVPN puis ouvre SideStore pour la renouveler : tes données restent intactes." = "Muscu 3/7 expires %@. Turn on LocalDevVPN, then open SideStore to renew it: your data stays intact.";
+"Échauffement · haut du corps" = "Warm-up · upper body";
+"Échauffement · bas du corps" = "Warm-up · lower body";
+"3 à 5 min de vélo ou de marche inclinée" = "3 to 5 min of bike or incline walking";
+"Squats au poids du corps et fentes, 2 × 10" = "Bodyweight squats and lunges, 2 × 10";
+"Élastique autour des genoux : pas latéraux et ponts fessiers, 2 × 12" = "Band around the knees: lateral steps and glute bridges, 2 × 12";
+"3 à 5 min de rameur ou de vélo, bras actifs" = "3 to 5 min of rowing or bike, arms active";
+"Élastique : rotations d'épaules et tirages vers le visage, 2 × 15" = "Band: shoulder rotations and face pulls, 2 × 15";
+"Pompes inclinées ou mouvements à vide, 1 × 10" = "Incline push-ups or empty-bar reps, 1 × 10";
+"Approche sur %@ : 8 rép. à ~%@ kg, puis 4 rép. à ~%@ kg" = "Ramp-up on %1$@: 8 reps at ~%2$@ kg, then 4 reps at ~%3$@ kg";
+"Approche sur %@ : 2 séries légères avant la première vraie série" = "Ramp-up on %@: 2 light sets before the first working set";
+"Indique la charge pour lancer le coach" = "Enter the load to start the coach";
+"Charge à renseigner pour %@" = "Load needed for %@";
+"Charge de %@" = "Load for %@";

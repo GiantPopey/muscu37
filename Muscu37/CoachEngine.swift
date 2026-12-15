@@ -34,6 +34,9 @@ final class CoachEngine {
     var stepStart = Date()
     /// Les étapes incluent l'échauffement
     var withWarm = false
+    /// Partie échauffée (« haut » ou « bas ») et conseils affichés pendant l'échauffement
+    var warmRegion: String?
+    var warmTips: [String] = []
 
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var activity: Activity<CoachAttributes>?
@@ -71,10 +74,17 @@ final class CoachEngine {
             if s.work { s.ex = store.actual(s.ex, draft) }
             return s
         }
-        let useWarm = warm ?? (Prefs.warmup && i == 0 && at == 0 && !draft.warmDone && draft.doneSets == 0 && draft.res.isEmpty)
-        if useWarm, let first = b.ex.first {
-            let x = store.actual(first, draft)
-            list = P.warmup(ex: x, kg: draft.kg[first + "|" + f] ?? store.startKg(x, f), minutes: Prefs.warmupMinutes) + list
+        // Échauffement libre une fois par partie du corps : au début du haut, puis au début du bas s'il y en a
+        let region = P.region(b, dayUpper: d.upper)
+        let blockStarted = draft.times.contains { $0.b == i && !$0.warm } || b.ex.contains { draft.res[$0 + "|" + f] != nil }
+        let useWarm = region != nil && (warm ?? (Prefs.warmup && at == 0 && !draft.warmed.contains(region!) && !blockStarted))
+        warmRegion = useWarm ? region : nil
+        warmTips = []
+        if useWarm, let region {
+            let x = b.ex.first.map { store.actual($0, draft) }
+            let kg = b.ex.first.flatMap { draft.kg[$0 + "|" + f] } ?? x.flatMap { store.startKg($0, f) }
+            list = P.warmup(region: region, minutes: Prefs.warmupMinutes) + list
+            warmTips = P.warmupTips(region: region, first: x, kg: kg)
         }
         steps = list
         withWarm = useWarm
@@ -311,9 +321,10 @@ final class CoachEngine {
     }
 
     private func markWarmDone() {
+        guard let r = warmRegion else { return }
         var d = store.draft(dayId, week)
-        guard !d.warmDone else { return }
-        d.warmDone = true
+        guard !d.warmed.contains(r) else { return }
+        d.warmed.append(r)
         store.setDraft(d, dayId, week)
     }
 

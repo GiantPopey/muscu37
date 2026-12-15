@@ -20,6 +20,7 @@ struct TodayView: View {
         let advices = store.advices(day: day, week: week)
         let doneCount = blocks.enumerated().filter { store.stepDone($0.element, fmt: P.fmt($0.element, upper: day.upper, week: week), draft) }.count
         NavigationStack {
+          ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     header(week: week)
@@ -79,6 +80,11 @@ struct TodayView: View {
                     Button("OK") { hideKeyboard() }
                 }
             }
+            // Charge manquante : on fait défiler jusqu'au champ entouré de rouge
+            .onChange(of: ui.missingFocus) { _, v in
+                if let v { withAnimation(.snappy) { proxy.scrollTo(v, anchor: .center) } }
+            }
+          }
         }
         .sheet(item: $resultFor) { t in
             ResultSheet(target: t).environment(store).presentationDetents([.large])
@@ -220,7 +226,7 @@ struct TodayView: View {
                     Spacer()
                     Button {
                         let i = blocks.indices.first { !store.stepDone(blocks[$0], fmt: P.fmt(blocks[$0], upper: day.upper, week: week), store.draft(dayId, week)) } ?? 0
-                        CoachEngine.shared.start(day: dayId, week: week, block: i)
+                        if kgReady(store: store, ui: ui, day: day, week: week, block: i) { CoachEngine.shared.start(day: dayId, week: week, block: i) }
                     } label: {
                         Label(done == 0 ? L("Démarrer") : L("Continuer"), systemImage: "play.fill")
                             .font(.subheadline.weight(.heavy)).textCase(.uppercase)
@@ -338,6 +344,7 @@ extension String {
 /// Une étape : en-tête avec statut calculé, exercices, bouton du coach.
 struct StepCard: View {
     @Environment(Store.self) private var store
+    @Environment(UIState.self) private var ui
     let index: Int
     let block: Block
     let day: Day
@@ -363,7 +370,7 @@ struct StepCard: View {
                 }
                 if !done {
                     Button {
-                        CoachEngine.shared.start(day: day.id, week: week, block: index)
+                        if kgReady(store: store, ui: ui, day: day, week: week, block: index) { CoachEngine.shared.start(day: day.id, week: week, block: index) }
                     } label: {
                         Label("Lancer le coach", systemImage: "play.fill").font(.subheadline.weight(.bold))
                             .frame(maxWidth: .infinity, minHeight: 44)
@@ -393,12 +400,14 @@ struct StepCard: View {
 
 struct ExerciseLine: View {
     @Environment(Store.self) private var store
+    @Environment(UIState.self) private var ui
     let x: String
     let fmt: String
     let dayId: String
     let week: String
     let onResult: () -> Void
     private var key: String { x + "|" + fmt }
+    private var missingId: String { dayId + "|" + week + "|" + key }
 
     var body: some View {
         let d = store.draft(dayId, week)
@@ -411,7 +420,9 @@ struct ExerciseLine: View {
                 var dd = store.draft(dayId, week)
                 dd.kg[key] = v.flatMap { Store.clampKg($0) }
                 store.setDraft(dd, dayId, week)
+                if dd.kg[key] != nil { ui.missingKg.remove(missingId) }
             })
+        let missing = ui.missingKg.contains(missingId)
         HStack(spacing: 12) {
             Button(action: onResult) { ResultDot(state: r?.state) }
                 .accessibilityLabel("Résultat de \(P.name(real))")
@@ -429,10 +440,20 @@ struct ExerciseLine: View {
                 .font(.body.monospacedDigit().weight(.semibold))
                 .frame(width: 58)
                 .padding(.vertical, 6).padding(.horizontal, 6)
-                .background(RoundedRectangle(cornerRadius: 8).fill(T.bg))
-            Text("kg").font(.caption).foregroundStyle(T.sub)
+                .background(RoundedRectangle(cornerRadius: 8).fill(missing ? T.accentSoft : T.bg))
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(T.accent, lineWidth: missing ? 2.5 : 0))
+                .accessibilityLabel(missing ? Text("Charge à renseigner pour \(P.name(real))") : Text("Charge de \(P.name(real))"))
+                .accessibilityIdentifier("kg-\(x)")
+            Text("kg").font(.caption).foregroundStyle(missing ? T.accent : T.sub)
         }
         .padding(.vertical, 8)
+        .overlay(alignment: .bottomTrailing) {
+            if missing {
+                Text("Indique la charge pour lancer le coach").font(.caption2.weight(.bold)).foregroundStyle(T.accent)
+                    .offset(y: 6)
+            }
+        }
+        .id(missingId)
     }
 
     private func note(_ r: ExRes?, last: (entry: Entry, date: String)?, swapped: Bool) -> String {
@@ -472,4 +493,17 @@ struct ResultDot: View {
         .frame(width: 44, height: 44)
         .contentShape(Rectangle())
     }
+}
+
+/// Avant de lancer le coach : chaque exercice de l'étape doit avoir une charge.
+/// Sinon le téléphone vibre, les champs vides s'entourent de rouge et la page défile jusqu'au premier.
+@MainActor func kgReady(store: Store, ui: UIState, day: Day, week: String, block: Int) -> Bool {
+    let miss = store.missingKg(day: day, week: week, block: block)
+    guard !miss.isEmpty else { return true }
+    let ids = miss.map { day.id + "|" + week + "|" + $0 }
+    ui.missingKg.formUnion(ids)
+    ui.missingFocus = nil
+    DispatchQueue.main.async { ui.missingFocus = ids.first }
+    Haptics.missing()
+    return false
 }

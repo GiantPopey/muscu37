@@ -389,11 +389,27 @@ final class ProgramDataTests: XCTestCase {
         XCTAssertEqual(t[0].rest, [90])
     }
 
-    func testWarmupStepsAreFlaggedAndUseLighterLoads() {
-        let s = P.warmup(ex: "squat", kg: 100, minutes: 5)
-        XCTAssertTrue(s.allSatisfy(\.warm))
-        XCTAssertEqual(s.first?.secs, 300)
-        XCTAssertEqual(s.compactMap(\.kg), [50, 70])
+    func testWarmupIsAFreeTimerWithTips() {
+        let s = P.warmup(region: "bas", minutes: 5)
+        XCTAssertEqual(s.count, 1, "Un seul minuteur, pas de séries imposées")
+        XCTAssertTrue(s[0].warm && !s[0].work)
+        XCTAssertEqual(s[0].secs, 300)
+        let tips = P.warmupTips(region: "bas", first: "squat", kg: 100)
+        XCTAssertTrue(tips.contains { $0.contains("50") && $0.contains("70") }, "Charges d'approche conseillées (~50 % et ~70 %)")
+        XCTAssertTrue(tips.contains { $0.localizedCaseInsensitiveContains("élastique") })
+    }
+
+    func testWarmupOncePerBodyPart() {
+        // Haut : toutes les étapes du lundi sont « haut », sauf les abdos qui ne déclenchent rien
+        let upper = P.defaultDays[0], lower = P.defaultDays[1]
+        let ru = upper.blocks("A").map { P.region($0, dayUpper: upper.upper) }
+        XCTAssertEqual(ru.first, "haut")
+        XCTAssertFalse(ru.contains("bas"))
+        XCTAssertTrue(ru.contains(nil), "Une étape d'abdos seule ne demande pas d'échauffement")
+        XCTAssertEqual(lower.blocks("A").compactMap { P.region($0, dayUpper: lower.upper) }.first, "bas")
+        // Séance mixte : le haut puis le bas
+        XCTAssertEqual(P.region(Block(kind: .k37, ex: ["legExt", "legCurl"]), dayUpper: true), "bas")
+        XCTAssertEqual(P.region(Block(kind: .k37, ex: ["biceps", "triceps"]), dayUpper: false), "haut")
     }
 
     func testCountdownSoundIsFiveSecondsPlusFinal() throws {
@@ -593,5 +609,23 @@ final class AnimTests: XCTestCase {
             let amp = F.flatMap { f in f.keys.map { AnimEngine.dist(F[0][$0]!, f[$0]!) } }.max()!
             XCTAssertGreaterThanOrEqual(amp, CGFloat(s.minAmp), "\(ex) : mouvement trop petit")
         }
+    }
+}
+
+final class MissingKgTests: XCTestCase {
+    func testCoachAsksForAMissingLoad() {
+        let s = Store()
+        s.data = DataFile()
+        let day = P.defaultDays[0]
+        // Étape « shrugs + machine abdos » : pas de charge de départ pour les shrugs
+        let i = day.blocks("A").firstIndex { $0.ex.contains("shrugs") }!
+        XCTAssertEqual(s.missingKg(day: day, week: "A", block: i).map { $0.split(separator: "|").first.map(String.init) }, ["shrugs"])
+        // Relevés de jambes : poids du corps, rien à demander
+        let j = day.blocks("A").firstIndex { $0.ex.contains("releves") }!
+        XCTAssertTrue(s.missingKg(day: day, week: "A", block: j).isEmpty)
+        // Une fois la charge notée, plus rien ne manque
+        let b = day.blocks("A")[i], f = P.fmt(b, upper: day.upper, week: "A")
+        var d = s.draft(day.id, "A"); d.kg["shrugs|" + f] = 30; s.setDraft(d, day.id, "A")
+        XCTAssertTrue(s.missingKg(day: day, week: "A", block: i).isEmpty)
     }
 }
