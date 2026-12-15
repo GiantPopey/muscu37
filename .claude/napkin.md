@@ -40,6 +40,9 @@
 6. **[2026-12-15] Fluidité des Rangs : mesure non bloquante sur le simulateur GitHub (pas de GPU, Release ≈ Debug)**
    Do instead: lire les lignes MESURE (ouverture, p95, max, slow) à chaque build et les comparer au build précédent ; le jugement final se fait sur l'iPhone de Yen. Repères 15/12 en Release : ouverture 4,4 s, p95 18 ms, max 410 ms.
 
+7. **[2026-12-16] Une zone surlignée par muscle, jamais partagée**
+   Do instead: « torsoFront » = poitrine (haut du buste), « abs » = abdos (bas du buste). Le crunch et les relevés de jambes affichaient la poitrine parce que les deux muscles partageaient torsoFront. Vérifier la planche `render.py` des exercices touchés avant d'envoyer.
+
 ## Shell & Command Reliability
 1. **[2026-12-15] macos-26 runners: queues of 15 min then « not acquired by Runner » (3 fois le 15/12) → passé sur macos-15 + Xcode 26 choisi par xcode-select**
    Previous: **[2026-12-14] macOS runners can stay queued 15 min then fail ("not acquired by Runner")**
