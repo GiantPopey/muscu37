@@ -1,1 +1,12 @@
-{"images": [{"filename": "rang4_near.png", "idiom": "universal"}], "info": {"author": "xcode", "version": 1}}
+{
+ "images": [
+  {
+   "idiom": "universal",
+   "filename": "rang4_near.png"
+  }
+ ],
+ "info": {
+  "author": "xcode",
+  "version": 1
+ }
+}

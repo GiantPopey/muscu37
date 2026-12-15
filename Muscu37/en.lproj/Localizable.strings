@@ -9,7 +9,7 @@
 "%@ · %@ · sem. %@" = "%@ · %@ · wk %@";
 "%@ · avant de commencer" = "%@ · before you start";
 "%@ · glisse ≡ pour changer l'ordre" = "%@ · drag ≡ to reorder";
-"%@ · nouveau rang et nouvelle monture" = "%@ · new rank and new mount";
+"%@ · nouveau rang et nouvelle pose" = "%@ · new rank and new pose";
 "%@ à %@, %@%@%@" = "%@ at %@, %@%@%@";
 "%lld / %lld débloquées" = "%lld / %lld unlocked";
 "%lld XP avant le niveau %lld" = "%lld XP to level %lld";
@@ -69,7 +69,6 @@
 "Au programme" = "On the program";
 "Aucun : choisis au moins un jour, ou vérifie les dates." = "None: pick at least one day, or check the dates.";
 "Aucun repas enregistré dans Santé aujourd'hui." = "No meals logged in Health today.";
-"Aucune monture" = "No mount";
 "Aucune séance pour l'instant." = "No workouts yet.";
 "Aujourd'hui" = "Today";
 "Aurore" = "Aurora";
@@ -89,7 +88,6 @@
 "Bip" = "Beep";
 "Bips et vibrations les 5 dernières secondes de chaque repos" = "Beeps and vibrations in the last 5 seconds of each rest";
 "Bois" = "Wood";
-"Bouquetin" = "Ibex";
 "Bras" = "Arms";
 "C'est l'heure de ta séance" = "Time for your workout";
 "C'est reparti." = "Back to it.";
@@ -103,7 +101,6 @@
 "Charge gardée" = "Load kept";
 "Charges" = "Loads";
 "Charges baissées pour aujourd'hui. Tu peux toujours les modifier." = "Loads lowered for today. You can still change them.";
-"Cheval" = "Horse";
 "Choisir un exercice" = "Choose an exercise";
 "Choisir une autre séance" = "Choose another workout";
 "Classique" = "Classic";
@@ -217,7 +214,6 @@
 "Les rappels arrivent comme des notifications de l'app, même app fermée. Glisse un rappel vers la gauche pour le supprimer." = "Reminders arrive as app notifications, even when the app is closed. Swipe a reminder left to delete it.";
 "Les règles d'or" = "The golden rules";
 "Les séries faites sont enregistrées. La série en cours ne compte pas." = "Completed sets are saved. The current set doesn't count.";
-"Licorne ailée" = "Winged unicorn";
 "Lipides" = "Fat";
 "Lombaires" = "Lower back";
 "Long bip" = "Long beep";
@@ -244,7 +240,7 @@
 "Mollets" = "Calves";
 "Mon programme" = "My program";
 "Monter : tout réussi et « facile » 3 séances de suite, au moins 2 semaines à cette charge, ou « trop facile » une fois.\nBaisser : « très difficile » ou séries ratées 2 fois de suite.\nSinon, on garde : le corps continue de s'adapter." = "Increase: all sets done and “easy” 3 workouts in a row, at least 2 weeks at this load, or “too easy” once.\nDecrease: “very hard” or missed sets 2 times in a row.\nOtherwise, keep it: your body is still adapting.";
-"Monture : ???" = "Mount: ???";
+"Pose : ???" = "Pose: ???";
 "Motivation et relances" = "Motivation and nudges";
 "Moyen fessier" = "Gluteus medius";
 "Muscles travaillés" = "Muscles worked";
@@ -346,7 +342,6 @@
 "Retour à %@, semaine A" = "Back to %@, week A";
 "Revenir au programme d'origine ? Tes séances enregistrées sont gardées." = "Go back to the original program? Your saved workouts are kept.";
 "Revenir à %@" = "Back to %@";
-"Rhinocéros en armure" = "Armoured rhino";
 "Rien de cette séance ne sera enregistré." = "Nothing from this workout will be saved.";
 "Rien ne change sans ton accord." = "Nothing changes without your OK.";
 "Rien à enregistrer : indique au moins un exercice fait ou non fait (touche son rond)." = "Nothing to save: mark at least one exercise as done or not done (tap its circle).";
@@ -401,7 +396,6 @@
 "Série moyenne %@ · repos moyen %@" = "Average set %@ · average rest %@";
 "Séries réussies : %lld sur %lld" = "Sets completed: %lld of %lld";
 "Taquin" = "Teasing";
-"Taureau" = "Bull";
 "Technique dégradée ou série ratée" = "Form broke down or set missed";
 "Terminer" = "Finish";
 "Terminer et enregistrer" = "Finish and save";
@@ -411,7 +405,6 @@
 "Terminé · %lld non fait" = "Done · %lld not done";
 "Tes données restent sur ce téléphone. Exporte-les de temps en temps : si l'app est supprimée, elles sont perdues." = "Your data stays on this phone. Export it now and then: if the app is deleted, it's lost.";
 "Texte non reconnu." = "Text not recognised.";
-"Tigre blanc" = "White tiger";
 "Titane" = "Titanium";
 "Toi" = "You";
 "Ton" = "Tone";
@@ -462,7 +455,6 @@
 "À %@ kg depuis plus de 2 semaines, tout réussi et jugé facile 3 fois de suite." = "At %@ kg for over 2 weeks, all sets done and rated easy 3 times in a row.";
 "À faire" = "To do";
 "À jeun, avant de manger. Note-la dans Progrès." = "On an empty stomach, before eating. Log it in Progress.";
-"Âne" = "Donkey";
 "Échauffement" = "Warm-up";
 "Échauffement en début de séance" = "Warm-up at the start of the workout";
 "Échauffement et séance" = "Warm-up and workout";
@@ -533,3 +525,13 @@
 "Indique la charge pour lancer le coach" = "Enter the load to start the coach";
 "Charge à renseigner pour %@" = "Load needed for %@";
 "Charge de %@" = "Load for %@";
+"Double biceps de bébé" = "Baby double biceps";
+"Premier biceps" = "First biceps";
+"Relâché de face" = "Front relaxed";
+"Écarté des dorsaux" = "Front lat spread";
+"Poitrine de profil" = "Side chest";
+"Triceps de profil" = "Side triceps";
+"Abdos et cuisse" = "Abs and thigh";
+"Most muscular" = "Most muscular";
+"Double biceps de dos" = "Back double biceps";
+"Double biceps du champion" = "Champion's double biceps";

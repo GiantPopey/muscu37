@@ -1,1 +1,12 @@
-{"images": [{"filename": "rang3_hint.png", "idiom": "universal"}], "info": {"author": "xcode", "version": 1}}
+{
+ "images": [
+  {
+   "idiom": "universal",
+   "filename": "rang3_hint.png"
+  }
+ ],
+ "info": {
+  "author": "xcode",
+  "version": 1
+ }
+}

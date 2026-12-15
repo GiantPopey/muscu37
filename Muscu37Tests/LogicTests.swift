@@ -1,4 +1,5 @@
 import XCTest
+import UIKit
 @testable import Muscu37
 
 final class ProgramTests: XCTestCase {
@@ -627,5 +628,20 @@ final class MissingKgTests: XCTestCase {
         let b = day.blocks("A")[i], f = P.fmt(b, upper: day.upper, week: "A")
         var d = s.draft(day.id, "A"); d.kg["shrugs|" + f] = 30; s.setDraft(d, day.id, "A")
         XCTAssertTrue(s.missingKg(day: day, week: "A", block: i).isEmpty)
+    }
+}
+
+final class RangsImagesTests: XCTestCase {
+    /// Rangs 4 à 10 : relâché → 2 intermédiaires → pose ; rangs 1 à 3 : image seule (effet au toucher)
+    func testEachRankHasItsOwnArtAndPoseFrames() {
+        XCTAssertEqual(Set(Ranks.list.map(\.image)).count, 10, "chaque rang a son propre personnage")
+        for r in Ranks.list {
+            let frames = RankArt.frames(r.image)
+            XCTAssertEqual(frames.count, r.id >= 4 ? 4 : 1, "rang \(r.id)")
+            for n in frames + [r.image + "_near", r.image + "_hint", r.image + "_shadow"] {
+                XCTAssertNotNil(UIImage(named: n), n)
+            }
+            XCTAssertFalse(r.pose.isEmpty)
+        }
     }
 }

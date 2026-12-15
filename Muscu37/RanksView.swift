@@ -3,7 +3,8 @@ import SwiftUI
 enum RevealMode { case full, near, hint, shadow }
 
 /// Médaillon d'un rang : le personnage sort du cadre ; ombre floue tant qu'il n'est pas débloqué.
-/// Immobile par défaut ; un toucher le fait prendre sa pose (image « _pose ») quelques secondes.
+/// Immobile par défaut ; un toucher lui fait prendre sa pose : relâché → _mid1 → _mid2 → _pose en coupes franches
+/// (environ 12 images/s, comme un anime), pose tenue quelques secondes, puis retour.
 /// Un simple toucher : le défilement de la page n'est jamais bloqué (aucun glisser ni appui long ici).
 struct RankBadge: View {
     let rank: Rank
@@ -12,7 +13,8 @@ struct RankBadge: View {
     /// Badge visible à l'écran (la pose s'arrête quand il sort de l'écran)
     var live: Bool = true
     @State private var taps = 0
-    @State private var posing = false
+    /// Image affichée : 0 = relâché, puis les étapes de la pose
+    @State private var frame = 0
     @State private var back: Task<Void, Never>?
 
     var body: some View {
@@ -59,47 +61,60 @@ struct RankBadge: View {
             guard mode == .full else { return }
             taps += 1
             Haptics.tap()
-            guard hasPose else { return }
-            withAnimation(.easeOut(duration: 0.25)) { posing = true }
+            let n = frames.count - 1
+            guard n > 0 else { return }
             back?.cancel()
             back = Task { @MainActor in
-                try? await Task.sleep(for: .seconds(2.6))
-                guard !Task.isCancelled else { return }
-                withAnimation(.easeInOut(duration: 0.35)) { posing = false }
+                // Montée image par image, pose tenue, puis redescente
+                for i in max(frame, 1)...n {
+                    show(i)
+                    try? await Task.sleep(for: .milliseconds(85))
+                    if Task.isCancelled { return }
+                }
+                try? await Task.sleep(for: .seconds(2.2))
+                for i in stride(from: n - 1, through: 0, by: -1) {
+                    if Task.isCancelled { return }
+                    show(i)
+                    try? await Task.sleep(for: .milliseconds(100))
+                }
             }
         }
-        .onChange(of: live) { _, v in if !v { back?.cancel(); posing = false } }
-        .onDisappear { back?.cancel(); posing = false }
+        .onChange(of: live) { _, v in if !v { back?.cancel(); show(0) } }
+        .onDisappear { back?.cancel(); show(0) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(mode == .full ? String(localized: "Rang \(rank.name)") : String(localized: "Rang \(rank.name), pas encore dévoilé"))
         .accessibilityAddTraits(mode == .full ? .isButton : [])
         .accessibilityIdentifier("rang-\(rank.id)")
     }
 
-    private var hasPose: Bool { RankArt.exists(rank.image + "_pose") }
+    /// Images de l'animation présentes dans l'app (les rangs 1 à 3 n'ont que l'image relâchée)
+    private var frames: [String] { RankArt.frames(rank.image) }
+
+    /// Coupe franche, sans fondu : un fondu ferait apparaître des bras fantômes
+    private func show(_ i: Int) {
+        var t = Transaction(); t.disablesAnimations = true
+        withTransaction(t) { frame = i }
+    }
 
     @ViewBuilder private var art: some View {
-        let big = size * 1.18
+        // Hauteur du personnage : le bébé reste petit, les adultes dépassent largement du médaillon
+        let big = size * RankBadge.scale(rank.id)
+        // Pieds posés un peu au-dessus du bas du cercle
+        let dy = size * 0.41 - big / 2
         switch mode {
         case .full:
-            ZStack {
-                RankArt.image(rank.image).resizable().scaledToFit()
-                    .opacity(posing ? 0 : 1)
-                if hasPose {
-                    RankArt.image(rank.image + "_pose").resizable().scaledToFit()
-                        .opacity(posing ? 1 : 0)
-                        .scaleEffect(posing ? 1 : 0.96, anchor: .bottom)
-                }
-            }
-            .frame(width: big, height: big)
-            .offset(y: -size * 0.09)
+            RankArt.image(frames[min(frame, frames.count - 1)]).resizable().scaledToFit()
+                .frame(width: big, height: big)
+                .offset(y: dy)
         case .near, .hint, .shadow:
-            // Versions floutées calculées une fois pour toutes (marge de 64 px autour des 512 px d'origine)
+            // Versions floutées calculées une fois pour toutes (marge de 12,5 % de chaque côté)
             RankArt.image(rank.image + (mode == .near ? "_near" : mode == .hint ? "_hint" : "_shadow"))
                 .resizable().scaledToFit().frame(width: big * 1.25, height: big * 1.25)
-                .offset(y: -size * (mode == .shadow ? 0.05 : 0.09))
+                .offset(y: dy)
         }
     }
+
+    static func scale(_ id: Int) -> CGFloat { id == 1 ? 1.18 : 1.6 }
 }
 
 struct BoomValues {
@@ -138,8 +153,8 @@ struct RanksView: View {
     @Environment(UIState.self) private var ui
     @State private var showSkins = false
     @State private var stripes = false
-    private let gap: CGFloat = 210
-    private let top: CGFloat = 110
+    private let gap: CGFloat = 245
+    private let top: CGFloat = 130
 
     var body: some View {
         let p = store.progression
@@ -210,15 +225,15 @@ struct RanksView: View {
             Text(r.name.uppercased()).font(T.display(28)).foregroundStyle(T.ink)
             if r.id < p.rank {
                 Text("Obtenu").font(.caption.weight(.heavy)).foregroundStyle(T.ok)
-                Text(r.mount).font(.caption).foregroundStyle(T.sub)
+                Text(r.pose).font(.caption).foregroundStyle(T.sub)
             } else if r.id == p.rank {
                 Text("Ton rang").font(.caption.weight(.heavy)).foregroundStyle(T.accent)
-                Text(r.mount).font(.caption).foregroundStyle(T.sub)
+                Text(r.pose).font(.caption).foregroundStyle(T.sub)
             } else if r.id == p.rank + 1 {
                 Text("Prochain · \(Int(p.nextRankProgress * 100)) %").font(.caption.weight(.heavy)).foregroundStyle(T.ink)
-                Text("Monture : ???").font(.caption).foregroundStyle(T.sub)
+                Text("Pose : ???").font(.caption).foregroundStyle(T.sub)
             } else {
-                Text(mode == .full ? r.mount : L("Monture : ???")).font(.caption).foregroundStyle(T.sub)
+                Text(mode == .full ? r.pose : L("Pose : ???")).font(.caption).foregroundStyle(T.sub)
             }
         }
         .multilineTextAlignment(left ? .leading : .trailing)
@@ -295,7 +310,8 @@ struct RewardOverlay: View {
                             }
                         }
                         if let r = event.newRank {
-                            RankBadge(rank: Ranks.get(r), size: 220)
+                            // Le personnage dépasse au-dessus du médaillon : on descend le tout pour qu'il tienne dans le cadre
+                            RankBadge(rank: Ranks.get(r), size: 170).offset(y: 45)
                         } else {
                             Text("\(event.level ?? 1)").font(T.display(120)).foregroundStyle(.white)
                         }
@@ -305,7 +321,7 @@ struct RewardOverlay: View {
                     .opacity(pop ? 1 : 0)
                     Text(event.newRank.map { Ranks.get($0).name.uppercased() } ?? event.label.uppercased())
                         .font(T.display(60)).foregroundStyle(.white)
-                    Text(event.newRank != nil ? String(localized: "\(event.label) · nouveau rang et nouvelle monture") : L("Continue comme ça"))
+                    Text(event.newRank != nil ? String(localized: "\(event.label) · nouveau rang et nouvelle pose") : L("Continue comme ça"))
                         .font(.headline).foregroundStyle(Color(hex: 0xC7C7CC))
                     Spacer().frame(height: 20)
                     Button("Continuer", action: onClose).buttonStyle(PrimaryButton()).padding(.horizontal, 24)
@@ -460,7 +476,12 @@ enum RankArt {
         return Image(name)
     }
 
-    /// L'image existe-t-elle dans l'app ? (les poses arrivent rang par rang)
+    /// Images de l'animation d'un rang, dans l'ordre : relâché, intermédiaires, pose
+    static func frames(_ base: String) -> [String] {
+        [base] + ["_mid1", "_mid2", "_pose"].map { base + $0 }.filter { exists($0) }
+    }
+
+    /// L'image existe-t-elle dans l'app ?
     nonisolated(unsafe) private static var known: [String: Bool] = [:]
     static func exists(_ name: String) -> Bool {
         lock.lock(); let k = known[name] ?? (cache[name] != nil ? true : nil); lock.unlock()
@@ -472,7 +493,7 @@ enum RankArt {
 
     static func preload() {
         var names: [String] = []
-        for r in Ranks.list { names += [r.image, r.image + "_pose", r.image + "_near", r.image + "_hint", r.image + "_shadow"] }
+        for r in Ranks.list { names += [r.image, r.image + "_mid1", r.image + "_mid2", r.image + "_pose", r.image + "_near", r.image + "_hint", r.image + "_shadow"] }
         let all = Set(names)
         Task.detached(priority: .utility) {
             for n in all {
