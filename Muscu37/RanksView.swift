@@ -525,7 +525,7 @@ enum RankArt {
 
     func start() {
         link?.invalidate()
-        gaps = []; last = 0; summary = "mesure"
+        gaps = []; last = 0
         let l = CADisplayLink(target: self, selector: #selector(step(_:)))
         l.add(to: .main, forMode: .common)
         link = l
@@ -562,6 +562,8 @@ struct FrameProbeLabel: View {
                 .accessibilityIdentifier("frame-probe-stop")
         }
         .opacity(0.02)
+        // Mesure lancée dès l'ouverture (le bouton start la remet à zéro) : rien n'est publié avant l'arrêt
+        .onAppear { probe.start() }
         .onDisappear { probe.stop() }
     }
 }
