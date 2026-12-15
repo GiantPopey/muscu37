@@ -118,7 +118,10 @@ final class CoachEngine {
 
     /// Relance le coach depuis la sauvegarde (après un redémarrage de l'app, ou depuis un bouton de la Live Activity)
     func restoreIfNeeded() {
-        guard !active, let c = store.data.coach, c.date == Store.today(), c.free == nil else { return }
+        guard !active, let c = store.data.coach, c.free == nil,
+              c.date == Store.today() || store.draft(c.day, c.week).isOpen(),
+              // Revenu après une longue absence : on propose d'abord le rattrapage
+              store.catchUp() == nil else { return }
         start(day: c.day, week: c.week, block: c.block, at: c.at, end: c.end, paused: c.paused, warm: c.warm ?? false)
     }
 

@@ -503,3 +503,17 @@
 "%lld sur %lld" = "%1$lld of %2$lld";
 "Masquer la bulle" = "Hide the bubble";
 "Affiche les muscles de face et de dos" = "Shows the muscles, front and back";
+
+/* v2.2 : séance restée ouverte (rattrapage) */
+"Séance non enregistrée" = "Workout not saved";
+"demain %@" = "tomorrow %@";
+"Ta séance %@ n'est pas enregistrée. Note ce que tu as fait avant %@ : après, les étapes non notées et leurs XP seront perdues." = "Your %1$@ workout isn't saved. Log what you did before %2$@: after that, unlogged steps and their XP will be lost.";
+"Dernière heure : enregistre ta séance %@ avant %@. Sinon, les étapes non notées et leurs XP seront perdues." = "Last hour: save your %1$@ workout before %2$@. Otherwise, unlogged steps and their XP will be lost.";
+"Ta séance %@ est restée ouverte %@ sans action. Coche les étapes que tu as faites sans l'appli." = "Your %1$@ workout stayed open for %2$@ with no activity. Tick the steps you did without the app.";
+"Chaque étape cochée rapporte 20 XP, sans bonus « parfait » ni record." = "Each ticked step earns 20 XP, with no “perfect” bonus and no record.";
+"Étapes non notées" = "Unlogged steps";
+"Trop d'étapes pour %@ d'absence : décoche-en une." = "Too many steps for %@ away: untick one.";
+"Enregistrement…" = "Saving…";
+"Enregistrer la séance" = "Save workout";
+"Je n'ai rien fait de plus" = "I didn't do anything else";
+"Tu as continué sans l'appli ?" = "Did you keep going without the app?";

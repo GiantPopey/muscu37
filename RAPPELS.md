@@ -12,6 +12,7 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 - [ ] **Ancienne icône dans les notifications** : redémarrer l'iPhone.
 
 ## Quand tu les auras
+- [ ] **Apple Watch** : le jour où tu en as une, réactive Santé dans Réglages de l'app pour autoriser la lecture du pouls. Une séance notée après coup sera alors confirmée et rapportera ses XP complets.
 - [ ] **Envoyer les planches anatomiques sans filigrane** (homme et femme, licences achetées). Claude relancera alors le coloriage et `scripts/muscles/check.py`, puis contrôlera les 25 exercices zoomés.
 
 ## Régulièrement
@@ -21,5 +22,4 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 
 ## Plus tard (en attente de ton feu vert)
 - [ ] Animations des 22 autres exercices (seuls squat, curl biceps et développé incliné sont faits).
-- [ ] Nouveaux badges de rangs : tests de style Gemini et les 10 prompts de rangs.
-- [ ] Styles Demon Slayer / JoJo, mis de côté.
+- [ ] Nouveaux rangs dans l'esprit JoJo (bébé → M. Olympia, poses de compétition, trophée aux 3 derniers) : croquis faits, répartition des poses à valider, puis génération.

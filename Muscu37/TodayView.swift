@@ -9,6 +9,8 @@ struct TodayView: View {
     @State private var showAdvice = false
     @State private var showEditor = false
     @State private var msg = ""
+    @State private var catchUp: CatchUp?
+    @Environment(\.scenePhase) private var phase
 
     var body: some View {
         let week = store.week
@@ -98,13 +100,28 @@ struct TodayView: View {
                 .environment(store)
                 .presentationDetents([.large])
         }
+        .sheet(item: $catchUp) { c in
+            CatchUpSheet(c: c) { log in if let log { CoachEngine.shared.ended = log } }
+                .environment(store)
+                .presentationDetents([.large])
+        }
         .onAppear {
             if store.openSession() == nil { dayId = store.nextDayId() }
             if store.needsReturnPrompt, let d = store.daysSinceLast() {
                 store.markReturnAsked()
                 returnDays = d
             }
+            checkCatchUp()
         }
+        .onChange(of: phase) { _, p in if p == .active { checkCatchUp() } }
+    }
+
+    /// Séance restée ouverte pendant une longue absence : proposer de noter ce qui a été fait
+    private func checkCatchUp() {
+        guard catchUp == nil, returnDays == nil, let c = store.catchUp() else { return }
+        if CoachEngine.shared.active { CoachEngine.shared.quit() }
+        dayId = c.day
+        catchUp = CatchUp(day: c.day, week: c.week, away: c.away, blocks: c.blocks)
     }
 
     /// Muscles du jour : une ligne repliée ; l'image s'ouvre au toucher
@@ -153,7 +170,7 @@ struct TodayView: View {
         let e = CoachEngine.shared
         if e.active { e.minimized = false; return }
         dayId = o.day
-        if let c = store.data.coach, c.day == o.day, c.date == Store.today() {
+        if let c = store.data.coach, c.day == o.day, c.date == Store.today() || o.draft.isOpen() {
             e.start(day: c.day, week: c.week, block: c.block, at: c.at, end: c.end, paused: c.paused, warm: c.warm ?? false)
             return
         }

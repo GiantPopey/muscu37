@@ -28,6 +28,8 @@ enum Rewards {
     static let perfectStepXP = 20
     static let recordXP = 30
     static let fullWeekXP = 100
+    /// Séances qui rapportent des XP d'étape sur 24 h glissantes
+    static let maxPaidPer24h = 2
 
     /// XP nécessaires pour passer du niveau n au niveau n + 1
     static func cost(_ n: Int) -> Int { 100 + 25 * (n - 1) }
@@ -46,16 +48,30 @@ enum Rewards {
         var weeks: [String: Int] = [:]
         var cal = Calendar(identifier: .iso8601)
         cal.timeZone = .current
-        for l in logs.sorted(by: { $0.id < $1.id }) {
+        // Ordre chronologique réel (deux séances peuvent avoir lieu le même jour)
+        func when(_ l: LogItem) -> Date { l.start ?? D.date(l.date) }
+        var paid: [Date] = []
+        for l in logs.sorted(by: { (when($0), $0.id) < (when($1), $1.id) }) {
             p.sessions += 1
-            // XP par étape
-            var byStep: [Int: [String]] = [:]
-            // Une étape validée trop vite est enregistrée mais ne rapporte rien
-            for (i, e) in l.entries.enumerated() where e.fast != true { byStep[e.step ?? 1000 + i, default: []].append(e.result) }
-            for (_, r) in byStep { p.xp += stepXP(r) }
-            if !l.entries.isEmpty && l.entries.allSatisfy({ $0.result == "ok" }) { p.perfect += 1 }
+            // XP par étape : au plus 2 séances récompensées sur 24 h glissantes (on peut enchaîner deux séances, pas plus)
+            let t = when(l)
+            let recent = paid.filter { t.timeIntervalSince($0) < 24 * 3600 }.count
+            if recent < maxPaidPer24h {
+                var byStep: [Int: [String]] = [:]
+                var declared: Set<Int> = []
+                // Une étape validée trop vite est enregistrée mais ne rapporte rien
+                for (i, e) in l.entries.enumerated() where e.fast != true {
+                    let k = e.step ?? 1000 + i
+                    byStep[k, default: []].append(e.result)
+                    if e.decl == true { declared.insert(k) }
+                }
+                // Étape déclarée après coup : seulement les XP d'étape terminée
+                for (k, r) in byStep { p.xp += declared.contains(k) ? (r.contains { $0 != "skip" } ? stepXP : 0) : stepXP(r) }
+                if !byStep.isEmpty { paid.append(t) }
+            }
+            if !l.entries.isEmpty && l.entries.allSatisfy({ $0.result == "ok" && $0.decl != true }) { p.perfect += 1 }
             // Records : charge réussie plus lourde que toutes les précédentes du même exercice et format
-            for e in l.entries where e.result == "ok" && e.fast != true {
+            for e in l.entries where e.result == "ok" && e.fast != true && e.decl != true {
                 let k = e.ex + "|" + e.fmt
                 if let b = best[k], e.kg > b { p.xp += recordXP; p.records += 1 }
                 best[k] = max(best[k] ?? 0, e.kg)

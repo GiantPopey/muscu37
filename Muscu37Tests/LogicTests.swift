@@ -428,3 +428,48 @@ final class FastStepTests: XCTestCase {
         XCTAssertTrue(Store.tooFast([TimeMark(b: 2, x: "x", l: "3", w: true, warm: false, s: t0, e: t0.addingTimeInterval(planned))], block: 1, b: b, fmt: "37", now: t0))
     }
 }
+
+final class CatchUpTests: XCTestCase {
+    private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+
+    func testDeclaredStepGivesStepXPOnlyNoRecordNoPerfect() {
+        let l1 = LogItem(id: "2027-01-01-lun", date: "2027-01-01", day: "lun", week: "A",
+                         entries: [Entry(ex: "rowing", fmt: "37", kg: 25, ok: true, step: 0, res: "ok")])
+        let l2 = LogItem(id: "2027-01-08-lun", date: "2027-01-08", day: "lun", week: "A",
+                         entries: [Entry(ex: "rowing", fmt: "37", kg: 40, ok: true, step: 0, res: "ok", decl: true)])
+        let p = Rewards.compute([l1, l2])
+        XCTAssertEqual(p.xp, 40 + 20)
+        XCTAssertEqual(p.records, 0)
+        XCTAssertEqual(p.perfect, 1)
+    }
+
+    func testAtMostTwoRewardedSessionsPer24Hours() {
+        func log(_ id: String, _ h: Double) -> LogItem {
+            var l = LogItem(id: id, date: "2027-01-01", day: id, week: "A",
+                            entries: [Entry(ex: "rowing", fmt: "37", kg: 25, ok: true, step: 0, res: "ok")])
+            l.start = t0.addingTimeInterval(h * 3600)
+            return l
+        }
+        // Deux séances la même nuit : les deux comptent ; une troisième dans les 24 h ne rapporte rien
+        XCTAssertEqual(Rewards.compute([log("a", 0), log("b", 3)]).xp, 80)
+        XCTAssertEqual(Rewards.compute([log("a", 0), log("b", 3), log("c", 20)]).xp, 80)
+        // Plus de 24 h après la première : de nouveau récompensée
+        XCTAssertEqual(Rewards.compute([log("a", 0), log("b", 3), log("c", 25)]).xp, 120)
+    }
+
+    func testDeclaredStepsMustFitTimeAway() {
+        XCTAssertTrue(Store.declarable(planned: [600, 600], away: 600))
+        XCTAssertFalse(Store.declarable(planned: [600, 600, 600], away: 600))
+        XCTAssertTrue(Store.declarable(planned: [], away: 0))
+    }
+
+    func testSessionStaysOpen24HoursNotJustTheSameDay() {
+        var d = Draft()
+        d.started = t0
+        XCTAssertTrue(d.isOpen(t0.addingTimeInterval(23 * 3600)))
+        XCTAssertFalse(d.isOpen(t0.addingTimeInterval(25 * 3600)))
+        d.times = [TimeMark(b: 0, x: "rowing", l: "3", w: true, warm: false, s: t0.addingTimeInterval(20 * 3600), e: nil)]
+        XCTAssertTrue(d.isOpen(t0.addingTimeInterval(40 * 3600)))
+        XCTAssertFalse(Draft().isOpen(t0))
+    }
+}

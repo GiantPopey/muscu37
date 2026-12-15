@@ -22,7 +22,7 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: false
-        NSHealthShareUsageDescription: "Muscu 3/7 lit tes pesées et tes apports du jour pour suivre ta prise de masse. Ces données restent sur ton iPhone."
+        NSHealthShareUsageDescription: "Muscu 3/7 lit tes pesées et tes apports du jour pour suivre ta prise de masse, et ton pouls (montre) pour confirmer une séance notée après coup. Ces données restent sur ton iPhone."
         NSHealthUpdateUsageDescription: "Muscu 3/7 enregistre tes séances de musculation comme entraînements dans Santé."
         NSSupportsLiveActivities: true
         # Coach ouvert : l'app garde la main pour jouer le décompte écran verrouillé

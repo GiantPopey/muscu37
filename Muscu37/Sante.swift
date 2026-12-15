@@ -18,13 +18,15 @@ final class Sante {
     private let prot = HKQuantityType(.dietaryProtein)
     private let carbs = HKQuantityType(.dietaryCarbohydrates)
     private let fat = HKQuantityType(.dietaryFatTotal)
+    /// Fréquence cardiaque (montre) : confirme une séance déclarée après coup
+    private let heart = HKQuantityType(.heartRate)
 
     /// Affiche la demande d'autorisation d'iOS. Renvoie nil si c'est bon, sinon la raison du refus en clair.
     func requestAccess() async -> String? {
         guard available else { return L("Santé n'est pas disponible sur cet appareil.") }
         do {
             try await store.requestAuthorization(toShare: [HKObjectType.workoutType()],
-                                                 read: [mass, kcal, prot, carbs, fat, HKObjectType.workoutType()])
+                                                 read: [mass, kcal, prot, carbs, fat, heart, HKObjectType.workoutType()])
             return nil
         } catch {
             let e = error as NSError
@@ -74,6 +76,18 @@ final class Sante {
                          protein: await sum(prot, .gram()),
                          carbs: await sum(carbs, .gram()),
                          fat: await sum(fat, .gram()))
+    }
+
+    /// Effort réel pendant une absence de l'appli : au moins 10 mesures de pouls, dont un quart au-dessus de 100 bpm.
+    /// Sans montre (ou sans accès), renvoie false : la séance déclarée reste à XP réduits.
+    func effortConfirmed(from start: Date, to end: Date) async -> Bool {
+        guard Sante.enabled, available, end > start else { return false }
+        let pred = HKQuery.predicateForSamples(withStart: start, end: end)
+        let q = HKSampleQueryDescriptor(predicates: [.quantitySample(type: heart, predicate: pred)], sortDescriptors: [])
+        guard let samples = try? await q.result(for: store), samples.count >= 10 else { return false }
+        let bpm = HKUnit.count().unitDivided(by: .minute())
+        let high = samples.filter { $0.quantity.doubleValue(for: bpm) > 100 }.count
+        return Double(high) >= Double(samples.count) * 0.25
     }
 
     /// Enregistre la séance comme entraînement « Musculation » dans Santé.

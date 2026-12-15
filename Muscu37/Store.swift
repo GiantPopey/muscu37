@@ -19,11 +19,13 @@ struct Entry: Codable, Hashable {
     var feel: Int? = nil
     /// Étape validée en moins de la moitié de son temps prévu : enregistrée, mais sans XP ni record
     var fast: Bool? = nil
+    /// Étape déclarée après coup (séance restée ouverte) : 20 XP, sans bonus « parfait » ni record
+    var decl: Bool? = nil
 
     init(ex: String, fmt: String, kg: Double, ok: Bool, step: Int? = nil, res: String? = nil,
-         last: [Int]? = nil, why: String? = nil, feel: Int? = nil, fast: Bool? = nil) {
+         last: [Int]? = nil, why: String? = nil, feel: Int? = nil, fast: Bool? = nil, decl: Bool? = nil) {
         self.ex = ex; self.fmt = fmt; self.kg = kg; self.ok = ok; self.step = step
-        self.res = res; self.last = last; self.why = why; self.feel = feel; self.fast = fast
+        self.res = res; self.last = last; self.why = why; self.feel = feel; self.fast = fast; self.decl = decl
     }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -37,6 +39,7 @@ struct Entry: Codable, Hashable {
         why = try? c.decode(String.self, forKey: .why)
         feel = try? c.decode(Int.self, forKey: .feel)
         fast = try? c.decode(Bool.self, forKey: .fast)
+        decl = try? c.decode(Bool.self, forKey: .decl)
     }
     /// Résultat, y compris pour les anciennes séances (avant la v2 : seulement « réussi » ou non)
     var result: String { res ?? (ok ? "ok" : "part") }
@@ -114,6 +117,11 @@ struct Draft: Codable {
     var pausedSecs: Double = 0
     /// Échauffement fait ou passé
     var warmDone: Bool = false
+    /// Étapes déclarées après coup, et quand (une seule fois par séance)
+    var declared: [Int] = []
+    var declaredAt: Date? = nil
+    /// Effort confirmé par Santé (fréquence cardiaque d'une montre) : XP complets pour les étapes déclarées
+    var confirmed: Bool = false
 
     init() {}
     init(from decoder: Decoder) throws {
@@ -127,6 +135,16 @@ struct Draft: Codable {
         times = (try? c.decode([TimeMark].self, forKey: .times)) ?? []
         pausedSecs = (try? c.decode(Double.self, forKey: .pausedSecs)) ?? 0
         warmDone = (try? c.decode(Bool.self, forKey: .warmDone)) ?? false
+        declared = (try? c.decode([Int].self, forKey: .declared)) ?? []
+        declaredAt = try? c.decode(Date.self, forKey: .declaredAt)
+        confirmed = (try? c.decode(Bool.self, forKey: .confirmed)) ?? false
+    }
+    /// Dernière action notée dans la séance
+    var lastActivity: Date? { ([started, declaredAt] + times.map(\.s) + times.map(\.e)).compactMap { $0 }.max() }
+    /// Séance encore ouverte : moins de 24 h depuis la dernière action (pas « le même jour » : pense aux oiseaux de nuit)
+    func isOpen(_ now: Date = Date()) -> Bool {
+        guard let l = lastActivity else { return false }
+        return now.timeIntervalSince(l) < Store.openWindow
     }
     var isEmpty: Bool { started == nil && kg.isEmpty && res.isEmpty && times.isEmpty }
     /// Séries déjà faites (hors échauffement)
@@ -404,37 +422,49 @@ final class Store {
         setDraft(d, day, week)
     }
 
-    private func draftKey(_ day: String, _ week: String) -> String { Store.today() + day + week }
+    /// Durée pendant laquelle une séance non terminée reste ouverte
+    static let openWindow: TimeInterval = 24 * 3600
+
+    /// Clé du brouillon : la séance ouverte de ce jour de programme (commencée il y a moins de 24 h), sinon celle d'aujourd'hui
+    private func draftKey(_ day: String, _ week: String) -> String {
+        let k = Store.today() + day + week
+        if data.drafts[k] != nil { return k }
+        return data.drafts.first { $0.key.count == 10 + day.count + week.count && $0.key.hasSuffix(day + week) && $0.value.isOpen() }?.key ?? k
+    }
+    /// Date (jour de début) de la séance en cours pour ce jour de programme
+    func draftDate(_ day: String, _ week: String) -> String { String(draftKey(day, week).prefix(10)) }
+    /// Brouillon à garder : celui d'aujourd'hui ou une séance encore ouverte
+    private func isLive(_ k: String, _ d: Draft) -> Bool { k.hasPrefix(Store.today()) || d.isOpen() }
 
     func draft(_ day: String, _ week: String) -> Draft { data.drafts[draftKey(day, week)] ?? Draft() }
 
     func setDraft(_ d: Draft, _ day: String, _ week: String) {
-        let t = Store.today()
-        if data.drafts.keys.contains(where: { !$0.hasPrefix(t) }) { closeStaleDrafts(save: false) }
+        if data.drafts.contains(where: { !isLive($0.key, $0.value) }) { closeStaleDrafts(save: false) }
         data.drafts[draftKey(day, week)] = d
         save()
+        Rattrapage.reschedule(self)
     }
 
-    /// Une séance commencée un autre jour et jamais terminée est enregistrée telle quelle (en partie),
+    /// Une séance sans action depuis plus de 24 h est enregistrée telle quelle (ce qui a été noté),
     /// puis son résumé est montré une fois.
     func closeStaleDrafts(save doSave: Bool = true) {
-        let t = Store.today()
-        for (k, d) in data.drafts where !k.hasPrefix(t) && k.count > 11 {
+        for (k, d) in data.drafts where !isLive(k, d) && k.count > 11 {
             let date = String(k.prefix(10))
             let rest = String(k.dropFirst(10))
             let day = String(rest.dropLast()), wk = String(rest.suffix(1))
             guard Store.validDate(date), P.defaultDays.contains(where: { $0.id == day }), ["A", "B"].contains(wk),
                   !data.logs.contains(where: { $0.id == date + "-" + day }) else { continue }
-            var log = buildLog(day: P.day(day), week: wk, d, date: date)
+            var log = buildLog(day: P.day(day), week: wk, d, date: date, live: false)
             guard !log.entries.isEmpty else { continue }
             log.auto = true
             data.logs.append(log)
             data.summary = log.id
             advanceCycle(after: log)
         }
-        data.drafts = data.drafts.filter { $0.key.hasPrefix(t) }
-        if let c = data.coach, c.date != t { data.coach = nil }
+        data.drafts = data.drafts.filter { isLive($0.key, $0.value) }
+        if let c = data.coach, c.date != Store.today(), !draft(c.day, c.week).isOpen() { data.coach = nil }
         if doSave { save() }
+        Rattrapage.reschedule(self)
     }
 
     private func advanceCycle(after log: LogItem) {
@@ -446,34 +476,79 @@ final class Store {
     @discardableResult
     func finishSession(day: Day, week: String) -> LogItem? {
         let d = draft(day.id, week)
-        let log = buildLog(day: day, week: week, d)
+        let log = buildLog(day: day, week: week, d, date: draftDate(day.id, week))
         guard !log.entries.isEmpty else { return nil }
         data.logs.removeAll { $0.id == log.id }
         data.logs.append(log)
         advanceCycle(after: log)
         if data.coach?.day == day.id { data.coach = nil }
-        setDraft(Draft(), day.id, week)
+        clearDraft(day.id, week)
         return log
     }
 
     /// Abandonne la séance sans rien enregistrer
     func abandonSession(day: String, week: String) {
         data.coach = nil
-        setDraft(Draft(), day, week)
+        clearDraft(day, week)
+    }
+
+    private func clearDraft(_ day: String, _ week: String) {
+        data.drafts.removeValue(forKey: draftKey(day, week))
+        save()
+        Rattrapage.reschedule(self)
     }
 
     /// Séance commencée aujourd'hui et pas encore enregistrée (pour proposer de la reprendre)
     func openSession() -> (day: String, week: String, draft: Draft)? {
-        let t = Store.today()
-        if let c = data.coach, c.date == t, c.free == nil { return (c.day, c.week, draft(c.day, c.week)) }
-        for (k, d) in data.drafts where k.hasPrefix(t) && d.started != nil && (!d.res.isEmpty || d.doneSets > 0) {
-            let rest = String(k.dropFirst(t.count))
+        if let c = data.coach, c.free == nil, c.date == Store.today() || draft(c.day, c.week).isOpen() { return (c.day, c.week, draft(c.day, c.week)) }
+        for (k, d) in data.drafts.sorted(by: { $0.key > $1.key }) where isLive(k, d) && d.started != nil && (!d.res.isEmpty || d.doneSets > 0) {
+            let date = String(k.prefix(10)), rest = String(k.dropFirst(10))
             guard rest.count > 1 else { continue }
             let day = String(rest.dropLast()), wk = String(rest.suffix(1))
-            if data.logs.contains(where: { $0.id == t + "-" + day }) { continue }
+            if data.logs.contains(where: { $0.id == date + "-" + day }) { continue }
             return (day, wk, d)
         }
         return nil
+    }
+
+    // MARK: Rattrapage (séance restée ouverte)
+
+    /// Séance restée ouverte sans action depuis au moins 30 min, pas encore rattrapée, avec des étapes non notées
+    func catchUp(_ now: Date = Date()) -> (day: String, week: String, away: TimeInterval, blocks: [Int])? {
+        guard let o = openSession(), o.draft.declaredAt == nil, let last = o.draft.lastActivity else { return nil }
+        let away = now.timeIntervalSince(last)
+        guard away >= 30 * 60, away < Store.openWindow else { return nil }
+        let d = P.day(o.day)
+        let left = d.blocks(o.week).enumerated().filter { !stepDone($0.element, fmt: P.fmt($0.element, upper: d.upper, week: o.week), o.draft) }.map(\.offset)
+        return left.isEmpty ? nil : (o.day, o.week, away, left)
+    }
+
+    /// Déjà 2 séances récompensées dans les dernières 24 h : la suivante ne rapporte pas d'XP d'étape
+    func xpCapped(_ now: Date = Date()) -> Bool {
+        data.logs.filter { now.timeIntervalSince($0.start ?? D.date($0.date)) < 24 * 3600 && $0.entries.contains { $0.fast != true && $0.result != "skip" } }
+            .count >= Rewards.maxPaidPer24h
+    }
+
+    /// Les étapes cochées tiennent-elles dans le temps d'absence ? (au moins la moitié de leur durée prévue)
+    static func declarable(planned: [Double], away: TimeInterval) -> Bool { planned.reduce(0, +) * 0.5 <= away }
+
+    /// Note les étapes faites hors de l'appli (une seule fois par séance)
+    func declare(day: String, week: String, blocks: [Int], kg: [String: Double], confirmed: Bool, now: Date = Date()) {
+        var d = draft(day, week)
+        guard d.declaredAt == nil else { return }
+        let dd = P.day(day), all = dd.blocks(week)
+        for i in blocks where i < all.count {
+            let b = all[i], f = P.fmt(b, upper: dd.upper, week: week)
+            for x in b.ex {
+                let k = x + "|" + f
+                d.res[k] = ExRes(state: "ok")
+                if let v = kg[k] { d.kg[k] = v }
+            }
+        }
+        d.declared = blocks.sorted()
+        d.declaredAt = now
+        d.confirmed = confirmed
+        setDraft(d, day, week)
     }
 
     /// Exercice réellement fait (prévu ou remplaçant)
@@ -549,24 +624,26 @@ final class Store {
         return spent < plannedSecs(b, fmt: fmt) * 0.5
     }
 
-    func buildLog(day: Day, week: String, _ d: Draft, date: String = Store.today()) -> LogItem {
+    func buildLog(day: Day, week: String, _ d: Draft, date: String = Store.today(), live: Bool = true) -> LogItem {
         var entries: [Entry] = []
         for (i, b) in day.blocks(week).enumerated() {
             let f = P.fmt(b, upper: day.upper, week: week)
-            let fast = Store.tooFast(d.times, block: i, b: b, fmt: f)
+            let declared = d.declared.contains(i)
+            let fast = !declared && Store.tooFast(d.times, block: i, b: b, fmt: f)
             for x in b.ex {
                 let k = x + "|" + f
                 let real = actual(x, d)
                 guard let r = d.res[k] ?? Store.partial(d.times, block: i, ex: real, b: b) else { continue }
                 let kg = d.kg[k] ?? startKg(real, f) ?? 0
                 entries.append(Entry(ex: real, fmt: f, kg: kg, ok: r.state == "ok", step: i, res: r.state,
-                                     last: r.last, why: r.why, feel: r.feel, fast: fast && r.state != "skip" ? true : nil))
+                                     last: r.last, why: r.why, feel: r.feel, fast: fast && r.state != "skip" ? true : nil,
+                                     decl: declared && !d.confirmed ? true : nil))
             }
         }
         var log = LogItem(id: date + "-" + day.id, date: date, day: day.id, week: week, entries: entries)
         let real = d.times.filter { !$0.warm }
         log.start = d.started ?? d.times.map(\.s).min()
-        log.end = date == Store.today() ? Date() : (d.times.compactMap(\.e).max() ?? log.start)
+        log.end = live ? Date() : (d.lastActivity ?? log.start)
         if let s = log.start, let e = log.end, e > s { log.active = max(0, e.timeIntervalSince(s) - d.pausedSecs) }
         if !real.isEmpty { log.timing = Store.timing(d.times) }
         return log
