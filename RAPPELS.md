@@ -16,7 +16,7 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 - [ ] **Envoyer les planches anatomiques sans filigrane** (homme et femme, licences achetées). Claude relancera alors le coloriage et `scripts/muscles/check.py`, puis contrôlera les 25 exercices zoomés.
 
 ## Régulièrement
-- [ ] **Laisser LocalDevVPN activé et ouvrir SideStore de temps en temps** : il renouvelle l'app tous les 7 jours.
+- [ ] **Laisser LocalDevVPN activé et ouvrir SideStore de temps en temps** : il renouvelle l'app tous les 7 jours. À partir de la v2.2, l'app te prévient elle-même 48 h, 24 h et 3 h avant l'expiration.
 - [ ] **Exporter ses données de temps en temps** : si l'app est supprimée, elles sont perdues.
 - [ ] **Compte Apple gratuit** : 3 apps installées au maximum de cette façon, SideStore compris. 10 identifiants d'app par 7 jours : chaque nouvelle cible, comme un widget, en consomme un.
 

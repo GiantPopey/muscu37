@@ -32,7 +32,7 @@ enum Rewards {
     static let maxPaidPer24h = 2
 
     /// XP nécessaires pour passer du niveau n au niveau n + 1
-    static func cost(_ n: Int) -> Int { 100 + 25 * (n - 1) }
+    static func cost(_ n: Int) -> Int { 100 + 18 * (n - 1) }
     /// XP cumulés au début du niveau n
     static func xpAt(level n: Int) -> Int { n <= 1 ? 0 : (1..<n).reduce(0) { $0 + cost($1) } }
 

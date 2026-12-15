@@ -473,3 +473,25 @@ final class CatchUpTests: XCTestCase {
         XCTAssertFalse(Draft().isOpen(t0))
     }
 }
+
+final class RenouvellementTests: XCTestCase {
+    func testReadsExpirationFromSignedProfile() {
+        let xml = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+        <plist version="1.0"><dict><key>ExpirationDate</key><date>2027-01-05T10:00:00Z</date></dict></plist>
+        """
+        // Le vrai profil entoure le XML de données binaires de signature
+        let data = Data([0x30, 0x82, 0x01]) + Data(xml.utf8) + Data([0x00, 0xA0])
+        XCTAssertEqual(Renouvellement.parse(data), ISO8601DateFormatter().date(from: "2027-01-05T10:00:00Z"))
+        XCTAssertNil(Renouvellement.parse(Data("pas un profil".utf8)))
+    }
+
+    func testLevel100TakesAboutTwoAndAHalfYears() {
+        let total = Rewards.xpAt(level: 100)
+        XCTAssertEqual(total, 97_218)
+        // ~22 étapes par semaine, la plupart parfaites, records et semaines complètes : environ 750 XP par semaine
+        let weeks = Double(total) / 750
+        XCTAssertTrue((104.0...156.0).contains(weeks), "\(weeks) semaines")
+    }
+}

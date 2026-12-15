@@ -93,6 +93,7 @@ struct Muscu37App: App {
                     if phase == .active {
                         RappelPlanner.reschedule(store.data.rappels)
                         Relances.reschedule(store)
+                        Renouvellement.reschedule()
                         Task { await Sante.shared.syncWeights(into: store) }
                     } else if phase == .background {
                         Relances.reschedule(store)

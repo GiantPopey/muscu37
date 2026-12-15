@@ -517,3 +517,6 @@
 "Enregistrer la séance" = "Save workout";
 "Je n'ai rien fait de plus" = "I didn't do anything else";
 "Tu as continué sans l'appli ?" = "Did you keep going without the app?";
+"Renouveler l'app" = "Renew the app";
+"Muscu 3/7 expire dans 3 h (%@). Active LocalDevVPN puis ouvre SideStore pour la renouveler." = "Muscu 3/7 expires in 3 h (%@). Turn on LocalDevVPN, then open SideStore to renew it.";
+"Muscu 3/7 expire %@. Active LocalDevVPN puis ouvre SideStore pour la renouveler : tes données restent intactes." = "Muscu 3/7 expires %@. Turn on LocalDevVPN, then open SideStore to renew it: your data stays intact.";
