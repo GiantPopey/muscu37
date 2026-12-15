@@ -43,6 +43,7 @@ def draw(ex,k,scale=2):
             b=(J["hip"][0]+d[0]*f1+fwd[0]*6*side, J["hip"][1]+d[1]*f1+fwd[1]*6*side)
             line(a,b,10,HIc)
         if "torsoFront" in hi: mark(0.55,0.95,1)
+        if "abs" in hi: mark(0.1,0.5,1)
         if "torsoBack" in hi: mark(0.2,0.9,-1)
         if "traps" in hi: mark(0.85,1.05,-1)
         if "glute" in hi: dot((J["hip"][0]-fwd[0]*6,J["hip"][1]-fwd[1]*6),10,HIc)

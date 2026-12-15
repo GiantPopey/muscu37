@@ -39,17 +39,17 @@ S["triceps"] = dict(tempo="up", root="ankle", pos=[108, G-6],
 S["poulAbdos"] = dict(tempo="up", root="hip", pos=[96, G-58],
     a=dict(thigh=178, shin=-88, torso=[14, 82], up=[56, 56], fore=[-74, -74]), armRel=True,
     props=[["cable",[118,6],"hand"],["handle","hand"]],
-    hi=["torsoFront"], fixed=["hip","knee"], arm="sagittal")
+    hi=["abs"], fixed=["hip","knee"], arm="sagittal")
 # Relevés de jambes sur chaise romaine : bassin calé, genoux qui montent
 S["releves"] = dict(tempo="up", root="hip", pos=[112, G-110],
     a=dict(thigh=[176, 84], shin=[178, 168], torso=0, up=176, fore=92),
     props=[["line",[100,G-116],[100,G-186],10,B],["line",[100,G-152],[140,G-152],8,B],["line",[100,G-116],[100,G],6,B]],
-    hi=["torsoFront"], fixed=["hip","sh"])
+    hi=["abs"], fixed=["hip","sh"])
 # Machine abdos assise : buste qui s'enroule, pieds calés
 S["machAbdos"] = dict(tempo="up", root="hip", pos=[100, G-58],
     a=dict(thigh=88, shin=178, torso=[-4, 40], up=[150, 150], fore=[22, 22]), armRel=True,
     props=[["line",[78,G-48],[128,G-48],10,B],["line",[100,G-42],[100,G],6,B],["pad","ankle",[8,-4],7]],
-    hi=["torsoFront"], fixed=["hip","ankle"], arm="sagittal")
+    hi=["abs"], fixed=["hip","ankle"], arm="sagittal")
 # Leg extension : jambe qui se tend, rouleau devant la cheville
 S["legExt"] = dict(tempo="up", root="hip", pos=[102, G-68],
     a=dict(thigh=86, shin=[178, 94], torso=-12, up=176, fore=150),
@@ -127,6 +127,6 @@ S["machEp"] = dict(tempo="up", view="front", a=dict(up=[178, 98], fore=[178, 180
 
 # Muscle principal (Anatomy.map) → partie colorée attendue
 HI_FOR = {"dorsaux": {"torsoBack"}, "pec_mil": {"torsoFront", "chest"}, "pec_haut": {"torsoFront", "chest"}, "traps": {"traps", "torsoBack"},
-          "biceps": {"upper"}, "triceps": {"upper"}, "abdos": {"torsoFront"}, "quad": {"thigh"}, "ischios": {"thigh"},
+          "biceps": {"upper"}, "triceps": {"upper"}, "abdos": {"abs"}, "quad": {"thigh"}, "ischios": {"thigh"},
           "fess_max": {"glute"}, "mollets": {"shin"}, "lombaires": {"torsoBack"}, "delt_ant": {"shoulder"},
           "delt_lat": {"shoulder"}, "delt_post": {"shoulderBack", "shoulder"}, "avantbras": {"fore"}}

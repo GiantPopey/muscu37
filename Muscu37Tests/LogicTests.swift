@@ -518,7 +518,7 @@ final class AnimTests: XCTestCase {
     private let segs: [(String, String, String)] = [("ankle", "knee", "shin"), ("knee", "hip", "thigh"), ("hip", "sh", "torso"), ("sh", "elbow", "up"),
                                                    ("elbow", "hand", "fore"), ("knee2", "hip", "thigh"), ("ankle2", "knee2", "shin"), ("toe", "ankle", "foot"), ("hand", "handEnd", "palm")]
     private let hiFor: [String: Set<String>] = ["dorsaux": ["torsoBack"], "pec_mil": ["torsoFront", "chest"], "pec_haut": ["torsoFront", "chest"], "traps": ["traps", "torsoBack"],
-                                                "biceps": ["upper"], "triceps": ["upper"], "abdos": ["torsoFront"], "quad": ["thigh"], "ischios": ["thigh"], "fess_max": ["glute"],
+                                                "biceps": ["upper"], "triceps": ["upper"], "abdos": ["abs"], "quad": ["thigh"], "ischios": ["thigh"], "fess_max": ["glute"],
                                                 "mollets": ["shin"], "lombaires": ["torsoBack"], "delt_ant": ["shoulder"], "delt_lat": ["shoulder"],
                                                 "delt_post": ["shoulderBack", "shoulder"], "avantbras": ["fore"]]
 

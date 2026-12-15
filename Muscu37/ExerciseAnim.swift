@@ -207,6 +207,8 @@ enum AnimEngine {
                      CGPoint(x: hip.x + d.x * f1 + fwd.x * 6 * side, y: hip.y + d.y * f1 + fwd.y * 6 * side), 10, Pose.hi)
             }
             if hi.contains("torsoFront") { mark(0.55, 0.95, 1) }
+            // Abdos : bas de l'avant du buste (le haut, c'est la poitrine)
+            if hi.contains("abs") { mark(0.1, 0.5, 1) }
             if hi.contains("torsoBack") { mark(0.2, 0.9, -1) }
             if hi.contains("traps") { mark(0.85, 1.05, -1) }
             if hi.contains("glute") { dot(CGPoint(x: hip.x - fwd.x * 6, y: hip.y - fwd.y * 6), 10, Pose.hi) }
