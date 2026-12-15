@@ -395,9 +395,13 @@ final class ProgramDataTests: XCTestCase {
         XCTAssertEqual(s.count, 1, "Un seul minuteur, pas de séries imposées")
         XCTAssertTrue(s[0].warm && !s[0].work)
         XCTAssertEqual(s[0].secs, 300)
-        let tips = P.warmupTips(region: "bas", first: "squat", kg: 100)
-        XCTAssertTrue(tips.contains { $0.contains("50") && $0.contains("70") }, "Charges d'approche conseillées (~50 % et ~70 %)")
-        XCTAssertTrue(tips.contains { $0.localizedCaseInsensitiveContains("élastique") || $0.localizedCaseInsensitiveContains("band") }, "Conseil élastique (FR ou EN selon la langue du simulateur)")
+        let tips = P.warmupTips(region: "bas", exercises: ["squat", "legCurl", "presse"], first: "squat", kg: 100)
+        XCTAssertLessThanOrEqual(tips.count, 3, "3 conseils au plus")
+        XCTAssertTrue(tips.last?.contains("50") == true && tips.last?.contains("70") == true, "Charges d'approche conseillées (~50 % et ~70 %)")
+        // Haut du corps centré pectoraux : le premier conseil chauffe les pectoraux
+        let up = P.warmupTips(region: "haut", exercises: ["devInc", "devMach", "poulPecs", "triceps"], first: "devInc", kg: 20)
+        XCTAssertEqual(up.first, String(localized: "Pompes inclinées, 1 × 10"))
+        XCTAssertEqual(up.count, 3)
     }
 
     func testWarmupOncePerBodyPart() {
@@ -643,5 +647,23 @@ final class RangsImagesTests: XCTestCase {
             }
             XCTAssertFalse(r.pose.isEmpty)
         }
+    }
+}
+
+final class ResetTests: XCTestCase {
+    /// Réinitialiser efface tout, sauf les pesées venues de Santé
+    func testResetKeepsOnlyHealthWeights() {
+        let s = Store()
+        let saved = s.data
+        defer { s.data = saved; s.save() }
+        s.data.weights = [Weigh(id: "2026-12-01", date: "2026-12-01", kg: 80, source: "sante"),
+                          Weigh(id: "2026-12-02", date: "2026-12-02", kg: 81)]
+        s.data.logs = [LogItem(id: "x", date: "2026-12-01", day: "lun", week: "A", entries: [])]
+        s.data.profile.name = "Yen"
+        s.resetAll()
+        XCTAssertEqual(s.data.weights.map(\.kg), [80])
+        XCTAssertTrue(s.data.logs.isEmpty)
+        XCTAssertEqual(s.data.profile.name, "")
+        XCTAssertEqual(s.progression.xp, 0)
     }
 }

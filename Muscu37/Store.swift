@@ -674,6 +674,17 @@ final class Store {
 
     func log(_ id: String) -> LogItem? { data.logs.first { $0.id == id } }
 
+    /// Repart de zéro : tout est effacé sauf les pesées lues dans Santé (elles restent dans Santé de toute façon)
+    func resetAll() {
+        let fromHealth = data.weights.filter { $0.source == "sante" }
+        data = DataFile()
+        data.weights = fromHealth
+        try? FileManager.default.removeItem(at: photoURL)
+        save()
+        Rattrapage.reschedule(self)
+        RappelPlanner.reschedule([])
+    }
+
     func deleteLog(_ id: String) {
         data.logs.removeAll { $0.id == id }
         save()

@@ -15,8 +15,6 @@ final class UIState {
     var reward: RewardEvent?
     var showProfile = false
     var showMemo = false
-    /// Bulle du mémo masquée par un appui long : elle revient au prochain lancement
-    var memoHidden = false
     /// Charges à renseigner avant de lancer le coach (« jour|semaine|exercice|format ») et champ à montrer
     var missingKg: Set<String> = []
     var missingFocus: String?
@@ -27,6 +25,7 @@ struct RootView: View {
     @State private var engine = CoachEngine.shared
     @State private var ui = UIState()
     @State private var splash = true
+    @AppStorage("memoVisible") private var memoVisible = true
     @State private var feelStep: FeelTarget?
     @State private var summary: LogItem?
 
@@ -52,7 +51,7 @@ struct RootView: View {
             .padding(.bottom, 58)
 
             // Mémo déplaçable sur tout le pourtour (au-dessus de la barre d'onglets et de la mini-barre)
-            if ui.tab == 0 && !ui.memoHidden {
+            if ui.tab == 0 && memoVisible {
                 MemoBubble().environment(ui)
                     .padding(.top, 50)
                     .padding(.bottom, engine.active && engine.minimized ? 150 : 70)
@@ -73,6 +72,8 @@ struct RootView: View {
         .animation(.easeOut(duration: 0.3), value: splash)
         .animation(.easeOut(duration: 0.25), value: ui.reward)
         .animation(.snappy, value: engine.minimized)
+        // Profil ouvrable depuis les trois onglets
+        .sheet(isPresented: $ui.showProfile) { ProfileView().environment(store).environment(ui) }
         .fullScreenCover(isPresented: Binding(get: { engine.active && !engine.minimized }, set: { if !$0 && engine.active { engine.minimized = true } })) {
             CoachView().environment(store)
         }

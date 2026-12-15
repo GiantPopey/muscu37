@@ -4,45 +4,90 @@ import SwiftUI
 
 struct MiniCoachBar: View {
     @State private var engine = CoachEngine.shared
+    /// Glisser vers la gauche, comme dans Messages : le bouton « Arrêter » apparaît derrière la barre
+    @State private var offset: CGFloat = 0
+    @State private var startOffset: CGFloat?
+    private let reveal: CGFloat = 96
 
     var body: some View {
-        Button { engine.minimized = false } label: {
-            HStack(spacing: 12) {
-                ZStack {
-                    Circle().fill(T.accentSoft)
-                    Image(systemName: engine.isRest ? "timer" : "figure.strengthtraining.traditional")
-                        .font(.headline).foregroundStyle(T.accent)
+        ZStack(alignment: .trailing) {
+            // Arrêter garde ce qui est fait (les séries terminées sont enregistrées)
+            Button { stop() } label: {
+                VStack(spacing: 2) {
+                    Image(systemName: "stop.fill").font(.headline)
+                    Text("Arrêter").font(.caption.weight(.heavy))
                 }
-                .frame(width: 40, height: 40)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(engine.isRest ? (engine.step?.label ?? "") : P.name(engine.step?.ex ?? ""))
-                        .font(.subheadline.weight(.heavy)).foregroundStyle(T.ink).lineLimit(1)
-                    Text(engine.free ? String(localized: "Minuteur") : (engine.step?.work == true ? (engine.step?.label ?? "") : String(localized: "Repos")))
-                        .font(.caption).foregroundStyle(T.sub).lineLimit(1)
-                }
-                Spacer(minLength: 6)
-                if engine.isRest {
-                    TimelineView(.periodic(from: .now, by: 0.5)) { tl in
-                        Text(mmss(engine.remaining(tl.date))).font(.title3.weight(.bold).monospacedDigit()).foregroundStyle(T.ink)
-                    }
-                    Button { engine.togglePause() } label: {
-                        Image(systemName: engine.isPaused ? "play.fill" : "pause.fill").font(.headline)
-                            .frame(width: 40, height: 40).background(Circle().fill(T.line))
-                    }
-                    .foregroundStyle(T.ink)
-                    .accessibilityLabel(engine.isPaused ? Text("Reprendre") : Text("Pause"))
-                }
+                .foregroundStyle(.white)
+                .frame(width: reveal - 8)
+                .frame(maxHeight: .infinity)
+                .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(T.accent))
             }
-            .padding(.horizontal, 12).padding(.vertical, 10)
-            .overlay(alignment: .bottom) {
-                // Fine ligne rouge : où j'en suis dans l'étape
-                if !engine.free { StepProgressBar().scaleEffect(y: 0.5).padding(.horizontal, 16).padding(.bottom, 3) }
+            .opacity(offset < -8 ? 1 : 0)
+            .accessibilityIdentifier("arreter-seance")
+            Button {
+                // Barre décalée : un toucher la remet en place au lieu de rouvrir le coach
+                if offset != 0 { withAnimation(.snappy) { offset = 0 }; return }
+                engine.minimized = false
+            } label: {
+                HStack(spacing: 12) {
+                    ZStack {
+                        Circle().fill(T.accentSoft)
+                        Image(systemName: engine.isRest ? "timer" : "figure.strengthtraining.traditional")
+                            .font(.headline).foregroundStyle(T.accent)
+                    }
+                    .frame(width: 40, height: 40)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(engine.isRest ? (engine.step?.label ?? "") : P.name(engine.step?.ex ?? ""))
+                            .font(.subheadline.weight(.heavy)).foregroundStyle(T.ink).lineLimit(1)
+                        Text(engine.free ? String(localized: "Minuteur") : (engine.step?.work == true ? (engine.step?.label ?? "") : String(localized: "Repos")))
+                            .font(.caption).foregroundStyle(T.sub).lineLimit(1)
+                    }
+                    Spacer(minLength: 6)
+                    if engine.isRest {
+                        TimelineView(.periodic(from: .now, by: 0.5)) { tl in
+                            Text(mmss(engine.remaining(tl.date))).font(.title3.weight(.bold).monospacedDigit()).foregroundStyle(T.ink)
+                        }
+                        Button { engine.togglePause() } label: {
+                            Image(systemName: engine.isPaused ? "play.fill" : "pause.fill").font(.headline)
+                                .frame(width: 40, height: 40).background(Circle().fill(T.line))
+                        }
+                        .foregroundStyle(T.ink)
+                        .accessibilityLabel(engine.isPaused ? Text("Reprendre") : Text("Pause"))
+                    }
+                }
+                .padding(.horizontal, 12).padding(.vertical, 10)
+                .overlay(alignment: .bottom) {
+                    // Fine ligne rouge : où j'en suis dans l'étape
+                    if !engine.free { StepProgressBar(compact: true).allowsHitTesting(false).padding(.horizontal, 16).padding(.bottom, 3) }
+                }
+                .liquidGlass(22)
             }
-            .liquidGlass(22)
+            .buttonStyle(.plain)
+            .accessibilityLabel("Rouvrir le coach")
+            .accessibilityIdentifier("mini-coach")
+            .offset(x: offset)
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 14)
+                    .onChanged { v in
+                        guard abs(v.translation.width) > abs(v.translation.height) else { return }
+                        if startOffset == nil { startOffset = offset }
+                        offset = min(0, max(v.translation.width + (startOffset ?? 0), -reveal * 2.2))
+                    }
+                    .onEnded { _ in
+                        startOffset = nil
+                        if offset < -reveal * 1.8 { stop(); return }
+                        withAnimation(.snappy) { offset = offset < -reveal / 2 ? -reveal : 0 }
+                    }
+            )
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Rouvrir le coach")
-        .accessibilityIdentifier("mini-coach")
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityAction(named: Text("Arrêter la séance")) { stop() }
+    }
+
+    private func stop() {
+        Haptics.success()
+        withAnimation(.snappy) { offset = 0 }
+        if engine.free { engine.quit() } else { engine.finishSession() }
     }
 }
 
@@ -53,41 +98,69 @@ struct MiniCoachBar: View {
 struct MemoBubble: View {
     @Environment(UIState.self) private var ui
     @AppStorage("memoHintSeen") private var hintSeen = false
+    /// Bulle affichée ; masquée en la glissant sur la croix, réactivable dans Profil › Bouton d'aide
+    @AppStorage("memoVisible") private var visible = true
     /// Bord (0 gauche, 1 droite, 2 haut, 3 bas) et position le long de ce bord (0…1)
     @AppStorage("memoEdge") private var edge = 1
     @AppStorage("memoAlong") private var along = 0.78
     @State private var drag: CGSize = .zero
     @State private var dragging = false
+    @State private var overX = false
     private let d: CGFloat = 56
 
     var body: some View {
         GeometryReader { geo in
             let area = CGRect(x: 12 + d / 2, y: 12 + d / 2, width: geo.size.width - 24 - d, height: geo.size.height - 24 - d)
             let base = point(in: area)
-            bubble
-                .position(x: base.x + drag.width, y: base.y + drag.height)
-                .simultaneousGesture(
-                    DragGesture(minimumDistance: 6)
-                        .onChanged { v in dragging = true; drag = v.translation }
-                        .onEnded { v in
-                            let p = CGPoint(x: base.x + v.translation.width, y: base.y + v.translation.height)
-                            snap(p, in: area)
-                            drag = .zero
-                            dragging = false
-                        }
-                )
-                .overlay(alignment: .topLeading) {
-                    if !hintSeen {
-                        Text("Mémo de la méthode · maintiens pour masquer")
-                            .font(.caption.weight(.heavy)).foregroundStyle(.white)
-                            .padding(.horizontal, 12).padding(.vertical, 8)
-                            .background(Capsule().fill(T.ink))
-                            .fixedSize()
-                            .position(x: min(max(base.x, 150), geo.size.width - 150), y: base.y - d * 0.9)
-                            .transition(.opacity)
-                            .allowsHitTesting(false)
-                    }
+            // Croix de suppression juste sous la bulle (au-dessus si la bulle est en bas de l'écran)
+            let cross = CGPoint(x: min(max(base.x, area.minX + 30), area.maxX - 30),
+                                y: base.y + 110 <= area.maxY ? base.y + 110 : base.y - 110)
+            ZStack {
+                if dragging {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 18, weight: .heavy)).foregroundStyle(.white)
+                        .frame(width: 48, height: 48)
+                        .background(Circle().fill(overX ? T.accent : T.ink.opacity(0.75)))
+                        .scaleEffect(overX ? 1.25 : 1)
+                        .position(cross)
+                        .transition(.scale.combined(with: .opacity))
+                        .accessibilityHidden(true)
                 }
+                bubble
+                    .position(x: base.x + drag.width, y: base.y + drag.height)
+                    .simultaneousGesture(
+                        DragGesture(minimumDistance: 6)
+                            .onChanged { v in
+                                if !dragging { withAnimation(.snappy) { dragging = true } }
+                                drag = v.translation
+                                let p = CGPoint(x: base.x + v.translation.width, y: base.y + v.translation.height)
+                                let near = hypot(p.x - cross.x, p.y - cross.y) < 48
+                                if near != overX { overX = near; if near { Haptics.tap() } }
+                            }
+                            .onEnded { v in
+                                if overX {
+                                    Haptics.success()
+                                    withAnimation(.spring(response: 0.3)) { visible = false }
+                                } else {
+                                    snap(CGPoint(x: base.x + v.translation.width, y: base.y + v.translation.height), in: area)
+                                }
+                                drag = .zero; overX = false
+                                withAnimation(.snappy) { dragging = false }
+                            }
+                    )
+            }
+            .overlay(alignment: .topLeading) {
+                if !hintSeen {
+                    Text("Mémo de la méthode · glisse sur la croix pour masquer")
+                        .font(.caption.weight(.heavy)).foregroundStyle(.white)
+                        .padding(.horizontal, 12).padding(.vertical, 8)
+                        .background(Capsule().fill(T.ink))
+                        .fixedSize()
+                        .position(x: min(max(base.x, 150), geo.size.width - 150), y: base.y - d * 0.9)
+                        .transition(.opacity)
+                        .allowsHitTesting(false)
+                }
+            }
         }
         .task {
             guard !hintSeen else { return }
@@ -97,26 +170,20 @@ struct MemoBubble: View {
     }
 
     private var bubble: some View {
-        // Toucher : ouvre le mémo. Appui long : masque la bulle (géré à part pour ne pas ouvrir le mémo en même temps)
         Image(systemName: "questionmark.bubble.fill")
             .font(.system(size: 24, weight: .bold)).foregroundStyle(.white)
             .frame(width: d, height: d)
             .background(Circle().fill(T.accent))
             .shadow(color: T.accent.opacity(0.35), radius: 10, y: 4)
-            .scaleEffect(dragging ? 1.1 : 1)
+            .scaleEffect(dragging ? (overX ? 0.8 : 1.1) : 1)
             .contentShape(Circle())
             .onTapGesture { openMemo() }
-            .onLongPressGesture(minimumDuration: 0.6) {
-                guard !dragging else { return }
-                Haptics.success()
-                withAnimation(.spring(response: 0.3)) { ui.memoHidden = true }
-            }
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { openMemo() }
-            .accessibilityAction(named: Text("Masquer la bulle")) { ui.memoHidden = true }
+            .accessibilityAction(named: Text("Masquer la bulle")) { visible = false }
             .accessibilityLabel("Mémo de la méthode")
-        .accessibilityHint("Maintiens pour masquer la bulle jusqu'à la prochaine ouverture")
-        .accessibilityIdentifier("memo")
+            .accessibilityHint("Glisse-la sur la croix pour la masquer ; elle revient avec Profil, Bouton d'aide")
+            .accessibilityIdentifier("memo")
     }
 
     private func openMemo() {

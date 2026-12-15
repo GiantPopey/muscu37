@@ -231,23 +231,37 @@ enum P {
               secs: minutes * 60, warm: true)]
     }
 
-    /// Conseils d'échauffement ; `first` et `kg` : premier exercice de la partie et sa charge, pour proposer des séries d'approche
-    static func warmupTips(region: String, first: String?, kg: Double?) -> [String] {
-        var t = region == "bas" ? [
-            String(localized: "3 à 5 min de vélo ou de marche inclinée"),
-            String(localized: "Squats au poids du corps et fentes, 2 × 10"),
-            String(localized: "Élastique autour des genoux : pas latéraux et ponts fessiers, 2 × 12")
-        ] : [
-            String(localized: "3 à 5 min de rameur ou de vélo, bras actifs"),
-            String(localized: "Élastique : rotations d'épaules et tirages vers le visage, 2 × 15"),
-            String(localized: "Pompes inclinées ou mouvements à vide, 1 × 10")
+    /// Conseils d'échauffement : 3 au plus, simples, pour les muscles travaillés dans cette partie de la séance.
+    /// `exercises` : exercices de la partie (haut ou bas) ; `first` et `kg` : premier exercice et sa charge, pour les séries d'approche
+    static func warmupTips(region: String, exercises: [String], first: String?, kg: Double?) -> [String] {
+        // Familles de muscles, de la plus sollicitée à la moins sollicitée
+        let family: [String: String] = ["pec_haut": "pecs", "pec_mil": "pecs", "pec_bas": "pecs",
+            "dorsaux": "dos", "traps": "dos", "delt_post": "dos", "infra": "dos",
+            "delt_ant": "epaules", "delt_lat": "epaules", "biceps": "bras", "triceps": "bras", "avantbras": "bras",
+            "quad": "jambes", "fess_max": "jambes", "fess_moy": "jambes", "adducteurs": "jambes",
+            "ischios": "ischios", "lombaires": "ischios", "mollets": "mollets", "abdos": "abdos", "obliques": "abdos"]
+        var count: [String: Int] = [:], order: [String] = []
+        for x in exercises { for m in Anatomy.map[x]?.0 ?? [] { if let f = family[m] { if count[f] == nil { order.append(f) }; count[f, default: 0] += 1 } } }
+        let ranked = order.filter { $0 != "abdos" }.sorted { (count[$0] ?? 0) > (count[$1] ?? 0) }
+        let tip: [String: String] = [
+            "pecs": String(localized: "Pompes inclinées, 1 × 10"),
+            "dos": String(localized: "Tirage à l'élastique vers la poitrine, 1 × 15"),
+            "epaules": String(localized: "Élastique : rotations et élévations d'épaules, 1 × 15"),
+            "bras": String(localized: "Curls et extensions à l'élastique, 1 × 15"),
+            "jambes": String(localized: "Squats au poids du corps, 1 × 15"),
+            "ischios": String(localized: "Flexions du buste à vide, dos droit, 1 × 12"),
+            "mollets": String(localized: "Montées sur la pointe des pieds, 1 × 20")
         ]
+        var t = ranked.compactMap { tip[$0] }
+        if t.isEmpty { t = [region == "bas" ? tip["jambes"]! : tip["epaules"]!] }
+        // Deux conseils ciblés, puis les séries d'approche sur le premier exercice
+        t = Array(t.prefix(first == nil ? 3 : 2))
         if let first, let kg, kg > 0 {
             let st = step(first)
             func r(_ p: Double) -> String { nf(max(0, ((kg * p) / st).rounded() * st)) }
-            t.append(String(localized: "Approche sur \(name(first)) : 8 rép. à ~\(r(0.5)) kg, puis 4 rép. à ~\(r(0.7)) kg"))
+            t.append(String(localized: "\(name(first)) : 8 rép. à ~\(r(0.5)) kg, puis 4 à ~\(r(0.7)) kg"))
         } else if let first {
-            t.append(String(localized: "Approche sur \(name(first)) : 2 séries légères avant la première vraie série"))
+            t.append(String(localized: "\(name(first)) : 2 séries légères avant la vraie"))
         }
         return t
     }

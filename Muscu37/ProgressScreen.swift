@@ -15,6 +15,7 @@ struct ProgressScreen: View {
     @State private var importText = ""
     @State private var importMsg = ""
     @State private var nutrition: Sante.Nutrition?
+    @State private var toDelete: LogItem?
 
     var body: some View {
         NavigationStack {
@@ -33,6 +34,7 @@ struct ProgressScreen: View {
             .navigationTitle("Progrès")
             .scrollDismissesKeyboard(.interactively)
             .toolbar {
+                ToolbarItem(placement: .topBarTrailing) { ProfileHeaderButton(size: 36) }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
                     Button("OK") { hideKeyboard() }
@@ -43,6 +45,7 @@ struct ProgressScreen: View {
                 await Sante.shared.syncWeights(into: store)
                 nutrition = await Sante.shared.todayNutrition()
             }
+            .deleteLogConfirmation($toDelete, store: store)
             .onAppear {
                 if exKey.isEmpty || !store.exerciseKeys.contains(exKey) { exKey = store.exerciseKeys.first ?? "" }
             }
@@ -195,8 +198,9 @@ struct ProgressScreen: View {
                     Text("\(D.label(l.date)) · \(P.day(l.day).titleL) · sem. \(l.week)")
                     Text("\(l.entries.filter { $0.result != "skip" }.count) exercices faits · \(l.entries.filter { $0.result == "ok" }.count) réussis").font(.caption).foregroundColor(.secondary)
                 }
+                // Glisser à gauche, puis confirmer (séance enregistrée par erreur)
                 .swipeActions {
-                    Button("Supprimer", role: .destructive) { store.deleteLog(l.id) }
+                    Button("Supprimer", role: .destructive) { toDelete = l }
                 }
             }
         } header: {
@@ -256,6 +260,7 @@ struct ProgressScreen: View {
 struct CalendarCard: View {
     @Environment(Store.self) private var store
     @State private var view = 1
+    @State private var toDelete: LogItem?
     private var cal: Calendar {
         var c = Calendar(identifier: .iso8601)
         c.locale = Locale(identifier: "fr_BE")
@@ -264,6 +269,10 @@ struct CalendarCard: View {
     }
 
     var body: some View {
+        content.deleteLogConfirmation($toDelete, store: store)
+    }
+
+    @ViewBuilder private var content: some View {
         let byDate = Dictionary(store.data.logs.map { ($0.date, $0) }, uniquingKeysWith: { a, _ in a })
         VStack(alignment: .leading, spacing: 12) {
             Picker("Vue", selection: $view) {
@@ -342,6 +351,13 @@ struct CalendarCard: View {
             .foregroundStyle(log != nil ? .white : (today ? T.accent : (future ? T.ink : Color(hex: 0x8A8A8E))))
             .frame(width: 38, height: 38)
             .background(Circle().fill(fill))
+            // Maintenir le jour d'une séance : la supprimer (après confirmation)
+            .contentShape(.contextMenuPreview, Circle())
+            .contextMenu {
+                if let log {
+                    Button(role: .destructive) { toDelete = log } label: { Label("Supprimer la séance", systemImage: "trash") }
+                }
+            }
             .overlay(Circle().strokeBorder(today && log == nil ? T.accent : .clear, lineWidth: 2))
             .overlay(Circle().strokeBorder(Color(hex: 0xA8A8A3), style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
                 .opacity(future && plan != nil && log == nil ? 1 : 0))
@@ -384,6 +400,12 @@ struct CalendarCard: View {
                     if log != nil { Image(systemName: "checkmark.circle.fill").foregroundStyle(T.ok) }
                 }
                 .padding(.vertical, 8)
+                .contentShape(Rectangle())
+                .contextMenu {
+                    if let log {
+                        Button(role: .destructive) { toDelete = log } label: { Label("Supprimer la séance", systemImage: "trash") }
+                    }
+                }
                 if d != days.last { Divider() }
             }
         }
@@ -421,6 +443,19 @@ struct CalendarCard: View {
                }
               }
             }
+        }
+    }
+}
+
+extension View {
+    /// Confirmation avant de supprimer une séance ; l'XP qu'elle rapportait est retirée (elle est recalculée à partir des séances)
+    func deleteLogConfirmation(_ log: Binding<LogItem?>, store: Store) -> some View {
+        alert("Supprimer cette séance ?", isPresented: Binding(get: { log.wrappedValue != nil }, set: { if !$0 { log.wrappedValue = nil } }),
+              presenting: log.wrappedValue) { l in
+            Button("Supprimer", role: .destructive) { store.deleteLog(l.id); Haptics.success() }
+            Button("Annuler", role: .cancel) {}
+        } message: { l in
+            Text("\(D.label(l.date)) · \(P.day(l.day).titleL). L'XP gagnée avec cette séance sera retirée.")
         }
     }
 }

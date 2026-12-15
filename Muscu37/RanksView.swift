@@ -209,6 +209,7 @@ struct RanksView: View {
             .background(T.bg)
             .overlay(alignment: .center) { if FrameProbeLabel.enabled { FrameProbeLabel() } }
             .navigationTitle("Rangs")
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { ProfileHeaderButton(size: 36) } }
             .navigationDestination(isPresented: $showSkins) { SkinsView() }
         }
     }
@@ -226,17 +227,13 @@ struct RanksView: View {
         VStack(alignment: left ? .leading : .trailing, spacing: 2) {
             Text("Niv. \(r.from) à \(r.to)").font(.caption.bold()).foregroundStyle(T.sub)
             Text(r.name.uppercased()).font(T.display(28)).foregroundStyle(T.ink)
+            // Le nom du rang suffit : pas de nom de pose en dessous (retour de Yen)
             if r.id < p.rank {
                 Text("Obtenu").font(.caption.weight(.heavy)).foregroundStyle(T.ok)
-                Text(r.pose).font(.caption).foregroundStyle(T.sub)
             } else if r.id == p.rank {
                 Text("Ton rang").font(.caption.weight(.heavy)).foregroundStyle(T.accent)
-                Text(r.pose).font(.caption).foregroundStyle(T.sub)
             } else if r.id == p.rank + 1 {
                 Text("Prochain · \(Int(p.nextRankProgress * 100)) %").font(.caption.weight(.heavy)).foregroundStyle(T.ink)
-                Text("Pose : ???").font(.caption).foregroundStyle(T.sub)
-            } else {
-                Text(mode == .full ? r.pose : L("Pose : ???")).font(.caption).foregroundStyle(T.sub)
             }
         }
         .multilineTextAlignment(left ? .leading : .trailing)

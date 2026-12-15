@@ -27,7 +27,8 @@ struct TodayView: View {
                     // Coach en route : la mini-barre du bas suffit, pas de deuxième carte
                     if !CoachEngine.shared.active, let o = store.openSession() { ongoing(o) }
                     hero(day: day, week: week, blocks: blocks, done: doneCount)
-                    musclesRow(day: day, week: week, draft: draft)
+                    musclesRow(day: day, week: week, draft: draft,
+                               done: doneCount == blocks.count || store.data.logs.contains { $0.day == dayId && $0.date == Store.today() })
                     Picker("Jour", selection: $dayId) {
                         ForEach(P.days) { d in Text(d.shortL).tag(d.id) }
                     }
@@ -95,9 +96,6 @@ struct TodayView: View {
         .sheet(isPresented: $showEditor) {
             ProgramEditor(initialDay: dayId).environment(store)
         }
-        .sheet(isPresented: Binding(get: { ui.showProfile }, set: { ui.showProfile = $0 })) {
-            ProfileView().environment(store).environment(ui)
-        }
         .sheet(isPresented: Binding(get: { ui.showMemo }, set: { ui.showMemo = $0 })) {
             MemoView()
         }
@@ -131,9 +129,10 @@ struct TodayView: View {
     }
 
     /// Muscles du jour : une ligne repliée ; l'image s'ouvre au toucher
-    private func musclesRow(day: Day, week: String, draft: Draft) -> some View {
+    private func musclesRow(day: Day, week: String, draft: Draft, done: Bool) -> some View {
         let m = Anatomy.muscles(day.blocks(week).flatMap(\.ex).map { store.actual($0, draft) })
-        return MusclesRow(title: L("Muscles du jour"), primary: m.primary, support: m.support)
+        // Séance faite : muscles travaillés ; sinon muscles à travailler
+        return MusclesRow(title: done ? L("Muscles travaillés aujourd'hui") : L("Muscles à travailler aujourd'hui"), primary: m.primary, support: m.support)
             .accessibilityIdentifier("muscles-du-jour")
     }
 
@@ -194,9 +193,7 @@ struct TodayView: View {
                 Text("Aujourd'hui").font(.largeTitle.weight(.heavy))
             }
             Spacer()
-            Button { ui.showProfile = true } label: { LevelAvatar(size: 46) }
-                .accessibilityLabel("Profil")
-                .accessibilityIdentifier("Profil")
+            ProfileHeaderButton(size: 46)
         }
         .padding(.top, 8)
     }
@@ -300,6 +297,8 @@ struct Avatar: View {
 struct LevelAvatar: View {
     @Environment(Store.self) private var store
     var size: CGFloat
+    /// Toucher le chiffre du niveau (mène aux rangs) ; nil : la pastille n'est pas un bouton
+    var onLevel: (() -> Void)? = nil
     @State private var shown: Double = 0
     @State private var pop = false
 
@@ -324,6 +323,9 @@ struct LevelAvatar: View {
                 .background(Capsule().fill(LinearGradient(colors: [r.ring.0, r.ring.1], startPoint: .top, endPoint: .bottom)))
                 .overlay(Capsule().strokeBorder(.white, lineWidth: max(1.5, size * 0.04)))
                 .scaleEffect(pop ? 1.25 : 1)
+                .contentShape(Capsule())
+                .onTapGesture { onLevel?() }
+                .allowsHitTesting(onLevel != nil)
                 .offset(x: size * 0.08, y: size * 0.06)
         }
         .onAppear { withAnimation(.easeOut(duration: 0.8)) { shown = max(0.02, p.levelProgress) } }
@@ -334,6 +336,44 @@ struct LevelAvatar: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Profil, niveau \(p.level), \(r.name)"))
+        .accessibilityAction(named: Text("Voir les rangs")) { onLevel?() }
+    }
+}
+
+/// Photo de profil en haut de chaque onglet : la photo ouvre le profil, le chiffre du niveau mène aux rangs
+struct ProfileHeaderButton: View {
+    @Environment(UIState.self) private var ui
+    var size: CGFloat = 46
+    var body: some View {
+        LevelAvatar(size: size) { ui.tab = 1 }
+            .contentShape(Circle())
+            .onTapGesture { ui.showProfile = true }
+            .accessibilityAddTraits(.isButton)
+            .accessibilityIdentifier("Profil")
+    }
+}
+
+/// Appareil photo pour la photo de profil
+struct CameraPicker: UIViewControllerRepresentable {
+    var done: (UIImage) -> Void
+    @Environment(\.dismiss) private var dismiss
+    func makeUIViewController(context: Context) -> UIImagePickerController {
+        let c = UIImagePickerController()
+        c.sourceType = .camera
+        c.cameraDevice = .front
+        c.delegate = context.coordinator
+        return c
+    }
+    func updateUIViewController(_ c: UIImagePickerController, context: Context) {}
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+    final class Coordinator: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
+        let parent: CameraPicker
+        init(_ p: CameraPicker) { parent = p }
+        func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
+            if let img = info[.originalImage] as? UIImage { parent.done(img) }
+            parent.dismiss()
+        }
+        func imagePickerControllerDidCancel(_ picker: UIImagePickerController) { parent.dismiss() }
     }
 }
 

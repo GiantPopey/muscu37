@@ -1,5 +1,6 @@
 import SwiftUI
 import PhotosUI
+import UniformTypeIdentifiers
 
 /// Profil : photo, prénom, chiffres clés et tous les réglages.
 struct ProfileView: View {
@@ -7,6 +8,11 @@ struct ProfileView: View {
     @Environment(UIState.self) private var ui
     @Environment(\.dismiss) private var dismiss
     @State private var photo: PhotosPickerItem?
+    @State private var library = false
+    @State private var camera = false
+    @State private var files = false
+    @AppStorage("memoVisible") private var memoVisible = true
+    @State private var resetAsk = false
     @State private var editor = false
     @State private var name = ""
 
@@ -16,17 +22,23 @@ struct ProfileView: View {
             List {
                 Section {
                     VStack(spacing: 10) {
-                        PhotosPicker(selection: $photo, matching: .images) {
-                            // Appareil photo en haut à droite : la pastille du niveau (en bas à droite) reste visible
-                            ZStack(alignment: .topTrailing) {
-                                LevelAvatar(size: 116)
+                        // Le chiffre du niveau mène aux rangs ; l'appareil photo propose trois sources
+                        ZStack(alignment: .topTrailing) {
+                            LevelAvatar(size: 116) { dismiss(); ui.tab = 1 }
+                            Menu {
+                                if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                                    Button { camera = true } label: { Label("Prendre une photo", systemImage: "camera") }
+                                }
+                                Button { library = true } label: { Label("Choisir dans Photos", systemImage: "photo.on.rectangle") }
+                                Button { files = true } label: { Label("Choisir un fichier", systemImage: "folder") }
+                            } label: {
                                 Image(systemName: "camera.fill").font(.caption.bold()).foregroundStyle(.white)
                                     .frame(width: 30, height: 30).background(Circle().fill(T.accent))
                                     .overlay(Circle().strokeBorder(T.bg, lineWidth: 3))
-                                    .offset(x: 4, y: -2)
                             }
+                            .offset(x: 4, y: -2)
+                            .accessibilityLabel("Changer la photo de profil")
                         }
-                        .accessibilityLabel("Changer la photo de profil")
                         TextField("Ton prénom", text: $name)
                             .font(.title2.weight(.heavy))
                             .multilineTextAlignment(.center)
@@ -70,6 +82,12 @@ struct ProfileView: View {
                     NavigationLink { SessionSettingsView() } label: { row(String(localized: "Échauffement et séance"), "flame", "") }
                     NavigationLink { MotivationView() } label: { row(L("Motivation et relances"), "flame.fill", "") }
                     NavigationLink { RappelsView() } label: { row(L("Rappels de séance et de pesée"), "bell.badge.fill", "\(store.data.rappels.count)") }
+                    // Bulle « ? » masquée en la glissant sur la croix : on la fait revenir ici
+                    Toggle(isOn: $memoVisible) {
+                        Label { Text("Bouton d'aide").foregroundStyle(T.ink) } icon: { Image(systemName: "questionmark.bubble.fill").foregroundStyle(T.accent) }
+                    }
+                    .tint(T.accent)
+                    .accessibilityIdentifier("bouton-aide")
                 }
                 Section {
                     Picker("Planche des muscles", selection: Binding(get: { store.data.profile.sex ?? "h" }, set: {
@@ -81,18 +99,51 @@ struct ProfileView: View {
                     }
                 }
                 SanteSection()
+                Section {
+                    Button("Réinitialiser mes données", role: .destructive) { resetAsk = true }
+                        .accessibilityIdentifier("reinitialiser")
+                } footer: {
+                    Text("Efface séances, charges, XP, programme, rappels et profil. Les données lues dans Santé restent.")
+                }
+            }
+            .alert("Réinitialiser toutes tes données ?", isPresented: $resetAsk) {
+                Button("Tout effacer", role: .destructive) {
+                    if CoachEngine.shared.active { CoachEngine.shared.abandonSession() }
+                    store.resetAll()
+                    name = ""
+                    Haptics.success()
+                }
+                Button("Annuler", role: .cancel) {}
+            } message: {
+                Text("C'est définitif. Exporte d'abord une sauvegarde (Progrès › Sauvegarde) si tu veux pouvoir revenir en arrière.")
             }
             .navigationTitle("Profil")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Terminé") { saveName(); dismiss() } } }
             .sheet(isPresented: $editor) { ProgramEditor(initialDay: "lun").environment(store) }
             .onAppear { name = store.data.profile.name }
+            .photosPicker(isPresented: $library, selection: $photo, matching: .images)
+            .fullScreenCover(isPresented: $camera) { CameraPicker { setPhoto($0) }.ignoresSafeArea() }
+            .fileImporter(isPresented: $files, allowedContentTypes: [.image]) { r in
+                guard case let .success(url) = r else { return }
+                let ok = url.startAccessingSecurityScopedResource()
+                defer { if ok { url.stopAccessingSecurityScopedResource() } }
+                if let d = try? Data(contentsOf: url), let img = UIImage(data: d) { setPhoto(img) }
+            }
             .onChange(of: photo) { _, item in
                 guard let item else { return }
                 Task {
                     guard let d = try? await item.loadTransferable(type: Data.self), let img = UIImage(data: d) else { return }
-                    let side = min(img.size.width, img.size.height)
-                    let r = UIGraphicsImageRenderer(size: CGSize(width: 400, height: 400))
+                    setPhoto(img)
+                }
+            }
+        }
+    }
+
+    /// Recadre en carré 400 px et garde la photo sur le téléphone
+    private func setPhoto(_ img: UIImage) {
+        let side = min(img.size.width, img.size.height)
+        let r = UIGraphicsImageRenderer(size: CGSize(width: 400, height: 400))
                     let out = r.jpegData(withCompressionQuality: 0.85) { _ in
                         let s = 400 / side
                         img.draw(in: CGRect(x: -(img.size.width - side) / 2 * s, y: -(img.size.height - side) / 2 * s,
@@ -102,9 +153,6 @@ struct ProfileView: View {
                     try? out.write(to: store.photoURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
                     store.data.profile.hasPhoto = true
                     store.save()
-                }
-            }
-        }
     }
 
     private func saveName() {

@@ -84,7 +84,9 @@ final class CoachEngine {
             let x = b.ex.first.map { store.actual($0, draft) }
             let kg = b.ex.first.flatMap { draft.kg[$0 + "|" + f] } ?? x.flatMap { store.startKg($0, f) }
             list = P.warmup(region: region, minutes: Prefs.warmupMinutes) + list
-            warmTips = P.warmupTips(region: region, first: x, kg: kg)
+            // Exercices de cette partie du corps dans la séance du jour : les conseils chauffent ces muscles-là
+            let part = blocks.filter { P.region($0, dayUpper: d.upper) == region }.flatMap(\.ex).map { store.actual($0, draft) }
+            warmTips = P.warmupTips(region: region, exercises: part, first: x, kg: kg)
         }
         steps = list
         withWarm = useWarm
@@ -152,6 +154,36 @@ final class CoachEngine {
     /// La série en cours n'est pas comptée ; en revenant en arrière, les séries refaites ne comptent qu'une fois.
     func jump(to i: Int) {
         guard i >= 0, i < steps.count, i != at else { return }
+        if let p = pauseStart { addPaused(Date().timeIntervalSince(p)) }
+        pauseStart = nil
+        closeMark(done: false)
+        if i < at { forgetMarks(i, at - 1) }
+        end = nil
+        paused = nil
+        at = i
+        enter(keepEnd: false)
+    }
+
+    /// Séries de l'étape (échauffement compris), sans les repos
+    var seriesIndices: [Int] { steps.indices.filter { steps[$0].work || steps[$0].warm } }
+    /// Série en cours ; pendant un repos, c'est la série qui suit (celle d'avant est faite)
+    var currentSeries: Int {
+        let w = seriesIndices
+        if isRest, !(step?.warm ?? false) { return w.first { $0 > at } ?? (w.last ?? 0) + 1 }
+        return w.last { $0 <= at } ?? 0
+    }
+
+    /// Série voisine (en sautant les repos) pour glisser d'une série à l'autre
+    func neighbourWork(forward: Bool) -> Int? {
+        let w = seriesIndices, c = currentSeries
+        if forward { return isRest && w.contains(c) ? c : w.first { $0 > c } }
+        return w.last { $0 < c }
+    }
+
+    /// Recommence la série en cours depuis le début (elle ne compte qu'une fois)
+    func restart() {
+        let works = steps.indices.filter { steps[$0].work || steps[$0].warm }
+        guard let i = works.last(where: { $0 <= at }) else { return }
         if let p = pauseStart { addPaused(Date().timeIntervalSince(p)) }
         pauseStart = nil
         closeMark(done: false)
