@@ -3,15 +3,17 @@ import SwiftUI
 enum RevealMode { case full, near, hint, shadow }
 
 /// Médaillon d'un rang : le personnage sort du cadre ; ombre floue tant qu'il n'est pas débloqué.
+/// Immobile par défaut ; un toucher le fait prendre sa pose (image « _pose ») quelques secondes.
+/// Un simple toucher : le défilement de la page n'est jamais bloqué (aucun glisser ni appui long ici).
 struct RankBadge: View {
     let rank: Rank
     var size: CGFloat = 150
     var mode: RevealMode = .full
-    /// Animations actives seulement quand le badge est visible à l'écran
+    /// Badge visible à l'écran (la pose s'arrête quand il sort de l'écran)
     var live: Bool = true
-    @State private var move = false
-    @State private var shine = false
     @State private var taps = 0
+    @State private var posing = false
+    @State private var back: Task<Void, Never>?
 
     var body: some View {
         ZStack {
@@ -21,31 +23,17 @@ struct RankBadge: View {
             Circle()
                 .fill(mode == .full ? Color.white : Color(hex: 0xECEAE4))
                 .padding(8)
-                .overlay {
-                    if mode == .full && rank.id >= 5 && Prefs.rewardAnim && live {
-                        // Reflet en dégradé : même rendu qu'un flou, sans recalcul à chaque image
-                        Rectangle().fill(LinearGradient(colors: [.white.opacity(0), .white.opacity(0.45), .white.opacity(0)], startPoint: .leading, endPoint: .trailing))
-                            .frame(width: size * 0.36)
-                            .rotationEffect(.degrees(25))
-                            .offset(x: shine ? size : -size)
-                            .padding(8)
-                            .clipShape(Circle().inset(by: 8))
-                    }
-                }
             art
-            if mode == .full && rank.id >= 5 && Prefs.rewardAnim && live {
+            if mode == .full && rank.id >= 5 {
                 ForEach(0..<3, id: \.self) { i in
                     Image(systemName: "sparkle").font(.system(size: 13)).foregroundStyle(Color(hex: 0xFFE08A))
                         .offset(x: [-size * 0.42, size * 0.38, size * 0.44][i], y: [-size * 0.30, -size * 0.40, size * 0.25][i])
-                        .opacity(move ? 1 : 0.2)
-                        .scaleEffect(move ? 1 : 0.7)
-                        .animation(.easeInOut(duration: 0.8).repeatForever().delay(Double(i) * 0.3), value: move)
                 }
             }
         }
         .frame(width: size, height: size)
         .background {
-            // Halo fixe des grands rangs (une ombre animée se recalcule à chaque image)
+            // Halo fixe des grands rangs
             if mode == .full && rank.id >= 7 {
                 Circle().fill(RadialGradient(colors: [Color(hex: 0xFFD76E).opacity(0.75), .clear], center: .center, startRadius: size * 0.42, endRadius: size * 0.62))
                     .frame(width: size * 1.3, height: size * 1.3)
@@ -71,34 +59,39 @@ struct RankBadge: View {
             guard mode == .full else { return }
             taps += 1
             Haptics.tap()
+            guard hasPose else { return }
+            withAnimation(.easeOut(duration: 0.25)) { posing = true }
+            back?.cancel()
+            back = Task { @MainActor in
+                try? await Task.sleep(for: .seconds(2.6))
+                guard !Task.isCancelled else { return }
+                withAnimation(.easeInOut(duration: 0.35)) { posing = false }
+            }
         }
-        .onAppear { animate(live) }
-        .onDisappear { animate(false) }
-        .onChange(of: live) { _, v in animate(v) }
+        .onChange(of: live) { _, v in if !v { back?.cancel(); posing = false } }
+        .onDisappear { back?.cancel(); posing = false }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(mode == .full ? String(localized: "Rang \(rank.name)") : String(localized: "Rang \(rank.name), pas encore dévoilé"))
+        .accessibilityAddTraits(mode == .full ? .isButton : [])
     }
 
-    /// Les badges verrouillés ne bougent pas, et rien ne tourne hors de l'écran
-    private func animate(_ on: Bool) {
-        guard on, Prefs.rewardAnim, mode == .full else {
-            var t = Transaction()
-            t.disablesAnimations = true
-            withTransaction(t) { move = false; shine = false }
-            return
-        }
-        withAnimation(.easeInOut(duration: rank.id == 1 ? 3.2 : 2.3).repeatForever(autoreverses: true)) { move = true }
-        withAnimation(.easeInOut(duration: 3.2).repeatForever(autoreverses: false)) { shine = true }
-    }
+    private var hasPose: Bool { RankArt.exists(rank.image + "_pose") }
 
     @ViewBuilder private var art: some View {
         let big = size * 1.18
         switch mode {
         case .full:
-            RankArt.image(rank.image).resizable().scaledToFit().frame(width: big, height: big)
-                .offset(y: -size * 0.09 + idleOffset)
-                .rotationEffect(.degrees(rockAngle), anchor: .bottom)
-                .scaleEffect(x: 1, y: rank.id == 1 && move ? 0.985 : 1, anchor: .bottom)
+            ZStack {
+                RankArt.image(rank.image).resizable().scaledToFit()
+                    .opacity(posing ? 0 : 1)
+                if hasPose {
+                    RankArt.image(rank.image + "_pose").resizable().scaledToFit()
+                        .opacity(posing ? 1 : 0)
+                        .scaleEffect(posing ? 1 : 0.96, anchor: .bottom)
+                }
+            }
+            .frame(width: big, height: big)
+            .offset(y: -size * 0.09)
         case .near, .hint, .shadow:
             // Versions floutées calculées une fois pour toutes (marge de 64 px autour des 512 px d'origine)
             RankArt.image(rank.image + (mode == .near ? "_near" : mode == .hint ? "_hint" : "_shadow"))
@@ -106,10 +99,6 @@ struct RankBadge: View {
                 .offset(y: -size * (mode == .shadow ? 0.05 : 0.09))
         }
     }
-
-    private var rocks: Bool { [2, 3, 4, 6].contains(rank.id) }
-    private var idleOffset: CGFloat { guard rank.id != 1 else { return move ? 2 : 0 }; return move ? -7 : 0 }
-    private var rockAngle: Double { rocks ? (move ? 1.6 : -1.6) : 0 }
 }
 
 struct BoomValues {
@@ -470,9 +459,19 @@ enum RankArt {
         return Image(name)
     }
 
+    /// L'image existe-t-elle dans l'app ? (les poses arrivent rang par rang)
+    nonisolated(unsafe) private static var known: [String: Bool] = [:]
+    static func exists(_ name: String) -> Bool {
+        lock.lock(); let k = known[name] ?? (cache[name] != nil ? true : nil); lock.unlock()
+        if let k { return k }
+        let found = UIImage(named: name) != nil
+        lock.lock(); known[name] = found; lock.unlock()
+        return found
+    }
+
     static func preload() {
         var names: [String] = []
-        for r in Ranks.list { names += [r.image, r.image + "_near", r.image + "_hint", r.image + "_shadow"] }
+        for r in Ranks.list { names += [r.image, r.image + "_pose", r.image + "_near", r.image + "_hint", r.image + "_shadow"] }
         let all = Set(names)
         Task.detached(priority: .utility) {
             for n in all {

@@ -50,3 +50,4 @@
 - Muscles combinés : masques par groupe (mg_h_*, mg_f_*) + planche face/dos (anat_fb_*), teinte SwiftUI (template). Générés par /home/claude/muscles/masks_fb.py.
 - Compilation de l'app sur macos-26 (Xcode 26, SDK iOS 26) : barre d'onglets Liquid Glass flottante automatique ; `liquidGlass()` (Theme.swift) pour le mini-coach, repli sur matériau avant iOS 26. Ne pas ajouter UIDesignRequiresCompatibility.
 - Séance ouverte = 24 h glissantes depuis la dernière action (Draft.isOpen), pas « le même jour » : draftKey retrouve la séance ouverte d'hier. Rattrapage déclaré : 20 XP par étape, sans bonus parfait ni record, temps d'absence ≥ moitié du prévu ; plafond 2 séances récompensées / 24 h (Rewards.maxPaidPer24h).
+- Rangs : badges immobiles ; un toucher (onTapGesture seulement, jamais de glisser/appui long, pour ne pas bloquer le défilement) affiche l'image « rangN_pose » 2,6 s si elle existe, sinon effet seul (zoom + gerbe + vibration).
