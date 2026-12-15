@@ -313,12 +313,7 @@ struct StepFeelSheet: View {
                     // Muscles travaillés pendant cette étape
                     let mm = Anatomy.muscles((block?.ex ?? []).map { store.actual($0, d) })
                     if !mm.primary.isEmpty {
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text("Muscles travaillés").sectionLabel()
-                            MuscleBoard(primary: mm.primary, support: mm.support).frame(height: 260).frame(maxWidth: .infinity)
-                            MuscleChips(primary: mm.primary, support: mm.support)
-                        }
-                        .padding(14).card()
+                        MusclesRow(title: L("Muscles travaillés"), primary: mm.primary, support: mm.support)
                     }
                     ForEach(block?.ex ?? [], id: \.self) { x in
                         let real = store.actual(x, d)

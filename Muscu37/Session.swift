@@ -173,12 +173,7 @@ struct SessionSummarySheet: View {
                     let planned = Anatomy.muscles(day.blocks(log.week).flatMap(\.ex)).primary
                     let missed = planned.filter { !done.primary.contains($0) && !done.support.contains($0) }
                     if !done.primary.isEmpty {
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text("Muscles travaillés").sectionLabel()
-                            MuscleBoard(primary: done.primary, support: done.support).frame(height: 280).frame(maxWidth: .infinity)
-                            MuscleChips(primary: done.primary, support: done.support, missed: missed)
-                        }
-                        .padding(14).card()
+                        MusclesRow(title: L("Muscles travaillés"), primary: done.primary, support: done.support, missed: missed)
                     }
                     if log.auto == true {
                         Text("Tu n'avais pas terminé cette séance : ce qui était fait a été enregistré en partie. Tu peux corriger dans l'historique.")

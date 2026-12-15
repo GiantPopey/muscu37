@@ -502,3 +502,4 @@
 "%lld %% fait" = "%lld%% done";
 "%lld sur %lld" = "%1$lld of %2$lld";
 "Masquer la bulle" = "Hide the bubble";
+"Affiche les muscles de face et de dos" = "Shows the muscles, front and back";
