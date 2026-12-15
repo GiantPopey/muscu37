@@ -17,3 +17,9 @@
 **Renouvellement** : SideStore renouvelle les apps depuis l'iPhone (VPN activé), sans PC.
 
 **Retour arrière** : réinstaller le SideStore officiel (Nightly) avec iloader de la même façon.
+
+## Réglages SideStore qui ont marché (15/12/2026, iPhone iOS 26.5)
+- SideStore installé par iloader : **Nightly** (jamais « Stable » = 0.6.4, connexion cassée). Jumelage placé par iloader (Gérer le fichier de jumelage › Placer).
+- Settings › Pairing File Management : appui long sur « Remote Pairing File » › **Set as Preferred** (Lockdown échoue en « Broken pipe »).
+- Settings › Connection Config : Use Local VPN activé, **Device IP = 10.7.0.1**.
+- Connexion Apple : User Customizations › On-Device Anisette **désactivé**, serveur mac-ani.jkcoxson.com, Anisette Client Configuration › Remote Server Sync › **Fetch** puis **Save as Overrides**, Reset adi.pb, fermer et rouvrir SideStore.
