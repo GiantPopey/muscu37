@@ -282,6 +282,14 @@ enum Haptics {
             if foreground { rigid.impactOccurred(intensity: 0.9); rigid.prepare() } else { AudioServicesPlaySystemSound(kSystemSoundID_Vibrate) }
         }
     }
+    /// « Tu es toujours là ? » : trois vibrations fortes, même si les vibrations du coach sont coupées
+    @MainActor static func presence() {
+        for i in 0..<3 {
+            DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * 0.45) {
+                if foreground { notif.notificationOccurred(.warning) } else { AudioServicesPlaySystemSound(kSystemSoundID_Vibrate) }
+            }
+        }
+    }
     @MainActor static func tap() {
         if Prefs.haptics { light.impactOccurred() }
     }

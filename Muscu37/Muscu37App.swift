@@ -4,16 +4,40 @@ import UIKit
 
 final class NotifDelegate: NSObject, UNUserNotificationCenterDelegate {
     static let shared = NotifDelegate()
-    // App ouverte : le son et la vibration sont joués par l'app elle-même.
+    // App ouverte : le son et la vibration sont joués par l'app elle-même,
+    // sauf « Tu es toujours là ? » qui s'affiche aussi en bannière.
     func userNotificationCenter(_ center: UNUserNotificationCenter,
                                 willPresent notification: UNNotification,
                                 withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
-        completionHandler([])
+        completionHandler(notification.request.identifier == "presence" ? [.banner, .sound, .list] : [])
+    }
+
+    /// Boutons de la notification « Tu es toujours là ? »
+    func userNotificationCenter(_ center: UNUserNotificationCenter,
+                                didReceive response: UNNotificationResponse,
+                                withCompletionHandler completionHandler: @escaping () -> Void) {
+        let id = response.notification.request.identifier, action = response.actionIdentifier
+        Task { @MainActor in
+            if id == "presence" {
+                let e = CoachEngine.shared
+                if action == "finir" { e.finishSession() } else { e.stillHere() }
+                if action == UNNotificationDefaultActionIdentifier { e.minimized = false }
+            }
+            completionHandler()
+        }
+    }
+
+    static func registerCategories() {
+        let ici = UNNotificationAction(identifier: "ici", title: String(localized: "Je suis là"), options: [])
+        let finir = UNNotificationAction(identifier: "finir", title: String(localized: "Terminer la séance"), options: [.foreground])
+        UNUserNotificationCenter.current().setNotificationCategories([
+            UNNotificationCategory(identifier: "presence", actions: [ici, finir], intentIdentifiers: [], options: [])
+        ])
     }
 }
 
 enum Notif {
-    static func schedule(id: String, at date: Date, title: String, body: String, sound: UNNotificationSound?, urgent: Bool) {
+    static func schedule(id: String, at date: Date, title: String, body: String, sound: UNNotificationSound?, urgent: Bool, category: String? = nil) {
         let wait = date.timeIntervalSinceNow
         guard wait > 0.5 else { return }
         let c = UNMutableNotificationContent()
@@ -22,6 +46,7 @@ enum Notif {
         c.sound = sound
         // Urgente : sonne même pendant un mode Concentration (si l'utilisateur l'autorise)
         if urgent { c.interruptionLevel = .timeSensitive }
+        if let category { c.categoryIdentifier = category }
         let t = UNTimeIntervalNotificationTrigger(timeInterval: wait, repeats: false)
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: c, trigger: t))
     }
@@ -50,6 +75,7 @@ struct Muscu37App: App {
 
     init() {
         UNUserNotificationCenter.current().delegate = NotifDelegate.shared
+        NotifDelegate.registerCategories()
         // Pendant les tests automatiques : données vierges, pas de demande d'autorisation.
         if !Store.isUITest {
             UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }

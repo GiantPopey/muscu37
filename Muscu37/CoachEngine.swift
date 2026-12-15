@@ -280,7 +280,7 @@ final class CoachEngine {
         Notif.cancel("presence")
         guard !free, step?.work == true else { return }
         Notif.schedule(id: "presence", at: stepStart.addingTimeInterval(Double(Prefs.idleMinutes) * 60), title: L("Muscu 3/7"),
-                       body: Relances.presence(seed: at + blockIndex * 31), sound: Prefs.sound ? .default : nil, urgent: false)
+                       body: Relances.presence(seed: at + blockIndex * 31), sound: .default, urgent: true, category: "presence")
     }
 
     private func complete() {
@@ -379,10 +379,10 @@ final class CoachEngine {
         // Série sans action depuis longtemps : « Tu es toujours là ? », puis pause automatique après 20 min
         if let s = step, s.work, !free {
             let idle = Date().timeIntervalSince(stepStart)
+            // « Tu es toujours là ? » : notification (bannière même app ouverte) + vibrations insistantes
             if !stillThere && idle > Double(Prefs.idleMinutes) * 60 {
                 stillThere = true
-                minimized = false
-                Haptics.tap()
+                Haptics.presence()
             }
             if stillThere && idle > Double(Prefs.idleMinutes) * 60 + 20 * 60 { quit() }
             return

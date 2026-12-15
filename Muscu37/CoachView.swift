@@ -127,11 +127,6 @@ struct CoachView: View {
         } message: {
             Text("Rien de cette séance ne sera enregistré.")
         }
-        .alert(Relances.presence(seed: engine.at + engine.blockIndex * 31), isPresented: Binding(get: { engine.stillThere }, set: { if !$0 { engine.stillHere() } })) {
-            Button("Je suis là") { engine.stillHere() }
-            Button("Réduire le coach") { engine.stillHere(); engine.minimized = true }
-            Button("Terminer la séance") { engine.finishSession() }
-        }
     }
 
     private func workView(_ s: Step) -> some View {
