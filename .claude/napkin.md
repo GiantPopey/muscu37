@@ -25,6 +25,9 @@
 3. **[2026-12-14] The candidate IPA must contain the signed widget extension**
    Do instead: after `candidat`, download the IPA via the REST asset API and check `PlugIns/MuscuWidgets.appex/_CodeSignature` exists.
 
+4. **[2026-12-15] Test UI en échec ou app qui se ferme : lire les rapports avant de corriger**
+   Do instead: télécharger du release `tests` : tests.txt, plantages.txt, crash-*.txt (rapports .ips du simulateur) et la vidéo .mp4 (planche horodatée ffmpeg). Corriger seulement une cause vue dans ces rapports, jamais à l'aveugle. Les tests tournent en Debug : les temps mesurés sont plus lents que sur l'iPhone (Release).
+
 ## Shell & Command Reliability
 1. **[2026-12-14] macOS runners can stay queued 15 min then fail ("not acquired by Runner")**
    Do instead: `gh run rerun <id> --failed`; this is GitHub capacity, not a code error.
