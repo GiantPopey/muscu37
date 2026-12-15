@@ -31,6 +31,9 @@
 5. **[2026-12-15] Jamais de LazyVGrid dans une List (iOS 26)**
    Do instead: Grid ou rangées de HStack. Le calendrier de Progrès (LazyVGrid dans une List) faisait planter l'app sous le SDK iOS 26 : boucle `UICollectionView _updateVisibleCellsNow` puis assertion (rapport crash-*.txt).
 
+6. **[2026-12-15] Fluidité des Rangs : mesure non bloquante sur le simulateur GitHub (pas de GPU, Release ≈ Debug)**
+   Do instead: lire les lignes MESURE (ouverture, p95, max, slow) à chaque build et les comparer au build précédent ; le jugement final se fait sur l'iPhone de Yen. Repères 15/12 en Release : ouverture 4,4 s, p95 18 ms, max 410 ms.
+
 ## Shell & Command Reliability
 1. **[2026-12-15] macos-26 runners: queues of 15 min then « not acquired by Runner » (3 fois le 15/12) → passé sur macos-15 + Xcode 26 choisi par xcode-select**
    Previous: **[2026-12-14] macOS runners can stay queued 15 min then fail ("not acquired by Runner")**

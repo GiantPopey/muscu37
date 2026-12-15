@@ -98,7 +98,9 @@ jobs:
             -resultBundlePath perf.xcresult -only-testing:Muscu37UITests/RangsPerformanceTests ENABLE_TESTABILITY=YES \
             CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO >> test.log 2>&1
           S2=$?
-          echo "STATUS=$(( S1 || S2 ))" >> "$GITHUB_ENV"
+          # Fluidité : rapport seulement (le simulateur de GitHub n'a pas de carte graphique), jugée sur l'iPhone
+          echo "PERF=$S2" >> "$GITHUB_ENV"
+          echo "STATUS=$S1" >> "$GITHUB_ENV"
           grep -E "Test Case .*(passed|failed)|error:|MESURE|\*\* TEST" test.log | tail -60
       - name: Captures et rapport
         if: always()
