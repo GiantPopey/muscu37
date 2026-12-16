@@ -70,9 +70,11 @@ struct Day: Codable, Identifiable, Hashable {
     var nameL: String { L(name) }
     var shortL: String { L(short) }
     var titleL: String { L(title) }
-    /// Étapes de la séance de ce jour-là (par défaut aujourd'hui) : celles du programme et celles ajoutées pour cette séance seulement
-    func blocks(_ week: String, on date: String = Store.today()) -> [Block] {
-        plan.filter { ($0.week == nil || $0.week == week) && ($0.only == nil || $0.only == date) && !$0.ex.isEmpty }
+    /// Étapes d'une séance : celles du programme et celles ajoutées pour cette séance seulement.
+    /// Sans date : la séance en cours, datée du jour où elle a commencé (même si elle passe minuit).
+    func blocks(_ week: String, on date: String? = nil) -> [Block] {
+        let d = date ?? Store.shared.draftDate(id, week)
+        return plan.filter { ($0.week == nil || $0.week == week) && ($0.only == nil || $0.only == d) && !$0.ex.isEmpty }
     }
 }
 

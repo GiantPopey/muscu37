@@ -81,7 +81,7 @@ struct ProgramEditor: View {
             }
             .confirmationDialog("Ajouter « \(newStep.map(P.name) ?? "") »", isPresented: Binding(get: { newStep != nil }, set: { if !$0 { newStep = nil } }),
                                 titleVisibility: .visible) {
-                Button("Pour la séance d'aujourd'hui seulement") { addStep(only: Store.today()) }
+                Button("Pour la séance d'aujourd'hui seulement") { addStep(only: store.draftDate(dayId, store.week)) }
                 Button("Dans le programme") { addStep(only: nil) }
                 Button("Annuler", role: .cancel) { newStep = nil }
             } message: {
@@ -96,7 +96,7 @@ struct ProgramEditor: View {
             .onAppear {
                 if days.isEmpty {
                     // Les étapes ajoutées pour une séance passée ne servent plus
-                    days = store.program.map { d in var d = d; d.plan.removeAll { ($0.only ?? "9999") < Store.today() }; return d }
+                    days = store.program.map { d in var d = d; d.plan.removeAll { b in b.only.map { $0 < store.draftDate(d.id, store.week) } ?? false }; return d }
                     dayId = initialDay
                 }
             }
