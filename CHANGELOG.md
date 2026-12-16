@@ -3,6 +3,27 @@
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec son empreinte SHA-256.
 
+## [2.4.0] – 2026-12-16
+### Ajouts
+- En-tête figé avec grande photo sur Aujourd'hui, Rangs et Progrès ; photo agrandie et recadrable ; appareil photo, galerie ou fichiers.
+- Coach : pages qui s'écartent comme des cartes (glisser ou toucher les bords), barre de progression par série cliquable, « Puis : » pour l'exercice suivant, chiffres des répétitions touchables.
+- Progrès : vues Jour, Semaine, Mois, Année avec flèches, calendrier plein écran qui défile de haut en bas, aller à une date.
+- Séances enregistrées modifiables (aujourd'hui et passées) : résultat, charge, ressenti, cocher, décocher, exercices en plus (sans XP).
+- Étapes pour une seule séance ou dans le programme ; au plus 8 étapes rapportent de l'XP.
+- Vacances et blessures : périodes avec confirmation la veille, sans relance ; visibles dans le calendrier ; export et réinitialisation à part.
+- Entraînement en direct sur l'iPhone (iOS 26) : déclenche la Concentration Fitness, séance écrite une fois dans Santé.
+- Réinitialisation et export au choix des données ; bouton d'aide réactivable dans le Profil.
+### Modifications
+- Une séance enregistrée garde au plus son XP ; records sur la charge enregistrée.
+- Séances prévues dans l'ordre du programme (une séance manquée décale les suivantes).
+- Mémo : repos des supersets et alternance A/B corrigés.
+- Une séance ne reste pas ouverte plus de 6 h (rappels à 4 h, 5 h, 5 h 45).
+### Corrections
+- Une deuxième séance le même jour n'écrase plus la première.
+- Décocher un exercice le retire vraiment (et son XP).
+- Glisser dans le coach ne saute plus les repos des supersets.
+- Supprimer une séance retire aussi l'entraînement de Santé.
+
 ## [2.1.0] – 2026-12-14
 ### Ajouts
 - Langue : l'app suit la langue du téléphone (français ou anglais), y compris les messages de relance.
