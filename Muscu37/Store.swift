@@ -605,6 +605,17 @@ final class Store {
         setDraft(d, day, week)
     }
 
+    /// Décocher un exercice : on efface son résultat ET les séries que le coach avait notées,
+    /// sinon la séance les reprenait à l'enregistrement (et l'XP restait)
+    func clearResult(day: String, week: String, block: Int, ex: String, key: String) {
+        var d = draft(day, week)
+        let real = actual(ex, d)
+        d.res[key] = nil
+        d.times.removeAll { $0.b == block && $0.x == real && !$0.warm }
+        d.rewarded.removeAll { $0 == block }
+        setDraft(d, day, week)
+    }
+
     /// Exercices au poids du corps : pas de charge à demander
     static let bodyweight: Set<String> = ["releves"]
 

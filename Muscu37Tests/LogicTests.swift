@@ -718,3 +718,25 @@ final class AbsenceTests: XCTestCase {
         XCTAssertEqual(q.first { $0.name == "x-success" }?.value, "muscu37://")
     }
 }
+
+final class UncheckTests: XCTestCase {
+    /// Décocher un exercice fait avec le coach : il disparaît de la séance enregistrée (et de l'XP)
+    func testUncheckedExerciseLeavesTheLog() throws {
+        let s = Store()
+        let saved = s.data
+        defer { s.data = saved; s.save() }
+        s.data.drafts = [:]
+        let day = P.days[0], wk = "A"
+        let b = try XCTUnwrap(day.blocks(wk).first)
+        let x = try XCTUnwrap(b.ex.first), f = P.fmt(b, upper: day.upper, week: wk)
+        let now = Date()
+        var d = Draft()
+        d.started = now
+        d.times = (0..<4).map { _ in TimeMark(b: 0, x: x, l: "7", w: true, warm: false, s: now, e: now) }
+        d.res[x + "|" + f] = ExRes(state: "ok")
+        s.setDraft(d, day.id, wk)
+        XCTAssertTrue(s.buildLog(day: day, week: wk, s.draft(day.id, wk)).entries.contains { $0.ex == x && $0.step == 0 })
+        s.clearResult(day: day.id, week: wk, block: 0, ex: x, key: x + "|" + f)
+        XCTAssertFalse(s.buildLog(day: day, week: wk, s.draft(day.id, wk)).entries.contains { $0.ex == x && $0.step == 0 })
+    }
+}

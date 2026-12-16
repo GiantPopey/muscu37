@@ -268,6 +268,7 @@ struct CalendarCard: View {
     /// Date affichée : on recule et on avance dans le temps, ou on choisit une date précise
     @State private var anchor = Date()
     @State private var pickDate = false
+    @State private var scroller = false
     private var cal: Calendar {
         var c = Calendar(identifier: .iso8601)
         c.locale = Locale(identifier: "fr_BE")
@@ -309,14 +310,14 @@ struct CalendarCard: View {
         HStack(spacing: 6) {
             Button { move(-1) } label: { Image(systemName: "chevron.left").font(.headline.bold()).frame(width: 36, height: 36) }
                 .accessibilityLabel("Période précédente").accessibilityIdentifier("cal-prec")
-            Button { pickDate = true } label: {
+            Button { scroller = true } label: {
                 HStack(spacing: 4) {
                     Text(title).font(.title3.weight(.heavy)).lineLimit(1).minimumScaleFactor(0.7)
                     Image(systemName: "calendar").font(.subheadline)
                 }
                 .frame(maxWidth: .infinity)
             }
-            .accessibilityHint("Choisir une date").accessibilityIdentifier("cal-date")
+            .accessibilityHint("Faire défiler les mois ou choisir une date").accessibilityIdentifier("cal-date")
             Button { move(1) } label: { Image(systemName: "chevron.right").font(.headline.bold()).frame(width: 36, height: 36) }
                 .accessibilityLabel("Période suivante").accessibilityIdentifier("cal-suiv")
         }
@@ -328,6 +329,10 @@ struct CalendarCard: View {
                     .font(.caption.weight(.heavy)).foregroundStyle(T.accent)
                     .offset(y: -18)
             }
+        }
+        .fullScreenCover(isPresented: $scroller) {
+            MonthScroller(anchor: anchor) { d in withAnimation(.snappy) { anchor = d; view = 0 } }
+                .environment(store)
         }
         .sheet(isPresented: $pickDate) {
             NavigationStack {

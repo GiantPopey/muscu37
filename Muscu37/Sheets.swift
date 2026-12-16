@@ -77,11 +77,8 @@ struct ResultSheet: View {
                 if d.res[key] != nil {
                     ToolbarItem(placement: .destructiveAction) {
                         Button("Effacer") {
-                            var dd = store.draft(target.day, target.week)
-                            dd.res[key] = nil
-                            // Étape décochée : ses XP ne comptent plus (elle pourra être récompensée à nouveau)
-                            dd.rewarded.removeAll { $0 == target.block }
-                            store.setDraft(dd, target.day, target.week)
+                            // Étape décochée : elle ne compte plus, ni dans les progrès ni en XP
+                            store.clearResult(day: target.day, week: target.week, block: target.block, ex: target.ex, key: key)
                             dismiss()
                         }
                     }
