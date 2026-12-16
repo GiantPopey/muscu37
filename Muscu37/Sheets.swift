@@ -354,7 +354,7 @@ struct StepFeelSheet: View {
         }
         var xp = 0
         let fast = block.map { Store.tooFast(dd.times, block: target.block, b: $0, fmt: fmt) } ?? true
-        if !dd.rewarded.contains(target.block) && !fast && !store.xpCapped() {
+        if !dd.rewarded.contains(target.block) && dd.rewarded.count < Rewards.maxPaidSteps && !fast && !store.xpCapped() {
             dd.rewarded.append(target.block)
             xp = Rewards.stepXP(results)
         }

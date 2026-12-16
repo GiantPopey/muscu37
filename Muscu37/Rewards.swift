@@ -12,6 +12,8 @@ struct Progression: Equatable {
     var perfect = 0
     var weeksStreak = 0
     var sessions = 0
+    /// XP rapportée par chaque séance (étapes et records)
+    var perLog: [String: Int] = [:]
 
     var rank: Int { Ranks.rank(forLevel: level) }
     var levelProgress: Double { Double(xp - levelStart) / Double(max(levelEnd - levelStart, 1)) }
@@ -30,6 +32,8 @@ enum Rewards {
     static let fullWeekXP = 100
     /// Séances qui rapportent des XP d'étape sur 24 h glissantes
     static let maxPaidPer24h = 2
+    /// Étapes qui rapportent de l'XP dans une séance (les suivantes sont enregistrées sans XP)
+    static let maxPaidSteps = 8
 
     /// XP nécessaires pour passer du niveau n au niveau n + 1
     static func cost(_ n: Int) -> Int { 100 + 18 * (n - 1) }
@@ -53,6 +57,7 @@ enum Rewards {
         var paid: [Date] = []
         for l in logs.sorted(by: { (when($0), $0.id) < (when($1), $1.id) }) {
             p.sessions += 1
+            var lx = 0
             // XP par étape : au plus 2 séances récompensées sur 24 h glissantes (on peut enchaîner deux séances, pas plus)
             let t = when(l)
             let recent = paid.filter { t.timeIntervalSince($0) < 24 * 3600 }.count
@@ -66,7 +71,11 @@ enum Rewards {
                     if e.decl == true { declared.insert(k) }
                 }
                 // Étape déclarée après coup : seulement les XP d'étape terminée
-                for (k, r) in byStep { p.xp += declared.contains(k) ? (r.contains { $0 != "skip" } ? stepXP : 0) : stepXP(r) }
+                // Au plus 8 étapes rapportées par séance
+                for k in byStep.keys.sorted().prefix(maxPaidSteps) {
+                    let r = byStep[k] ?? []
+                    lx += declared.contains(k) ? (r.contains { $0 != "skip" } ? stepXP : 0) : stepXP(r)
+                }
                 if !byStep.isEmpty { paid.append(t) }
             }
             let planned = l.entries.filter { $0.extra != true }
@@ -75,9 +84,12 @@ enum Rewards {
             // (un exercice ajouté en plus compte comme référence, mais ne rapporte pas de record)
             for e in l.entries where e.result == "ok" && e.fast != true && e.decl != true {
                 let k = e.ex + "|" + e.fmt
-                if e.extra != true, let b = best[k], e.kg > b { p.xp += recordXP; p.records += 1 }
-                best[k] = max(best[k] ?? 0, e.kg)
+                if e.extra != true, e.late != true, let b = best[k], e.recordKg > b { lx += recordXP; p.records += 1 }
+                best[k] = max(best[k] ?? 0, e.recordKg)
             }
+            if let c = l.xpCap { lx = min(lx, c) }
+            p.perLog[l.id] = lx
+            p.xp += lx
             let d = D.date(l.date)
             let w = "\(cal.component(.yearForWeekOfYear, from: d))-\(cal.component(.weekOfYear, from: d))"
             weeks[w, default: 0] += 1

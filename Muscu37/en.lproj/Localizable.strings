@@ -648,3 +648,10 @@
 "Pas fait" = "Not done";
 "Charge" = "Weight";
 "XP, niveau et records se recalculent. Un exercice ajouté en plus compte dans l'historique et les charges, mais ne rapporte pas d'XP." = "XP, level and records are recalculated. An extra exercise counts in history and weights, but gives no XP.";
+"Autres étapes" = "Other steps";
+"Une séance enregistrée garde au plus l'XP qu'elle avait : décocher en retire, cocher ou corriger n'en ajoute pas. Un exercice ajouté en plus compte dans l'historique et les charges, sans XP." = "A saved session keeps at most the XP it had: unchecking removes some, checking or correcting adds none. An extra exercise counts in history and weights, without XP.";
+"Ajouter « %@ »" = "Add “%@”";
+"Pour la séance d'aujourd'hui seulement" = "For today's session only";
+"Dans le programme" = "In the programme";
+"Au plus 8 étapes rapportent de l'XP dans une séance." = "At most 8 steps give XP in a session.";
+"Aujourd'hui seulement" = "Today only";

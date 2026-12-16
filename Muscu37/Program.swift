@@ -24,11 +24,13 @@ struct Block: Codable, Hashable, Identifiable {
     var sw: Int = 15
     /// nil = toutes les semaines, "A" ou "B" = une semaine sur deux
     var week: String? = nil
+    /// Étape ajoutée pour une seule séance : date de cette séance (aaaa-mm-jj)
+    var only: String? = nil
 
     init(id: String = UUID().uuidString, kind: Kind, ex: [String], sets: Int = 3, reps: String = "12",
-         rest: Int = 60, sw: Int = 15, week: String? = nil) {
+         rest: Int = 60, sw: Int = 15, week: String? = nil, only: String? = nil) {
         self.id = id; self.kind = kind; self.ex = ex; self.sets = sets; self.reps = reps
-        self.rest = rest; self.sw = sw; self.week = week
+        self.rest = rest; self.sw = sw; self.week = week; self.only = only
     }
 
     init(from decoder: Decoder) throws {
@@ -42,6 +44,7 @@ struct Block: Codable, Hashable, Identifiable {
         sw = min(max((try? c.decode(Int.self, forKey: .sw)) ?? 15, 5), 120)
         let w = try? c.decode(String.self, forKey: .week)
         week = (w == "A" || w == "B") ? w : nil
+        only = (try? c.decode(String.self, forKey: .only)).flatMap { Store.validDate($0) ? $0 : nil }
     }
 }
 
@@ -67,7 +70,10 @@ struct Day: Codable, Identifiable, Hashable {
     var nameL: String { L(name) }
     var shortL: String { L(short) }
     var titleL: String { L(title) }
-    func blocks(_ week: String) -> [Block] { plan.filter { ($0.week == nil || $0.week == week) && !$0.ex.isEmpty } }
+    /// Étapes de la séance de ce jour-là (par défaut aujourd'hui) : celles du programme et celles ajoutées pour cette séance seulement
+    func blocks(_ week: String, on date: String = Store.today()) -> [Block] {
+        plan.filter { ($0.week == nil || $0.week == week) && ($0.only == nil || $0.only == date) && !$0.ex.isEmpty }
+    }
 }
 
 enum P {

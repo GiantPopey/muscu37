@@ -252,7 +252,7 @@ struct SessionSummarySheet: View {
                     }
                     // Muscles réellement travaillés, et ceux prévus mais pas faits
                     let done = Anatomy.muscles(log.entries.filter { $0.result != "skip" }.map(\.ex))
-                    let planned = Anatomy.muscles(day.blocks(log.week).flatMap(\.ex)).primary
+                    let planned = Anatomy.muscles(day.blocks(log.week, on: log.date).flatMap(\.ex)).primary
                     let missed = planned.filter { !done.primary.contains($0) && !done.support.contains($0) }
                     if !done.primary.isEmpty {
                         MusclesRow(title: L("Muscles travaillés"), primary: done.primary, support: done.support, missed: missed)
@@ -290,7 +290,7 @@ struct SessionSummarySheet: View {
     }
 
     private func timingRow(_ t: BlockTiming, day: Day) -> some View {
-        let blocks = day.blocks(log.week)
+        let blocks = day.blocks(log.week, on: log.date)
         let title = t.step < blocks.count ? P.stepTitle(blocks[t.step], index: t.step) : String(localized: "Étape \(t.step + 1)")
         let avg: ([Int]) -> String = { a in a.isEmpty ? "—" : hms(Double(a.reduce(0, +)) / Double(a.count)) }
         return VStack(alignment: .leading, spacing: 4) {

@@ -14,7 +14,7 @@ struct LogEditor: View {
     struct EntryRef: Identifiable { let i: Int; var id: Int { i } }
 
     private var day: Day { P.day(log.day) }
-    private var blocks: [Block] { day.blocks(log.week) }
+    private var blocks: [Block] { day.blocks(log.week, on: log.date) }
 
     var body: some View {
         NavigationStack {
@@ -43,10 +43,15 @@ struct LogEditor: View {
                             .font(.subheadline)
                     }
                 }
+                // Étapes qui ne sont plus au programme (ajoutées pour cette séance seulement, ou supprimées depuis)
+                let orphans = log.entries.indices.filter { ($0 < log.entries.count) && (log.entries[$0].step ?? 999) >= blocks.count }
+                if !orphans.isEmpty {
+                    Section("Autres étapes") { ForEach(orphans, id: \.self) { k in row(k) } }
+                }
                 Section {
                     Button("Supprimer la séance", role: .destructive) { confirmDelete = true }
                 } footer: {
-                    Text("XP, niveau et records se recalculent. Un exercice ajouté en plus compte dans l'historique et les charges, mais ne rapporte pas d'XP.")
+                    Text("Une séance enregistrée garde au plus l'XP qu'elle avait : décocher en retire, cocher ou corriger n'en ajoute pas. Un exercice ajouté en plus compte dans l'historique et les charges, sans XP.")
                 }
             }
             .navigationTitle("\(D.label(log.date)) · \(day.titleL)")

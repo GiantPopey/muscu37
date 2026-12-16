@@ -9,6 +9,8 @@ struct ProgramEditor: View {
     @State private var dayId = "lun"
     @State private var adding: AddTarget?
     @State private var confirmReset = false
+    /// Nouvelle étape choisie : pour cette séance seulement, ou dans le programme ?
+    @State private var newStep: String?
 
     struct AddTarget: Identifiable {
         var id: String { blockId ?? "new" }
@@ -72,10 +74,18 @@ struct ProgramEditor: View {
                     if let id = t.blockId, let n = days[i].plan.firstIndex(where: { $0.id == id }) {
                         if days[i].plan[n].ex.count < 2 && !days[i].plan[n].ex.contains(x) { days[i].plan[n].ex.append(x) }
                     } else {
-                        days[i].plan.append(Block(kind: .k37, ex: [x]))
+                        newStep = x
                     }
                 }
                 .environment(store)
+            }
+            .confirmationDialog("Ajouter « \(newStep.map(P.name) ?? "") »", isPresented: Binding(get: { newStep != nil }, set: { if !$0 { newStep = nil } }),
+                                titleVisibility: .visible) {
+                Button("Pour la séance d'aujourd'hui seulement") { addStep(only: Store.today()) }
+                Button("Dans le programme") { addStep(only: nil) }
+                Button("Annuler", role: .cancel) { newStep = nil }
+            } message: {
+                Text("Au plus 8 étapes rapportent de l'XP dans une séance.")
             }
             .confirmationDialog("Revenir au programme d'origine ? Tes séances enregistrées sont gardées.", isPresented: $confirmReset, titleVisibility: .visible) {
                 Button("Rétablir", role: .destructive) {
@@ -85,11 +95,20 @@ struct ProgramEditor: View {
             }
             .onAppear {
                 if days.isEmpty {
-                    days = store.program
+                    // Les étapes ajoutées pour une séance passée ne servent plus
+                    days = store.program.map { d in var d = d; d.plan.removeAll { ($0.only ?? "9999") < Store.today() }; return d }
                     dayId = initialDay
                 }
             }
         }
+    }
+}
+
+extension ProgramEditor {
+    private func addStep(only: String?) {
+        guard let x = newStep, let i = di else { return }
+        days[i].plan.append(Block(kind: .k37, ex: [x], only: only))
+        newStep = nil
     }
 }
 
@@ -106,6 +125,10 @@ struct BlockEditorRow: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text("Étape \(number)").font(.caption.weight(.heavy)).textCase(.uppercase).foregroundStyle(T.sub)
+                if block.only != nil {
+                    Text("Aujourd'hui seulement").font(.caption2.bold()).foregroundStyle(T.accent)
+                        .padding(.horizontal, 6).padding(.vertical, 2).background(Capsule().fill(T.accentSoft))
+                }
                 if let w = block.week {
                     Text("Sem. \(w)").font(.caption2.bold()).padding(.horizontal, 6).padding(.vertical, 2)
                         .background(Capsule().fill(T.line))

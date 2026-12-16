@@ -23,6 +23,10 @@ struct Entry: Codable, Hashable {
     var decl: Bool? = nil
     /// Exercice ajouté en plus du programme (en modifiant la séance) : compté dans l'historique et les charges, sans XP
     var extra: Bool? = nil
+    /// Charge telle qu'enregistrée à la fin de la séance : une correction vers le haut ne fait pas de record
+    var kg0: Double? = nil
+    /// Coché après l'enregistrement : compte dans l'historique, sans record
+    var late: Bool? = nil
 
     init(ex: String, fmt: String, kg: Double, ok: Bool, step: Int? = nil, res: String? = nil,
          last: [Int]? = nil, why: String? = nil, feel: Int? = nil, fast: Bool? = nil, decl: Bool? = nil) {
@@ -43,7 +47,11 @@ struct Entry: Codable, Hashable {
         fast = try? c.decode(Bool.self, forKey: .fast)
         decl = try? c.decode(Bool.self, forKey: .decl)
         extra = try? c.decode(Bool.self, forKey: .extra)
+        kg0 = try? c.decode(Double.self, forKey: .kg0)
+        late = try? c.decode(Bool.self, forKey: .late)
     }
+    /// Charge qui compte pour les records
+    var recordKg: Double { min(kg, kg0 ?? kg) }
     /// Résultat, y compris pour les anciennes séances (avant la v2 : seulement « réussi » ou non)
     var result: String { res ?? (ok ? "ok" : "part") }
 }
@@ -62,6 +70,8 @@ struct LogItem: Codable, Identifiable, Hashable {
     var timing: [BlockTiming]? = nil
     /// Séance clôturée automatiquement (pas terminée à la main)
     var auto: Bool? = nil
+    /// XP de la séance au moment de l'enregistrement : une modification peut la baisser, jamais la monter
+    var xpCap: Int? = nil
 }
 
 struct BlockTiming: Codable, Hashable {
@@ -344,6 +354,7 @@ final class Store {
     }
 
     func save() {
+        sealXP()
         if let d = try? JSONEncoder().encode(data) {
             // Chiffré par iOS ; lisible par l'app une fois le téléphone déverrouillé après démarrage,
             // pour que le coach puisse enregistrer sa position même si l'écran se verrouille.
@@ -708,7 +719,7 @@ final class Store {
 
     func buildLog(day: Day, week: String, _ d: Draft, date: String = Store.today(), live: Bool = true) -> LogItem {
         var entries: [Entry] = []
-        for (i, b) in day.blocks(week).enumerated() {
+        for (i, b) in day.blocks(week, on: date).enumerated() {
             let f = P.fmt(b, upper: day.upper, week: week)
             let declared = d.declared.contains(i)
             let fast = !declared && Store.tooFast(d.times, block: i, b: b, fmt: f)
@@ -779,9 +790,29 @@ final class Store {
         Relances.reschedule(self)
     }
 
-    /// Séance enregistrée modifiée : remplacée telle quelle (XP, niveau et records se recalculent)
+    /// Fixe l'XP des séances qui n'en ont pas encore (nouvelle séance, ou anciennes séances au premier lancement)
+    func sealXP() {
+        guard data.logs.contains(where: { $0.xpCap == nil }) else { return }
+        let per = Rewards.compute(data.logs).perLog
+        for i in data.logs.indices where data.logs[i].xpCap == nil { data.logs[i].xpCap = per[data.logs[i].id] ?? 0 }
+    }
+
+    /// Séance enregistrée modifiée : historique et charges à jour ; l'XP ne peut que baisser
     func updateLog(_ l: LogItem) {
-        if l.entries.isEmpty { deleteLog(l.id) } else { saveLog(l) }
+        guard !l.entries.isEmpty else { deleteLog(l.id); return }
+        var l = l
+        let old = log(l.id)
+        if l.xpCap == nil { l.xpCap = old?.xpCap }
+        for i in l.entries.indices {
+            let e = l.entries[i]
+            if let o = old?.entries.first(where: { $0.step == e.step && $0.ex == e.ex && $0.extra == e.extra }) {
+                l.entries[i].kg0 = o.kg0 ?? o.kg
+                if o.late == true { l.entries[i].late = true }
+            } else if e.extra != true {
+                l.entries[i].late = true
+            }
+        }
+        saveLog(l)
     }
 
     /// Séance enregistrée aujourd'hui pour ce jour du programme

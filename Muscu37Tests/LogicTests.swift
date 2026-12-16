@@ -768,3 +768,48 @@ final class LogEditTests: XCTestCase {
         XCTAssertTrue(s.data.logs.isEmpty)
     }
 }
+
+final class XPCapTests: XCTestCase {
+    private func entry(_ step: Int, _ res: String = "ok", kg: Double = 50) -> Entry {
+        Entry(ex: "devCouche", fmt: "37", kg: kg, ok: res == "ok", step: step, res: res)
+    }
+
+    /// Au plus 8 étapes rapportent de l'XP dans une séance
+    func testOnlyEightStepsPay() {
+        let l = LogItem(id: "2026-12-01-lun", date: "2026-12-01", day: "lun", week: "A", entries: (0..<12).map { entry($0) })
+        XCTAssertEqual(Rewards.compute([l]).perLog[l.id], Rewards.maxPaidSteps * (Rewards.stepXP + Rewards.perfectStepXP))
+    }
+
+    /// Une séance enregistrée garde au plus son XP : cocher après coup n'en ajoute pas, décocher en retire
+    func testEditedLogXPOnlyGoesDown() {
+        let s = Store()
+        let saved = s.data
+        defer { s.data = saved; s.save() }
+        s.data.logs = [LogItem(id: "2026-12-01-lun", date: "2026-12-01", day: "lun", week: "A", entries: [entry(0, "skip")])]
+        s.save()
+        let before = s.progression.xp
+        var l = s.data.logs[0]
+        l.entries = [entry(0), entry(1)]
+        s.updateLog(l)
+        XCTAssertEqual(s.progression.xp, before)
+        XCTAssertEqual(s.data.logs[0].entries.filter { $0.late == true }.count, 1)
+    }
+
+    /// Corriger une charge vers le haut ne crée pas de record
+    func testRaisedWeightMakesNoRecord() {
+        var a = LogItem(id: "2026-12-01-lun", date: "2026-12-01", day: "lun", week: "A", entries: [entry(0, kg: 50)])
+        var b = LogItem(id: "2026-12-03-lun", date: "2026-12-03", day: "lun", week: "A", entries: [entry(0, kg: 50)])
+        a.xpCap = nil
+        b.entries[0].kg = 80
+        b.entries[0].kg0 = 50
+        XCTAssertEqual(Rewards.compute([a, b]).records, 0)
+    }
+
+    /// Étape pour une seule séance : présente ce jour-là, absente les autres
+    func testSessionOnlyStep() {
+        var d = P.days[0]
+        d.plan.append(Block(kind: .k37, ex: ["biceps"], only: "2026-12-16"))
+        XCTAssertEqual(d.blocks("A", on: "2026-12-16").count, P.days[0].blocks("A", on: "2026-12-16").count + 1)
+        XCTAssertEqual(d.blocks("A", on: "2026-12-17").count, P.days[0].blocks("A", on: "2026-12-17").count)
+    }
+}
