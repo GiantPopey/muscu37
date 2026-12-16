@@ -180,6 +180,15 @@ final class CoachEngine {
         return w.last { $0 < c }
     }
 
+    /// Série du cycle 3-4-5-6-7 en cours avec ce nombre de répétitions (même exercice, la plus proche)
+    func cycleStep(reps r: Int) -> Int? {
+        guard let s = step, s.work else { return nil }
+        let near = steps.indices.filter { i in
+            abs(i - at) <= 12 && steps[i].work && steps[i].ex == s.ex && steps[i].label.hasPrefix("\(r) ")
+        }
+        return near.min { abs($0 - at) < abs($1 - at) }
+    }
+
     /// Recommence la série en cours depuis le début (elle ne compte qu'une fois)
     func restart() {
         let works = steps.indices.filter { steps[$0].work || steps[$0].warm }

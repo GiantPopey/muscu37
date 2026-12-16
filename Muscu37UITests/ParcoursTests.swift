@@ -162,7 +162,7 @@ final class RangsPerformanceTests: XCTestCase {
     }
 }
 
-/// Échauffement : « Passer le repos » mène à la série d'approche suivante, « Passer l'échauffement » à la 1re vraie série
+/// Échauffement : seul « Passer l'échauffement » est proposé ; il mène à la 1re vraie série
 final class EchauffementTests: XCTestCase {
     private func lancer() -> XCUIApplication {
         let app = XCUIApplication()
@@ -170,7 +170,8 @@ final class EchauffementTests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["demarrer"].waitForExistence(timeout: 8))
         app.buttons["demarrer"].tap()
-        XCTAssertTrue(app.buttons["passer"].waitForExistence(timeout: 6))
+        XCTAssertTrue(app.buttons["passer-echauffement"].waitForExistence(timeout: 6))
+        XCTAssertFalse(app.buttons["passer"].exists, "Pas de « Passer le repos » pendant l'échauffement")
         return app
     }
     private func texte(_ app: XCUIApplication, _ s: String) -> XCUIElement {
@@ -180,8 +181,8 @@ final class EchauffementTests: XCTestCase {
     func testEchauffementLibreAvecConseils() {
         let app = lancer()
         XCTAssertTrue(texte(app, "haut du corps").exists, "Échauffement du haut du corps en début de séance du haut")
-        XCTAssertTrue(app.descendants(matching: .any)["conseils-echauffement"].exists, "Conseils affichés (élastiques, charges d'approche)")
-        app.buttons["passer"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["conseils-echauffement"].exists, "Conseils affichés (exercices ciblés, charges d'approche)")
+        app.buttons["passer-echauffement"].tap()
         XCTAssertTrue(app.buttons["fait"].waitForExistence(timeout: 5))
         XCTAssertFalse(texte(app, "Approche ·").exists, "Plus de séries d'approche imposées")
         XCTAssertTrue(texte(app, "Développé incliné").exists, "Après l'échauffement vient la première vraie série")

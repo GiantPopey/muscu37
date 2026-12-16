@@ -26,11 +26,15 @@ struct ProfileView: View {
                         // Le chiffre du niveau mène aux rangs ; l'appareil photo propose trois sources
                         ZStack(alignment: .topTrailing) {
                             // Toucher la photo : la voir en grand ; toucher le chiffre : les rangs
-                            LevelAvatar(size: 116) { dismiss(); ui.tab = 1 }
-                                .contentShape(Circle())
-                                .onTapGesture { if store.data.profile.hasPhoto { viewer = true } }
-                                .accessibilityAddTraits(store.data.profile.hasPhoto ? .isButton : [])
-                                .accessibilityHint(store.data.profile.hasPhoto ? Text("Voir la photo en grand") : Text(""))
+                            Button { if store.data.profile.hasPhoto { viewer = true } } label: {
+                                LevelAvatar(size: 116, badge: false).contentShape(Circle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(Text("Photo de profil"))
+                            .accessibilityHint(store.data.profile.hasPhoto ? Text("Voir la photo en grand") : Text(""))
+                            .overlay(alignment: .bottomTrailing) {
+                                LevelBadge(size: 116) { dismiss(); ui.tab = 1 }.offset(x: 116 * 0.08, y: 116 * 0.06)
+                            }
                             Menu {
                                 if UIImagePickerController.isSourceTypeAvailable(.camera) {
                                     Button { camera = true } label: { Label("Prendre une photo", systemImage: "camera") }

@@ -56,6 +56,8 @@ struct MiniCoachBar: View {
                     }
                 }
                 .padding(.horizontal, 12).padding(.vertical, 10)
+                // Toute la barre réagit au toucher, pas seulement l'icône (les espaces vides comptent aussi)
+                .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                 .overlay(alignment: .bottom) {
                     // Fine ligne rouge : où j'en suis dans l'étape
                     if !engine.free { StepProgressBar(compact: true).allowsHitTesting(false).padding(.horizontal, 16).padding(.bottom, 3) }

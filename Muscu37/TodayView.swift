@@ -318,67 +318,80 @@ struct LevelAvatar: View {
     var size: CGFloat
     /// Toucher le chiffre du niveau (mène aux rangs) ; nil : la pastille n'est pas un bouton
     var onLevel: (() -> Void)? = nil
+    /// false : la pastille est posée à part (bouton séparé)
+    var badge = true
     @State private var shown: Double = 0
-    @State private var pop = false
 
     var body: some View {
         let p = store.progression
         let r = Ranks.get(p.rank)
         let ring = max(3, size * 0.08)
-        ZStack(alignment: .bottomTrailing) {
-            ZStack {
-                Circle().stroke(T.line, lineWidth: ring)
-                Circle().trim(from: 0, to: shown)
-                    .stroke(AngularGradient(colors: [r.ring.0, r.ring.1, r.ring.0], center: .center),
-                            style: StrokeStyle(lineWidth: ring, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                Avatar(size: size - ring * 2 - 4)
-            }
-            .frame(width: size, height: size)
-            Text("\(p.level)")
-                .font(.system(size: max(10, size * 0.24), weight: .heavy).monospacedDigit())
-                .foregroundStyle(.white)
-                .padding(.horizontal, size * 0.08).frame(minWidth: size * 0.42, minHeight: size * 0.38)
-                .background(Capsule().fill(LinearGradient(colors: [r.ring.0, r.ring.1], startPoint: .top, endPoint: .bottom)))
-                .overlay(Capsule().strokeBorder(.white, lineWidth: max(1.5, size * 0.04)))
-                .scaleEffect(pop ? 1.25 : 1)
-                .contentShape(Capsule())
-                .onTapGesture { onLevel?() }
-                .allowsHitTesting(onLevel != nil)
-                .offset(x: size * 0.08, y: size * 0.06)
+        ZStack {
+            Circle().stroke(T.line, lineWidth: ring)
+            Circle().trim(from: 0, to: shown)
+                .stroke(AngularGradient(colors: [r.ring.0, r.ring.1, r.ring.0], center: .center),
+                        style: StrokeStyle(lineWidth: ring, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            Avatar(size: size - ring * 2 - 4)
+        }
+        .frame(width: size, height: size)
+        // Pastille du niveau posée par-dessus (overlay) : elle ne change ni la taille ni la zone de toucher de la photo
+        .overlay(alignment: .bottomTrailing) {
+            if badge { LevelBadge(size: size, action: onLevel).offset(x: size * 0.08, y: size * 0.06) }
         }
         .onAppear { withAnimation(.easeOut(duration: 0.8)) { shown = max(0.02, p.levelProgress) } }
         .onChange(of: p.xp) { _, _ in withAnimation(.easeOut(duration: 0.8)) { shown = max(0.02, store.progression.levelProgress) } }
-        .onChange(of: p.level) { _, _ in
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.4)) { pop = true }
-            withAnimation(.spring().delay(0.35)) { pop = false }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Profil, niveau \(p.level), \(r.name)"))
-        .accessibilityAction(named: Text("Voir les rangs")) { onLevel?() }
     }
 }
 
-extension View {
-    /// Fiche profil présentée par l'onglet affiché : une seule présentation à la fois, enchaînée proprement
-    /// après une autre feuille du même onglet (présentée depuis la racine, elle était ignorée juste après une fermeture)
-    func profileSheet(tab: Int, ui: UIState, store: Store) -> some View {
-        sheet(isPresented: Binding(get: { ui.showProfile && ui.tab == tab }, set: { if !$0 { ui.showProfile = false } })) {
-            ProfileView().environment(store).environment(ui)
+/// Chiffre du niveau ; avec une action, c'est un vrai bouton (mène aux rangs)
+struct LevelBadge: View {
+    @Environment(Store.self) private var store
+    var size: CGFloat
+    var action: (() -> Void)?
+    @State private var pop = false
+
+    var body: some View {
+        let p = store.progression
+        let r = Ranks.get(p.rank)
+        let label = Text("\(p.level)")
+            .font(.system(size: max(10, size * 0.24), weight: .heavy).monospacedDigit())
+            .foregroundStyle(.white)
+            .padding(.horizontal, size * 0.08)
+            .frame(minWidth: size * 0.42, minHeight: size * 0.38)
+            .fixedSize()
+            .background(Capsule().fill(LinearGradient(colors: [r.ring.0, r.ring.1], startPoint: .top, endPoint: .bottom)))
+            .overlay(Capsule().strokeBorder(.white, lineWidth: max(1.5, size * 0.04)))
+            .scaleEffect(pop ? 1.25 : 1)
+            .onChange(of: p.level) { _, _ in
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.4)) { pop = true }
+                withAnimation(.spring().delay(0.35)) { pop = false }
+            }
+        if let action {
+            Button(action: action) { label.contentShape(Capsule()) }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Niveau \(p.level), \(r.name). Voir les rangs"))
+                .accessibilityIdentifier("niveau")
+        } else {
+            label.accessibilityLabel(Text("Niveau \(p.level)"))
         }
     }
 }
 
-/// Photo de profil en haut de chaque onglet : la photo ouvre le profil, le chiffre du niveau mène aux rangs
+/// Photo de profil en haut de chaque onglet : la photo ouvre le profil, le chiffre du niveau mène aux rangs.
+/// Deux vrais boutons séparés (la photo, puis la pastille par-dessus) : pas de gestes imbriqués
 struct ProfileHeaderButton: View {
+    @Environment(Store.self) private var store
     @Environment(UIState.self) private var ui
     var size: CGFloat = 46
     var body: some View {
-        LevelAvatar(size: size) { ui.tab = 1 }
-            .contentShape(Circle())
-            .onTapGesture { ui.showProfile = true }
-            .accessibilityAddTraits(.isButton)
+        Button { ui.showProfile = true } label: { LevelAvatar(size: size, badge: false).contentShape(Circle()) }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Profil"))
             .accessibilityIdentifier("Profil")
+            .overlay(alignment: .bottomTrailing) {
+                LevelBadge(size: size) { ui.tab = 1 }.offset(x: size * 0.08, y: size * 0.06)
+            }
     }
 }
 

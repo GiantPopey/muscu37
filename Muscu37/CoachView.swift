@@ -89,16 +89,19 @@ struct CoachView: View {
                     .padding(.bottom, 16)
                 }
 
-                Button {
-                    Haptics.tap()
-                    engine.advance()
-                } label: {
-                    Text(engine.isRest ? String(localized: "Passer le repos") : String(localized: "Fait"))
+                // Pendant l'échauffement, seul « Passer l'échauffement » (plus haut) : pas de « Passer le repos »
+                if !engine.inWarmup {
+                    Button {
+                        Haptics.tap()
+                        engine.advance()
+                    } label: {
+                        Text(engine.isRest ? String(localized: "Passer le repos") : String(localized: "Fait"))
+                    }
+                    .buttonStyle(PrimaryButton(color: engine.isRest ? T.ink : T.accent))
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 12)
+                    .accessibilityIdentifier(engine.isRest ? "passer" : "fait")
                 }
-                .buttonStyle(PrimaryButton(color: engine.isRest ? T.ink : T.accent))
-                .padding(.horizontal, 20)
-                .padding(.bottom, 12)
-                .accessibilityIdentifier(engine.isRest ? "passer" : "fait")
             }
         }
         .offset(y: drag)
@@ -224,11 +227,22 @@ struct CoachView: View {
         if let n = Int(s.label.split(separator: " ").first ?? ""), [3, 4, 5, 6, 7].contains(n), !s.label.contains("/") {
             HStack(spacing: 8) {
                 ForEach([3, 4, 5, 6, 7], id: \.self) { r in
-                    Text("\(r)").font(T.display(20))
-                        .frame(width: 42, height: 42)
-                        .background(Circle().fill(r < n ? Color(hex: 0xE4E4E0) : (r == n ? T.card : .clear)))
-                        .overlay(Circle().strokeBorder(r == n ? T.accent : Color(hex: 0xD6D6D1), lineWidth: 2))
-                        .foregroundStyle(r == n ? T.accent : T.sub)
+                    // Toucher un chiffre : aller à cette série du cycle (refaire une série déjà faite, par exemple)
+                    Button {
+                        if let i = engine.cycleStep(reps: r) { Haptics.tap(); withAnimation(.snappy) { engine.jump(to: i) } }
+                    } label: {
+                        Text("\(r)").font(T.display(20))
+                            .frame(width: 42, height: 42)
+                            .background(Circle().fill(r < n ? Color(hex: 0xE4E4E0) : (r == n ? T.card : .clear)))
+                            .overlay(Circle().strokeBorder(r == n ? T.accent : Color(hex: 0xD6D6D1), lineWidth: 2))
+                            .foregroundStyle(r == n ? T.accent : T.sub)
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(r == n)
+                    .accessibilityLabel(Text("\(r) répétitions"))
+                    .accessibilityHint(r < n ? Text("Refaire cette série") : Text("Aller à cette série"))
+                    .accessibilityIdentifier("reps-\(r)")
                 }
             }
             .padding(.top, 8)

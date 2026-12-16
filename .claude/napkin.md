@@ -43,6 +43,9 @@
 7. **[2026-12-16] Une zone surlignée par muscle, jamais partagée**
    Do instead: « torsoFront » = poitrine (haut du buste), « abs » = abdos (bas du buste). Le crunch et les relevés de jambes affichaient la poitrine parce que les deux muscles partageaient torsoFront. Vérifier la planche `render.py` des exercices touchés avant d'envoyer.
 
+8. **[2026-12-16] Pas de gestes imbriqués (onTapGesture parent + enfant) : deux vrais boutons séparés**
+   Do instead: la photo et la pastille du niveau étaient un onTapGesture dans un autre ; le robot de test touchait la photo et partait sur les Rangs (vu sur la capture 06-profil + journal complet). Photo = Button, pastille = Button posé en overlay. Une hypothèse non vérifiée (« feuille présentée trop tôt ») m'a coûté une compilation : lire la capture d'échec AVANT de corriger.
+
 ## Shell & Command Reliability
 1. **[2026-12-15] macos-26 runners: queues of 15 min then « not acquired by Runner » (3 fois le 15/12) → passé sur macos-15 + Xcode 26 choisi par xcode-select**
    Previous: **[2026-12-14] macOS runners can stay queued 15 min then fail ("not acquired by Runner")**
