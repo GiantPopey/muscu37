@@ -193,6 +193,12 @@ final class SoundKit: NSObject, AVAudioPlayerDelegate {
         play(n, duck: false) { SoundKit.repeated(n, 1) }
     }
 
+    /// Son de réussite façon casino (bandeau d'exercice ou d'étape) ; suit le réglage « Son des récompenses »
+    func jackpot() {
+        guard Prefs.rewardSound else { return }
+        play("jackpot", duck: false) { SoundKit.repeated("jackpot", 1) }
+    }
+
     // MARK: Fichiers WAV
 
     static func wav(_ name: String) -> Data? {

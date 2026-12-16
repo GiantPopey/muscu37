@@ -1,6 +1,20 @@
 # Muscu 3/7
 
-Carnet d'entraînement de musculation pour iPhone, construit autour de la méthode 3/7, des super-sets et de séries lourdes.
+[![Livraison](https://github.com/GiantPopey/muscu37/actions/workflows/livraison.yml/badge.svg?branch=main)](https://github.com/GiantPopey/muscu37/actions/workflows/livraison.yml)
+[![Version](https://img.shields.io/github/v/release/GiantPopey/muscu37?label=version&color=d7193f)](https://github.com/GiantPopey/muscu37/releases/latest)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/GiantPopey/muscu37/badge)](https://scorecard.dev/viewer/?uri=github.com/GiantPopey/muscu37)
+![iOS 17+](https://img.shields.io/badge/iOS-17%2B-black)
+
+Carnet d'entraînement de musculation pour iPhone, construit autour de la méthode 3/7, des super-sets et de séries lourdes. Tout reste sur le téléphone : pas de compte, pas de serveur.
+
+[Installer](INSTALL.md) · [Fonctions](#fonctions) · [Nouveautés](CHANGELOG.md) · [Sécurité](SECURITY.md) · [Publier une version](RELEASING.md) · [Contribuer](#contribuer)
+
+<p align="center">
+  <img src="docs/captures/aujourdhui.jpg" width="190" alt="Aujourd'hui">
+  <img src="docs/captures/coach.jpg" width="190" alt="Coach">
+  <img src="docs/captures/progres.jpg" width="190" alt="Progrès">
+  <img src="docs/captures/rangs.jpg" width="190" alt="Rangs">
+</p>
 
 ## Fonctions
 - **Langue** : français ou anglais, selon le téléphone.
@@ -17,10 +31,8 @@ Carnet d'entraînement de musculation pour iPhone, construit autour de la métho
 - **Rappels** : notifications de séance et de pesée (jours, heure, fréquence, date de fin ou sans fin).
 - **Sauvegarde** : export / import JSON (programme et exercices personnels compris).
 
-## Installation (sans Mac)
-1. Télécharger `Muscu37.ipa` dans la dernière version publiée ([Releases](../../releases/latest)) et vérifier son empreinte (`Muscu37.ipa.sha256`).
-2. L'installer avec [Sideloadly](https://sideloadly.io) et un identifiant Apple gratuit (valable 7 jours ; le renouvellement automatique de Sideloadly évite de réinstaller à la main).
-3. Pour l'accès à Santé avec un identifiant gratuit : SideStore avec le correctif Santé, voir [scripts/sidestore-healthkit/LISEZMOI.md](scripts/sidestore-healthkit/LISEZMOI.md).
+## Installation
+Sans Mac, avec un identifiant Apple gratuit : voir **[INSTALL.md](INSTALL.md)**.
 
 ## Structure du code
 | Fichier | Rôle |
@@ -58,3 +70,9 @@ Carnet d'entraînement de musculation pour iPhone, construit autour de la métho
 ## Versions et sécurité
 - Historique : [CHANGELOG.md](CHANGELOG.md)
 - Mesures, tests et veille : [SECURITY.md](SECURITY.md)
+
+## Contribuer
+- Branches : le travail se fait sur une branche, puis une demande de fusion (pull request) vers `main` ; la fusion n'est possible que si les tests passent.
+- Messages : format [Conventional Commits](https://www.conventionalcommits.org/fr/v1.0.0/) (`feat`, `fix`, `perf`, `docs`, `test`, `ci`, `chore`…), description en français.
+- Vérifications locales avant chaque envoi : `git config core.hooksPath .githooks` (format du message, recherche de secrets).
+- Les tests tournent par étapes (logique → parcours → fluidité) ; pour relancer une seule étape : *Actions › Livraison › Run workflow › etape*.

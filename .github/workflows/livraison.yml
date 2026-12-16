@@ -14,7 +14,11 @@ name: Livraison
 on:
   push:
     branches: [main]
-    paths-ignore: ["**.md", "web/**", ".github/dependabot.yml"]
+    paths-ignore: ["**.md", "web/**", "docs/**", ".github/dependabot.yml", ".github/ISSUE_TEMPLATE/**", ".github/workflows/scorecard.yml", ".githooks/**"]
+  # Demande de fusion vers main : tests seulement (rien n'est compilé pour publication)
+  pull_request:
+    branches: [main]
+    paths-ignore: ["**.md", "web/**", "docs/**", ".github/dependabot.yml", ".github/ISSUE_TEMPLATE/**", ".github/workflows/scorecard.yml", ".githooks/**"]
   schedule:
     - cron: "17 5 * * 1"
   workflow_dispatch:
@@ -23,6 +27,11 @@ on:
         description: "Compiler, contrôler et publier même sans changement de version"
         type: boolean
         default: false
+      etape:
+        description: "Tests à lancer (pour relancer seulement une étape en échec)"
+        type: choice
+        options: [toutes, logique, parcours, fluidite]
+        default: toutes
 permissions:
   contents: write          # releases et étiquettes
   security-events: write   # résultats CodeQL dans l'onglet Security
@@ -46,6 +55,7 @@ jobs:
           echo "v=$V" >> "$GITHUB_OUTPUT"
           if gh release view "v$V" --repo "$REPO" >/dev/null 2>&1; then N=false; else N=true; fi
           [ "${{ github.event_name }}" = "schedule" ] && N=false
+          [ "${{ github.event_name }}" = "pull_request" ] && N=false
           [ "${{ inputs.forcer }}" = "true" ] && N=true
           echo "nouvelle=$N" >> "$GITHUB_OUTPUT"
           echo "Version $V — nouvelle version à publier : $N"
@@ -67,6 +77,9 @@ jobs:
         run: |
           git -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64)" \
             clone --depth 1 "https://github.com/$REPO.git" src
+          # Le commit exact de ce lancement (aussi celui d'une demande de fusion), pas seulement le dernier de main
+          git -C src -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
+            fetch --depth 1 origin "$GITHUB_SHA" && git -C src checkout -q FETCH_HEAD
           shopt -s dotglob && mv src/* . && rmdir src
       - name: Choisir Xcode 26
         # macos-15 : bien plus de machines disponibles que macos-26 (attentes de 15 min puis abandon), avec Xcode 26 installé
@@ -86,28 +99,81 @@ jobs:
           print(pref[-1][1]['udid'])")
           echo "UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl list devices available | grep "$UDID" | tee simulateur.txt
-      - name: Tests unitaires et parcours complet
+      # Tests par étapes : logique → parcours → fluidité, un rapport par étape.
+      # Une étape en échec arrête les suivantes (inutile de lancer le parcours si la logique est cassée).
+      # Pour ne relancer qu'une étape : Actions › Livraison › Run workflow › « etape ».
+      - name: Compiler pour les tests
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing -project Muscu37.xcodeproj -scheme Muscu37 -destination "id=$UDID" \
+            -derivedDataPath dd CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO > test.log 2>&1 \
+            || { grep -E "error:" test.log | head -40; exit 1; }
+      - name: "Étape 1 · Logique (tests unitaires)"
+        id: logique
+        if: inputs.etape == '' || inputs.etape == 'toutes' || inputs.etape == 'logique'
         run: |
           set +e
-          xcodebuild test -project Muscu37.xcodeproj -scheme Muscu37 -destination "id=$UDID" \
-            -resultBundlePath result.xcresult -skip-testing:Muscu37UITests/RangsPerformanceTests \
-            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO > test.log 2>&1
-          S1=$?
-          # Fluidité mesurée sur l'app compilée en Release, comme celle installée sur l'iPhone (le Debug exagère les lenteurs)
+          xcodebuild test-without-building -project Muscu37.xcodeproj -scheme Muscu37 -destination "id=$UDID" \
+            -derivedDataPath dd -resultBundlePath result-logique.xcresult -only-testing:Muscu37Tests > logique.log 2>&1
+          S=$?; cat logique.log >> test.log
+          grep -E "Test Case .*(passed|failed)|error:|\*\* TEST" logique.log > logique.txt
+          tail -40 logique.txt; exit $S
+      - name: "Étape 2 · Parcours (robot sur iPhone simulé)"
+        id: parcours
+        if: inputs.etape == 'parcours' || ((inputs.etape == '' || inputs.etape == 'toutes') && steps.logique.outcome == 'success')
+        run: |
+          set +e
+          xcodebuild test-without-building -project Muscu37.xcodeproj -scheme Muscu37 -destination "id=$UDID" \
+            -derivedDataPath dd -resultBundlePath result.xcresult -only-testing:Muscu37UITests \
+            -skip-testing:Muscu37UITests/RangsPerformanceTests > parcours.log 2>&1
+          S=$?; cat parcours.log >> test.log
+          grep -E "Test Case .*(passed|failed)|error:|\*\* TEST" parcours.log > parcours.txt
+          tail -40 parcours.txt; exit $S
+      - name: "Étape 3 · Fluidité (Release, rapport seulement)"
+        id: fluidite
+        # Le simulateur de GitHub n'a pas de carte graphique : mesure indicative, jugée sur l'iPhone
+        if: inputs.etape == 'fluidite' || ((inputs.etape == '' || inputs.etape == 'toutes') && steps.parcours.outcome == 'success')
+        continue-on-error: true
+        run: |
+          set +e
           xcodebuild test -project Muscu37.xcodeproj -scheme Muscu37 -destination "id=$UDID" -configuration Release \
             -resultBundlePath perf.xcresult -only-testing:Muscu37UITests/RangsPerformanceTests ENABLE_TESTABILITY=YES \
-            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO >> test.log 2>&1
-          S2=$?
-          # Fluidité : rapport seulement (le simulateur de GitHub n'a pas de carte graphique), jugée sur l'iPhone
-          echo "PERF=$S2" >> "$GITHUB_ENV"
-          echo "STATUS=$S1" >> "$GITHUB_ENV"
-          grep -E "Test Case .*(passed|failed)|error:|MESURE|\*\* TEST" test.log | tail -60
-      - name: Captures et rapport
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO > fluidite.log 2>&1
+          S=$?; cat fluidite.log >> test.log
+          grep -E "Test Case .*(passed|failed)|error:|MESURE|\*\* TEST" fluidite.log > fluidite.txt
+          tail -20 fluidite.txt; exit $S
+      - name: Bilan des étapes
         if: always()
         run: |
+          L="${{ steps.logique.outcome }}"; P="${{ steps.parcours.outcome }}"; F="${{ steps.fluidite.outcome }}"
+          # Tableau visible sur la page du lancement (Summary) : chaque étape, son résultat, ses chiffres
+          ic() { case "$1" in success) echo "✅ réussie";; failure) echo "❌ échec";; skipped|"") echo "⏭️ non lancée";; *) echo "$1";; esac; }
+          nb() { [ -f "$1" ] && echo "$(grep -c ' passed ' "$1") réussis, $(grep -c ' failed ' "$1") en échec" || echo "–"; }
+          {
+            echo "## Tests de ${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
+            echo "| Étape | Résultat | Détail |"
+            echo "|---|---|---|"
+            echo "| 1 · Logique (tests unitaires) | $(ic "$L") | $(nb logique.txt) |"
+            echo "| 2 · Parcours (robot sur iPhone simulé) | $(ic "$P") | $(nb parcours.txt) |"
+            echo "| 3 · Fluidité (indicatif, non bloquant) | $(ic "$F") | $(grep -h MESURE fluidite.txt 2>/dev/null | tr '\n' ' ' || true) |"
+            echo ""
+            echo "Rapports complets, captures et journal : release **tests**."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "Logique : ${L:-non lancée} · Parcours : ${P:-non lancé}"
+          # Bloquant : les étapes lancées doivent toutes réussir
+          S=0; for o in "$L" "$P"; do [ "$o" = failure ] && S=1; done
+          [ -z "$L$P" ] && S=1
+          echo "STATUS=$S" >> "$GITHUB_ENV"
+      - name: Captures et rapport
+        if: always()
+        # Les rapports aident à diagnostiquer : une panne de GitHub à l'envoi ne fait pas échouer le build
+        continue-on-error: true
+        run: |
           mkdir -p out
-          xcrun xcresulttool export attachments --path result.xcresult --output-path out || true
-          xcrun xcresulttool export attachments --path perf.xcresult --output-path out || true
+          for r in result-logique result perf; do [ -d "$r.xcresult" ] && xcrun xcresulttool export attachments --path "$r.xcresult" --output-path "out/$r" || true; done
+          # Une release n'accepte que des fichiers : on aplatit les dossiers d'export (préfixe = étape)
+          for d in out/*/; do [ -d "$d" ] || continue; for f in "$d"*; do mv "$f" "out/$(basename "$d")-$(basename "$f")"; done; rmdir "$d"; done
+          for e in logique parcours fluidite; do [ -f "$e.txt" ] && cp "$e.txt" "out/$e.txt"; done
           grep -E "Test Case .*(passed|failed)|error:|MESURE|\*\* TEST" test.log > out/tests.txt || tail -80 test.log > out/tests.txt
           cp simulateur.txt out/ || true
           # Plantages de l'app pendant les tests : rapports du simulateur + fin du journal
@@ -134,6 +200,9 @@ jobs:
         run: |
           git -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64)" \
             clone --depth 1 "https://github.com/$REPO.git" src
+          # Le commit exact de ce lancement (aussi celui d'une demande de fusion), pas seulement le dernier de main
+          git -C src -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
+            fetch --depth 1 origin "$GITHUB_SHA" && git -C src checkout -q FETCH_HEAD
           shopt -s dotglob && mv src/* . && rmdir src
       - name: Choisir Xcode 26
         # macos-15 : bien plus de machines disponibles que macos-26 (attentes de 15 min puis abandon), avec Xcode 26 installé
@@ -157,7 +226,7 @@ jobs:
           shasum -a 256 Muscu37.ipa | tee Muscu37.ipa.sha256
       - name: Déposer le candidat
         run: |
-          gh release upload candidat Muscu37.ipa Muscu37.ipa.sha256 --repo "$REPO" --clobber
+          ok=0; for t in 1 2 3; do gh release upload candidat Muscu37.ipa Muscu37.ipa.sha256 --repo "$REPO" --clobber && { ok=1; break; }; sleep 15; done; [ $ok = 1 ]  # l'IPA est indispensable : échec si GitHub refuse 3 fois
 
   prepare-securite:
     needs: [version, candidat]
@@ -181,6 +250,9 @@ jobs:
         run: |
           git -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64)" \
             clone --depth 1 "https://github.com/$REPO.git" src
+          # Le commit exact de ce lancement (aussi celui d'une demande de fusion), pas seulement le dernier de main
+          git -C src -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
+            fetch --depth 1 origin "$GITHUB_SHA" && git -C src checkout -q FETCH_HEAD
           shopt -s dotglob && mv src/* . && rmdir src
       - name: Choisir Xcode 26
         run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)" && xcodebuild -version
@@ -203,7 +275,7 @@ jobs:
       - name: Contrôle et rapport
         run: |
           f=$(ls codeql-results/*.sarif | head -1) && cp "$f" codeql-swift.sarif
-          gh release upload securite codeql-swift.sarif --repo "$REPO" --clobber
+          for t in 1 2 3; do gh release upload securite codeql-swift.sarif --repo "$REPO" --clobber && break; [ $t = 3 ] && echo "::warning::Envoi du rapport impossible (GitHub) — le build continue"; sleep 15; done
           python3 -c "import json,sys;r=json.load(open('codeql-swift.sarif'))['runs'][0]['results'];print(len(r),'résultat(s)');sys.exit(1 if any(x.get('level')=='error' for x in r) else 0)"
 
   semgrep:
@@ -214,6 +286,9 @@ jobs:
         run: |
           git -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
             clone --depth 1 "https://github.com/$REPO.git" src
+          # Le commit exact de ce lancement (aussi celui d'une demande de fusion), pas seulement le dernier de main
+          git -C src -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
+            fetch --depth 1 origin "$GITHUB_SHA" && git -C src checkout -q FETCH_HEAD
       - name: Semgrep (OWASP Top 10, Swift, secrets, GitHub Actions)
         run: |
           python3 -m venv sg && sg/bin/pip install -q semgrep
@@ -224,7 +299,7 @@ jobs:
           cd ..
           [ -s semgrep.txt ] || cp semgrep-log.txt semgrep.txt
           [ -s semgrep.sarif ] || echo '{"runs":[{"results":[]}]}' > semgrep.sarif
-          gh release upload securite semgrep.sarif semgrep.txt semgrep-log.txt --repo "$REPO" --clobber
+          for t in 1 2 3; do gh release upload securite semgrep.sarif semgrep.txt semgrep-log.txt --repo "$REPO" --clobber && break; [ $t = 3 ] && echo "::warning::Envoi du rapport impossible (GitHub) — le build continue"; sleep 15; done
       - name: Contrôle
         run: python3 -c "import json,sys;r=json.load(open('semgrep.sarif'))['runs'][0]['results'];print(len(r),'résultat(s)');sys.exit(1 if any(x.get('level')=='error' for x in r) else 0)"
 
@@ -236,11 +311,14 @@ jobs:
         run: |
           git -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
             clone --depth 1 "https://github.com/$REPO.git" src
+          # Le commit exact de ce lancement (aussi celui d'une demande de fusion), pas seulement le dernier de main
+          git -C src -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
+            fetch --depth 1 origin "$GITHUB_SHA" && git -C src checkout -q FETCH_HEAD
       - name: Gitleaks (secrets dans le code)
         run: |
           docker run --rm -v "$PWD:/w" zricethezav/gitleaks:latest dir /w/src --config /w/src/.gitleaks.toml \
             --report-format sarif --report-path /w/gitleaks.sarif --exit-code 0
-          gh release upload securite gitleaks.sarif --repo "$REPO" --clobber
+          for t in 1 2 3; do gh release upload securite gitleaks.sarif --repo "$REPO" --clobber && break; [ $t = 3 ] && echo "::warning::Envoi du rapport impossible (GitHub) — le build continue"; sleep 15; done
           python3 -c "import json,sys;r=json.load(open('gitleaks.sarif'))['runs'][0]['results'];print(len(r),'secret(s)');sys.exit(1 if r else 0)"
 
   mobsf:
@@ -252,6 +330,9 @@ jobs:
         run: |
           git -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
             clone --depth 1 "https://github.com/$REPO.git" src
+          # Le commit exact de ce lancement (aussi celui d'une demande de fusion), pas seulement le dernier de main
+          git -C src -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
+            fetch --depth 1 origin "$GITHUB_SHA" && git -C src checkout -q FETCH_HEAD
           gh release download "${{ needs.prepare-securite.outputs.source }}" --repo "$REPO" --pattern "Muscu37.ipa" --dir .
       - name: mobsfscan (règles OWASP MASVS sur le code)
         run: |
@@ -268,7 +349,7 @@ jobs:
           curl -s -X POST -H "Authorization: $KEY" --data "hash=$H" -o /dev/null http://localhost:8000/api/v1/scan
           curl -s -X POST -H "Authorization: $KEY" --data "hash=$H" -o mobsf-ipa.json http://localhost:8000/api/v1/report_json
           curl -s -X POST -H "Authorization: $KEY" --data "hash=$H" -o mobsf-scorecard.json http://localhost:8000/api/v1/scorecard
-          gh release upload securite mobsfscan.sarif mobsfscan.txt mobsf-ipa.json mobsf-scorecard.json --repo "$REPO" --clobber
+          for t in 1 2 3; do gh release upload securite mobsfscan.sarif mobsfscan.txt mobsf-ipa.json mobsf-scorecard.json --repo "$REPO" --clobber && break; [ $t = 3 ] && echo "::warning::Envoi du rapport impossible (GitHub) — le build continue"; sleep 15; done
       - name: Contrôle (aucun problème grave, score ≥ 80)
         run: |
           python3 -c "
@@ -287,11 +368,14 @@ jobs:
         run: |
           git -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
             clone --depth 1 "https://github.com/$REPO.git" src
+          # Le commit exact de ce lancement (aussi celui d'une demande de fusion), pas seulement le dernier de main
+          git -C src -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
+            fetch --depth 1 origin "$GITHUB_SHA" && git -C src checkout -q FETCH_HEAD
       - name: Syft
         run: |
           docker run --rm -v "$PWD/src:/src:ro" anchore/syft:latest dir:/src -o spdx-json > sbom.spdx.json
           python3 -c "import json;d=json.load(open('sbom.spdx.json'));print(len(d.get('packages',[])),'composant(s) tiers détecté(s)')"
-          gh release upload securite sbom.spdx.json --repo "$REPO" --clobber
+          for t in 1 2 3; do gh release upload securite sbom.spdx.json --repo "$REPO" --clobber && break; [ $t = 3 ] && echo "::warning::Envoi du rapport impossible (GitHub) — le build continue"; sleep 15; done
 
   snyk:
     # SAST Snyk Code : actif dès que le secret SNYK_TOKEN existe (compte Snyk gratuit)
@@ -305,6 +389,9 @@ jobs:
         run: |
           git -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
             clone --depth 1 "https://github.com/$REPO.git" src
+          # Le commit exact de ce lancement (aussi celui d'une demande de fusion), pas seulement le dernier de main
+          git -C src -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
+            fetch --depth 1 origin "$GITHUB_SHA" && git -C src checkout -q FETCH_HEAD
       - name: Snyk Code
         run: |
           if [ -z "$SNYK_TOKEN" ]; then
@@ -312,7 +399,7 @@ jobs:
           else
             cd src && { npx -y snyk@1 code test --sarif-file-output=../snyk.sarif > ../snyk.txt 2>&1 || true; } && cd ..
           fi
-          gh release upload securite snyk.txt $( [ -s snyk.sarif ] && echo snyk.sarif ) --repo "$REPO" --clobber
+          for t in 1 2 3; do gh release upload securite snyk.txt $( [ -s snyk.sarif ] && echo snyk.sarif ) --repo "$REPO" --clobber && break; [ $t = 3 ] && echo "::warning::Envoi du rapport impossible (GitHub) — le build continue"; sleep 15; done
 
   sonar:
     # SAST SonarQube Cloud (gratuit pour les projets publics) : actif dès que le secret SONAR_TOKEN existe
@@ -326,6 +413,9 @@ jobs:
         run: |
           git -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
             clone --depth 1 "https://github.com/$REPO.git" src
+          # Le commit exact de ce lancement (aussi celui d'une demande de fusion), pas seulement le dernier de main
+          git -C src -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
+            fetch --depth 1 origin "$GITHUB_SHA" && git -C src checkout -q FETCH_HEAD
       - name: SonarQube Cloud
         run: |
           if [ -z "$SONAR_TOKEN" ]; then
@@ -334,7 +424,7 @@ jobs:
             docker run --rm -e SONAR_TOKEN -e SONAR_HOST_URL=https://sonarcloud.io -v "$PWD/src:/usr/src" \
               sonarsource/sonar-scanner-cli:latest -Dsonar.qualitygate.wait=true > sonar.txt 2>&1 || true
           fi
-          gh release upload securite sonar.txt --repo "$REPO" --clobber
+          for t in 1 2 3; do gh release upload securite sonar.txt --repo "$REPO" --clobber && break; [ $t = 3 ] && echo "::warning::Envoi du rapport impossible (GitHub) — le build continue"; sleep 15; done
 
   publier:
     # Mise en production : seulement si tests, compilation et contrôles de sécurité sont passés,
@@ -362,6 +452,10 @@ jobs:
         run: |
           V="${{ needs.version.outputs.v }}"
           cd rel
+          # Notes de version : la section de cette version dans CHANGELOG.md, puis les garanties de contrôle
+          gh api "repos/$REPO/contents/CHANGELOG.md?ref=$GITHUB_SHA" --jq .content | base64 -d \
+            | awk -v v="## [$V]" 'index($0,v)==1{f=1;next} /^## \[/{if(f)exit} f' > notes.md
+          [ -s notes.md ] || echo "Nouveautés : voir CHANGELOG.md." > notes.md
+          printf '\n---\nVersion contrôlée : tests (logique, parcours), Gitleaks, Semgrep, CodeQL et MobSF passés, validée manuellement.\nProvenance attestée : `gh attestation verify Muscu37.ipa -R %s`. Inventaire des composants : `sbom.spdx.json`.\nInstallation : voir INSTALL.md.\n' "$REPO" >> notes.md
           gh release create "v$V" Muscu37.ipa Muscu37.ipa.sha256 sbom.spdx.json --repo "$REPO" --target "$GITHUB_SHA" \
-            --title "Muscu 3/7 v$V" --latest \
-            --notes "Version contrôlée : tests fonctionnels, Gitleaks, Semgrep, CodeQL et MobSF passés, validée manuellement. Provenance attestée (vérifier : gh attestation verify Muscu37.ipa -R $REPO). Inventaire des composants : sbom.spdx.json. Nouveautés : voir CHANGELOG.md."
+            --title "Muscu 3/7 v$V" --latest --notes-file notes.md

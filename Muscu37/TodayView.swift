@@ -9,6 +9,7 @@ struct TodayView: View {
     @State private var showAdvice = false
     @State private var showEditor = false
     @State private var editLog: LogItem?
+    @State private var confirmWeek = false
     @State private var msg = ""
     @State private var catchUp: CatchUp?
     @Environment(\.scenePhase) private var phase
@@ -33,7 +34,8 @@ struct TodayView: View {
                     musclesRow(day: day, week: week, draft: draft,
                                done: doneCount == blocks.count || store.data.logs.contains { $0.day == dayId && $0.date == Store.today() })
                     Picker("Jour", selection: $dayId) {
-                        ForEach(P.days) { d in Text(d.shortL).tag(d.id) }
+                        // Les séances dans l'ordre du programme (l'app propose la suivante, quel que soit le jour)
+                        ForEach(P.days) { d in Text(d.titleL).tag(d.id) }
                     }
                     .pickerStyle(.segmented)
 
@@ -99,7 +101,7 @@ struct TodayView: View {
             .background(T.bg)
             // En-tête figé façon App Store : date, « Aujourd'hui » et photo restent en haut ;
             // la page défile dessous, à peine floutée pour ne pas gêner la lecture
-            .pageHeader(title: "Aujourd'hui", over: Date().formatted(.dateTime.weekday(.wide).day().month(.abbreviated)) + String(localized: " · Semaine \(week)"))
+            .pageHeader(title: "Aujourd'hui", over: Date().formatted(.dateTime.weekday(.wide).day().month(.abbreviated)) + String(localized: " · Semaine \(week)"), help: true)
             .scrollDismissesKeyboard(.interactively)
             .toolbar(.hidden, for: .navigationBar)
             .toolbar {
@@ -259,11 +261,18 @@ struct TodayView: View {
         .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
         .overlay(alignment: .topLeading) {
             Button {
-                store.toggleWeek()
+                confirmWeek = true
             } label: {
                 Text("Semaine \(week)").font(.caption.weight(.heavy))
                     .padding(.horizontal, 10).padding(.vertical, 5)
                     .background(Capsule().fill(T.card)).foregroundStyle(T.ink)
+                    .frame(minHeight: 44).contentShape(Rectangle())
+            }
+            .confirmationDialog("Passer en semaine \(week == "A" ? "B" : "A") ?", isPresented: $confirmWeek, titleVisibility: .visible) {
+                Button("Passer en semaine \(week == "A" ? "B" : "A")") { store.toggleWeek() }
+                Button("Annuler", role: .cancel) {}
+            } message: {
+                Text("Le format de la Force change (4×5 ↔ 4×8). D'habitude, la semaine change toute seule à la fin du programme.")
             }
             .padding(16)
             .accessibilityHint("Inverse les semaines A et B")
@@ -399,8 +408,11 @@ struct ProfileHeaderButton: View {
 /// En-tête figé des trois onglets, façon App Store : petite ligne au-dessus, grand titre, photo de profil.
 /// La page défile dessous, à peine floutée pour ne pas gêner la lecture.
 struct PageHeader: View {
+    @Environment(UIState.self) private var ui
+    @AppStorage("memoVisible") private var memoVisible = true
     let title: LocalizedStringKey
     var over: String?
+    var help = false
     var body: some View {
         HStack(alignment: .center) {
             VStack(alignment: .leading, spacing: 2) {
@@ -408,6 +420,17 @@ struct PageHeader: View {
                 Text(title).font(.largeTitle.weight(.heavy)).foregroundStyle(T.ink)
             }
             Spacer()
+            // Mémo de la méthode : un petit « ? » dans l'en-tête (ne cache plus rien de la page)
+            if help && memoVisible {
+                Button { ui.showMemo = true } label: {
+                    Image(systemName: "questionmark").font(.system(size: 18, weight: .heavy)).foregroundStyle(T.accent)
+                        .frame(width: 40, height: 40).background(Circle().fill(Color(hex: 0xE8E8E6)))
+                        .frame(width: 44, height: 44).contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Mémo de la méthode")
+                .accessibilityIdentifier("aide")
+            }
             ProfileHeaderButton(size: 56)
         }
         .padding(.top, 8)
@@ -422,8 +445,8 @@ struct PageHeader: View {
 
 extension View {
     /// Pose l'en-tête figé en haut de la page et cache la barre de navigation
-    func pageHeader(title: LocalizedStringKey, over: String? = nil) -> some View {
-        safeAreaInset(edge: .top, spacing: 0) { PageHeader(title: title, over: over) }
+    func pageHeader(title: LocalizedStringKey, over: String? = nil, help: Bool = false) -> some View {
+        safeAreaInset(edge: .top, spacing: 0) { PageHeader(title: title, over: over, help: help) }
             .toolbar(.hidden, for: .navigationBar)
     }
 
@@ -609,6 +632,8 @@ struct ExerciseLine: View {
 
 struct ResultDot: View {
     var state: String?
+    /// Onde qui s'échappe du rond quand l'exercice vient d'être validé
+    @State private var wave = false
     var body: some View {
         let (bg, border, icon, fg): (Color, Color, String, Color) = {
             switch state {
@@ -624,8 +649,19 @@ struct ResultDot: View {
             if !icon.isEmpty { Image(systemName: icon).font(.system(size: 13, weight: .heavy)).foregroundStyle(fg) }
         }
         .frame(width: 30, height: 30)
+        .background {
+            Circle().strokeBorder(T.ok, lineWidth: 3)
+                .scaleEffect(wave ? 2.1 : 1).opacity(wave ? 0 : 0.8)
+                .opacity(wave || state != nil ? 1 : 0)
+                .allowsHitTesting(false)
+        }
         .frame(width: 44, height: 44)
         .contentShape(Rectangle())
+        .onChange(of: state) { old, new in
+            guard new != nil, new != old else { return }
+            wave = false
+            withAnimation(.easeOut(duration: 0.7)) { wave = true }
+        }
     }
 }
 

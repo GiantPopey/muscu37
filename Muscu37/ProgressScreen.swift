@@ -297,12 +297,22 @@ struct CalendarCard: View {
         HStack(spacing: 6) {
             Button { move(-1) } label: { Image(systemName: "chevron.left").font(.headline.bold()).frame(width: 36, height: 36) }
                 .accessibilityLabel("Période précédente").accessibilityIdentifier("cal-prec")
-            Button { scroller = true } label: {
-                HStack(spacing: 4) {
-                    Text(title).font(.title3.weight(.heavy)).lineLimit(1).minimumScaleFactor(0.7)
-                    Image(systemName: "calendar").font(.subheadline)
+            VStack(spacing: 2) {
+                Button { scroller = true } label: {
+                    HStack(spacing: 4) {
+                        Text(title).font(.title3.weight(.heavy)).lineLimit(1).minimumScaleFactor(0.7)
+                        Image(systemName: "calendar").font(.subheadline)
+                    }
+                    .frame(maxWidth: .infinity)
                 }
-                .frame(maxWidth: .infinity)
+                // Hors de la période actuelle : un lien discret sous le titre pour y revenir
+                if !cal.isDate(anchor, equalTo: Date(), toGranularity: unit) {
+                    Button { withAnimation(.snappy) { anchor = Date() } } label: {
+                        Label("Revenir à aujourd'hui", systemImage: "arrow.uturn.backward").font(.caption.weight(.heavy))
+                    }
+                    .foregroundStyle(T.accent)
+                    .accessibilityIdentifier("cal-aujourdhui")
+                }
             }
             .accessibilityHint("Faire défiler les mois ou choisir une date").accessibilityIdentifier("cal-date")
             Button { move(1) } label: { Image(systemName: "chevron.right").font(.headline.bold()).frame(width: 36, height: 36) }
@@ -310,13 +320,6 @@ struct CalendarCard: View {
         }
         .buttonStyle(.plain)
         .foregroundStyle(T.ink)
-        .overlay(alignment: .topTrailing) {
-            if !cal.isDate(anchor, equalTo: Date(), toGranularity: unit) {
-                Button("Aujourd'hui") { withAnimation(.snappy) { anchor = Date() } }
-                    .font(.caption.weight(.heavy)).foregroundStyle(T.accent)
-                    .offset(y: -18)
-            }
-        }
         .fullScreenCover(isPresented: $scroller) {
             MonthScroller(anchor: anchor) { d in withAnimation(.snappy) { anchor = d; view = 0 } }
                 .environment(store)
@@ -416,7 +419,7 @@ struct CalendarCard: View {
                     HStack(spacing: 0) {
                         ForEach(0..<7, id: \.self) { c in
                             Group {
-                                if c < rows[r].count, let d = rows[r][c] { dayCell(d, byDate) } else { Color.clear.frame(height: 40) }
+                                if c < rows[r].count, let d = rows[r][c] { dayCell(d, byDate) } else { Color.clear.frame(height: 46) }
                             }
                             .frame(maxWidth: .infinity)
                         }
@@ -446,8 +449,6 @@ struct CalendarCard: View {
             .foregroundStyle(log != nil ? .white : (today ? T.accent : (future ? T.ink : Color(hex: 0x8A8A8E))))
             .frame(width: 38, height: 38)
             .background(Circle().fill(fill))
-            // Toucher un jour : son détail ; maintenir le jour d'une séance : la supprimer
-            .onTapGesture { withAnimation(.snappy) { anchor = d; view = 0 } }
             // Maintenir le jour d'une séance : la supprimer (après confirmation)
             .contentShape(.contextMenuPreview, Circle())
             .contextMenu {
@@ -459,7 +460,11 @@ struct CalendarCard: View {
             .overlay(Circle().strokeBorder(today && log == nil ? T.accent : .clear, lineWidth: 2))
             .overlay(Circle().strokeBorder(Color(hex: 0xA8A8A3), style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
                 .opacity(future && plan != nil && log == nil ? 1 : 0))
-            .frame(height: 40)
+            // Toute la case se touche (≥ 44 pt, norme Apple), pas seulement le rond du chiffre
+            .frame(maxWidth: .infinity, minHeight: 46)
+            .contentShape(Rectangle())
+            // Toucher un jour : son détail ; maintenir le jour d'une séance : la supprimer
+            .onTapGesture { withAnimation(.snappy) { anchor = d; view = 0 } }
     }
 
     private func legend(_ c: Color, _ t: String, dashed: Bool) -> some View {

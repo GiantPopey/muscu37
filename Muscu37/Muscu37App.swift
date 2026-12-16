@@ -84,6 +84,10 @@ struct Muscu37App: App {
         // Pendant les tests automatiques : données vierges, pas de demande d'autorisation.
         if !Store.isUITest {
             UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+        } else if !ProcessInfo.processInfo.arguments.contains("-probe") {
+            // Tests de parcours : transitions UIKit (feuilles, navigation) instantanées, résultats plus stables.
+            // Pas pour la mesure de fluidité (-probe), qui doit voir l'app telle qu'elle est.
+            UIView.setAnimationsEnabled(false)
         }
     }
 

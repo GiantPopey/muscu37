@@ -1,0 +1,11 @@
+#!/bin/sh
+# Messages au format Conventional Commits : type(portée facultative): description
+# Types : feat fix perf refactor docs test ci chore build style revert deps
+msg=$(head -1 "$1")
+case "$msg" in Merge*|Revert*|fixup!*|squash!*) exit 0;; esac
+if ! printf '%s' "$msg" | grep -Eq '^(feat|fix|perf|refactor|docs|test|ci|chore|build|style|revert|deps)(\([a-z0-9._/-]+\))?!?: .+'; then
+  echo "✗ Message refusé : « $msg »" >&2
+  echo "  Format attendu : type(portée): description — ex. « fix(coach): les repos ne sautent plus »" >&2
+  echo "  Types : feat fix perf refactor docs test ci chore build style revert deps" >&2
+  exit 1
+fi

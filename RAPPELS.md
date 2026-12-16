@@ -20,12 +20,25 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 - [ ] **Exporter ses données de temps en temps** : si l'app est supprimée, elles sont perdues.
 - [ ] **Compte Apple gratuit** : 3 apps installées au maximum de cette façon, SideStore compris. 10 identifiants d'app par 7 jours : chaque nouvelle cible, comme un widget, en consomme un.
 
+## Prochain build (décidé le 16/12)
+- 1 : bouton d'aide en petit « ? » dans l'en-tête (plus de bulle flottante).
+- 2 : onglets des séances Haut A / Bas A / Haut B / Bas B (au lieu de Lun/Mar/Jeu/Sam).
+- 3 : confirmation avant de changer de semaine A/B.
+- 5 : zones à toucher ≥ 44 pt (calendrier, points de répétitions, pastilles).
+- Retour à la validation (validé par Yen sur visuel) : exercice validé → onde sur le rond ; étape terminée → bandeau « Étape N terminée » (+XP, ou « Pas d'XP : étape faite trop vite »). Sur le bandeau d'étape ou d'exercice terminé : vibration, son de réussite façon casino (son original, généré), confettis qui apparaissent puis disparaissent. Les confettis ne bloquent jamais le défilement ni les touches ; le bandeau disparaît seul après quelques secondes. Respecter les réglages « Son des récompenses » et « Animations et confettis ».
+- Refusés : 6, 7, 8, 9, 10. Plus tard : 4 mode sombre (version 10), 16 modèles de bug, version web.
+
+## Règle de livraison (16/12)
+- Branches : une branche par lot de travail, nommée par sujet (ex. `feat/retour-validation`) ; ne jamais supprimer une branche après fusion (elle garde l'histoire du projet) ; fusion par commit de fusion, pas d'écrasement. Ne jamais supprimer ni réécrire main.
+- « Build » = autorisation complète : envoyer la branche, ouvrir la demande de fusion, la fusionner dès que les tests passent, sans attendre Yen. La publication suit automatiquement (pas de validation manuelle : Yen ne la souhaite pas pour l'instant, il est seul sur le projet).
+
 ## Plus tard (en attente de ton feu vert)
 - [x] Nouveaux rangs dans l'esprit JoJo (bébé → M. Olympia, poses de compétition, trophée aux 3 derniers) : 10 personnages + animation de pose au toucher (rangs 4 à 10), intégrés le 15/12, à vérifier sur l'iPhone après le prochain build.
 
 ## Erreurs ouvertes (à vérifier sur l'iPhone après installation)
 - ~~15/12, v2.2.0 — Page Rangs, à-coups au défilement.~~ Fermée le 16/12 : « Fluide » sur l'iPhone de Yen.
 - ~~**16/12, v2.3.0 — Repos absents dans les supersets de force.**~~ Fermée le 16/12 : Yen confirme que les repos étaient là avec « Fait » ; c'était bien le glissement qui les sautait. Corrigé (glisser = avancer comme « Fait »). À revérifier au prochain essai sur l'iPhone.
-- **16/12, v2.3.0 — Décocher un exercice ne retirait pas l'XP.** Cause : l'enregistrement reprenait les séries notées par le coach quand le résultat était effacé. Corrigé en local (décocher efface aussi ces séries). À vérifier sur l'iPhone après le prochain build.
-- **16/12, v2.3.0 — Deuxième séance du même jour écrasait la première.** Corrigé en local (gardée à côté, « Refaire » sur l'accueil). À vérifier sur l'iPhone.
+- ~~**16/12, v2.3.0 — Décocher un exercice ne retirait pas l'XP.**~~ Fermée 16/12 (Yen : OK).
+- **16/12, v2.4.0 — Yen ne gagne pas d'XP du tout.** Pistes : étapes cochées sur Aujourd'hui sans le coach ou trop vite (XP refusée), plafond de 2 séances / 24 h. La 2.5.0 affiche la raison dans le bandeau ; demander à Yen ce qu'il lit, ou son export (Profil › Mes données) pour calculer.
+- ~~**16/12, v2.3.0 — Deuxième séance du même jour écrasait la première.**~~ Fermée 16/12 (Yen : OK).
 - **À vérifier au prochain essai — Entraînement en direct (iOS 26).** La Concentration Fitness s'active-t-elle au lancement du coach et se coupe-t-elle à la fin ? Une seule séance dans Santé ? (pas testable dans le simulateur)

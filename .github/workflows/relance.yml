@@ -1,0 +1,33 @@
+# Relance automatique : quand GitHub annule un lancement faute de machine Mac libre,
+# on relance seulement les tâches annulées (2 fois au plus). Un lancement remplacé par un envoi plus récent n'est pas relancé.
+name: Relance auto
+on:
+  workflow_run:
+    workflows: [Livraison]
+    types: [completed]
+permissions:
+  actions: write
+  contents: read
+jobs:
+  relancer:
+    if: github.event.workflow_run.conclusion == 'cancelled' && github.event.workflow_run.run_attempt < 3
+    runs-on: ubuntu-latest
+    steps:
+      - name: Relancer si c'est encore le dernier commit de la branche
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.event.workflow_run.id }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          BRANCHE: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          DERNIER=$(gh api "repos/$REPO/commits/$BRANCHE" --jq .sha 2>/dev/null || echo "")
+          if [ "$DERNIER" != "$SHA" ]; then echo "Remplacé par un commit plus récent : pas de relance."; exit 0; fi
+          # Annulation par un utilisateur : pas de relance (on ne relance que les manques de machine)
+          if gh api "repos/$REPO/actions/runs/$RUN/jobs" --jq '[.jobs[]|select(.conclusion=="cancelled" and .steps==[])]|length' | grep -qv '^0$'; then
+            echo "Tâche annulée sans avoir démarré (pas de machine) : relance."
+            sleep 60
+            gh run rerun "$RUN" --failed --repo "$REPO"
+          else
+            echo "Annulation en cours d'exécution : pas de relance automatique."
+          fi
