@@ -60,7 +60,7 @@ enum Rewards {
                 var byStep: [Int: [String]] = [:]
                 var declared: Set<Int> = []
                 // Une étape validée trop vite est enregistrée mais ne rapporte rien
-                for (i, e) in l.entries.enumerated() where e.fast != true {
+                for (i, e) in l.entries.enumerated() where e.fast != true && e.extra != true {
                     let k = e.step ?? 1000 + i
                     byStep[k, default: []].append(e.result)
                     if e.decl == true { declared.insert(k) }
@@ -69,11 +69,13 @@ enum Rewards {
                 for (k, r) in byStep { p.xp += declared.contains(k) ? (r.contains { $0 != "skip" } ? stepXP : 0) : stepXP(r) }
                 if !byStep.isEmpty { paid.append(t) }
             }
-            if !l.entries.isEmpty && l.entries.allSatisfy({ $0.result == "ok" && $0.decl != true }) { p.perfect += 1 }
+            let planned = l.entries.filter { $0.extra != true }
+            if !planned.isEmpty && planned.allSatisfy({ $0.result == "ok" && $0.decl != true }) { p.perfect += 1 }
             // Records : charge réussie plus lourde que toutes les précédentes du même exercice et format
+            // (un exercice ajouté en plus compte comme référence, mais ne rapporte pas de record)
             for e in l.entries where e.result == "ok" && e.fast != true && e.decl != true {
                 let k = e.ex + "|" + e.fmt
-                if let b = best[k], e.kg > b { p.xp += recordXP; p.records += 1 }
+                if e.extra != true, let b = best[k], e.kg > b { p.xp += recordXP; p.records += 1 }
                 best[k] = max(best[k] ?? 0, e.kg)
             }
             let d = D.date(l.date)

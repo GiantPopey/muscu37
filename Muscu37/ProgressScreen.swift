@@ -17,6 +17,7 @@ struct ProgressScreen: View {
     @State private var importMsg = ""
     @State private var nutrition: Sante.Nutrition?
     @State private var toDelete: LogItem?
+    @State private var editLog: LogItem?
     @State private var exportSheet = false
 
     var body: some View {
@@ -47,6 +48,7 @@ struct ProgressScreen: View {
                 nutrition = await Sante.shared.todayNutrition()
             }
             .deleteLogConfirmation($toDelete, store: store)
+            .sheet(item: $editLog) { l in LogEditor(log: l).environment(store) }
             .profileSheet(tab: 2, ui: ui, store: store)
             .onAppear {
                 if exKey.isEmpty || !store.exerciseKeys.contains(exKey) { exKey = store.exerciseKeys.first ?? "" }
@@ -200,6 +202,10 @@ struct ProgressScreen: View {
                     Text("\(D.label(l.date)) · \(P.day(l.day).titleL) · sem. \(l.week)")
                     Text("\(l.entries.filter { $0.result != "skip" }.count) exercices faits · \(l.entries.filter { $0.result == "ok" }.count) réussis").font(.caption).foregroundColor(.secondary)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+                // Toucher une séance : la modifier
+                .onTapGesture { editLog = l }
                 // Glisser à gauche, puis confirmer (séance enregistrée par erreur)
                 .swipeActions {
                     Button("Supprimer", role: .destructive) { toDelete = l }
@@ -265,6 +271,7 @@ struct CalendarCard: View {
     @Environment(Store.self) private var store
     @State private var view = 2
     @State private var toDelete: LogItem?
+    @State private var editLog: LogItem?
     /// Date affichée : on recule et on avance dans le temps, ou on choisit une date précise
     @State private var anchor = Date()
     @State private var pickDate = false
@@ -278,6 +285,7 @@ struct CalendarCard: View {
 
     var body: some View {
         content.deleteLogConfirmation($toDelete, store: store)
+            .sheet(item: $editLog) { l in LogEditor(log: l).environment(store) }
     }
 
     @ViewBuilder private var content: some View {
@@ -382,8 +390,14 @@ struct CalendarCard: View {
                             .foregroundStyle(e.res == "skip" ? T.sub : T.ok)
                     }
                 }
-                Button(role: .destructive) { toDelete = log } label: { Label("Supprimer la séance", systemImage: "trash") }
-                    .font(.subheadline).padding(.top, 4)
+                HStack {
+                    Button { editLog = log } label: { Label("Modifier", systemImage: "square.and.pencil") }
+                        .accessibilityIdentifier("modifier-seance")
+                    Spacer()
+                    Button(role: .destructive) { toDelete = log } label: { Label("Supprimer", systemImage: "trash") }
+                }
+                .buttonStyle(.borderless)
+                .font(.subheadline.weight(.semibold)).padding(.top, 4)
             } else if let a = store.absence(on: anchor) {
                 Label(a.kind == "blessure" ? L("Blessure") : L("Vacances"), systemImage: a.kind == "blessure" ? "bandage.fill" : "beach.umbrella.fill")
                     .font(.headline).foregroundStyle(T.sub)
@@ -461,6 +475,7 @@ struct CalendarCard: View {
             .contentShape(.contextMenuPreview, Circle())
             .contextMenu {
                 if let log {
+                    Button { editLog = log } label: { Label("Modifier la séance", systemImage: "square.and.pencil") }
                     Button(role: .destructive) { toDelete = log } label: { Label("Supprimer la séance", systemImage: "trash") }
                 }
             }
@@ -509,6 +524,7 @@ struct CalendarCard: View {
                 .contentShape(Rectangle())
                 .contextMenu {
                     if let log {
+                        Button { editLog = log } label: { Label("Modifier la séance", systemImage: "square.and.pencil") }
                         Button(role: .destructive) { toDelete = log } label: { Label("Supprimer la séance", systemImage: "trash") }
                     }
                 }

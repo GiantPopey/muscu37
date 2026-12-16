@@ -740,3 +740,31 @@ final class UncheckTests: XCTestCase {
         XCTAssertFalse(s.buildLog(day: day, week: wk, s.draft(day.id, wk)).entries.contains { $0.ex == x && $0.step == 0 })
     }
 }
+
+final class LogEditTests: XCTestCase {
+    /// Un exercice ajouté en plus ne rapporte ni XP d'étape, ni bonus parfait, ni record
+    func testExtraExerciseGivesNoXP() {
+        let base = [Entry(ex: "devCouche", fmt: "37", kg: 60, ok: true, step: 0, res: "ok")]
+        var plus = base
+        var e = Entry(ex: "curl", fmt: "37", kg: 20, ok: false, step: 0, res: "part")
+        e.extra = true
+        plus.append(e)
+        let a = Rewards.compute([LogItem(id: "2026-12-01-lun", date: "2026-12-01", day: "lun", week: "A", entries: base)])
+        let b = Rewards.compute([LogItem(id: "2026-12-01-lun", date: "2026-12-01", day: "lun", week: "A", entries: plus)])
+        XCTAssertEqual(a.xp, b.xp)
+        XCTAssertEqual(a.perfect, b.perfect)
+    }
+
+    /// Décocher tous les exercices d'une séance enregistrée la supprime
+    func testEmptiedLogIsDeleted() {
+        let s = Store()
+        let saved = s.data
+        defer { s.data = saved; s.save() }
+        var l = LogItem(id: "2026-12-01-lun", date: "2026-12-01", day: "lun", week: "A",
+                        entries: [Entry(ex: "devCouche", fmt: "37", kg: 60, ok: true, step: 0, res: "ok")])
+        s.data.logs = [l]
+        l.entries = []
+        s.updateLog(l)
+        XCTAssertTrue(s.data.logs.isEmpty)
+    }
+}

@@ -8,6 +8,7 @@ struct TodayView: View {
     @State private var resultFor: ResultTarget?
     @State private var showAdvice = false
     @State private var showEditor = false
+    @State private var editLog: LogItem?
     @State private var msg = ""
     @State private var catchUp: CatchUp?
     @Environment(\.scenePhase) private var phase
@@ -49,6 +50,25 @@ struct TodayView: View {
                         .buttonStyle(.plain)
                     }
 
+                    // Séance déjà enregistrée aujourd'hui : elle reste modifiable
+                    if let l = store.todayLog(dayId), store.openSession()?.day != dayId {
+                        Button { editLog = l } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(T.ok)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Séance enregistrée").font(.headline).foregroundStyle(T.ink)
+                                    Text("\(l.entries.filter { $0.result != "skip" }.count) exercices faits · toucher pour modifier")
+                                        .font(.caption).foregroundStyle(T.sub)
+                                }
+                                Spacer()
+                                Image(systemName: "square.and.pencil").foregroundStyle(T.accent)
+                            }
+                            .padding(14).card()
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("seance-enregistree")
+                    }
+
                     HStack {
                         Text("Au programme").sectionLabel()
                         Spacer()
@@ -56,6 +76,8 @@ struct TodayView: View {
                     }
                     ForEach(Array(blocks.enumerated()), id: \.element.id) { i, b in
                         StepCard(index: i, block: b, day: day, week: week) { x in
+                            // Séance déjà enregistrée : on la modifie, sans recommencer un brouillon qui l'écraserait
+                            if let l = store.todayLog(dayId), store.openSession()?.day != dayId { editLog = l; return }
                             resultFor = ResultTarget(day: dayId, week: week, block: i, ex: x)
                         }
                     }
@@ -97,6 +119,7 @@ struct TodayView: View {
         }
         .conflictDialog(ui: ui, store: store)
         .profileSheet(tab: 0, ui: ui, store: store)
+        .sheet(item: $editLog) { l in LogEditor(log: l).environment(store) }
         .sheet(isPresented: $showEditor) {
             ProgramEditor(initialDay: dayId).environment(store)
         }

@@ -21,6 +21,8 @@ struct Entry: Codable, Hashable {
     var fast: Bool? = nil
     /// Étape déclarée après coup (séance restée ouverte) : 20 XP, sans bonus « parfait » ni record
     var decl: Bool? = nil
+    /// Exercice ajouté en plus du programme (en modifiant la séance) : compté dans l'historique et les charges, sans XP
+    var extra: Bool? = nil
 
     init(ex: String, fmt: String, kg: Double, ok: Bool, step: Int? = nil, res: String? = nil,
          last: [Int]? = nil, why: String? = nil, feel: Int? = nil, fast: Bool? = nil, decl: Bool? = nil) {
@@ -40,6 +42,7 @@ struct Entry: Codable, Hashable {
         feel = try? c.decode(Int.self, forKey: .feel)
         fast = try? c.decode(Bool.self, forKey: .fast)
         decl = try? c.decode(Bool.self, forKey: .decl)
+        extra = try? c.decode(Bool.self, forKey: .extra)
     }
     /// Résultat, y compris pour les anciennes séances (avant la v2 : seulement « réussi » ou non)
     var result: String { res ?? (ok ? "ok" : "part") }
@@ -774,6 +777,16 @@ final class Store {
         save()
         Absences.reschedule(self)
         Relances.reschedule(self)
+    }
+
+    /// Séance enregistrée modifiée : remplacée telle quelle (XP, niveau et records se recalculent)
+    func updateLog(_ l: LogItem) {
+        if l.entries.isEmpty { deleteLog(l.id) } else { saveLog(l) }
+    }
+
+    /// Séance enregistrée aujourd'hui pour ce jour du programme
+    func todayLog(_ day: String) -> LogItem? {
+        data.logs.first { $0.day == day && $0.date == Store.today() }
     }
 
     func deleteLog(_ id: String) {
