@@ -212,6 +212,7 @@ struct RanksView: View {
             .toolbar { ToolbarItem(placement: .topBarTrailing) { ProfileHeaderButton(size: 36) } }
             .navigationDestination(isPresented: $showSkins) { SkinsView() }
         }
+        .profileSheet(tab: 1, ui: ui, store: store)
     }
 
     private func revealMode(_ k: Int, _ p: Progression) -> RevealMode {

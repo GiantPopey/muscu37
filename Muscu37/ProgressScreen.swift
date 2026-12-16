@@ -8,6 +8,7 @@ struct ChartPoint: Identifiable {
 }
 
 struct ProgressScreen: View {
+    @Environment(UIState.self) private var ui
     @Environment(Store.self) private var store
     @State private var wDate = Date()
     @State private var wKg: Double?
@@ -47,6 +48,7 @@ struct ProgressScreen: View {
                 nutrition = await Sante.shared.todayNutrition()
             }
             .deleteLogConfirmation($toDelete, store: store)
+            .profileSheet(tab: 2, ui: ui, store: store)
             .onAppear {
                 if exKey.isEmpty || !store.exerciseKeys.contains(exKey) { exKey = store.exerciseKeys.first ?? "" }
             }

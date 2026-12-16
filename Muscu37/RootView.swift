@@ -86,8 +86,6 @@ struct RootView: View {
                 }
             }
         }
-        // Profil ouvrable depuis les trois onglets
-        .sheet(isPresented: $ui.showProfile) { ProfileView().environment(store).environment(ui) }
         .fullScreenCover(isPresented: Binding(get: { engine.active && !engine.minimized }, set: { if !$0 && engine.active { engine.minimized = true } })) {
             CoachView().environment(store)
         }

@@ -115,6 +115,8 @@ jobs:
           grep -nE "crash|Crash|Terminating|EXC_|signal|jetsam|memory|Lost connection" test.log | tail -40 > out/plantages.txt || true
           grep -nE "error:|Testing failed|BUILD FAILED|\*\* TEST" -A3 test.log | tail -80 > out/erreurs.txt || true
           tail -150 test.log > out/fin-journal.txt || true
+          # Journal complet (chronologie des gestes du robot de test) pour diagnostiquer sans deviner
+          gzip -c test.log > out/journal-complet.log.gz || true
           cd out && gh release upload tests ./* --repo "$REPO" --clobber
       - name: Résultat
         run: exit "${STATUS:-1}"

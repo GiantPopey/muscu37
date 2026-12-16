@@ -111,6 +111,7 @@ struct TodayView: View {
         } message: { c in
             Text("\(P.day(c.openDay).titleL) n'est pas terminée. Avant de commencer \(P.day(c.day).titleL), tu veux l'enregistrer ou l'effacer ?")
         }
+        .profileSheet(tab: 0, ui: ui, store: store)
         .sheet(isPresented: $showEditor) {
             ProgramEditor(initialDay: dayId).environment(store)
         }
@@ -355,6 +356,16 @@ struct LevelAvatar: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Profil, niveau \(p.level), \(r.name)"))
         .accessibilityAction(named: Text("Voir les rangs")) { onLevel?() }
+    }
+}
+
+extension View {
+    /// Fiche profil présentée par l'onglet affiché : une seule présentation à la fois, enchaînée proprement
+    /// après une autre feuille du même onglet (présentée depuis la racine, elle était ignorée juste après une fermeture)
+    func profileSheet(tab: Int, ui: UIState, store: Store) -> some View {
+        sheet(isPresented: Binding(get: { ui.showProfile && ui.tab == tab }, set: { if !$0 { ui.showProfile = false } })) {
+            ProfileView().environment(store).environment(ui)
+        }
     }
 }
 
