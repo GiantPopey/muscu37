@@ -25,4 +25,4 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 
 ## Erreurs ouvertes (à vérifier sur l'iPhone après installation)
 - ~~15/12, v2.2.0 — Page Rangs, à-coups au défilement.~~ Fermée le 16/12 : « Fluide » sur l'iPhone de Yen.
-- **16/12, v2.3.0 — Repos absents dans les supersets de force.** Hypothèse : en v2.3.0, glisser vers la gauche sautait directement à la série suivante (repos sauté sans le dire). Corrigé en local : glisser = « Fait » / « Passer le repos ». À confirmer avec Yen : les repos manquaient-ils aussi en appuyant sur « Fait » ?
+- ~~**16/12, v2.3.0 — Repos absents dans les supersets de force.**~~ Fermée le 16/12 : Yen confirme que les repos étaient là avec « Fait » ; c'était bien le glissement qui les sautait. Corrigé (glisser = avancer comme « Fait »). À revérifier au prochain essai sur l'iPhone.
