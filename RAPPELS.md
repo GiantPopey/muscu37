@@ -29,7 +29,7 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 - Refusés : 6, 7, 8, 9, 10. Plus tard : 4 mode sombre (version 10), 16 modèles de bug, version web.
 
 ## Règle de livraison (16/12)
-- « Build » = autorisation complète : envoyer la branche, ouvrir la demande de fusion, la fusionner dès que les tests passent, sans attendre Yen. La publication d'une version attend ensuite sa validation dans GitHub (environnement production).
+- « Build » = autorisation complète : envoyer la branche, ouvrir la demande de fusion, la fusionner dès que les tests passent, sans attendre Yen. La publication suit automatiquement (pas de validation manuelle : Yen ne la souhaite pas pour l'instant, il est seul sur le projet).
 
 ## Plus tard (en attente de ton feu vert)
 - [x] Nouveaux rangs dans l'esprit JoJo (bébé → M. Olympia, poses de compétition, trophée aux 3 derniers) : 10 personnages + animation de pose au toucher (rangs 4 à 10), intégrés le 15/12, à vérifier sur l'iPhone après le prochain build.
