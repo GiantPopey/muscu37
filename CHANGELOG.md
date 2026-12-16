@@ -3,6 +3,11 @@
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec son empreinte SHA-256.
 
+## [2.5.1] – 2026-12-16
+### Corrections
+- Chaîne : Gitleaks utilise son binaire officiel publié sur GitHub (version fixée, empreinte vérifiée) au lieu de l'image Docker Hub, qui refusait l'accès.
+- Contient toutes les nouveautés de la 2.5.0, qui n'a pas pu être publiée à cause de cette panne.
+
 ## [2.5.0] – 2026-12-16
 ### Ajouts
 - Retour à la validation : onde sur le rond d'un exercice validé ; bandeau « exercice validé » ou « étape terminée » avec l'XP gagnée, ou la raison s'il n'y en a pas ; vibration, son de réussite façon casino et confettis (selon les réglages). Le bandeau ne bloque jamais l'écran et disparaît seul.
