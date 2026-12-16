@@ -73,9 +73,9 @@ final class ParcoursTests: XCTestCase {
         let profil = app.buttons["Profil"]
         XCTAssertTrue(profil.waitForExistence(timeout: 5))
         profil.tap()
-        shot("06-profil")
         let reglages = app.buttons["reglages"]
         XCTAssertTrue(reglages.waitForExistence(timeout: 5))
+        shot("06-profil")
         reglages.tap()
         let son = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Son du minuteur'")).firstMatch
         XCTAssertTrue(son.waitForExistence(timeout: 5))
