@@ -25,8 +25,11 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 - 2 : onglets des séances Haut A / Bas A / Haut B / Bas B (au lieu de Lun/Mar/Jeu/Sam).
 - 3 : confirmation avant de changer de semaine A/B.
 - 5 : zones à toucher ≥ 44 pt (calendrier, points de répétitions, pastilles).
-- Retour visuel quand on valide un exercice ou une étape (à proposer avec un visuel avant/après).
+- Retour à la validation (validé par Yen sur visuel) : exercice validé → onde sur le rond ; étape terminée → bandeau « Étape N terminée » (+XP, ou « Pas d'XP : étape faite trop vite »). Sur le bandeau d'étape ou d'exercice terminé : vibration, son de réussite façon casino (son original, généré), confettis qui apparaissent puis disparaissent. Les confettis ne bloquent jamais le défilement ni les touches ; le bandeau disparaît seul après quelques secondes. Respecter les réglages « Son des récompenses » et « Animations et confettis ».
 - Refusés : 6, 7, 8, 9, 10. Plus tard : 4 mode sombre (version 10), 16 modèles de bug, version web.
+
+## Règle de livraison (16/12)
+- « Build » = autorisation complète : envoyer la branche, ouvrir la demande de fusion, la fusionner dès que les tests passent, sans attendre Yen. La publication d'une version attend ensuite sa validation dans GitHub (environnement production).
 
 ## Plus tard (en attente de ton feu vert)
 - [x] Nouveaux rangs dans l'esprit JoJo (bébé → M. Olympia, poses de compétition, trophée aux 3 derniers) : 10 personnages + animation de pose au toucher (rangs 4 à 10), intégrés le 15/12, à vérifier sur l'iPhone après le prochain build.
