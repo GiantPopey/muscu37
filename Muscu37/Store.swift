@@ -189,6 +189,8 @@ struct DataFile: Codable {
     var skin: String = "acier"
     var seenLevel: Int = 0
     var pauseUntil: Date? = nil
+    /// Périodes d'absence (vacances, blessure) : pas de relance, rappel la veille pour confirmer
+    var absences: [Absence] = []
     /// Semaine A/B du cycle en cours (change quand les séances du programme sont toutes faites)
     var cycleWeek: String? = nil
     /// Jour où l'app a déjà demandé comment reprendre après une pause
@@ -212,12 +214,28 @@ struct DataFile: Codable {
         skin = (try? c.decode(String.self, forKey: .skin)) ?? "acier"
         seenLevel = (try? c.decode(Int.self, forKey: .seenLevel)) ?? 0
         pauseUntil = try? c.decode(Date.self, forKey: .pauseUntil)
+        absences = (try? c.decode([Absence].self, forKey: .absences)) ?? []
+        // Ancienne « pause jusqu'au » : devient une absence à partir d'aujourd'hui
+        if absences.isEmpty, let p = pauseUntil, p > Date() {
+            absences = [Absence(start: D.string(Date()), end: D.string(p), kind: "vacances")]
+            pauseUntil = nil
+        }
         let cw = try? c.decode(String.self, forKey: .cycleWeek)
         cycleWeek = (cw == "A" || cw == "B") ? cw : nil
         pauseAsked = try? c.decode(String.self, forKey: .pauseAsked)
         ramps = (try? c.decode([String: Ramp].self, forKey: .ramps)) ?? [:]
         summary = try? c.decode(String.self, forKey: .summary)
     }
+}
+
+/// Période d'absence (dates « aaaa-mm-jj », fin comprise)
+struct Absence: Codable, Identifiable, Hashable {
+    var id = UUID().uuidString
+    var start: String
+    var end: String
+    /// "vacances" ou "blessure"
+    var kind: String
+    func contains(_ d: String) -> Bool { d >= start && d <= end }
 }
 
 /// Familles de données, à cocher pour réinitialiser ou exporter
@@ -509,6 +527,7 @@ final class Store {
     /// Termine la séance : enregistre ce qui est fait (séries en cours comprises)
     @discardableResult
     func finishSession(day: Day, week: String) -> LogItem? {
+        Task { @MainActor in SportFocus.off() }
         let d = draft(day.id, week)
         let log = buildLog(day: day, week: week, d, date: draftDate(day.id, week))
         guard !log.entries.isEmpty else { return nil }
@@ -524,6 +543,7 @@ final class Store {
     func abandonSession(day: String, week: String) {
         data.coach = nil
         clearDraft(day, week)
+        Task { @MainActor in SportFocus.off() }
     }
 
     private func clearDraft(_ day: String, _ week: String) {
@@ -711,7 +731,7 @@ final class Store {
         if parts.contains(.enCours) { data.drafts = [:]; data.coach = nil }
         if parts.contains(.pesees) { data.weights.removeAll { $0.source != "sante" } }
         if parts.contains(.programme) { data.program = nil; data.customEx = [:]; data.flip = false; applyProgram() }
-        if parts.contains(.rappels) { data.rappels = []; RappelPlanner.reschedule([]) }
+        if parts.contains(.rappels) { data.rappels = []; data.absences = []; RappelPlanner.reschedule([]); Absences.reschedule(self) }
         if parts.contains(.profil) {
             data.profile = Profile(); data.skin = "acier"
             try? FileManager.default.removeItem(at: photoURL)
@@ -722,6 +742,28 @@ final class Store {
     }
 
     func resetAll() { reset(Set(DataPart.allCases)) }
+
+    /// Absence qui couvre ce jour
+    func absence(on d: Date) -> Absence? {
+        let k = D.string(d)
+        return data.absences.first { $0.contains(k) }
+    }
+
+    func saveAbsence(_ a: Absence) {
+        data.absences.removeAll { $0.id == a.id }
+        data.absences.append(a)
+        data.absences.sort { $0.start < $1.start }
+        save()
+        Absences.reschedule(self)
+        Relances.reschedule(self)
+    }
+
+    func removeAbsence(_ id: String) {
+        data.absences.removeAll { $0.id == id }
+        save()
+        Absences.reschedule(self)
+        Relances.reschedule(self)
+    }
 
     func deleteLog(_ id: String) {
         data.logs.removeAll { $0.id == id }

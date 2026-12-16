@@ -263,8 +263,11 @@ struct ProgressScreen: View {
 /// Calendrier des séances : semaine, mois, année
 struct CalendarCard: View {
     @Environment(Store.self) private var store
-    @State private var view = 1
+    @State private var view = 2
     @State private var toDelete: LogItem?
+    /// Date affichée : on recule et on avance dans le temps, ou on choisit une date précise
+    @State private var anchor = Date()
+    @State private var pickDate = false
     private var cal: Calendar {
         var c = Calendar(identifier: .iso8601)
         c.locale = Locale(identifier: "fr_BE")
@@ -280,20 +283,113 @@ struct CalendarCard: View {
         let byDate = Dictionary(store.data.logs.map { ($0.date, $0) }, uniquingKeysWith: { a, _ in a })
         VStack(alignment: .leading, spacing: 12) {
             Picker("Vue", selection: $view) {
-                Text("Semaine").tag(0)
-                Text("Mois").tag(1)
-                Text("Année").tag(2)
+                Text("Jour").tag(0)
+                Text("Semaine").tag(1)
+                Text("Mois").tag(2)
+                Text("Année").tag(3)
             }
             .pickerStyle(.segmented)
+            navBar
             switch view {
-            case 0: week(byDate)
-            case 2: year()
+            case 0: dayDetail(byDate)
+            case 1: week(byDate)
+            case 3: year()
             default: month(byDate)
             }
         }
         .padding(16)
         .card()
         .padding(.vertical, 4)
+    }
+
+    private var unit: Calendar.Component { [Calendar.Component.day, .weekOfYear, .month, .year][view] }
+
+    /// ‹ période précédente · titre (toucher pour choisir une date) · période suivante ›
+    private var navBar: some View {
+        HStack(spacing: 6) {
+            Button { move(-1) } label: { Image(systemName: "chevron.left").font(.headline.bold()).frame(width: 36, height: 36) }
+                .accessibilityLabel("Période précédente").accessibilityIdentifier("cal-prec")
+            Button { pickDate = true } label: {
+                HStack(spacing: 4) {
+                    Text(title).font(.title3.weight(.heavy)).lineLimit(1).minimumScaleFactor(0.7)
+                    Image(systemName: "calendar").font(.subheadline)
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .accessibilityHint("Choisir une date").accessibilityIdentifier("cal-date")
+            Button { move(1) } label: { Image(systemName: "chevron.right").font(.headline.bold()).frame(width: 36, height: 36) }
+                .accessibilityLabel("Période suivante").accessibilityIdentifier("cal-suiv")
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(T.ink)
+        .overlay(alignment: .topTrailing) {
+            if !cal.isDate(anchor, equalTo: Date(), toGranularity: unit) {
+                Button("Aujourd'hui") { withAnimation(.snappy) { anchor = Date() } }
+                    .font(.caption.weight(.heavy)).foregroundStyle(T.accent)
+                    .offset(y: -18)
+            }
+        }
+        .sheet(isPresented: $pickDate) {
+            NavigationStack {
+                DatePicker("Date", selection: $anchor, displayedComponents: .date)
+                    .datePickerStyle(.graphical).tint(T.accent).padding()
+                    .navigationTitle("Aller à une date").navigationBarTitleDisplayMode(.inline)
+                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("OK") { pickDate = false } } }
+            }
+            .presentationDetents([.medium, .large])
+        }
+    }
+
+    private var title: String {
+        switch view {
+        case 0: return anchor.formatted(.dateTime.weekday(.wide).day().month(.wide)).capitalized
+        case 1:
+            let i = cal.dateInterval(of: .weekOfYear, for: anchor)
+            let a = i?.start ?? anchor, b = cal.date(byAdding: .day, value: 6, to: a) ?? anchor
+            return a.formatted(.dateTime.day().month(.abbreviated)) + " – " + b.formatted(.dateTime.day().month(.abbreviated))
+        case 3: return String(cal.component(.year, from: anchor))
+        default: return anchor.formatted(.dateTime.month(.wide).year()).capitalized
+        }
+    }
+
+    private func move(_ n: Int) {
+        Haptics.tap()
+        withAnimation(.snappy) { anchor = cal.date(byAdding: unit, value: n, to: anchor) ?? anchor }
+    }
+
+    /// Un jour précis : la séance faite (exercices, charges, ressenti) ou ce qui était prévu
+    private func dayDetail(_ byDate: [String: LogItem]) -> some View {
+        let log = byDate[D.string(anchor)]
+        let plan = planned(anchor)
+        return VStack(alignment: .leading, spacing: 10) {
+            if let log {
+                HStack {
+                    Text(P.day(log.day).titleL).font(.headline)
+                    Spacer()
+                    Text("Faite").font(.caption.weight(.heavy)).foregroundStyle(T.ok)
+                }
+                ForEach(Array(log.entries.enumerated()), id: \.offset) { _, e in
+                    HStack {
+                        Text(P.name(e.ex)).font(.subheadline.weight(.semibold))
+                        Spacer()
+                        if e.kg > 0 { Text("\(nf(e.kg)) kg").font(.subheadline.monospacedDigit()).foregroundStyle(T.sub) }
+                        Image(systemName: e.res == "skip" ? "xmark.circle" : (e.res == "part" ? "circle.lefthalf.filled" : "checkmark.circle.fill"))
+                            .foregroundStyle(e.res == "skip" ? T.sub : T.ok)
+                    }
+                }
+                Button(role: .destructive) { toDelete = log } label: { Label("Supprimer la séance", systemImage: "trash") }
+                    .font(.subheadline).padding(.top, 4)
+            } else if let a = store.absence(on: anchor) {
+                Label(a.kind == "blessure" ? L("Blessure") : L("Vacances"), systemImage: a.kind == "blessure" ? "bandage.fill" : "beach.umbrella.fill")
+                    .font(.headline).foregroundStyle(T.sub)
+            } else if let plan {
+                Text(plan.titleL).font(.headline)
+                Text(anchor > Date() ? L("Prévue") : L("Pas faite")).font(.subheadline).foregroundStyle(T.sub)
+            } else {
+                Text("Repos").font(.headline).foregroundStyle(T.sub)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func planned(_ d: Date) -> Day? {
@@ -303,7 +399,7 @@ struct CalendarCard: View {
     }
 
     private func month(_ byDate: [String: LogItem]) -> some View {
-        let now = Date()
+        let now = anchor
         let start = cal.dateInterval(of: .month, for: now)?.start ?? now
         let n = cal.range(of: .day, in: .month, for: now)?.count ?? 30
         let lead = (cal.component(.weekday, from: start) + 5) % 7
@@ -311,7 +407,6 @@ struct CalendarCard: View {
         let count = cells.compactMap { $0 }.filter { byDate[D.string($0)] != nil }.count
         return VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text(now.formatted(.dateTime.month(.wide).year()).capitalized).font(.title3.weight(.heavy))
                 Spacer()
                 Text("\(count) séance\(count > 1 ? "s" : "")").font(.subheadline).foregroundStyle(T.sub)
             }
@@ -355,6 +450,8 @@ struct CalendarCard: View {
             .foregroundStyle(log != nil ? .white : (today ? T.accent : (future ? T.ink : Color(hex: 0x8A8A8E))))
             .frame(width: 38, height: 38)
             .background(Circle().fill(fill))
+            // Toucher un jour : son détail ; maintenir le jour d'une séance : la supprimer
+            .onTapGesture { withAnimation(.snappy) { anchor = d; view = 0 } }
             // Maintenir le jour d'une séance : la supprimer (après confirmation)
             .contentShape(.contextMenuPreview, Circle())
             .contextMenu {
@@ -380,7 +477,7 @@ struct CalendarCard: View {
     }
 
     private func week(_ byDate: [String: LogItem]) -> some View {
-        let start = cal.dateInterval(of: .weekOfYear, for: Date())?.start ?? Date()
+        let start = cal.dateInterval(of: .weekOfYear, for: anchor)?.start ?? anchor
         let days = (0..<7).compactMap { cal.date(byAdding: .day, value: $0, to: start) }
         return VStack(spacing: 0) {
             ForEach(days, id: \.self) { d in
@@ -416,13 +513,12 @@ struct CalendarCard: View {
     }
 
     private func year() -> some View {
-        let y = cal.component(.year, from: Date())
+        let y = cal.component(.year, from: anchor)
         let counts = (1...12).map { m in store.data.logs.filter { $0.date.hasPrefix(String(format: "%04d-%02d", y, m)) }.count }
         let mx = max(counts.max() ?? 1, 1)
         let names = Calendar.current.shortMonthSymbols
         return VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("\(String(y))").font(.title3.weight(.heavy))
                 Spacer()
                 Text("\(counts.reduce(0, +)) séances").font(.subheadline).foregroundStyle(T.sub)
             }

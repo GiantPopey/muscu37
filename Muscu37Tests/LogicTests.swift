@@ -684,3 +684,37 @@ final class ResetTests: XCTestCase {
         XCTAssertFalse(json.contains("\"weights\""))
     }
 }
+
+final class AbsenceTests: XCTestCase {
+    /// Une absence couvre ses jours, bornes comprises
+    func testAbsenceCoversItsDays() {
+        let s = Store()
+        let saved = s.data
+        defer { s.data = saved; s.save() }
+        s.data.absences = [Absence(start: "2026-12-20", end: "2026-12-27", kind: "vacances")]
+        XCTAssertNotNil(s.absence(on: D.date("2026-12-20")))
+        XCTAssertNotNil(s.absence(on: D.date("2026-12-27")))
+        XCTAssertNil(s.absence(on: D.date("2026-12-28")))
+        XCTAssertNil(s.absence(on: D.date("2026-12-19")))
+    }
+
+    /// L'ancienne « pause jusqu'au » devient une absence au chargement
+    func testOldPauseBecomesAbsence() throws {
+        let end = Date().addingTimeInterval(5 * 86_400)
+        let json = "{\"pauseUntil\": \(end.timeIntervalSinceReferenceDate)}"
+        let f = try JSONDecoder().decode(DataFile.self, from: Data(json.utf8))
+        XCTAssertNil(f.pauseUntil)
+        XCTAssertEqual(f.absences.count, 1)
+        XCTAssertEqual(f.absences.first?.end, D.string(end))
+    }
+
+    /// Le raccourci de Concentration reçoit son nom et « on »/« off », puis revient dans l'app
+    func testSportFocusURL() throws {
+        let u = try XCTUnwrap(SportFocus.url("off", shortcut: "Muscu Sport"))
+        let q = URLComponents(url: u, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        XCTAssertEqual(u.scheme, "shortcuts")
+        XCTAssertEqual(q.first { $0.name == "name" }?.value, "Muscu Sport")
+        XCTAssertEqual(q.first { $0.name == "text" }?.value, "off")
+        XCTAssertEqual(q.first { $0.name == "x-success" }?.value, "muscu37://")
+    }
+}

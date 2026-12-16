@@ -18,6 +18,10 @@ final class NotifDelegate: NSObject, UNUserNotificationCenterDelegate {
                                 withCompletionHandler completionHandler: @escaping () -> Void) {
         let id = response.notification.request.identifier, action = response.actionIdentifier
         Task { @MainActor in
+            // Absence qui commence demain : « Non » l'annule, « Oui » ou pas de réponse la garde
+            if id.hasPrefix(Absences.prefix), action == "non" {
+                Store.shared.removeAbsence(String(id.dropFirst(Absences.prefix.count)))
+            }
             if id == "presence" {
                 let e = CoachEngine.shared
                 if action == "finir" { e.finishSession() } else { e.stillHere() }
@@ -31,7 +35,8 @@ final class NotifDelegate: NSObject, UNUserNotificationCenterDelegate {
         let ici = UNNotificationAction(identifier: "ici", title: String(localized: "Je suis là"), options: [])
         let finir = UNNotificationAction(identifier: "finir", title: String(localized: "Terminer la séance"), options: [.foreground])
         UNUserNotificationCenter.current().setNotificationCategories([
-            UNNotificationCategory(identifier: "presence", actions: [ici, finir], intentIdentifiers: [], options: [])
+            UNNotificationCategory(identifier: "presence", actions: [ici, finir], intentIdentifiers: [], options: []),
+            Absences.actions
         ])
     }
 }
@@ -91,6 +96,7 @@ struct Muscu37App: App {
                 .onChange(of: scenePhase) { _, phase in
                     guard !Store.isUITest else { return }
                     if phase == .active {
+                        SportFocus.expire()
                         // Séance ouverte depuis plus de 6 h pendant que l'app dormait : enregistrée et fermée
                         let e = CoachEngine.shared
                         if e.active, !e.free, !store.draft(e.dayId, e.week).isOpen() { e.quit() }

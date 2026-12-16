@@ -87,6 +87,11 @@ struct ProfileView: View {
                 Section("Mon programme") {
                     Button { editor = true } label: { row(L("Modifier les séances"), "square.and.pencil", L("4 jours")) }
                     NavigationLink { SkinsView() } label: { row(L("Barres à débloquer"), "sparkles", Skins.get(store.data.skin).name) }
+                    // Vacances ou blessure : bien en vue, avec la période en cours ou la prochaine
+                    NavigationLink { AbsencesView() } label: {
+                        row(L("Vacances ou blessure"), "beach.umbrella.fill", absenceSummary)
+                    }
+                    .accessibilityIdentifier("absences")
                 }
                 Section("Réglages") {
                     NavigationLink { SoundSettingsView() } label: { row(String(localized: "Son du minuteur"), "speaker.wave.2.fill", Prefs.choice.label) }
@@ -150,6 +155,13 @@ struct ProfileView: View {
         try? o.jpegData(compressionQuality: 0.9)?.write(to: store.photoOriginalURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
         // Laisse se fermer l'appareil photo / le sélecteur avant d'ouvrir le recadrage
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { cropping = CropSource(image: o) }
+    }
+
+    private var absenceSummary: String {
+        let today = D.string(Date())
+        if let a = store.data.absences.first(where: { $0.contains(today) }) { return String(localized: "Jusqu'au \(D.label(a.end))") }
+        if let a = store.data.absences.first(where: { $0.start > today }) { return String(localized: "Dès le \(D.label(a.start))") }
+        return ""
     }
 
     private func saveName() {
@@ -285,8 +297,6 @@ struct MotivationView: View {
     @AppStorage("relName") private var relName = true
     @AppStorage("relTone") private var tone = "taquin"
     @AppStorage("relDays") private var days = 3
-    @State private var pauseOn = false
-    @State private var pauseDate = Date().addingTimeInterval(7 * 86_400)
 
     var body: some View {
         List {
@@ -317,24 +327,12 @@ struct MotivationView: View {
                 Text("Au plus un message tous les 2 jours, 8 au total, puis plus rien.")
             }
             Section {
-                Toggle("Pause vacances ou blessure", isOn: $pauseOn)
-                if pauseOn {
-                    DatePicker("Jusqu'au", selection: $pauseDate, in: Date()..., displayedComponents: .date)
-                }
+                NavigationLink { AbsencesView() } label: { Label("Vacances ou blessure", systemImage: "beach.umbrella.fill") }
             } footer: {
-                Text("Pendant la pause, aucun message de relance.")
+                Text("Pendant une absence, aucun message de relance.")
             }
         }
         .navigationTitle("Motivation")
-        .onAppear {
-            pauseOn = (store.data.pauseUntil ?? .distantPast) > Date()
-            if let p = store.data.pauseUntil, p > Date() { pauseDate = p }
-        }
-        .onDisappear {
-            store.data.pauseUntil = pauseOn ? pauseDate : nil
-            store.save()
-            Relances.reschedule(store)
-        }
     }
 }
 
@@ -358,6 +356,7 @@ struct SessionSettingsView: View {
             } footer: {
                 Text("Si une série reste ouverte sans action, l'app te demande si tu es toujours là, dans le ton choisi pour les relances. Sans réponse 20 minutes plus tard, le coach se ferme et la séance reste en cours : tu la reprends d’un toucher.")
             }
+            SportFocusSettings()
         }
         .navigationTitle("Échauffement et séance")
     }
