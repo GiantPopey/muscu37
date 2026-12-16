@@ -1,0 +1,11 @@
+#!/bin/sh
+# Aucun secret dans un envoi : Gitleaks s'il est installé, sinon une recherche simple des formes connues.
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks git --staged --redact --no-banner --config .gitleaks.toml 2>/dev/null || gitleaks protect --staged --redact --no-banner || exit 1
+  exit 0
+fi
+pat='(-----BEGIN [A-Z ]*PRIVATE KEY-----|ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{40,}|AKIA[0-9A-Z]{16}|sk-[A-Za-z0-9]{32,}|xox[abp]-[A-Za-z0-9-]{10,})'
+if git diff --cached -U0 --no-color | grep '^+' | grep -Eq "$pat"; then
+  echo "✗ Envoi bloqué : un secret semble présent dans les modifications (clé, jeton…). Retire-le avant d'envoyer." >&2
+  exit 1
+fi

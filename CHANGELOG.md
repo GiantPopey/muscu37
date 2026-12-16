@@ -3,6 +3,13 @@
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec son empreinte SHA-256.
 
+## [Non publié]
+### Outils
+- Tests par étapes (logique → parcours → fluidité), un rapport par étape, relance d'une seule étape.
+- Notes de version tirées du CHANGELOG ; RELEASING.md, INSTALL.md, README avec badges et captures.
+- Toutes les actions GitHub verrouillées sur une version exacte ; note OpenSSF Scorecard chaque semaine.
+- Vérifications locales avant envoi (format des messages, secrets) dans .githooks.
+
 ## [2.4.0] – 2026-12-16
 ### Ajouts
 - En-tête figé avec grande photo sur Aujourd'hui, Rangs et Progrès ; photo agrandie et recadrable ; appareil photo, galerie ou fichiers.

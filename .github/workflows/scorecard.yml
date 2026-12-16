@@ -1,0 +1,28 @@
+# Note de bonnes pratiques du dépôt (OpenSSF Scorecard) : protection des branches, actions verrouillées,
+# droits minimaux, revue, signatures… Résultat dans l'onglet Security et sur le badge du README.
+name: Scorecard
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+permissions: read-all
+jobs:
+  analyse:
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: write   # résultats dans l'onglet Security
+      id-token: write          # publication du score (badge)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5 # v2.6.0
+        with:
+          results_file: scorecard.sarif
+          results_format: sarif
+          publish_results: true
+      - uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          sarif_file: scorecard.sarif
