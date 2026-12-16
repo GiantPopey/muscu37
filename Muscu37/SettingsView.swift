@@ -209,7 +209,7 @@ struct SanteSection: View {
                 Text(santeMsg).font(.footnote).foregroundStyle(santeMsg.hasPrefix(L("Connecté")) ? T.ok : T.accent)
             }
             // Dépend de Santé : visible seulement une fois connecté (iOS 26 et plus)
-            if sante, #available(iOS 26.0, *) {
+            if sante && ProcessInfo.processInfo.isOperatingSystemAtLeast(OperatingSystemVersion(majorVersion: 26, minorVersion: 0, patchVersion: 0)) {
                 Toggle(isOn: $liveWorkout) {
                     VStack(alignment: .leading, spacing: 2) {
                         Label("Entraînement en direct", systemImage: "figure.strengthtraining.traditional")
