@@ -5,7 +5,7 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 
 ## [2.5.1] – 2026-12-16
 ### Corrections
-- Chaîne : Gitleaks utilise son binaire officiel publié sur GitHub (version fixée, empreinte vérifiée) au lieu de l'image Docker Hub, qui refusait l'accès.
+- Chaîne : Gitleaks et Syft (inventaire des composants) utilisent leur binaire officiel publié sur GitHub (version fixée, empreinte vérifiée) au lieu de Docker Hub, qui refusait l'accès ; MobSF réessaie 3 fois.
 - Contient toutes les nouveautés de la 2.5.0, qui n'a pas pu être publiée à cause de cette panne.
 
 ## [2.5.0] – 2026-12-16
