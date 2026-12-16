@@ -78,7 +78,7 @@ jobs:
           git -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64)" \
             clone --depth 1 "https://github.com/$REPO.git" src
           # Le commit exact de ce lancement (aussi celui d'une demande de fusion), pas seulement le dernier de main
-          git -C src -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64)" \
+          git -C src -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
             fetch --depth 1 origin "$GITHUB_SHA" && git -C src checkout -q FETCH_HEAD
           shopt -s dotglob && mv src/* . && rmdir src
       - name: Choisir Xcode 26
@@ -187,7 +187,7 @@ jobs:
           git -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64)" \
             clone --depth 1 "https://github.com/$REPO.git" src
           # Le commit exact de ce lancement (aussi celui d'une demande de fusion), pas seulement le dernier de main
-          git -C src -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64)" \
+          git -C src -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
             fetch --depth 1 origin "$GITHUB_SHA" && git -C src checkout -q FETCH_HEAD
           shopt -s dotglob && mv src/* . && rmdir src
       - name: Choisir Xcode 26
@@ -237,7 +237,7 @@ jobs:
           git -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64)" \
             clone --depth 1 "https://github.com/$REPO.git" src
           # Le commit exact de ce lancement (aussi celui d'une demande de fusion), pas seulement le dernier de main
-          git -C src -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64)" \
+          git -C src -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
             fetch --depth 1 origin "$GITHUB_SHA" && git -C src checkout -q FETCH_HEAD
           shopt -s dotglob && mv src/* . && rmdir src
       - name: Choisir Xcode 26
@@ -273,7 +273,7 @@ jobs:
           git -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
             clone --depth 1 "https://github.com/$REPO.git" src
           # Le commit exact de ce lancement (aussi celui d'une demande de fusion), pas seulement le dernier de main
-          git -C src -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64)" \
+          git -C src -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
             fetch --depth 1 origin "$GITHUB_SHA" && git -C src checkout -q FETCH_HEAD
       - name: Semgrep (OWASP Top 10, Swift, secrets, GitHub Actions)
         run: |
@@ -298,7 +298,7 @@ jobs:
           git -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
             clone --depth 1 "https://github.com/$REPO.git" src
           # Le commit exact de ce lancement (aussi celui d'une demande de fusion), pas seulement le dernier de main
-          git -C src -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64)" \
+          git -C src -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
             fetch --depth 1 origin "$GITHUB_SHA" && git -C src checkout -q FETCH_HEAD
       - name: Gitleaks (secrets dans le code)
         run: |
@@ -317,7 +317,7 @@ jobs:
           git -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
             clone --depth 1 "https://github.com/$REPO.git" src
           # Le commit exact de ce lancement (aussi celui d'une demande de fusion), pas seulement le dernier de main
-          git -C src -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64)" \
+          git -C src -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
             fetch --depth 1 origin "$GITHUB_SHA" && git -C src checkout -q FETCH_HEAD
           gh release download "${{ needs.prepare-securite.outputs.source }}" --repo "$REPO" --pattern "Muscu37.ipa" --dir .
       - name: mobsfscan (règles OWASP MASVS sur le code)
@@ -355,7 +355,7 @@ jobs:
           git -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
             clone --depth 1 "https://github.com/$REPO.git" src
           # Le commit exact de ce lancement (aussi celui d'une demande de fusion), pas seulement le dernier de main
-          git -C src -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64)" \
+          git -C src -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
             fetch --depth 1 origin "$GITHUB_SHA" && git -C src checkout -q FETCH_HEAD
       - name: Syft
         run: |
@@ -376,7 +376,7 @@ jobs:
           git -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
             clone --depth 1 "https://github.com/$REPO.git" src
           # Le commit exact de ce lancement (aussi celui d'une demande de fusion), pas seulement le dernier de main
-          git -C src -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64)" \
+          git -C src -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
             fetch --depth 1 origin "$GITHUB_SHA" && git -C src checkout -q FETCH_HEAD
       - name: Snyk Code
         run: |
@@ -400,7 +400,7 @@ jobs:
           git -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
             clone --depth 1 "https://github.com/$REPO.git" src
           # Le commit exact de ce lancement (aussi celui d'une demande de fusion), pas seulement le dernier de main
-          git -C src -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64)" \
+          git -C src -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
             fetch --depth 1 origin "$GITHUB_SHA" && git -C src checkout -q FETCH_HEAD
       - name: SonarQube Cloud
         run: |
