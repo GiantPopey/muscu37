@@ -74,6 +74,8 @@ struct LogItem: Codable, Identifiable, Hashable {
     var xpCap: Int? = nil
     /// Ordre dans lequel les étapes ont été terminées (les 8 premières rapportent de l'XP)
     var order: [Int]? = nil
+    /// Écrite dans Santé par l'entraînement en direct (pas besoin de l'écrire une 2e fois)
+    var live: Bool? = nil
 }
 
 struct BlockTiming: Codable, Hashable {
@@ -528,6 +530,9 @@ final class Store {
             guard !log.entries.isEmpty else { continue }
             log.id = uniqueLogId(log.id)
             log.auto = true
+            // Séance fermée au bout de 6 h : l'entraînement s'arrête à la dernière action notée
+            let title = "\(P.day(day).nameL) · \(P.day(day).titleL)", end = log.end ?? Date()
+            if Store.onMain(false, { Sante.shared.stopLive(save: true, title: title, at: end) }) { log.live = true }
             data.logs.append(log)
             data.summary = log.id
             advanceCycle(after: log)
@@ -548,7 +553,13 @@ final class Store {
     func finishSession(day: Day, week: String) -> LogItem? {
         let d = draft(day.id, week)
         var log = buildLog(day: day, week: week, d, date: draftDate(day.id, week))
-        guard !log.entries.isEmpty else { return nil }
+        guard !log.entries.isEmpty else {
+            Store.onMain(false) { Sante.shared.stopLive(save: false) }
+            return nil
+        }
+        // Entraînement en direct : arrêté et écrit dans Santé (la fin de séance ne l'écrit pas une 2e fois)
+        let title = "\(day.nameL) · \(day.titleL)", end = log.end ?? Date()
+        if Store.onMain(false, { Sante.shared.stopLive(save: true, title: title, at: end) }) { log.live = true }
         // Deuxième séance du même jour : gardée à côté de la première, jamais à sa place
         log.id = uniqueLogId(log.id)
         data.logs.append(log)
@@ -562,6 +573,7 @@ final class Store {
     func abandonSession(day: String, week: String) {
         data.coach = nil
         clearDraft(day, week)
+        Store.onMain(false) { Sante.shared.stopLive(save: false) }
     }
 
     private func clearDraft(_ day: String, _ week: String) {
@@ -856,6 +868,12 @@ final class Store {
         return nil
     }
 
+    /// Exécute sur le fil principal (là où vivent Santé et l'interface) ; ailleurs, renvoie la valeur par défaut
+    @discardableResult
+    static func onMain<T: Sendable>(_ fallback: T, _ f: @MainActor () -> T) -> T {
+        Thread.isMainThread ? MainActor.assumeIsolated(f) : fallback
+    }
+
     /// Identifiant libre : « date-jour », sinon « date-jour-2 », « -3 »…
     func uniqueLogId(_ base: String) -> String {
         var id = base, n = 2
@@ -865,7 +883,9 @@ final class Store {
 
     func deleteLog(_ id: String) {
         // L'entraînement écrit dans Santé (et Strava, s'il est relié) part avec la séance
-        if let l = log(id), let s = l.start, let e = l.end, !Store.isUITest { Sante.shared.deleteWorkout(start: s, end: e) }
+        if let l = log(id), let s = l.start, let e = l.end, !Store.isUITest {
+            Task { @MainActor in Sante.shared.deleteWorkout(start: s, end: e) }
+        }
         data.logs.removeAll { $0.id == id }
         save()
     }

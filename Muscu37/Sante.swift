@@ -9,6 +9,8 @@ import HealthKit
 final class Sante {
     static let shared = Sante()
     private let store = HKHealthStore()
+    /// Entraînement en direct pendant la séance (voir plus bas)
+    fileprivate var live: LiveSession?
 
     static var enabled: Bool { UserDefaults.standard.bool(forKey: "sante") && !Store.isUITest }
     var available: Bool { HKHealthStore.isHealthDataAvailable() }
@@ -127,4 +129,65 @@ final class Sante {
         s.data.weights = Store.merge(s.data.weights, with: w)
         s.save()
     }
+}
+
+
+// MARK: Entraînement en direct (iOS 26+)
+
+/// Pendant la séance, un vrai entraînement « Musculation » tourne sur l'iPhone, comme quand Strava enregistre.
+/// iOS active alors la Concentration Fitness si elle est réglée sur « Quand tu démarres un entraînement »,
+/// et la coupe quand l'entraînement s'arrête. À la fin, l'entraînement est écrit dans Santé (une seule fois).
+extension Sante {
+    /// Réglage (activé par défaut) : Profil › Échauffement et séance
+    static var liveEnabled: Bool { UserDefaults.standard.object(forKey: "liveWorkout") as? Bool ?? true }
+
+    var liveRunning: Bool { live != nil }
+
+    func startLive() {
+        guard Sante.enabled, Sante.liveEnabled, available, live == nil else { return }
+        guard #available(iOS 26.0, *) else { return }
+        let cfg = HKWorkoutConfiguration()
+        cfg.activityType = .traditionalStrengthTraining
+        cfg.locationType = .indoor
+        do {
+            let session = try HKWorkoutSession(healthStore: store, configuration: cfg)
+            let builder = session.associatedWorkoutBuilder()
+            builder.dataSource = HKLiveWorkoutDataSource(healthStore: store, workoutConfiguration: cfg)
+            let now = Date()
+            session.startActivity(with: now)
+            live = LiveSession(session: session, builder: builder)
+            Task { try? await builder.beginCollection(at: now) }
+        } catch {
+            live = nil
+        }
+    }
+
+    /// Arrête l'entraînement tout de suite (une nouvelle séance peut en relancer un aussitôt).
+    /// save = false : séance effacée, rien n'est écrit dans Santé. Renvoie true si la séance va être écrite dans Santé.
+    @discardableResult
+    func stopLive(save: Bool, title: String = "", at end: Date = Date()) -> Bool {
+        guard let l = live else { return false }
+        live = nil
+        guard #available(iOS 26.0, *), let session = l.session as? HKWorkoutSession,
+              let builder = l.builder as? HKLiveWorkoutBuilder else { return false }
+        session.end()
+        Task {
+            do {
+                if save {
+                    try await builder.addMetadata([HKMetadataKeyWorkoutBrandName: L("Muscu 3/7"), "MuscuSeance": title])
+                    try await builder.endCollection(at: max(end, builder.startDate ?? end))
+                    _ = try await builder.finishWorkout()
+                } else {
+                    builder.discardWorkout()
+                }
+            } catch {}
+        }
+        return save
+    }
+}
+
+/// Entraînement en cours (types iOS 26 gardés en Any pour rester compatible iOS 17)
+struct LiveSession {
+    let session: Any
+    let builder: Any
 }

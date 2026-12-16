@@ -340,6 +340,7 @@ struct SessionSettingsView: View {
     @AppStorage("warmup") private var warmup = true
     @AppStorage("warmupMin") private var warmupMin = 5
     @AppStorage("idleMin") private var idleMin = 5
+    @AppStorage("liveWorkout") private var liveWorkout = true
 
     var body: some View {
         List {
@@ -355,6 +356,12 @@ struct SessionSettingsView: View {
                 Stepper("« Toujours là ? » après \(idleMin) min", value: $idleMin, in: 2...20)
             } footer: {
                 Text("Si une série reste ouverte sans action, l'app te demande si tu es toujours là, dans le ton choisi pour les relances. Sans réponse 20 minutes plus tard, le coach se ferme et la séance reste en cours : tu la reprends d’un toucher.")
+            }
+            Section {
+                Toggle("Entraînement en direct", isOn: $liveWorkout)
+                    .accessibilityIdentifier("entrainement-direct")
+            } footer: {
+                Text("Pendant la séance, un entraînement « Musculation » tourne sur l'iPhone, comme quand Strava enregistre : ta Concentration Fitness s'active si elle est réglée sur « Entraînement ». Il s'arrête à la fin de la séance et s'écrit dans Santé. Demande iOS 26 et Santé activée. Ne lance pas Strava en même temps, sinon la séance compte deux fois.")
             }
         }
         .navigationTitle("Échauffement et séance")

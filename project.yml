@@ -27,7 +27,7 @@ targets:
         NSHealthUpdateUsageDescription: "Muscu 3/7 enregistre tes séances de musculation comme entraînements dans Santé."
         NSSupportsLiveActivities: true
         # Coach ouvert : l'app garde la main pour jouer le décompte écran verrouillé
-        UIBackgroundModes: [audio]
+        UIBackgroundModes: [audio, workout-processing]
     entitlements:
       path: Muscu37/Muscu37.entitlements
       properties:

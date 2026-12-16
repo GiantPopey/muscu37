@@ -657,6 +657,7 @@ struct CoachStart: Equatable {
         ui.conflict = CoachStart(day: day.id, week: week, block: block, openDay: open.0, openWeek: open.1)
         return
     }
+    if open == nil { Sante.shared.startLive() }
     e.start(day: day.id, week: week, block: block)
 }
 
@@ -670,5 +671,6 @@ struct CoachStart: Equatable {
     } else {
         store.abandonSession(day: c.openDay, week: c.openWeek)
     }
+    Sante.shared.startLive()
     e.start(day: c.day, week: c.week, block: c.block)
 }
