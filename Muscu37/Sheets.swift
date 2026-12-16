@@ -12,6 +12,7 @@ struct ResultTarget: Identifiable {
 struct ResultSheet: View {
     @Environment(Store.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @Environment(UIState.self) private var ui
     let target: ResultTarget
     @State private var state = "ok"
     @State private var last: [Int] = []
@@ -196,6 +197,19 @@ struct ResultSheet: View {
         store.setDraft(dd, target.day, target.week)
         Haptics.tap()
         dismiss()
+        // Retour visuel une fois la feuille fermée : exercice validé, ou étape terminée
+        let name = P.name(store.actual(target.ex, dd)), st = state, i = target.block, f = fmt
+        let blk = block, u = ui, sto = store, snap = dd
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(400))
+            guard let b = blk, sto.stepDone(b, fmt: f, snap) else { u.celebrate(.exercise(name, state: st)); return }
+            let started = snap.times.contains { $0.b == i && !$0.warm }
+            let fast = Store.tooFast(snap.times, block: i, b: b, fmt: f)
+            let results = b.ex.map { snap.res[$0 + "|" + f]?.state ?? "ok" }
+            let xp = fast || sto.xpCapped() ? 0 : Rewards.stepXP(results)
+            let why = sto.xpCapped() ? L("déjà 2 séances récompensées en 24 h") : (started ? L("étape faite trop vite") : L("étape cochée sans le coach"))
+            u.celebrate(.step(i, xp: xp, reason: xp > 0 ? nil : why))
+        }
     }
 }
 

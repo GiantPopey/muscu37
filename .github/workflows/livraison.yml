@@ -152,6 +152,8 @@ jobs:
           echo "STATUS=$S" >> "$GITHUB_ENV"
       - name: Captures et rapport
         if: always()
+        # Les rapports aident à diagnostiquer : une panne de GitHub à l'envoi ne fait pas échouer le build
+        continue-on-error: true
         run: |
           mkdir -p out
           for r in result-logique result perf; do [ -d "$r.xcresult" ] && xcrun xcresulttool export attachments --path "$r.xcresult" --output-path "out/$r" || true; done
@@ -210,7 +212,7 @@ jobs:
           shasum -a 256 Muscu37.ipa | tee Muscu37.ipa.sha256
       - name: Déposer le candidat
         run: |
-          gh release upload candidat Muscu37.ipa Muscu37.ipa.sha256 --repo "$REPO" --clobber
+          ok=0; for t in 1 2 3; do gh release upload candidat Muscu37.ipa Muscu37.ipa.sha256 --repo "$REPO" --clobber && { ok=1; break; }; sleep 15; done; [ $ok = 1 ]  # l'IPA est indispensable : échec si GitHub refuse 3 fois
 
   prepare-securite:
     needs: [version, candidat]
@@ -259,7 +261,7 @@ jobs:
       - name: Contrôle et rapport
         run: |
           f=$(ls codeql-results/*.sarif | head -1) && cp "$f" codeql-swift.sarif
-          gh release upload securite codeql-swift.sarif --repo "$REPO" --clobber
+          for t in 1 2 3; do gh release upload securite codeql-swift.sarif --repo "$REPO" --clobber && break; [ $t = 3 ] && echo "::warning::Envoi du rapport impossible (GitHub) — le build continue"; sleep 15; done
           python3 -c "import json,sys;r=json.load(open('codeql-swift.sarif'))['runs'][0]['results'];print(len(r),'résultat(s)');sys.exit(1 if any(x.get('level')=='error' for x in r) else 0)"
 
   semgrep:
@@ -283,7 +285,7 @@ jobs:
           cd ..
           [ -s semgrep.txt ] || cp semgrep-log.txt semgrep.txt
           [ -s semgrep.sarif ] || echo '{"runs":[{"results":[]}]}' > semgrep.sarif
-          gh release upload securite semgrep.sarif semgrep.txt semgrep-log.txt --repo "$REPO" --clobber
+          for t in 1 2 3; do gh release upload securite semgrep.sarif semgrep.txt semgrep-log.txt --repo "$REPO" --clobber && break; [ $t = 3 ] && echo "::warning::Envoi du rapport impossible (GitHub) — le build continue"; sleep 15; done
       - name: Contrôle
         run: python3 -c "import json,sys;r=json.load(open('semgrep.sarif'))['runs'][0]['results'];print(len(r),'résultat(s)');sys.exit(1 if any(x.get('level')=='error' for x in r) else 0)"
 
@@ -302,7 +304,7 @@ jobs:
         run: |
           docker run --rm -v "$PWD:/w" zricethezav/gitleaks:latest dir /w/src --config /w/src/.gitleaks.toml \
             --report-format sarif --report-path /w/gitleaks.sarif --exit-code 0
-          gh release upload securite gitleaks.sarif --repo "$REPO" --clobber
+          for t in 1 2 3; do gh release upload securite gitleaks.sarif --repo "$REPO" --clobber && break; [ $t = 3 ] && echo "::warning::Envoi du rapport impossible (GitHub) — le build continue"; sleep 15; done
           python3 -c "import json,sys;r=json.load(open('gitleaks.sarif'))['runs'][0]['results'];print(len(r),'secret(s)');sys.exit(1 if r else 0)"
 
   mobsf:
@@ -333,7 +335,7 @@ jobs:
           curl -s -X POST -H "Authorization: $KEY" --data "hash=$H" -o /dev/null http://localhost:8000/api/v1/scan
           curl -s -X POST -H "Authorization: $KEY" --data "hash=$H" -o mobsf-ipa.json http://localhost:8000/api/v1/report_json
           curl -s -X POST -H "Authorization: $KEY" --data "hash=$H" -o mobsf-scorecard.json http://localhost:8000/api/v1/scorecard
-          gh release upload securite mobsfscan.sarif mobsfscan.txt mobsf-ipa.json mobsf-scorecard.json --repo "$REPO" --clobber
+          for t in 1 2 3; do gh release upload securite mobsfscan.sarif mobsfscan.txt mobsf-ipa.json mobsf-scorecard.json --repo "$REPO" --clobber && break; [ $t = 3 ] && echo "::warning::Envoi du rapport impossible (GitHub) — le build continue"; sleep 15; done
       - name: Contrôle (aucun problème grave, score ≥ 80)
         run: |
           python3 -c "
@@ -359,7 +361,7 @@ jobs:
         run: |
           docker run --rm -v "$PWD/src:/src:ro" anchore/syft:latest dir:/src -o spdx-json > sbom.spdx.json
           python3 -c "import json;d=json.load(open('sbom.spdx.json'));print(len(d.get('packages',[])),'composant(s) tiers détecté(s)')"
-          gh release upload securite sbom.spdx.json --repo "$REPO" --clobber
+          for t in 1 2 3; do gh release upload securite sbom.spdx.json --repo "$REPO" --clobber && break; [ $t = 3 ] && echo "::warning::Envoi du rapport impossible (GitHub) — le build continue"; sleep 15; done
 
   snyk:
     # SAST Snyk Code : actif dès que le secret SNYK_TOKEN existe (compte Snyk gratuit)
@@ -383,7 +385,7 @@ jobs:
           else
             cd src && { npx -y snyk@1 code test --sarif-file-output=../snyk.sarif > ../snyk.txt 2>&1 || true; } && cd ..
           fi
-          gh release upload securite snyk.txt $( [ -s snyk.sarif ] && echo snyk.sarif ) --repo "$REPO" --clobber
+          for t in 1 2 3; do gh release upload securite snyk.txt $( [ -s snyk.sarif ] && echo snyk.sarif ) --repo "$REPO" --clobber && break; [ $t = 3 ] && echo "::warning::Envoi du rapport impossible (GitHub) — le build continue"; sleep 15; done
 
   sonar:
     # SAST SonarQube Cloud (gratuit pour les projets publics) : actif dès que le secret SONAR_TOKEN existe
@@ -408,7 +410,7 @@ jobs:
             docker run --rm -e SONAR_TOKEN -e SONAR_HOST_URL=https://sonarcloud.io -v "$PWD/src:/usr/src" \
               sonarsource/sonar-scanner-cli:latest -Dsonar.qualitygate.wait=true > sonar.txt 2>&1 || true
           fi
-          gh release upload securite sonar.txt --repo "$REPO" --clobber
+          for t in 1 2 3; do gh release upload securite sonar.txt --repo "$REPO" --clobber && break; [ $t = 3 ] && echo "::warning::Envoi du rapport impossible (GitHub) — le build continue"; sleep 15; done
 
   publier:
     # Mise en production : seulement si tests, compilation et contrôles de sécurité sont passés,

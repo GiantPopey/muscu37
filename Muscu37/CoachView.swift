@@ -341,6 +341,7 @@ struct CoachView: View {
                             .background(Circle().fill(r < n ? Color(hex: 0xE4E4E0) : (r == n ? T.card : .clear)))
                             .overlay(Circle().strokeBorder(r == n ? T.accent : Color(hex: 0xD6D6D1), lineWidth: 2))
                             .foregroundStyle(r == n ? T.accent : T.sub)
+                            .frame(width: 46, height: 46)
                             .contentShape(Circle())
                     }
                     .buttonStyle(.plain)

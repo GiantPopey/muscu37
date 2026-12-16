@@ -845,3 +845,15 @@ final class ConsistencyTests: XCTestCase {
         XCTAssertEqual(s.data.absences.map(\.kind), ["blessure"])
     }
 }
+
+final class BannerTests: XCTestCase {
+    /// Étape qui rapporte : bandeau vert avec l'XP ; sinon, la raison
+    func testStepBannerSaysXPOrWhy() {
+        let ok = Banner.step(0, xp: Rewards.stepXP + Rewards.perfectStepXP, reason: nil)
+        XCTAssertTrue(ok.earned)
+        XCTAssertTrue(ok.detail.contains("XP"))
+        let none = Banner.step(1, xp: 0, reason: "étape faite trop vite")
+        XCTAssertFalse(none.earned)
+        XCTAssertTrue(none.detail.contains("trop vite"))
+    }
+}

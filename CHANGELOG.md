@@ -3,12 +3,20 @@
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec son empreinte SHA-256.
 
-## [Non publié]
+## [2.5.0] – 2026-12-16
+### Ajouts
+- Retour à la validation : onde sur le rond d'un exercice validé ; bandeau « exercice validé » ou « étape terminée » avec l'XP gagnée, ou la raison s'il n'y en a pas ; vibration, son de réussite façon casino et confettis (selon les réglages). Le bandeau ne bloque jamais l'écran et disparaît seul.
+- Petit « ? » dans l'en-tête d'Aujourd'hui pour le mémo de la méthode (à la place de la bulle flottante).
+### Modifications
+- Onglets des séances : Haut A, Bas A, Haut B, Bas B (au lieu des jours).
+- Changer de semaine A/B demande confirmation.
+- Zones à toucher d'au moins 44 pt : jours du calendrier, chiffres des répétitions, pastille de semaine.
 ### Outils
 - Tests par étapes (logique → parcours → fluidité), un rapport par étape, relance d'une seule étape.
 - Notes de version tirées du CHANGELOG ; RELEASING.md, INSTALL.md, README avec badges et captures.
 - Toutes les actions GitHub verrouillées sur une version exacte ; note OpenSSF Scorecard chaque semaine.
-- Vérifications locales avant envoi (format des messages, secrets) dans .githooks.
+- Vérifications locales avant envoi (format des messages, secrets, syntaxe Swift) dans .githooks.
+- Chaîne plus fiable : relance automatique quand GitHub n'a pas de Mac libre, envoi des rapports retenté et non bloquant, transitions coupées pendant les tests de parcours.
 
 ## [2.4.0] – 2026-12-16
 ### Ajouts

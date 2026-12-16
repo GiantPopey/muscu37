@@ -13,6 +13,8 @@ struct RewardEvent: Identifiable, Equatable {
 final class UIState {
     var tab = 0
     var reward: RewardEvent?
+    /// Bandeau d'exercice validé / d'étape terminée
+    var banner: Banner?
     var showProfile = false
     var showMemo = false
     /// Charges à renseigner avant de lancer le coach (« jour|semaine|exercice|format ») et champ à montrer
@@ -52,18 +54,24 @@ struct RootView: View {
             }
             .padding(.bottom, 58)
 
-            // Mémo déplaçable sur tout le pourtour (au-dessus de la barre d'onglets et de la mini-barre)
-            if ui.tab == 0 && memoVisible {
-                MemoBubble().environment(ui)
-                    .padding(.top, 50)
-                    .padding(.bottom, engine.active && engine.minimized ? 150 : 70)
-                    .transition(.scale.combined(with: .opacity))
-            }
-
             if let r = ui.reward {
                 RewardOverlay(event: r) { ui.reward = nil }
                     .transition(.opacity)
                     .zIndex(2)
+            }
+            // Bandeau en haut : n'intercepte aucun toucher, la page reste utilisable dessous
+            if let b = ui.banner {
+                VStack {
+                    BannerView(banner: b).id(b.id).padding(.top, 6)
+                    Spacer()
+                }
+                .allowsHitTesting(false)
+                .transition(.move(edge: .top).combined(with: .opacity))
+                .zIndex(1.5)
+                .task(id: b.id) {
+                    try? await Task.sleep(for: .seconds(b.seconds))
+                    if ui.banner?.id == b.id { ui.banner = nil }
+                }
             }
             if splash {
                 SplashView()
@@ -73,6 +81,7 @@ struct RootView: View {
         }
         .animation(.easeOut(duration: 0.3), value: splash)
         .animation(.easeOut(duration: 0.25), value: ui.reward)
+        .animation(.spring(duration: 0.35), value: ui.banner)
         .animation(.snappy, value: engine.minimized)
         // Une séance ne reste jamais ouverte plus de 6 h : enregistrée et fermée automatiquement
         .task {
@@ -131,10 +140,10 @@ struct RootView: View {
         }
     }
 
+    /// Étape terminée avec le coach : bandeau avec l'XP gagnée, ou la raison s'il n'y en a pas
     private func showStepReward(_ f: FeelTarget, xp: Int) {
-        guard xp > 0 else { return }
-        ui.reward = RewardEvent(xp: xp, label: String(localized: "Étape \(f.block + 1) terminée"), level: nil, newRank: nil)
-        SoundKit.shared.reward()
+        let reason: String? = xp > 0 ? nil : (store.xpCapped() ? L("déjà 2 séances récompensées en 24 h") : L("étape faite trop vite"))
+        ui.celebrate(.step(f.block, xp: xp, reason: reason))
     }
 
     private func saveToHealth(_ l: LogItem) {

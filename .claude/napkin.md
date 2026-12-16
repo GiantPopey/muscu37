@@ -88,3 +88,5 @@
 - Erreur évitée : une réécriture d'Anatomy.swift avait supprimé ExerciseAnimation/MuscleSheet encore utilisés par le coach. Après toute grosse suppression, chercher les symboles encore référencés (script de symboles non définis).
 - Échauffement : libre (un minuteur + conseils P.warmupTips), une fois par partie du corps (P.region : « haut »/« bas », abdos seuls = rien) ; Draft.warmed garde les parties faites. Plus de séries d'approche imposées.
 - Lancer le coach : kgReady() refuse si une charge manque (sauf Store.bodyweight) → vibration d'erreur, champ entouré de rouge, défilement jusqu'au champ.
+
+- **Sans compilateur ici** : `python3 scripts/outils/verifier_syntaxe.py` (tree-sitter) avant chaque envoi. Pièges Swift vus : une variable locale qui porte le nom d'une propriété (`let store = store`) masque la propriété dans TOUT le bloc, même avant sa déclaration (erreur) ; ne jamais redéclarer une variable du même bloc (`let dd = dd`) ; dans `Task {}` capturer une copie `let` des `var`.

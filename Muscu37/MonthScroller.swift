@@ -92,7 +92,7 @@ struct MonthScroller: View {
                 HStack(spacing: 0) {
                     ForEach(0..<7, id: \.self) { c in
                         Group {
-                            if c < rows[r].count, let d = rows[r][c] { cell(d, byDate) } else { Color.clear.frame(height: 40) }
+                            if c < rows[r].count, let d = rows[r][c] { cell(d, byDate) } else { Color.clear.frame(height: 46) }
                         }
                         .frame(maxWidth: .infinity)
                     }
@@ -115,7 +115,8 @@ struct MonthScroller: View {
                 .frame(width: 38, height: 38)
                 .background(Circle().fill(log.map { P.day($0.day).upper ? T.accent : T.ink } ?? (away ? T.line : .clear)))
                 .overlay(Circle().strokeBorder(today && log == nil ? T.accent : .clear, lineWidth: 2))
-                .frame(height: 40)
+                .frame(maxWidth: .infinity, minHeight: 46)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }

@@ -416,7 +416,7 @@ struct CalendarCard: View {
                     HStack(spacing: 0) {
                         ForEach(0..<7, id: \.self) { c in
                             Group {
-                                if c < rows[r].count, let d = rows[r][c] { dayCell(d, byDate) } else { Color.clear.frame(height: 40) }
+                                if c < rows[r].count, let d = rows[r][c] { dayCell(d, byDate) } else { Color.clear.frame(height: 46) }
                             }
                             .frame(maxWidth: .infinity)
                         }
@@ -446,8 +446,6 @@ struct CalendarCard: View {
             .foregroundStyle(log != nil ? .white : (today ? T.accent : (future ? T.ink : Color(hex: 0x8A8A8E))))
             .frame(width: 38, height: 38)
             .background(Circle().fill(fill))
-            // Toucher un jour : son détail ; maintenir le jour d'une séance : la supprimer
-            .onTapGesture { withAnimation(.snappy) { anchor = d; view = 0 } }
             // Maintenir le jour d'une séance : la supprimer (après confirmation)
             .contentShape(.contextMenuPreview, Circle())
             .contextMenu {
@@ -459,7 +457,11 @@ struct CalendarCard: View {
             .overlay(Circle().strokeBorder(today && log == nil ? T.accent : .clear, lineWidth: 2))
             .overlay(Circle().strokeBorder(Color(hex: 0xA8A8A3), style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
                 .opacity(future && plan != nil && log == nil ? 1 : 0))
-            .frame(height: 40)
+            // Toute la case se touche (≥ 44 pt, norme Apple), pas seulement le rond du chiffre
+            .frame(maxWidth: .infinity, minHeight: 46)
+            .contentShape(Rectangle())
+            // Toucher un jour : son détail ; maintenir le jour d'une séance : la supprimer
+            .onTapGesture { withAnimation(.snappy) { anchor = d; view = 0 } }
     }
 
     private func legend(_ c: Color, _ t: String, dashed: Bool) -> some View {

@@ -24,7 +24,7 @@ struct ProgramEditor: View {
             List {
                 Section {
                     Picker("Jour", selection: $dayId) {
-                        ForEach(days) { d in Text(d.shortL).tag(d.id) }
+                        ForEach(days) { d in Text(d.titleL).tag(d.id) }
                     }
                     .pickerStyle(.segmented)
                     .listRowBackground(Color.clear)
