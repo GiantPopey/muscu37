@@ -40,7 +40,7 @@ struct ProgramEditor: View {
                         .onMove { days[i].plan.move(fromOffsets: $0, toOffset: $1) }
                         .onDelete { days[i].plan.remove(atOffsets: $0) }
                     } header: {
-                        Text("\(days[i].title) · glisse ≡ pour changer l'ordre")
+                        Text("\(days[i].titleL) · glisse ≡ pour changer l'ordre")
                     } footer: {
                         Text("Balaie une étape vers la gauche pour la supprimer. Les étapes « Sem. A » ou « Sem. B » n'apparaissent qu'une semaine sur deux.")
                     }

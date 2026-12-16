@@ -1,0 +1,105 @@
+import XCTest
+
+/// App en anglais : parcourt les écrans principaux et relève tout texte affiché qui serait resté en français.
+final class LangueAnglaiseTests: XCTestCase {
+    private var app: XCUIApplication!
+    private var trouves: [String: Set<String>] = [:]
+
+    override func setUpWithError() throws {
+        continueAfterFailure = true
+        app = XCUIApplication()
+        app.launchArguments = ["-uitest", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+    }
+
+    /// Accents français ou petits mots qui n'existent pas en anglais
+    private let francais = try! NSRegularExpression(
+        pattern: "[éèêàâùûôîïçœ]|\\b(le|les|des|du|une|et|pour|avec|sans|séance|série|repos|semaine|jour|aujourd|fait|étape|toucher|réglages|rangs|progrès|profil|annuler|terminer|enregistrer|passer|ajouter|supprimer|modifier)\\b",
+        options: [.caseInsensitive])
+    /// Mots identiques dans les deux langues, ou noms propres
+    private let permis: Set<String> = ["Muscu 3/7", "MUSCU 3/7"]
+
+    private func releve(_ ecran: String) {
+        let elements = app.staticTexts.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex
+            + app.navigationBars.staticTexts.allElementsBoundByIndex + app.switches.allElementsBoundByIndex
+        for e in elements where e.exists {
+            for t in [e.label, e.value as? String ?? ""] where !t.isEmpty && !permis.contains(t) {
+                if francais.firstMatch(in: t, range: NSRange(t.startIndex..., in: t)) != nil {
+                    trouves[ecran, default: []].insert(t)
+                }
+            }
+        }
+        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        a.name = "en-" + ecran
+        a.lifetime = .keepAlways
+        add(a)
+    }
+
+    private func defile(_ ecran: String, fois: Int = 4) {
+        releve(ecran)
+        for i in 0..<fois { app.swipeUp(); releve("\(ecran)-\(i + 1)") }
+        for _ in 0..<fois { app.swipeDown() }
+    }
+
+    private func fermerFeuille() {
+        if app.buttons["Done"].exists { app.buttons["Done"].tap() }
+        else if app.buttons["Close"].exists { app.buttons["Close"].tap() }
+        else { app.swipeDown(velocity: .fast) }
+    }
+
+    func testAucunTexteFrancaisEnAnglais() {
+        // Aujourd'hui
+        XCTAssertTrue(app.buttons["demarrer"].waitForExistence(timeout: 8))
+        defile("aujourdhui")
+        if app.buttons["aide"].exists { app.buttons["aide"].tap(); sleep(1); releve("aide"); fermerFeuille() }
+        if app.buttons["muscles-du-jour"].exists { app.buttons["muscles-du-jour"].tap(); sleep(1); releve("muscles"); fermerFeuille() }
+
+        // Coach : série, repos, pause, feuille de série
+        app.buttons["demarrer"].tap()
+        XCTAssertTrue(app.buttons["fait"].waitForExistence(timeout: 6))
+        releve("coach-serie")
+        app.buttons["fait"].tap()
+        if app.buttons["pause"].waitForExistence(timeout: 5) {
+            releve("coach-repos")
+            app.buttons["pause"].tap()
+            releve("coach-pause")
+            app.buttons["pause"].tap()
+        }
+        if app.buttons["fermer-coach"].exists { app.buttons["fermer-coach"].tap() }
+        _ = app.buttons["mini-coach"].waitForExistence(timeout: 5)
+        releve("mini-coach")
+
+        // Résultat d'un exercice
+        let rond = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'resultat-'")).firstMatch
+        if rond.waitForExistence(timeout: 3) {
+            rond.tap(); sleep(1); releve("resultat")
+            if app.buttons["option-part"].exists { app.buttons["option-part"].tap(); releve("resultat-partiel") }
+            fermerFeuille()
+        }
+
+        // Profil et réglages
+        if app.buttons["Profil"].waitForExistence(timeout: 3) {
+            app.buttons["Profil"].tap(); sleep(1)
+            defile("profil", fois: 3)
+            if app.buttons["reglages"].exists {
+                app.buttons["reglages"].tap(); sleep(1)
+                defile("reglages", fois: 3)
+                app.navigationBars.buttons.element(boundBy: 0).tap()
+            }
+            fermerFeuille()
+        }
+
+        // Rangs puis Progrès (onglets 2 et 3)
+        app.tabBars.buttons.element(boundBy: 1).tap(); sleep(1)
+        defile("rangs", fois: 3)
+        app.tabBars.buttons.element(boundBy: 2).tap(); sleep(1)
+        defile("progres", fois: 3)
+        for vue in ["Day", "Week", "Month", "Year"] where app.buttons[vue].exists {
+            app.buttons[vue].tap(); releve("calendrier-" + vue)
+        }
+
+        let rapport = trouves.keys.sorted().map { "\($0) : " + trouves[$0]!.sorted().joined(separator: " | ") }
+        print("TEXTE FRANCAIS EN ANGLAIS\n" + rapport.joined(separator: "\n"))
+        XCTAssertTrue(trouves.isEmpty, "Texte resté en français :\n" + rapport.joined(separator: "\n"))
+    }
+}

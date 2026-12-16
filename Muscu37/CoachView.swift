@@ -15,6 +15,8 @@ struct CoachView: View {
     @State private var drag: CGFloat = 0
     /// Glisser horizontal en cours (façon carte qu'on écarte) et entrée de la page suivante (depuis la profondeur)
     @State private var dx: CGFloat = 0
+    @State private var turning = false
+    @State private var queued = 0
     @State private var horizontal: Bool?
     @State private var enter: CGFloat = 1
 
@@ -126,37 +128,7 @@ struct CoachView: View {
             }
         }
         .offset(y: drag)
-        .gesture(
-            DragGesture(minimumDistance: 16)
-                .onChanged { v in
-                    guard !engine.free else { return }
-                    // Le sens est fixé au début du geste : horizontal (changer de page) ou vers le bas (réduire)
-                    if horizontal == nil { horizontal = abs(v.translation.width) > abs(v.translation.height) }
-                    if horizontal == true {
-                        // Pas de page avant la première / après la dernière : résistance
-                        let can = target(forward: v.translation.width < 0) != nil
-                        dx = can ? v.translation.width : v.translation.width / 4
-                    } else if v.translation.height > 0 {
-                        drag = v.translation.height
-                    }
-                }
-                .onEnded { v in
-                    defer { horizontal = nil }
-                    guard !engine.free else { return }
-                    if horizontal == true {
-                        let w = v.translation.width, pw = v.predictedEndTranslation.width
-                        // On peut rebrousser chemin : en dessous du seuil, la page revient en place
-                        if (abs(w) > 110 || abs(pw) > 260) && target(forward: w < 0) != nil {
-                            turn(forward: w < 0)
-                        } else {
-                            withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { dx = 0 }
-                        }
-                    } else {
-                        if drag > 140 || v.predictedEndTranslation.height > 400 { engine.minimized = true }
-                        withAnimation(.snappy) { drag = 0 }
-                    }
-                }
-        )
+        .gesture(DragGesture(minimumDistance: 16).onChanged(dragChanged).onEnded(dragEnded))
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         .sheet(isPresented: $showMemo) { MemoView() }
@@ -195,6 +167,7 @@ struct CoachView: View {
 
     /// Change de page : la page actuelle part en s'inclinant, la suivante arrive depuis la profondeur
     private func turn(forward: Bool) {
+        turning = true
         Haptics.tap()
         withAnimation(.easeIn(duration: 0.16)) { dx = forward ? -520 : 520 }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) {
@@ -206,22 +179,75 @@ struct CoachView: View {
                 enter = 0.92
             }
             withAnimation(.spring(response: 0.38, dampingFraction: 0.82)) { enter = 1 }
+            turning = false
+            // Touchers faits pendant l'animation : on les rejoue un par un
+            if queued != 0 {
+                let f = queued > 0
+                queued += f ? -1 : 1
+                if target(forward: f) != nil { turn(forward: f) } else { queued = 0 }
+            }
         }
     }
 
-    /// Bande invisible le long d'un bord : un toucher tourne la page
+    /// Glisser la page : à gauche ou à droite pour changer de page, vers le bas pour réduire le coach
+    private func dragChanged(_ v: DragGesture.Value) {
+        guard !engine.free else { return }
+        // Le sens est fixé au début du geste : horizontal (changer de page) ou vers le bas (réduire)
+        if horizontal == nil { horizontal = abs(v.translation.width) > abs(v.translation.height) }
+        if horizontal == true {
+            // Pas de page avant la première / après la dernière : résistance
+            let can = target(forward: v.translation.width < 0) != nil
+            dx = can ? v.translation.width : v.translation.width / 4
+        } else if v.translation.height > 0 {
+            drag = v.translation.height
+        }
+    }
+
+    private func dragEnded(_ v: DragGesture.Value) {
+        defer { horizontal = nil }
+        guard !engine.free else { return }
+        if horizontal == true {
+            let w = v.translation.width, pw = v.predictedEndTranslation.width
+            // On peut rebrousser chemin : en dessous du seuil, la page revient en place
+            if (abs(w) > 110 || abs(pw) > 260) && target(forward: w < 0) != nil {
+                turn(forward: w < 0)
+            } else {
+                withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { dx = 0 }
+            }
+        } else if horizontal == false {
+            if drag > 140 || v.predictedEndTranslation.height > 400 { engine.minimized = true }
+            withAnimation(.snappy) { drag = 0 }
+        }
+    }
+
+    /// Toucher un bord : tourne la page. Pendant qu'une page tourne, le toucher suivant attend son tour au lieu d'être perdu.
+    private func edgeTap(forward: Bool) {
+        if turning { queued += forward ? 1 : -1; return }
+        guard target(forward: forward) != nil else { return }
+        turn(forward: forward)
+    }
+
+    /// Bande invisible le long d'un bord : un toucher tourne la page, un glissement qui y commence déplace la page
     private func edge(forward: Bool) -> some View {
-        // Bande de 56 pt le long du bord ; le toucher est prioritaire sur le glissement de la page
+        // Bande de 56 pt le long du bord. Le geste part dès que le doigt se pose :
+        // un toucher qui bouge un peu (moins de 16 pt) reste un toucher, au-delà c'est un glissement de page.
         Color.clear
             .frame(width: 56)
             .contentShape(Rectangle())
-            .highPriorityGesture(TapGesture().onEnded {
-                guard dx == 0, target(forward: forward) != nil else { return }
-                turn(forward: forward)
-            })
+            .highPriorityGesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { v in
+                        if horizontal != nil || abs(v.translation.width) > 16 || abs(v.translation.height) > 16 { dragChanged(v) }
+                    }
+                    .onEnded { v in
+                        if horizontal == nil { edgeTap(forward: forward) } else { dragEnded(v) }
+                    }
+            )
             .accessibilityElement()
             .accessibilityLabel(forward ? Text("Page suivante") : Text("Page précédente"))
+            .accessibilityValue(Text(verbatim: "\(engine.at)"))
             .accessibilityAddTraits(.isButton)
+            .accessibilityAction { edgeTap(forward: forward) }
             .accessibilityIdentifier(forward ? "bord-suivant" : "bord-precedent")
     }
 

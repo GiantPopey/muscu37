@@ -636,7 +636,7 @@
 "Charge" = "Weight";
 "XP, niveau et records se recalculent. Un exercice ajouté en plus compte dans l'historique et les charges, mais ne rapporte pas d'XP." = "XP, level and records are recalculated. An extra exercise counts in history and weights, but gives no XP.";
 "Autres étapes" = "Other steps";
-"Une séance enregistrée garde au plus l'XP qu'elle avait : décocher en retire, cocher ou corriger n'en ajoute pas. Un exercice ajouté en plus compte dans l'historique et les charges, sans XP." = "A saved session keeps at most the XP it had: unchecking removes some, checking or correcting adds none. An extra exercise counts in history and weights, without XP.";
+"Une séance enregistrée garde au plus l'XP qu'elle avait : décocher en retire, cocher ou corriger n'en ajoute pas. (Avant l'enregistrement, le rattrapage proposé au retour en rapporte encore.) Un exercice ajouté en plus compte dans l'historique et les charges, sans XP." = "A saved workout keeps at most the XP it had: unchecking removes some, checking or correcting adds none. (Before it is saved, the catch-up offered when you come back still earns XP.) An extra exercise counts in history and weights, without XP.";
 "Ajouter « %@ »" = "Add “%@”";
 "Pour la séance d'aujourd'hui seulement" = "For today's session only";
 "Dans le programme" = "In the programme";
@@ -674,3 +674,6 @@
 "Le format de la Force change (4×5 ↔ 4×8). D'habitude, la semaine change toute seule à la fin du programme." = "The Strength format changes (4×5 ↔ 4×8). Usually the week changes by itself at the end of the programme.";
 "Revenir à aujourd'hui" = "Back to today";
 "Recadrer la photo" = "Crop the photo";
+"Refaire cette série" = "Redo this set";
+"L'XP gagnée avec cette séance sera retirée." = "The XP earned with this workout will be removed.";
+"Niveau %lld, %@. Voir les rangs" = "Level %lld, %@. See ranks";
