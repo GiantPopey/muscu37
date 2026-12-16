@@ -10,7 +10,8 @@ permissions:
   contents: read
 jobs:
   relancer:
-    if: github.event.workflow_run.conclusion == 'cancelled' && github.event.workflow_run.run_attempt < 3
+    # Une tâche annulée faute de machine donne un lancement « failure » (pas « cancelled ») : on regarde les deux
+    if: contains(fromJSON('["cancelled","failure"]'), github.event.workflow_run.conclusion) && github.event.workflow_run.run_attempt < 3
     runs-on: ubuntu-latest
     steps:
       - name: Relancer si c'est encore le dernier commit de la branche
