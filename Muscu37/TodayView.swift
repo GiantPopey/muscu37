@@ -103,14 +103,7 @@ struct TodayView: View {
         .sheet(isPresented: $showAdvice) {
             AdviceSheet(dayId: dayId, week: week).environment(store).presentationDetents([.large])
         }
-        .confirmationDialog("Une séance est déjà en cours", isPresented: Binding(get: { ui.conflict != nil }, set: { if !$0 { ui.conflict = nil } }),
-                            titleVisibility: .visible, presenting: ui.conflict) { c in
-            Button("L'enregistrer") { resolveConflict(c, save: true, store: store) }
-            Button("L'effacer", role: .destructive) { resolveConflict(c, save: false, store: store) }
-            Button("Annuler", role: .cancel) {}
-        } message: { c in
-            Text("\(P.day(c.openDay).titleL) n'est pas terminée. Avant de commencer \(P.day(c.day).titleL), tu veux l'enregistrer ou l'effacer ?")
-        }
+        .conflictDialog(ui: ui, store: store)
         .profileSheet(tab: 0, ui: ui, store: store)
         .sheet(isPresented: $showEditor) {
             ProgramEditor(initialDay: dayId).environment(store)
@@ -392,6 +385,27 @@ struct ProfileHeaderButton: View {
             .overlay(alignment: .bottomTrailing) {
                 LevelBadge(size: size) { ui.tab = 1 }.offset(x: size * 0.08, y: size * 0.06)
             }
+    }
+}
+
+extension View {
+    /// « Une séance est déjà en cours » : l'enregistrer ou l'effacer avant d'en lancer une autre
+    func conflictDialog(ui: UIState, store: Store) -> some View {
+        confirmationDialog("Une séance est déjà en cours", isPresented: Binding(get: { ui.conflict != nil }, set: { if !$0 { ui.conflict = nil } }),
+                           titleVisibility: .visible, presenting: ui.conflict) { c in
+            Button("L'enregistrer") { resolveConflict(c, save: true, store: store) }
+            Button("L'effacer", role: .destructive) { resolveConflict(c, save: false, store: store) }
+            Button("Annuler", role: .cancel) {}
+        } message: { c in
+            Text("\(P.day(c.openDay).titleL) n'est pas terminée. Avant de commencer \(P.day(c.day).titleL), tu veux l'enregistrer ou l'effacer ?")
+        }
+    }
+
+    /// Fiche profil présentée par l'onglet affiché (une présentation par onglet)
+    func profileSheet(tab: Int, ui: UIState, store: Store) -> some View {
+        sheet(isPresented: Binding(get: { ui.showProfile && ui.tab == tab }, set: { if !$0 { ui.showProfile = false } })) {
+            ProfileView().environment(store).environment(ui)
+        }
     }
 }
 
