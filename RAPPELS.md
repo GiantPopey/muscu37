@@ -20,6 +20,14 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 - [ ] **Exporter ses données de temps en temps** : si l'app est supprimée, elles sont perdues.
 - [ ] **Compte Apple gratuit** : 3 apps installées au maximum de cette façon, SideStore compris. 10 identifiants d'app par 7 jours : chaque nouvelle cible, comme un widget, en consomme un.
 
+## Prochain build (décidé le 16/12)
+- 1 : bouton d'aide en petit « ? » dans l'en-tête (plus de bulle flottante).
+- 2 : onglets des séances Haut A / Bas A / Haut B / Bas B (au lieu de Lun/Mar/Jeu/Sam).
+- 3 : confirmation avant de changer de semaine A/B.
+- 5 : zones à toucher ≥ 44 pt (calendrier, points de répétitions, pastilles).
+- Retour visuel quand on valide un exercice ou une étape (à proposer avec un visuel avant/après).
+- Refusés : 6, 7, 8, 9, 10. Plus tard : 4 mode sombre (version 10), 16 modèles de bug, version web.
+
 ## Plus tard (en attente de ton feu vert)
 - [x] Nouveaux rangs dans l'esprit JoJo (bébé → M. Olympia, poses de compétition, trophée aux 3 derniers) : 10 personnages + animation de pose au toucher (rangs 4 à 10), intégrés le 15/12, à vérifier sur l'iPhone après le prochain build.
 
