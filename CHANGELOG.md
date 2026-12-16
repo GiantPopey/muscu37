@@ -11,11 +11,15 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 - Onglets des séances : Haut A, Bas A, Haut B, Bas B (au lieu des jours).
 - Changer de semaine A/B demande confirmation.
 - Zones à toucher d'au moins 44 pt : jours du calendrier, chiffres des répétitions, pastille de semaine.
+- Toucher la photo de profil ouvre directement le recadrage.
+- Calendrier : « Revenir à aujourd'hui » sous le titre (ne chevauche plus les onglets Jour/Semaine/Mois/Année).
+- Coach : toucher les bords de l'écran pour changer de page réagit à coup sûr (bande plus large, prioritaire sur le glissement).
 ### Outils
 - Tests par étapes (logique → parcours → fluidité), un rapport par étape, relance d'une seule étape.
 - Notes de version tirées du CHANGELOG ; RELEASING.md, INSTALL.md, README avec badges et captures.
 - Toutes les actions GitHub verrouillées sur une version exacte ; note OpenSSF Scorecard chaque semaine.
 - Vérifications locales avant envoi (format des messages, secrets, syntaxe Swift) dans .githooks.
+- Tableau des étapes de test (logique, parcours, fluidité) sur la page de chaque lancement.
 - Chaîne plus fiable : relance automatique quand GitHub n'a pas de Mac libre, envoi des rapports retenté et non bloquant, transitions coupées pendant les tests de parcours.
 
 ## [2.4.0] – 2026-12-16

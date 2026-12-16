@@ -25,12 +25,17 @@ struct ProfileView: View {
                         // Le chiffre du niveau mène aux rangs ; l'appareil photo propose trois sources
                         ZStack(alignment: .topTrailing) {
                             // Toucher la photo : la voir en grand ; toucher le chiffre : les rangs
-                            Button { if store.data.profile.hasPhoto { viewer = true } } label: {
+                            // Toucher la photo : recadrer directement (à partir de la photo d'origine)
+                            Button {
+                                guard store.data.profile.hasPhoto else { return }
+                                let img = UIImage(contentsOfFile: store.photoOriginalURL.path) ?? UIImage(contentsOfFile: store.photoURL.path)
+                                if let img { cropping = CropSource(image: img) }
+                            } label: {
                                 LevelAvatar(size: 116, badge: false).contentShape(Circle())
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel(Text("Photo de profil"))
-                            .accessibilityHint(store.data.profile.hasPhoto ? Text("Voir la photo en grand") : Text(""))
+                            .accessibilityHint(store.data.profile.hasPhoto ? Text("Recadrer la photo") : Text(""))
                             .overlay(alignment: .bottomTrailing) {
                                 LevelBadge(size: 116) { dismiss(); ui.tab = 1 }.offset(x: 116 * 0.08, y: 116 * 0.06)
                             }

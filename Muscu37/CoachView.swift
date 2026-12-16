@@ -211,10 +211,14 @@ struct CoachView: View {
 
     /// Bande invisible le long d'un bord : un toucher tourne la page
     private func edge(forward: Bool) -> some View {
+        // Bande de 56 pt le long du bord ; le toucher est prioritaire sur le glissement de la page
         Color.clear
-            .frame(width: 34)
+            .frame(width: 56)
             .contentShape(Rectangle())
-            .onTapGesture { if target(forward: forward) != nil { turn(forward: forward) } }
+            .highPriorityGesture(TapGesture().onEnded {
+                guard dx == 0, target(forward: forward) != nil else { return }
+                turn(forward: forward)
+            })
             .accessibilityElement()
             .accessibilityLabel(forward ? Text("Page suivante") : Text("Page précédente"))
             .accessibilityAddTraits(.isButton)

@@ -130,6 +130,7 @@ jobs:
           grep -E "Test Case .*(passed|failed)|error:|\*\* TEST" parcours.log > parcours.txt
           tail -40 parcours.txt; exit $S
       - name: "Étape 3 · Fluidité (Release, rapport seulement)"
+        id: fluidite
         # Le simulateur de GitHub n'a pas de carte graphique : mesure indicative, jugée sur l'iPhone
         if: inputs.etape == 'fluidite' || ((inputs.etape == '' || inputs.etape == 'toutes') && steps.parcours.outcome == 'success')
         continue-on-error: true
@@ -144,7 +145,20 @@ jobs:
       - name: Bilan des étapes
         if: always()
         run: |
-          L="${{ steps.logique.outcome }}"; P="${{ steps.parcours.outcome }}"
+          L="${{ steps.logique.outcome }}"; P="${{ steps.parcours.outcome }}"; F="${{ steps.fluidite.outcome }}"
+          # Tableau visible sur la page du lancement (Summary) : chaque étape, son résultat, ses chiffres
+          ic() { case "$1" in success) echo "✅ réussie";; failure) echo "❌ échec";; skipped|"") echo "⏭️ non lancée";; *) echo "$1";; esac; }
+          nb() { [ -f "$1" ] && echo "$(grep -c ' passed ' "$1") réussis, $(grep -c ' failed ' "$1") en échec" || echo "–"; }
+          {
+            echo "## Tests de ${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
+            echo "| Étape | Résultat | Détail |"
+            echo "|---|---|---|"
+            echo "| 1 · Logique (tests unitaires) | $(ic "$L") | $(nb logique.txt) |"
+            echo "| 2 · Parcours (robot sur iPhone simulé) | $(ic "$P") | $(nb parcours.txt) |"
+            echo "| 3 · Fluidité (indicatif, non bloquant) | $(ic "$F") | $(grep -h MESURE fluidite.txt 2>/dev/null | tr '\n' ' ' || true) |"
+            echo ""
+            echo "Rapports complets, captures et journal : release **tests**."
+          } >> "$GITHUB_STEP_SUMMARY"
           echo "Logique : ${L:-non lancée} · Parcours : ${P:-non lancé}"
           # Bloquant : les étapes lancées doivent toutes réussir
           S=0; for o in "$L" "$P"; do [ "$o" = failure ] && S=1; done

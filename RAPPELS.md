@@ -38,6 +38,7 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 ## Erreurs ouvertes (à vérifier sur l'iPhone après installation)
 - ~~15/12, v2.2.0 — Page Rangs, à-coups au défilement.~~ Fermée le 16/12 : « Fluide » sur l'iPhone de Yen.
 - ~~**16/12, v2.3.0 — Repos absents dans les supersets de force.**~~ Fermée le 16/12 : Yen confirme que les repos étaient là avec « Fait » ; c'était bien le glissement qui les sautait. Corrigé (glisser = avancer comme « Fait »). À revérifier au prochain essai sur l'iPhone.
-- **16/12, v2.3.0 — Décocher un exercice ne retirait pas l'XP.** Cause : l'enregistrement reprenait les séries notées par le coach quand le résultat était effacé. Corrigé en local (décocher efface aussi ces séries). À vérifier sur l'iPhone après le prochain build.
-- **16/12, v2.3.0 — Deuxième séance du même jour écrasait la première.** Corrigé en local (gardée à côté, « Refaire » sur l'accueil). À vérifier sur l'iPhone.
+- ~~**16/12, v2.3.0 — Décocher un exercice ne retirait pas l'XP.**~~ Fermée 16/12 (Yen : OK).
+- **16/12, v2.4.0 — Yen ne gagne pas d'XP du tout.** Pistes : étapes cochées sur Aujourd'hui sans le coach ou trop vite (XP refusée), plafond de 2 séances / 24 h. La 2.5.0 affiche la raison dans le bandeau ; demander à Yen ce qu'il lit, ou son export (Profil › Mes données) pour calculer.
+- ~~**16/12, v2.3.0 — Deuxième séance du même jour écrasait la première.**~~ Fermée 16/12 (Yen : OK).
 - **À vérifier au prochain essai — Entraînement en direct (iOS 26).** La Concentration Fitness s'active-t-elle au lancement du coach et se coupe-t-elle à la fin ? Une seule séance dans Santé ? (pas testable dans le simulateur)
