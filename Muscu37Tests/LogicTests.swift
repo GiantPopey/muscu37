@@ -707,16 +707,6 @@ final class AbsenceTests: XCTestCase {
         XCTAssertEqual(f.absences.count, 1)
         XCTAssertEqual(f.absences.first?.end, D.string(end))
     }
-
-    /// Le raccourci de Concentration reçoit son nom et « on »/« off », puis revient dans l'app
-    func testSportFocusURL() throws {
-        let u = try XCTUnwrap(SportFocus.url("off", shortcut: "Muscu Sport"))
-        let q = URLComponents(url: u, resolvingAgainstBaseURL: false)?.queryItems ?? []
-        XCTAssertEqual(u.scheme, "shortcuts")
-        XCTAssertEqual(q.first { $0.name == "name" }?.value, "Muscu Sport")
-        XCTAssertEqual(q.first { $0.name == "text" }?.value, "off")
-        XCTAssertEqual(q.first { $0.name == "x-success" }?.value, "muscu37://")
-    }
 }
 
 final class UncheckTests: XCTestCase {

@@ -516,7 +516,7 @@ struct CatchUpSheet: View {
                         .font(.headline)
                         .disabled(!fits || busy)
                         .accessibilityIdentifier("rattrapage-enregistrer")
-                    Button("Je n'ai rien fait de plus") { picked = []; save() }
+                    Button("Rien de plus · enregistrer la séance") { picked = []; save() }
                         .disabled(busy)
                 }
             }

@@ -96,7 +96,6 @@ struct Muscu37App: App {
                 .onChange(of: scenePhase) { _, phase in
                     guard !Store.isUITest else { return }
                     if phase == .active {
-                        SportFocus.expire()
                         // Séance ouverte depuis plus de 6 h pendant que l'app dormait : enregistrée et fermée
                         let e = CoachEngine.shared
                         if e.active, !e.free, !store.draft(e.dayId, e.week).isOpen() { e.quit() }

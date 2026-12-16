@@ -546,7 +546,6 @@ final class Store {
     /// Termine la séance : enregistre ce qui est fait (séries en cours comprises)
     @discardableResult
     func finishSession(day: Day, week: String) -> LogItem? {
-        Task { @MainActor in SportFocus.off() }
         let d = draft(day.id, week)
         var log = buildLog(day: day, week: week, d, date: draftDate(day.id, week))
         guard !log.entries.isEmpty else { return nil }
@@ -563,7 +562,6 @@ final class Store {
     func abandonSession(day: String, week: String) {
         data.coach = nil
         clearDraft(day, week)
-        Task { @MainActor in SportFocus.off() }
     }
 
     private func clearDraft(_ day: String, _ week: String) {

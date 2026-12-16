@@ -507,7 +507,6 @@
 "Trop d'étapes pour %@ d'absence : décoche-en une." = "Too many steps for %@ away: untick one.";
 "Enregistrement…" = "Saving…";
 "Enregistrer la séance" = "Save workout";
-"Je n'ai rien fait de plus" = "I didn't do anything else";
 "Tu as continué sans l'appli ?" = "Did you keep going without the app?";
 "Renouveler l'app" = "Renew the app";
 "Muscu 3/7 expire dans 3 h (%@). Active LocalDevVPN puis ouvre SideStore pour la renouveler." = "Muscu 3/7 expires in 3 h (%@). Turn on LocalDevVPN, then open SideStore to renew it.";
@@ -628,10 +627,6 @@
 "Toujours d'actualité ? Sans réponse, la pause est maintenue jusqu'au %@." = "Still on? With no answer, the break stays until %@.";
 "Oui, toujours" = "Yes, still on";
 "Non, annuler la pause" = "No, cancel the break";
-"Concentration" = "Focus";
-"Concentration Sport pendant la séance" = "Fitness Focus during the session";
-"Nom du raccourci" = "Shortcut name";
-"Tester le raccourci" = "Test the shortcut";
 "Faire défiler les mois ou choisir une date" = "Scroll through months or pick a date";
 "Séance enregistrée" = "Session saved";
 "%lld exercices faits · toucher pour modifier" = "%lld exercises done · tap to edit";
@@ -662,3 +657,5 @@
 "On alterne des **cycles complets**, jamais série par série. Le changement de poste sert de repos." = "Alternate **full cycles**, never set by set. Switching stations is your rest.";
 "Un exercice lourd en début de séance. Le format alterne à chaque tour du programme (semaine A, puis semaine B) :" = "A heavy exercise at the start of the session. The format alternates with each round of the programme (week A, then week B):";
 "La séance n'est pas encore close : chaque étape cochée ici rapporte 20 XP, sans bonus « parfait » ni record (sauf si ta montre confirme l'effort). Une fois la séance enregistrée, cocher n'ajoute plus d'XP." = "The session isn't closed yet: each step checked here gives 20 XP, without the “perfect” bonus or records (unless your watch confirms the effort). Once the session is saved, checking adds no XP.";
+
+"Rien de plus · enregistrer la séance" = "Nothing more · save the session";

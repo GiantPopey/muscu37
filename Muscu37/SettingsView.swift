@@ -356,7 +356,6 @@ struct SessionSettingsView: View {
             } footer: {
                 Text("Si une série reste ouverte sans action, l'app te demande si tu es toujours là, dans le ton choisi pour les relances. Sans réponse 20 minutes plus tard, le coach se ferme et la séance reste en cours : tu la reprends d’un toucher.")
             }
-            SportFocusSettings()
         }
         .navigationTitle("Échauffement et séance")
     }
