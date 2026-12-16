@@ -69,7 +69,7 @@ struct TodayView: View {
                             .padding(14).card()
                         }
                         .buttonStyle(.plain)
-                        .accessibilityIdentifier("seance-enregistree")
+                        .accessibilityIdentifier("seance-du-jour")
                     }
 
                     HStack {

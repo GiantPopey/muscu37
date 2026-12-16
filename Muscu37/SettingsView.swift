@@ -11,11 +11,9 @@ struct ProfileView: View {
     @State private var library = false
     @State private var camera = false
     @State private var files = false
-    @AppStorage("memoVisible") private var memoVisible = true
     @State private var resetSheet = false
     @State private var viewer = false
     @State private var cropping: CropSource?
-    @State private var editor = false
     @State private var name = ""
 
     var body: some View {
@@ -42,6 +40,14 @@ struct ProfileView: View {
                                 }
                                 Button { library = true } label: { Label("Choisir dans Photos", systemImage: "photo.on.rectangle") }
                                 Button { files = true } label: { Label("Choisir un fichier", systemImage: "folder") }
+                                if store.data.profile.hasPhoto {
+                                    Divider()
+                                    Button(role: .destructive) {
+                                        try? FileManager.default.removeItem(at: store.photoURL)
+                                        store.data.profile.hasPhoto = false
+                                        store.save()
+                                    } label: { Label("Retirer la photo", systemImage: "trash") }
+                                }
                             } label: {
                                 Image(systemName: "camera.fill").font(.caption.bold()).foregroundStyle(.white)
                                     .frame(width: 30, height: 30).background(Circle().fill(T.accent))
@@ -64,15 +70,6 @@ struct ProfileView: View {
                         .buttonStyle(.plain)
                         ProgressView(value: min(max(p.levelProgress, 0), 1)).tint(T.accent).frame(maxWidth: 220)
                         Text("\(p.levelEnd - p.xp) XP avant le niveau \(p.level + 1)").font(.caption).foregroundStyle(T.sub)
-                        if store.data.profile.hasPhoto {
-                            Button("Retirer la photo", role: .destructive) {
-                                try? FileManager.default.removeItem(at: store.photoURL)
-                                store.data.profile.hasPhoto = false
-                                store.save()
-                            }
-                            .font(.footnote)
-                            .buttonStyle(.borderless)
-                        }
                     }
                     .frame(maxWidth: .infinity)
                     .listRowBackground(Color.clear)
@@ -84,37 +81,18 @@ struct ProfileView: View {
                         stat("\(p.weeksStreak)", L("semaines d'affilée"))
                     }
                 }
-                Section("Mon programme") {
-                    Button { editor = true } label: { row(L("Modifier les séances"), "square.and.pencil", L("4 jours")) }
-                    NavigationLink { SkinsView() } label: { row(L("Barres à débloquer"), "sparkles", Skins.get(store.data.skin).name) }
-                    // Vacances ou blessure : bien en vue, avec la période en cours ou la prochaine
-                    NavigationLink { AbsencesView() } label: {
-                        row(L("Vacances ou blessure"), "beach.umbrella.fill", absenceSummary)
-                    }
-                    .accessibilityIdentifier("absences")
-                }
-                Section("Réglages") {
-                    NavigationLink { SoundSettingsView() } label: { row(String(localized: "Son du minuteur"), "speaker.wave.2.fill", Prefs.choice.label) }
-                    NavigationLink { SessionSettingsView() } label: { row(String(localized: "Échauffement et séance"), "flame", "") }
-                    NavigationLink { MotivationView() } label: { row(L("Motivation et relances"), "flame.fill", "") }
-                    NavigationLink { RappelsView() } label: { row(L("Rappels de séance et de pesée"), "bell.badge.fill", "\(store.data.rappels.count)") }
-                    // Bulle « ? » masquée en la glissant sur la croix : on la fait revenir ici
-                    Toggle(isOn: $memoVisible) {
-                        Label { Text("Bouton d'aide").foregroundStyle(T.ink) } icon: { Image(systemName: "questionmark.bubble.fill").foregroundStyle(T.accent) }
-                    }
-                    .tint(T.accent)
-                    .accessibilityIdentifier("bouton-aide")
-                }
+                // Entraînement, notifications et apparence : une seule page
                 Section {
-                    Picker("Planche des muscles", selection: Binding(get: { store.data.profile.sex ?? "h" }, set: {
-                        store.data.profile.sex = $0
-                        store.save()
-                    })) {
-                        Text("Homme").tag("h")
-                        Text("Femme").tag("f")
+                    NavigationLink { SettingsPage() } label: {
+                        HStack {
+                            Image(systemName: "gearshape.fill").foregroundStyle(T.accent).frame(width: 26)
+                            Text("Réglages").foregroundStyle(T.ink)
+                        }
                     }
+                    .accessibilityIdentifier("reglages")
                 }
                 SanteSection()
+                BackupSection()
                 Section {
                     Button("Réinitialiser des données…", role: .destructive) { resetSheet = true }
                         .accessibilityIdentifier("reinitialiser")
@@ -128,7 +106,6 @@ struct ProfileView: View {
             .navigationTitle("Profil")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Terminé") { saveName(); dismiss() } } }
-            .sheet(isPresented: $editor) { ProgramEditor(initialDay: "lun").environment(store) }
             .onAppear { name = store.data.profile.name }
             .photosPicker(isPresented: $library, selection: $photo, matching: .images)
             .fullScreenCover(isPresented: $camera) { CameraPicker { setPhoto($0) }.ignoresSafeArea() }
@@ -157,13 +134,6 @@ struct ProfileView: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { cropping = CropSource(image: o) }
     }
 
-    private var absenceSummary: String {
-        let today = D.string(Date())
-        if let a = store.data.absences.first(where: { $0.contains(today) }) { return String(localized: "Jusqu'au \(D.label(a.end))") }
-        if let a = store.data.absences.first(where: { $0.start > today }) { return String(localized: "Dès le \(D.label(a.start))") }
-        return ""
-    }
-
     private func saveName() {
         let n = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(30))
         guard n != store.data.profile.name else { return }
@@ -179,12 +149,97 @@ struct ProfileView: View {
         .frame(maxWidth: .infinity)
     }
 
+}
+
+/// Réglages regroupés : entraînement, notifications, apparence
+struct SettingsPage: View {
+    @Environment(Store.self) private var store
+    @AppStorage("memoVisible") private var memoVisible = true
+    @State private var editor = false
+
+    var body: some View {
+        List {
+            Section("Entraînement") {
+                Button { editor = true } label: { row(L("Modifier les séances"), "square.and.pencil", String(localized: "\(P.days.count) jours")) }
+                NavigationLink { SessionSettingsView() } label: { row(String(localized: "Échauffement et séance"), "stopwatch.fill", "") }
+                NavigationLink { SoundSettingsView() } label: { row(String(localized: "Son du minuteur"), "speaker.wave.2.fill", Prefs.choice.label) }
+                // Vacances ou blessure : avec la période en cours ou la prochaine
+                NavigationLink { AbsencesView() } label: { row(L("Vacances ou blessure"), "beach.umbrella.fill", absenceSummary) }
+                    .accessibilityIdentifier("absences")
+            }
+            Section("Notifications") {
+                NavigationLink { RappelsView() } label: { row(L("Rappels de séance et de pesée"), "bell.badge.fill", "\(store.data.rappels.count)") }
+                NavigationLink { MotivationView() } label: { row(L("Motivation et relances"), "flame.fill", "") }
+            }
+            Section("Apparence") {
+                NavigationLink { SkinsView() } label: { row(L("Barres à débloquer"), "sparkles", Skins.get(store.data.skin).name) }
+                Picker(selection: Binding(get: { store.data.profile.sex ?? "h" }, set: {
+                    store.data.profile.sex = $0
+                    store.save()
+                })) {
+                    Text("Homme").tag("h")
+                    Text("Femme").tag("f")
+                } label: {
+                    Label { Text("Planche des muscles").foregroundStyle(T.ink) } icon: { Image(systemName: "figure.stand").foregroundStyle(T.accent) }
+                }
+                // Bulle « ? » masquée en la glissant sur la croix : on la fait revenir ici
+                Toggle(isOn: $memoVisible) {
+                    Label { Text("Bouton d'aide").foregroundStyle(T.ink) } icon: { Image(systemName: "questionmark.bubble.fill").foregroundStyle(T.accent) }
+                }
+                .tint(T.accent)
+                .accessibilityIdentifier("bouton-aide")
+            }
+        }
+        .navigationTitle("Réglages")
+        .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $editor) { ProgramEditor(initialDay: P.days.first?.id ?? "lun").environment(store) }
+    }
+
+    private var absenceSummary: String {
+        let today = D.string(Date())
+        if let a = store.data.absences.first(where: { $0.contains(today) }) { return String(localized: "Jusqu'au \(D.label(a.end))") }
+        if let a = store.data.absences.first(where: { $0.start > today }) { return String(localized: "Dès le \(D.label(a.start))") }
+        return ""
+    }
+
     private func row(_ t: String, _ icon: String, _ v: String) -> some View {
         HStack {
             Image(systemName: icon).foregroundStyle(T.accent).frame(width: 26)
             Text(t).foregroundStyle(T.ink)
             Spacer()
             Text(v).foregroundStyle(T.sub)
+        }
+    }
+}
+
+/// Exporter et importer une sauvegarde
+struct BackupSection: View {
+    @Environment(Store.self) private var store
+    @State private var exportSheet = false
+    @State private var importText = ""
+    @State private var importMsg = ""
+
+    var body: some View {
+        Section {
+            // On choisit ce qu'on exporte
+            Button { exportSheet = true } label: { Label("Exporter mes données…", systemImage: "square.and.arrow.up") }
+                .sheet(isPresented: $exportSheet) { ExportSheet().environment(store) }
+            TextField("Colle ici une sauvegarde (app web ou iPhone)", text: $importText, axis: .vertical)
+                .lineLimit(2...6)
+            Button("Importer la sauvegarde") {
+                if let n = store.importJSON(importText) {
+                    importMsg = String(localized: "\(n) séances importées.")
+                    importText = ""
+                } else {
+                    importMsg = L("Texte non reconnu.")
+                }
+            }
+            .disabled(importText.isEmpty)
+            if !importMsg.isEmpty { Text(importMsg).font(.footnote).foregroundStyle(T.sub) }
+        } header: {
+            Text("Mes données")
+        } footer: {
+            Text("Tes données restent sur ce téléphone. Exporte-les de temps en temps : si l'app est supprimée, elles sont perdues.")
         }
     }
 }
@@ -337,11 +392,6 @@ struct MotivationView: View {
                 Text("Si je ne viens plus")
             } footer: {
                 Text("Au plus un message tous les 2 jours, 8 au total, puis plus rien.")
-            }
-            Section {
-                NavigationLink { AbsencesView() } label: { Label("Vacances ou blessure", systemImage: "beach.umbrella.fill") }
-            } footer: {
-                Text("Pendant une absence, aucun message de relance.")
             }
         }
         .navigationTitle("Motivation")

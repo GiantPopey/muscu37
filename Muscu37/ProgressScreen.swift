@@ -218,31 +218,10 @@ struct ProgressScreen: View {
 
     private var backupSection: some View {
         Section {
-            // On choisit ce qu'on exporte (séances, pesées, programme)
-            Button { exportSheet = true } label: {
-                Label("Exporter mes données…", systemImage: "square.and.arrow.up")
-            }
-            .sheet(isPresented: $exportSheet) { ExportSheet().environment(store) }
-            TextField("Colle ici une sauvegarde (app web ou iPhone)", text: $importText, axis: .vertical)
-                .lineLimit(2...6)
-            Button("Importer la sauvegarde") {
-                if let n = store.importJSON(importText) {
-                    importMsg = String(localized: "\(n) séances importées.")
-                    importText = ""
-                    exKey = store.exerciseKeys.first ?? ""
-                } else {
-                    importMsg = L("Texte non reconnu.")
-                }
-                hideKeyboard()
-            }
-            .disabled(importText.isEmpty)
-            if !importMsg.isEmpty {
-                Text(importMsg).font(.footnote).foregroundColor(.secondary)
-            }
-        } header: {
-            Text("Sauvegarde")
+            Button { exportSheet = true } label: { Label("Exporter mes données…", systemImage: "square.and.arrow.up") }
+                .sheet(isPresented: $exportSheet) { ExportSheet().environment(store) }
         } footer: {
-            Text("Tes données restent sur ce téléphone. Exporte-les de temps en temps : si l'app est supprimée, elles sont perdues.")
+            Text("Importer et réinitialiser : Profil › Mes données.")
         }
     }
 
