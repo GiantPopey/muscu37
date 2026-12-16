@@ -278,7 +278,7 @@ struct CalendarCard: View {
     @State private var scroller = false
     private var cal: Calendar {
         var c = Calendar(identifier: .iso8601)
-        c.locale = Locale(identifier: "fr_BE")
+        c.locale = .current
         c.timeZone = .current
         return c
     }
@@ -411,11 +411,7 @@ struct CalendarCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func planned(_ d: Date) -> Day? {
-        let wd = (cal.component(.weekday, from: d) + 5) % 7 + 1
-        let ids = [1: "lun", 2: "mar", 4: "jeu", 6: "sam"]
-        return ids[wd].map { P.day($0) }
-    }
+    private func planned(_ d: Date) -> Day? { store.plannedDay(on: D.string(d)) }
 
     private func month(_ byDate: [String: LogItem]) -> some View {
         let now = anchor
@@ -452,6 +448,7 @@ struct CalendarCard: View {
                 legend(T.accent, L("Haut"), dashed: false)
                 legend(T.ink, L("Bas"), dashed: false)
                 legend(Color(hex: 0xA8A8A3), L("Prévue"), dashed: true)
+                if store.data.absences.isEmpty == false { legend(T.line, L("Absence"), dashed: false) }
             }
             .font(.caption)
         }
@@ -463,7 +460,8 @@ struct CalendarCard: View {
         let today = cal.isDateInToday(d)
         let future = d > Date() && !today
         let plan = planned(d)
-        let fill: Color = log.map { P.day($0.day).upper ? T.accent : T.ink } ?? .clear
+        let away = store.absence(on: d) != nil
+        let fill: Color = log.map { P.day($0.day).upper ? T.accent : T.ink } ?? (away ? T.line : .clear)
         return Text("\(cal.component(.day, from: d))")
             .font(.subheadline.weight(.bold))
             .foregroundStyle(log != nil ? .white : (today ? T.accent : (future ? T.ink : Color(hex: 0x8A8A8E))))
@@ -512,7 +510,7 @@ struct CalendarCard: View {
                     Circle().fill(log != nil ? (P.day(log!.day).upper ? T.accent : T.ink) : (plan != nil ? Color(hex: 0xD6D6D1) : T.line))
                         .frame(width: 10, height: 10)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(log.map { P.day($0.day).titleL } ?? plan?.titleL ?? L("Repos"))
+                        Text(log.map { P.day($0.day).titleL } ?? plan?.titleL ?? (store.absence(on: d).map { $0.kind == "blessure" ? L("Blessure") : L("Vacances") } ?? L("Repos")))
                             .font(.subheadline.bold()).foregroundStyle(log == nil && plan == nil ? Color(hex: 0x8A8A8E) : T.ink)
                         Text(log != nil ? L("Faite") : (plan != nil ? String(localized: "Prévue · ≈ \(P.dayMinutes(plan!, week: store.week)) min") : ""))
                             .font(.caption).foregroundStyle(T.sub)

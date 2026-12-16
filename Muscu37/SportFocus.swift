@@ -74,7 +74,7 @@ struct SportFocusSettings: View {
         } header: {
             Text("Concentration")
         } footer: {
-            Text("iOS ne permet pas à une app d'activer une Concentration : elle passe par un raccourci. Dans l'app Raccourcis, crée « \(shortcut) » : Si « Entrée du raccourci » est « on » → Activer Sport jusqu'à (Date actuelle + 3 heures) ; sinon → Désactiver Sport. L'app ouvre Raccourcis une seconde au début et à la fin de la séance, puis revient. Sans fin de séance, Sport s'arrête seul après 3 h.")
+            Text("iOS ne permet pas à une app d'activer une Concentration : elle passe par un raccourci. Dans l'app Raccourcis, crée « \(shortcut) » : Si « Entrée du raccourci » est « on » → Activer Sport jusqu'à (Date actuelle + 3 heures) ; sinon → Désactiver Sport. L'app ouvre Raccourcis une seconde au début et à la fin de la séance, puis revient. Sans fin de séance, Sport s'arrête seul après 3 h, même si la séance peut rester ouverte jusqu'à 6 h.")
         }
     }
 }

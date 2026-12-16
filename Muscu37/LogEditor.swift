@@ -51,7 +51,7 @@ struct LogEditor: View {
                 Section {
                     Button("Supprimer la séance", role: .destructive) { confirmDelete = true }
                 } footer: {
-                    Text("Une séance enregistrée garde au plus l'XP qu'elle avait : décocher en retire, cocher ou corriger n'en ajoute pas. Un exercice ajouté en plus compte dans l'historique et les charges, sans XP.")
+                    Text("Une séance enregistrée garde au plus l'XP qu'elle avait : décocher en retire, cocher ou corriger n'en ajoute pas. (Avant l'enregistrement, le rattrapage proposé au retour en rapporte encore.) Un exercice ajouté en plus compte dans l'historique et les charges, sans XP.")
                 }
             }
             .navigationTitle("\(D.label(log.date)) · \(day.titleL)")

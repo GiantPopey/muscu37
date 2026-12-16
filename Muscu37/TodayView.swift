@@ -19,6 +19,9 @@ struct TodayView: View {
         let blocks = day.blocks(week)
         let draft = store.draft(dayId, week)
         let advices = store.advices(day: day, week: week)
+        // Séance de ce jour déjà enregistrée aujourd'hui (et pas de nouvelle séance en cours)
+        let savedLog = store.openSession()?.day == dayId ? nil : store.todayLog(dayId)
+        let savedToday = savedLog.map { l in Set(l.entries.compactMap(\.step)).count }
         let doneCount = blocks.enumerated().filter { store.stepDone($0.element, fmt: P.fmt($0.element, upper: day.upper, week: week), draft) }.count
         NavigationStack {
           ScrollViewReader { proxy in
@@ -26,7 +29,7 @@ struct TodayView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     // Coach en route : la mini-barre du bas suffit, pas de deuxième carte
                     if !CoachEngine.shared.active, let o = store.openSession() { ongoing(o) }
-                    hero(day: day, week: week, blocks: blocks, done: doneCount)
+                    hero(day: day, week: week, blocks: blocks, done: doneCount, saved: savedToday)
                     musclesRow(day: day, week: week, draft: draft,
                                done: doneCount == blocks.count || store.data.logs.contains { $0.day == dayId && $0.date == Store.today() })
                     Picker("Jour", selection: $dayId) {
@@ -51,7 +54,7 @@ struct TodayView: View {
                     }
 
                     // Séance déjà enregistrée aujourd'hui : elle reste modifiable
-                    if let l = store.todayLog(dayId), store.openSession()?.day != dayId {
+                    if let l = savedLog {
                         Button { editLog = l } label: {
                             HStack(spacing: 12) {
                                 Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(T.ok)
@@ -212,7 +215,8 @@ struct TodayView: View {
         e.start(day: o.day, week: o.week, block: i, warm: false)
     }
 
-    private func hero(day: Day, week: String, blocks: [Block], done: Int) -> some View {
+    private func hero(day: Day, week: String, blocks: [Block], done draftDone: Int, saved: Int?) -> some View {
+        let done = saved.map { min($0, blocks.count) } ?? draftDone
         let heavyFmt = (week == "A") == day.upper ? "4×5" : "4×8"
         return ZStack(alignment: .bottomLeading) {
             RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Color(hex: 0xE6E6E1))
@@ -239,7 +243,9 @@ struct TodayView: View {
                         let i = blocks.indices.first { !store.stepDone(blocks[$0], fmt: P.fmt(blocks[$0], upper: day.upper, week: week), store.draft(dayId, week)) } ?? 0
                         launchCoach(store: store, ui: ui, day: day, week: week, block: i)
                     } label: {
-                        Label(done == 0 ? L("Démarrer") : L("Continuer"), systemImage: "play.fill")
+                        // Séance déjà enregistrée : on peut en refaire une, gardée à côté de la première
+                        Label(saved != nil ? L("Refaire") : (done == 0 ? L("Démarrer") : L("Continuer")),
+                              systemImage: saved != nil ? "arrow.clockwise" : "play.fill")
                             .font(.subheadline.weight(.heavy)).textCase(.uppercase)
                             .padding(.horizontal, 18).padding(.vertical, 13)
                             .background(Capsule().fill(T.accent)).foregroundStyle(.white)

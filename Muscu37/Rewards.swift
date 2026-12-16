@@ -71,8 +71,10 @@ enum Rewards {
                     if e.decl == true { declared.insert(k) }
                 }
                 // Étape déclarée après coup : seulement les XP d'étape terminée
-                // Au plus 8 étapes rapportées par séance
-                for k in byStep.keys.sorted().prefix(maxPaidSteps) {
+                // Au plus 8 étapes rapportées par séance : les 8 premières terminées
+                let order = l.order ?? []
+                let ranked = byStep.keys.sorted { (order.firstIndex(of: $0) ?? 10_000 + $0) < (order.firstIndex(of: $1) ?? 10_000 + $1) }
+                for k in ranked.prefix(maxPaidSteps) {
                     let r = byStep[k] ?? []
                     lx += declared.contains(k) ? (r.contains { $0 != "skip" } ? stepXP : 0) : stepXP(r)
                 }

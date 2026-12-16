@@ -477,7 +477,7 @@ struct CatchUpSheet: View {
             List {
                 Section {
                     Text("Ta séance \(d.titleL) est restée ouverte \(dur) sans action. Coche les étapes que tu as faites sans l'appli.")
-                    Text("Chaque étape cochée rapporte 20 XP, sans bonus « parfait » ni record.")
+                    Text("La séance n'est pas encore close : chaque étape cochée ici rapporte 20 XP, sans bonus « parfait » ni record (sauf si ta montre confirme l'effort). Une fois la séance enregistrée, cocher n'ajoute plus d'XP.")
                         .font(.caption).foregroundStyle(T.sub)
                 }
                 Section("Étapes non notées") {

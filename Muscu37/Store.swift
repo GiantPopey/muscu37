@@ -72,6 +72,8 @@ struct LogItem: Codable, Identifiable, Hashable {
     var auto: Bool? = nil
     /// XP de la séance au moment de l'enregistrement : une modification peut la baisser, jamais la monter
     var xpCap: Int? = nil
+    /// Ordre dans lequel les étapes ont été terminées (les 8 premières rapportent de l'XP)
+    var order: [Int]? = nil
 }
 
 struct BlockTiming: Codable, Hashable {
@@ -253,9 +255,9 @@ struct Absence: Codable, Identifiable, Hashable {
 
 /// Familles de données, à cocher pour réinitialiser ou exporter
 enum DataPart: String, CaseIterable, Identifiable {
-    case seances, enCours, pesees, programme, rappels, profil
+    case seances, enCours, pesees, programme, rappels, absences, profil
     var id: String { rawValue }
-    static let exportable: [DataPart] = [.seances, .pesees, .programme]
+    static let exportable: [DataPart] = [.seances, .pesees, .programme, .absences]
     var title: String {
         switch self {
         case .seances: return String(localized: "Séances, charges et XP")
@@ -263,6 +265,7 @@ enum DataPart: String, CaseIterable, Identifiable {
         case .pesees: return String(localized: "Pesées saisies dans l'app")
         case .programme: return String(localized: "Programme modifié")
         case .rappels: return String(localized: "Rappels")
+        case .absences: return String(localized: "Vacances et blessures")
         case .profil: return String(localized: "Profil, photo et barre")
         }
     }
@@ -273,6 +276,7 @@ enum DataPart: String, CaseIterable, Identifiable {
         case .pesees: return "scalemass.fill"
         case .programme: return "square.and.pencil"
         case .rappels: return "bell.fill"
+        case .absences: return "beach.umbrella.fill"
         case .profil: return "person.crop.circle.fill"
         }
     }
@@ -284,6 +288,7 @@ struct ExportFile: Codable {
     var weights: [Weigh]?
     var customEx: [String: String]?
     var program: [Day]?
+    var absences: [Absence]?
 }
 
 struct WeekPoint: Identifiable {
@@ -518,10 +523,10 @@ final class Store {
             let date = String(k.prefix(10))
             let rest = String(k.dropFirst(10))
             let day = String(rest.dropLast()), wk = String(rest.suffix(1))
-            guard Store.validDate(date), P.defaultDays.contains(where: { $0.id == day }), ["A", "B"].contains(wk),
-                  !data.logs.contains(where: { $0.id == date + "-" + day }) else { continue }
+            guard Store.validDate(date), P.defaultDays.contains(where: { $0.id == day }), ["A", "B"].contains(wk) else { continue }
             var log = buildLog(day: P.day(day), week: wk, d, date: date, live: false)
             guard !log.entries.isEmpty else { continue }
+            log.id = uniqueLogId(log.id)
             log.auto = true
             data.logs.append(log)
             data.summary = log.id
@@ -543,9 +548,10 @@ final class Store {
     func finishSession(day: Day, week: String) -> LogItem? {
         Task { @MainActor in SportFocus.off() }
         let d = draft(day.id, week)
-        let log = buildLog(day: day, week: week, d, date: draftDate(day.id, week))
+        var log = buildLog(day: day, week: week, d, date: draftDate(day.id, week))
         guard !log.entries.isEmpty else { return nil }
-        data.logs.removeAll { $0.id == log.id }
+        // Deuxième séance du même jour : gardée à côté de la première, jamais à sa place
+        log.id = uniqueLogId(log.id)
         data.logs.append(log)
         advanceCycle(after: log)
         if data.coach?.day == day.id { data.coach = nil }
@@ -573,7 +579,8 @@ final class Store {
             let date = String(k.prefix(10)), rest = String(k.dropFirst(10))
             guard rest.count > 1 else { continue }
             let day = String(rest.dropLast()), wk = String(rest.suffix(1))
-            if data.logs.contains(where: { $0.id == date + "-" + day }) { continue }
+            // Brouillon déjà enregistré (séance commencée avant la séance enregistrée) : rien d'ouvert
+            if data.logs.contains(where: { $0.date == date && $0.day == day && ($0.start ?? .distantPast) >= (d.started ?? .distantFuture) }) { continue }
             return (day, wk, d)
         }
         return nil
@@ -734,6 +741,9 @@ final class Store {
             }
         }
         var log = LogItem(id: date + "-" + day.id, date: date, day: day.id, week: week, entries: entries)
+        // Étapes récompensées d'abord, dans l'ordre où elles ont été terminées, puis les autres
+        let steps = Set(entries.compactMap(\.step))
+        log.order = d.rewarded.filter(steps.contains) + steps.subtracting(d.rewarded).sorted()
         let real = d.times.filter { !$0.warm }
         log.start = d.started ?? d.times.map(\.s).min()
         log.end = live ? Date() : (d.lastActivity ?? log.start)
@@ -756,7 +766,8 @@ final class Store {
         if parts.contains(.enCours) { data.drafts = [:]; data.coach = nil }
         if parts.contains(.pesees) { data.weights.removeAll { $0.source != "sante" } }
         if parts.contains(.programme) { data.program = nil; data.customEx = [:]; data.flip = false; applyProgram() }
-        if parts.contains(.rappels) { data.rappels = []; data.absences = []; RappelPlanner.reschedule([]); Absences.reschedule(self) }
+        if parts.contains(.rappels) { data.rappels = []; RappelPlanner.reschedule([]) }
+        if parts.contains(.absences) { data.absences = []; data.pauseUntil = nil; Absences.reschedule(self); Relances.reschedule(self) }
         if parts.contains(.profil) {
             data.profile = Profile(); data.skin = "acier"
             try? FileManager.default.removeItem(at: photoURL)
@@ -815,12 +826,48 @@ final class Store {
         saveLog(l)
     }
 
-    /// Séance enregistrée aujourd'hui pour ce jour du programme
+    /// Dernière séance enregistrée aujourd'hui pour ce jour du programme
     func todayLog(_ day: String) -> LogItem? {
-        data.logs.first { $0.day == day && $0.date == Store.today() }
+        data.logs.filter { $0.day == day && $0.date == Store.today() }.max { ($0.start ?? .distantPast) < ($1.start ?? .distantPast) }
+    }
+
+    /// Séance prévue ce jour-là : les jours d'entraînement du programme (lun, mar, jeu, sam),
+    /// remplis dans l'ordre du programme à partir de la prochaine séance. Une séance manquée décale les suivantes.
+    func plannedDay(on date: String) -> Day? {
+        let today = Store.today()
+        guard date >= today, !P.days.isEmpty else { return nil }
+        var cal = Calendar(identifier: .iso8601)
+        cal.timeZone = .current
+        let slots: Set<Int> = [1, 2, 4, 6]
+        var idx = P.days.firstIndex { $0.id == nextDayId() } ?? 0
+        var cur = D.date(today)
+        // Séance déjà faite aujourd'hui : la prochaine commence demain
+        if data.logs.contains(where: { $0.date == today }) { cur = cal.date(byAdding: .day, value: 1, to: cur) ?? cur }
+        for _ in 0..<800 {
+            let k = D.string(cur)
+            if k > date { return nil }
+            let wd = (cal.component(.weekday, from: cur) + 5) % 7 + 1
+            // Pas de séance prévue pendant une absence : le programme reprend après
+            if slots.contains(wd), !data.absences.contains(where: { $0.contains(k) }) {
+                if k == date { return P.days[idx] }
+                idx = (idx + 1) % P.days.count
+            }
+            guard let n = cal.date(byAdding: .day, value: 1, to: cur) else { return nil }
+            cur = n
+        }
+        return nil
+    }
+
+    /// Identifiant libre : « date-jour », sinon « date-jour-2 », « -3 »…
+    func uniqueLogId(_ base: String) -> String {
+        var id = base, n = 2
+        while data.logs.contains(where: { $0.id == id }) { id = base + "-\(n)"; n += 1 }
+        return id
     }
 
     func deleteLog(_ id: String) {
+        // L'entraînement écrit dans Santé (et Strava, s'il est relié) part avec la séance
+        if let l = log(id), let s = l.start, let e = l.end, !Store.isUITest { Sante.shared.deleteWorkout(start: s, end: e) }
         data.logs.removeAll { $0.id == id }
         save()
     }
@@ -953,7 +1000,8 @@ final class Store {
         let e = ExportFile(v: 2, logs: parts.contains(.seances) ? data.logs : nil,
                            weights: parts.contains(.pesees) ? data.weights : nil,
                            customEx: parts.contains(.programme) ? data.customEx : nil,
-                           program: parts.contains(.programme) ? data.program : nil)
+                           program: parts.contains(.programme) ? data.program : nil,
+                           absences: parts.contains(.absences) ? data.absences : nil)
         guard let d = try? JSONEncoder().encode(e) else { return "{}" }
         return String(decoding: d, as: UTF8.self)
     }
@@ -1011,6 +1059,13 @@ final class Store {
             data.weights.removeAll { $0.id == w.id }
             data.weights.append(w)
         }
+        // Absences importées : dates valides seulement, au plus 500
+        for a in (e.absences ?? []).prefix(500) where Store.validDate(a.start) && Store.validDate(a.end) && a.start <= a.end && ["vacances", "blessure"].contains(a.kind) {
+            data.absences.removeAll { $0.id == a.id }
+            data.absences.append(a)
+        }
+        data.absences.sort { $0.start < $1.start }
+        Absences.reschedule(self)
         if let p = e.program, p.count == P.defaultDays.count,
            p.allSatisfy({ d in P.defaultDays.contains { $0.id == d.id } && d.plan.count <= 20 && d.plan.allSatisfy { $0.ex.allSatisfy(P.known) } }) {
             data.program = p

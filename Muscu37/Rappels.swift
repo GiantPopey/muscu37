@@ -49,7 +49,7 @@ enum RappelPlanner {
     static var calendar: Calendar {
         var c = Calendar(identifier: .iso8601)
         c.timeZone = .current
-        c.locale = Locale(identifier: "fr_BE")
+        c.locale = .current
         return c
     }
 

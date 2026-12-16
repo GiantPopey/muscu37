@@ -109,6 +109,16 @@ final class Sante {
         }
     }
 
+    /// Retire de Santé l'entraînement d'une séance supprimée (seulement ceux écrits par l'app, sur ses horaires)
+    func deleteWorkout(start: Date, end: Date) {
+        guard available else { return }
+        let pred = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            HKQuery.predicateForSamples(withStart: start.addingTimeInterval(-1), end: end.addingTimeInterval(1), options: [.strictStartDate, .strictEndDate]),
+            HKQuery.predicateForObjects(from: HKSource.default())
+        ])
+        store.deleteObjects(of: HKObjectType.workoutType(), predicate: pred) { _, _, _ in }
+    }
+
     /// Importe les pesées de Santé dans l'app (une saisie manuelle du même jour reste prioritaire).
     func syncWeights(into s: Store) async {
         guard Sante.enabled else { return }

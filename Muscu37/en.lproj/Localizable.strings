@@ -655,3 +655,10 @@
 "Dans le programme" = "In the programme";
 "Au plus 8 étapes rapportent de l'XP dans une séance." = "At most 8 steps give XP in a session.";
 "Aujourd'hui seulement" = "Today only";
+"Refaire" = "Redo";
+"Superset, changement de poste" = "Superset, switching station";
+"Un seul exercice, entre deux cycles" = "Single exercise, between cycles";
+"Vacances et blessures" = "Holidays and injuries";
+"On alterne des **cycles complets**, jamais série par série. Le changement de poste sert de repos." = "Alternate **full cycles**, never set by set. Switching stations is your rest.";
+"Un exercice lourd en début de séance. Le format alterne à chaque tour du programme (semaine A, puis semaine B) :" = "A heavy exercise at the start of the session. The format alternates with each round of the programme (week A, then week B):";
+"La séance n'est pas encore close : chaque étape cochée ici rapporte 20 XP, sans bonus « parfait » ni record (sauf si ta montre confirme l'effort). Une fois la séance enregistrée, cocher n'ajoute plus d'XP." = "The session isn't closed yet: each step checked here gives 20 XP, without the “perfect” bonus or records (unless your watch confirms the effort). Once the session is saved, checking adds no XP.";

@@ -12,7 +12,7 @@ struct MonthScroller: View {
 
     private var cal: Calendar {
         var c = Calendar(identifier: .iso8601)
-        c.locale = Locale(identifier: "fr_BE")
+        c.locale = .current
         c.timeZone = .current
         return c
     }

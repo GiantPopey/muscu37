@@ -813,3 +813,45 @@ final class XPCapTests: XCTestCase {
         XCTAssertEqual(d.blocks("A", on: "2026-12-17").count, P.days[0].blocks("A", on: "2026-12-17").count)
     }
 }
+
+final class ConsistencyTests: XCTestCase {
+    /// Une deuxième séance du même jour est gardée à côté de la première
+    func testSecondSessionSameDayIsKept() {
+        let s = Store()
+        let saved = s.data
+        defer { s.data = saved; s.save() }
+        s.data.logs = [LogItem(id: "2026-12-16-lun", date: "2026-12-16", day: "lun", week: "A", entries: [])]
+        XCTAssertEqual(s.uniqueLogId("2026-12-16-lun"), "2026-12-16-lun-2")
+        XCTAssertEqual(s.uniqueLogId("2026-12-16-mar"), "2026-12-16-mar")
+    }
+
+    /// Les séances prévues suivent l'ordre du programme sur les jours d'entraînement, et sautent les absences
+    func testPlannedDaysFollowProgramOrder() throws {
+        let s = Store()
+        let saved = s.data
+        defer { s.data = saved; s.save() }
+        s.data.logs = []
+        s.data.absences = []
+        var cal = Calendar(identifier: .iso8601)
+        cal.timeZone = .current
+        let days = (0..<14).compactMap { cal.date(byAdding: .day, value: $0, to: Date()) }.map(D.string)
+        let planned = days.compactMap { s.plannedDay(on: $0)?.id }
+        XCTAssertEqual(Array(planned.prefix(4)), P.days.prefix(4).map(\.id))
+        let first = try XCTUnwrap(days.first { s.plannedDay(on: $0) != nil })
+        s.data.absences = [Absence(start: first, end: first, kind: "vacances")]
+        XCTAssertNil(s.plannedDay(on: first))
+        XCTAssertEqual(days.compactMap { s.plannedDay(on: $0)?.id }.first, P.days.first?.id)
+    }
+
+    /// Les absences partent dans l'export et reviennent à l'import
+    func testAbsencesExportAndImport() {
+        let s = Store()
+        let saved = s.data
+        defer { s.data = saved; s.save() }
+        s.data.absences = [Absence(start: "2027-01-02", end: "2027-01-09", kind: "blessure")]
+        let json = s.exportJSON([.absences])
+        s.data.absences = []
+        _ = s.importJSON(json)
+        XCTAssertEqual(s.data.absences.map(\.kind), ["blessure"])
+    }
+}

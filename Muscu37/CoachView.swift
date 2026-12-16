@@ -417,7 +417,7 @@ struct MemoView: View {
                     }
                     card(L("2 · Une étape superset")) {
                         ForEach(Array([(L("≈ 2 min"), L("Cycle 1 · exercice A"), 0), ("30 s", L("Change de poste"), 2), (L("≈ 2 min"), L("Cycle 1 · exercice B"), 1),
-                                       (L("2 min 30"), L("Repos"), 2), (L("≈ 2 min"), L("Cycle 2 · exercice A"), 0), ("30 s", L("Change de poste"), 2),
+                                       ("30 s", L("Change de poste"), 2), (L("≈ 2 min"), L("Cycle 2 · exercice A"), 0), ("30 s", L("Change de poste"), 2),
                                        (L("≈ 2 min"), L("Cycle 2 · exercice B"), 1)].enumerated()), id: \.offset) { _, r in
                             HStack(spacing: 10) {
                                 Text(r.0).font(.caption.bold()).foregroundStyle(T.sub).frame(width: 64, alignment: .trailing)
@@ -428,14 +428,14 @@ struct MemoView: View {
                                     .foregroundStyle(r.2 == 0 ? T.accentDark : (r.2 == 1 ? .white : Color(hex: 0x3A3A3C)))
                             }
                         }
-                        Text("On alterne des **cycles complets**, jamais série par série.")
+                        Text("On alterne des **cycles complets**, jamais série par série. Le changement de poste sert de repos.")
                     }
                     card(L("3 · Quelle charge ?")) {
                         Text("≈ 70 % du max").font(T.display(36)).foregroundStyle(T.accent)
                         Text("Une charge que tu pourrais soulever **10 à 12 fois** d'affilée. La série de 7 doit être dure mais propre. Ton ressenti après chaque exercice aide l'app à ajuster.")
                     }
                     card(L("4 · L'étape Force")) {
-                        Text("Un exercice lourd en début de séance. Le format alterne chaque semaine :")
+                        Text("Un exercice lourd en début de séance. Le format alterne à chaque tour du programme (semaine A, puis semaine B) :")
                         Grid(horizontalSpacing: 0, verticalSpacing: 0) {
                             GridRow { cell("", true); cell(L("Haut"), true); cell(L("Bas"), true) }
                             GridRow { cell(L("Semaine A"), false, bold: true); cell("4 × 5", false, accent: true); cell("4 × 8", false) }
@@ -444,7 +444,7 @@ struct MemoView: View {
                         .clipShape(RoundedRectangle(cornerRadius: 12))
                     }
                     card(L("5 · Les repos")) {
-                        ForEach(Array([(L("Entre deux séries 3/7"), "15 s"), (L("Changement d'exercice"), "30 s"), (L("Entre deux cycles"), L("2 min 30")),
+                        ForEach(Array([(L("Entre deux séries 3/7"), "15 s"), (L("Superset, changement de poste"), "30 s"), (L("Un seul exercice, entre deux cycles"), L("2 min 30")),
                                  (L("Force, entre deux séries"), L("1 min 30 à 2 min 30"))].enumerated()), id: \.offset) { _, r in
                             HStack { Text(r.0); Spacer(); Text(r.1).bold().monospacedDigit() }
                             Divider()
