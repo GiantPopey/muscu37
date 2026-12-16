@@ -7,8 +7,6 @@ struct MonthScroller: View {
     @Environment(\.dismiss) private var dismiss
     let anchor: Date
     let onPick: (Date) -> Void
-    @State private var pickDate = false
-    @State private var jump = Date()
 
     private var cal: Calendar {
         var c = Calendar(identifier: .iso8601)
@@ -46,14 +44,9 @@ struct MonthScroller: View {
                     .padding(.horizontal, 16).padding(.vertical, 12)
                 }
                 .onAppear { proxy.scrollTo(key(anchor), anchor: .top) }
-                .onChange(of: jump) { _, d in withAnimation { proxy.scrollTo(key(d), anchor: .top) } }
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
                         Button("Aujourd'hui") { withAnimation { proxy.scrollTo(key(Date()), anchor: .top) } }
-                    }
-                    ToolbarItem(placement: .principal) {
-                        Button { pickDate = true } label: { Label("Aller à une date", systemImage: "calendar") }
-                            .accessibilityIdentifier("cal-aller")
                     }
                     ToolbarItem(placement: .confirmationAction) { Button("OK") { dismiss() } }
                 }
@@ -68,14 +61,6 @@ struct MonthScroller: View {
                 .background(.ultraThinMaterial)
             }
             .navigationBarTitleDisplayMode(.inline)
-            .sheet(isPresented: $pickDate) {
-                NavigationStack {
-                    DatePicker("Date", selection: $jump, displayedComponents: .date)
-                        .datePickerStyle(.graphical).tint(T.accent).padding()
-                        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("OK") { pickDate = false } } }
-                }
-                .presentationDetents([.medium, .large])
-            }
         }
     }
 
