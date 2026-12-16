@@ -13,6 +13,10 @@ struct CoachView: View {
     @State private var picked: Int?
     /// Glisser vers le bas réduit le coach (comme la flèche en haut à gauche)
     @State private var drag: CGFloat = 0
+    /// Glisser horizontal en cours (façon carte qu'on écarte) et entrée de la page suivante (depuis la profondeur)
+    @State private var dx: CGFloat = 0
+    @State private var horizontal: Bool?
+    @State private var enter: CGFloat = 1
 
     var body: some View {
         let s = engine.step
@@ -56,17 +60,35 @@ struct CoachView: View {
                 StepProgressBar { if !engine.free { picked = $0 } }
                     .padding(.horizontal, 16).padding(.top, 10)
 
-                Spacer(minLength: 10)
-                if let s {
-                    if s.work { workView(s) } else { restView(s) }
+                ZStack {
+                    // Page de destination, qui remonte de la profondeur pendant qu'on écarte la page actuelle
+                    if dx != 0, let t = target(forward: dx < 0), engine.steps.indices.contains(t) {
+                        preview(engine.steps[t])
+                            .scaleEffect(0.9 + 0.1 * progress)
+                            .opacity(Double(progress))
+                    }
+                    VStack(spacing: 0) {
+                        Spacer(minLength: 10)
+                        if let s {
+                            if s.work { workView(s) } else { restView(s) }
+                        }
+                        Spacer(minLength: 10)
+                    }
+                    .offset(x: dx)
+                    .rotationEffect(.degrees(Double(dx) / 22), anchor: .bottom)
+                    .opacity(1 - Double(progress) * 0.85)
+                    .scaleEffect(enter)
+                    .opacity(Double(enter == 1 ? 1 : (enter - 0.9) * 10))
                 }
-                Spacer(minLength: 10)
-
-                if engine.inWarmup {
-                    Button("Passer l'échauffement") { engine.skipWarmup() }
-                        .font(.subheadline.weight(.bold)).foregroundStyle(T.accent)
-                        .padding(.bottom, 10)
-                        .accessibilityIdentifier("passer-echauffement")
+                // Toucher le long du bord droit : avancer ; le long du bord gauche : reculer
+                .overlay {
+                    if !engine.free {
+                        HStack {
+                            edge(forward: false)
+                            Spacer()
+                            edge(forward: true)
+                        }
+                    }
                 }
 
                 if engine.isRest {
@@ -89,37 +111,50 @@ struct CoachView: View {
                     .padding(.bottom, 16)
                 }
 
-                // Pendant l'échauffement, seul « Passer l'échauffement » (plus haut) : pas de « Passer le repos »
-                if !engine.inWarmup {
-                    Button {
-                        Haptics.tap()
-                        engine.advance()
-                    } label: {
-                        Text(engine.isRest ? String(localized: "Passer le repos") : String(localized: "Fait"))
-                    }
-                    .buttonStyle(PrimaryButton(color: engine.isRest ? T.ink : T.accent))
-                    .padding(.horizontal, 20)
-                    .padding(.bottom, 12)
-                    .accessibilityIdentifier(engine.isRest ? "passer" : "fait")
+                // Pendant l'échauffement, le grand bouton devient « Passer l'échauffement »
+                Button {
+                    Haptics.tap()
+                    if engine.inWarmup { engine.skipWarmup() } else { engine.advance() }
+                } label: {
+                    Text(engine.inWarmup ? String(localized: "Passer l'échauffement")
+                         : (engine.isRest ? String(localized: "Passer le repos") : String(localized: "Fait")))
                 }
+                .buttonStyle(PrimaryButton(color: engine.isRest ? T.ink : T.accent))
+                .padding(.horizontal, 20)
+                .padding(.bottom, 12)
+                .accessibilityIdentifier(engine.inWarmup ? "passer-echauffement" : (engine.isRest ? "passer" : "fait"))
             }
         }
         .offset(y: drag)
         .gesture(
-            DragGesture(minimumDistance: 24)
+            DragGesture(minimumDistance: 16)
                 .onChanged { v in
-                    guard !engine.free, v.translation.height > 0, abs(v.translation.height) > abs(v.translation.width) else { return }
-                    drag = v.translation.height
+                    guard !engine.free else { return }
+                    // Le sens est fixé au début du geste : horizontal (changer de page) ou vers le bas (réduire)
+                    if horizontal == nil { horizontal = abs(v.translation.width) > abs(v.translation.height) }
+                    if horizontal == true {
+                        // Pas de page avant la première / après la dernière : résistance
+                        let can = target(forward: v.translation.width < 0) != nil
+                        dx = can ? v.translation.width : v.translation.width / 4
+                    } else if v.translation.height > 0 {
+                        drag = v.translation.height
+                    }
                 }
                 .onEnded { v in
-                    let w = v.translation.width, h = v.translation.height
-                    if !engine.free && abs(w) > abs(h) * 1.5 && abs(w) > 60 {
-                        // Glisser vers la gauche : série suivante ; vers la droite : série précédente
-                        if let i = engine.neighbourWork(forward: w < 0) { Haptics.tap(); withAnimation(.snappy) { engine.jump(to: i) } }
-                    } else if !engine.free && (drag > 140 || v.predictedEndTranslation.height > 400) {
-                        engine.minimized = true
+                    defer { horizontal = nil }
+                    guard !engine.free else { return }
+                    if horizontal == true {
+                        let w = v.translation.width, pw = v.predictedEndTranslation.width
+                        // On peut rebrousser chemin : en dessous du seuil, la page revient en place
+                        if (abs(w) > 110 || abs(pw) > 260) && target(forward: w < 0) != nil {
+                            turn(forward: w < 0)
+                        } else {
+                            withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { dx = 0 }
+                        }
+                    } else {
+                        if drag > 140 || v.predictedEndTranslation.height > 400 { engine.minimized = true }
+                        withAnimation(.snappy) { drag = 0 }
                     }
-                    withAnimation(.snappy) { drag = 0 }
                 }
         )
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
@@ -146,6 +181,58 @@ struct CoachView: View {
         }
     }
 
+    /// 0 → 1 à mesure qu'on écarte la page
+    private var progress: CGFloat { min(abs(dx) / 260, 1) }
+
+    /// Page d'arrivée : en avant, comme « Fait » / « Passer » (les repos ne sont jamais sautés en silence) ; en arrière, la page précédente
+    private func target(forward: Bool) -> Int? {
+        if forward {
+            if engine.inWarmup { return engine.steps.firstIndex { !$0.warm } }
+            return engine.at + 1 < engine.steps.count ? engine.at + 1 : nil
+        }
+        return engine.at > 0 ? engine.at - 1 : nil
+    }
+
+    /// Change de page : la page actuelle part en s'inclinant, la suivante arrive depuis la profondeur
+    private func turn(forward: Bool) {
+        Haptics.tap()
+        withAnimation(.easeIn(duration: 0.16)) { dx = forward ? -520 : 520 }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) {
+            var t = Transaction(); t.disablesAnimations = true
+            withTransaction(t) {
+                if forward { if engine.inWarmup { engine.skipWarmup() } else { engine.advance() } }
+                else if let i = target(forward: false) { engine.jump(to: i) }
+                dx = 0
+                enter = 0.92
+            }
+            withAnimation(.spring(response: 0.38, dampingFraction: 0.82)) { enter = 1 }
+        }
+    }
+
+    /// Bande invisible le long d'un bord : un toucher tourne la page
+    private func edge(forward: Bool) -> some View {
+        Color.clear
+            .frame(width: 34)
+            .contentShape(Rectangle())
+            .onTapGesture { if target(forward: forward) != nil { turn(forward: forward) } }
+            .accessibilityElement()
+            .accessibilityLabel(forward ? Text("Page suivante") : Text("Page précédente"))
+            .accessibilityAddTraits(.isButton)
+            .accessibilityIdentifier(forward ? "bord-suivant" : "bord-precedent")
+    }
+
+    /// Aperçu simplifié de la page d'arrivée pendant le glissement
+    private func preview(_ s: Step) -> some View {
+        VStack(spacing: 10) {
+            Text(s.work ? P.name(s.ex) : s.label).font(T.display(s.work ? 40 : 44)).textCase(.uppercase)
+                .foregroundStyle(s.work ? T.ink : T.accent)
+                .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.6).padding(.horizontal, 20)
+            if s.work { Text(s.label).font(.system(size: 26, weight: .bold)).foregroundStyle(T.ink) }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .allowsHitTesting(false)
+    }
+
     private func workView(_ s: Step) -> some View {
         VStack(spacing: 12) {
             if ExerciseAnimation.available(s.ex) {
@@ -168,7 +255,25 @@ struct CoachView: View {
                 .foregroundStyle(T.accent)
             }
             if !s.warm { repsDots(s) }
+            // Prévenir de l'exercice qui suit, sans le confondre avec celui-ci : discret, et seulement s'il change
+            if let n = nextExercise(after: s) {
+                Label {
+                    Text("Puis : ") + Text(P.name(n.ex)).bold()
+                } icon: { Image(systemName: "arrow.turn.down.right") }
+                .font(.footnote).foregroundStyle(T.sub)
+                .padding(.horizontal, 12).padding(.vertical, 6)
+                .background(Capsule().strokeBorder(Color(hex: 0xD6D6D1), lineWidth: 1))
+                .padding(.top, 6)
+                .accessibilityIdentifier("puis")
+            }
         }
+    }
+
+    /// Prochaine série d'un autre exercice que celui en cours (nil si on enchaîne le même)
+    private func nextExercise(after s: Step) -> Step? {
+        guard engine.at + 1 < engine.steps.count else { return nil }
+        let n = engine.steps[(engine.at + 1)...].first { $0.work }
+        return n?.ex != s.ex ? n : nil
     }
 
     private func restView(_ s: Step) -> some View {

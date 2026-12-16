@@ -14,6 +14,7 @@ struct ProfileView: View {
     @AppStorage("memoVisible") private var memoVisible = true
     @State private var resetSheet = false
     @State private var viewer = false
+    @State private var cropping: CropSource?
     @State private var editor = false
     @State private var name = ""
 
@@ -118,6 +119,7 @@ struct ProfileView: View {
             }
             .sheet(isPresented: $resetSheet) { ResetSheet().environment(store) }
             .fullScreenCover(isPresented: $viewer) { PhotoViewer().environment(store) }
+            .fullScreenCover(item: $cropping) { c in CropView(image: c.image).environment(store) }
             .navigationTitle("Profil")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Terminé") { saveName(); dismiss() } } }
@@ -142,18 +144,12 @@ struct ProfileView: View {
     }
 
     /// Recadre en carré 400 px et garde la photo sur le téléphone
+    /// Nouvelle photo : on garde l'original, puis on choisit le cadrage dans le cercle
     private func setPhoto(_ img: UIImage) {
-        let side = min(img.size.width, img.size.height)
-        let r = UIGraphicsImageRenderer(size: CGSize(width: 400, height: 400))
-                    let out = r.jpegData(withCompressionQuality: 0.85) { _ in
-                        let s = 400 / side
-                        img.draw(in: CGRect(x: -(img.size.width - side) / 2 * s, y: -(img.size.height - side) / 2 * s,
-                                            width: img.size.width * s, height: img.size.height * s))
-                    }
-                    // Photo gardée sur le téléphone, chiffrée par iOS
-                    try? out.write(to: store.photoURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-                    store.data.profile.hasPhoto = true
-                    store.save()
+        let o = img.resized(maxSide: 2000)
+        try? o.jpegData(compressionQuality: 0.9)?.write(to: store.photoOriginalURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        // Laisse se fermer l'appareil photo / le sélecteur avant d'ouvrir le recadrage
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { cropping = CropSource(image: o) }
     }
 
     private func saveName() {

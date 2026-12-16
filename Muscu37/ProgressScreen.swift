@@ -33,10 +33,9 @@ struct ProgressScreen: View {
                 historySection
                 backupSection
             }
-            .navigationTitle("Progrès")
+            .pageHeader(title: "Progrès")
             .scrollDismissesKeyboard(.interactively)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { ProfileHeaderButton(size: 36) }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
                     Button("OK") { hideKeyboard() }

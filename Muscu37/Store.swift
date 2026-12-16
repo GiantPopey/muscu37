@@ -296,6 +296,8 @@ final class Store {
     @ObservationIgnored private let dir: URL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
     private var url: URL { dir.appendingPathComponent("muscu37.json") }
     var photoURL: URL { dir.appendingPathComponent("profil.jpg") }
+    /// Photo d'origine (pour recadrer plus tard)
+    var photoOriginalURL: URL { dir.appendingPathComponent("profil-origine.jpg") }
 
     static var isUITest: Bool { ProcessInfo.processInfo.arguments.contains("-uitest") }
 
@@ -713,6 +715,7 @@ final class Store {
         if parts.contains(.profil) {
             data.profile = Profile(); data.skin = "acier"
             try? FileManager.default.removeItem(at: photoURL)
+            try? FileManager.default.removeItem(at: photoOriginalURL)
         }
         save()
         Rattrapage.reschedule(self)

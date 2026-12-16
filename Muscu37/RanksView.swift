@@ -208,8 +208,7 @@ struct RanksView: View {
             }
             .background(T.bg)
             .overlay(alignment: .center) { if FrameProbeLabel.enabled { FrameProbeLabel() } }
-            .navigationTitle("Rangs")
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { ProfileHeaderButton(size: 36) } }
+            .pageHeader(title: "Rangs")
             .navigationDestination(isPresented: $showSkins) { SkinsView() }
         }
         .profileSheet(tab: 1, ui: ui, store: store)

@@ -74,15 +74,7 @@ struct TodayView: View {
             .background(T.bg)
             // En-tête figé façon App Store : date, « Aujourd'hui » et photo restent en haut ;
             // la page défile dessous, à peine floutée pour ne pas gêner la lecture
-            .safeAreaInset(edge: .top, spacing: 0) {
-                header(week: week)
-                    .padding(.horizontal, 16).padding(.bottom, 10)
-                    .background {
-                        Rectangle().fill(.ultraThinMaterial)
-                            .overlay(T.bg.opacity(0.55))
-                            .ignoresSafeArea(edges: .top)
-                    }
-            }
+            .pageHeader(title: "Aujourd'hui", over: Date().formatted(.dateTime.weekday(.wide).day().month(.abbreviated)) + String(localized: " · Semaine \(week)"))
             .scrollDismissesKeyboard(.interactively)
             .toolbar(.hidden, for: .navigationBar)
             .toolbar {
@@ -195,19 +187,6 @@ struct TodayView: View {
         let blocks = d.blocks(o.week)
         let i = blocks.indices.first { !store.stepDone(blocks[$0], fmt: P.fmt(blocks[$0], upper: d.upper, week: o.week), o.draft) } ?? 0
         e.start(day: o.day, week: o.week, block: i, warm: false)
-    }
-
-    private func header(week: String) -> some View {
-        HStack(alignment: .center) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(Date().formatted(.dateTime.weekday(.wide).day().month(.abbreviated)) + String(localized: " · Semaine \(week)"))
-                    .sectionLabel()
-                Text("Aujourd'hui").font(.largeTitle.weight(.heavy))
-            }
-            Spacer()
-            ProfileHeaderButton(size: 56)
-        }
-        .padding(.top, 8)
     }
 
     private func hero(day: Day, week: String, blocks: [Block], done: Int) -> some View {
@@ -388,7 +367,37 @@ struct ProfileHeaderButton: View {
     }
 }
 
+/// En-tête figé des trois onglets, façon App Store : petite ligne au-dessus, grand titre, photo de profil.
+/// La page défile dessous, à peine floutée pour ne pas gêner la lecture.
+struct PageHeader: View {
+    let title: LocalizedStringKey
+    var over: String?
+    var body: some View {
+        HStack(alignment: .center) {
+            VStack(alignment: .leading, spacing: 2) {
+                if let over { Text(over).sectionLabel() }
+                Text(title).font(.largeTitle.weight(.heavy)).foregroundStyle(T.ink)
+            }
+            Spacer()
+            ProfileHeaderButton(size: 56)
+        }
+        .padding(.top, 8)
+        .padding(.horizontal, 16).padding(.bottom, 10)
+        .background {
+            Rectangle().fill(.ultraThinMaterial)
+                .overlay(T.bg.opacity(0.55))
+                .ignoresSafeArea(edges: .top)
+        }
+    }
+}
+
 extension View {
+    /// Pose l'en-tête figé en haut de la page et cache la barre de navigation
+    func pageHeader(title: LocalizedStringKey, over: String? = nil) -> some View {
+        safeAreaInset(edge: .top, spacing: 0) { PageHeader(title: title, over: over) }
+            .toolbar(.hidden, for: .navigationBar)
+    }
+
     /// « Une séance est déjà en cours » : l'enregistrer ou l'effacer avant d'en lancer une autre
     func conflictDialog(ui: UIState, store: Store) -> some View {
         confirmationDialog("Une séance est déjà en cours", isPresented: Binding(get: { ui.conflict != nil }, set: { if !$0 { ui.conflict = nil } }),
