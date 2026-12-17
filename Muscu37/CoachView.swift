@@ -16,6 +16,8 @@ struct CoachView: View {
     /// Glisser horizontal en cours (façon carte qu'on écarte) et entrée de la page suivante (depuis la profondeur)
     @State private var dx: CGFloat = 0
     @State private var turning = false
+    /// Début de la page qui tourne : si l'animation ne s'est jamais terminée, on débloque au lieu de mettre les touchers en attente pour toujours
+    @State private var turnStart = Date.distantPast
     @State private var queued = 0
     @State private var horizontal: Bool?
     @State private var enter: CGFloat = 1
@@ -168,6 +170,7 @@ struct CoachView: View {
     /// Change de page : la page actuelle part en s'inclinant, la suivante arrive depuis la profondeur
     private func turn(forward: Bool) {
         turning = true
+        turnStart = Date()
         Haptics.tap()
         withAnimation(.easeIn(duration: 0.16)) { dx = forward ? -520 : 520 }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) {
@@ -222,6 +225,8 @@ struct CoachView: View {
 
     /// Toucher un bord : tourne la page. Pendant qu'une page tourne, le toucher suivant attend son tour au lieu d'être perdu.
     private func edgeTap(forward: Bool) {
+        // Une page tourne en 0,16 s : au-delà d'une demi-seconde, l'état est considéré comme bloqué et remis à zéro
+        if turning && Date().timeIntervalSince(turnStart) > 0.5 { turning = false; queued = 0 }
         if turning { queued += forward ? 1 : -1; return }
         guard target(forward: forward) != nil else { return }
         turn(forward: forward)
@@ -237,10 +242,19 @@ struct CoachView: View {
             .highPriorityGesture(
                 DragGesture(minimumDistance: 0)
                     .onChanged { v in
-                        if horizontal != nil || abs(v.translation.width) > 16 || abs(v.translation.height) > 16 { dragChanged(v) }
+                        // Nouveau geste : on oublie le sens d'un geste précédent interrompu (sinon les touchers suivants passaient pour des glissements)
+                        if v.translation == .zero { horizontal = nil }
+                        if abs(v.translation.width) > 16 || abs(v.translation.height) > 16 || horizontal != nil { dragChanged(v) }
                     }
                     .onEnded { v in
-                        if horizontal == nil { edgeTap(forward: forward) } else { dragEnded(v) }
+                        // Toucher ou glissement : décidé par ce geste-ci seulement
+                        if hypot(v.translation.width, v.translation.height) <= 16 {
+                            horizontal = nil
+                            if dx != 0 { withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { dx = 0 } }
+                            edgeTap(forward: forward)
+                        } else {
+                            dragEnded(v)
+                        }
                     }
             )
             .accessibilityElement()
