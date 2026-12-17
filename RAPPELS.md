@@ -20,13 +20,21 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 - [ ] **Exporter ses données de temps en temps** : si l'app est supprimée, elles sont perdues.
 - [ ] **Compte Apple gratuit** : 3 apps installées au maximum de cette façon, SideStore compris. 10 identifiants d'app par 7 jours : chaque nouvelle cible, comme un widget, en consomme un.
 
-## Prochain build (décidé le 16/12)
-- 1 : bouton d'aide en petit « ? » dans l'en-tête (plus de bulle flottante).
-- 2 : onglets des séances Haut A / Bas A / Haut B / Bas B (au lieu de Lun/Mar/Jeu/Sam).
-- 3 : confirmation avant de changer de semaine A/B.
-- 5 : zones à toucher ≥ 44 pt (calendrier, points de répétitions, pastilles).
-- Retour à la validation (validé par Yen sur visuel) : exercice validé → onde sur le rond ; étape terminée → bandeau « Étape N terminée » (+XP, ou « Pas d'XP : étape faite trop vite »). Sur le bandeau d'étape ou d'exercice terminé : vibration, son de réussite façon casino (son original, généré), confettis qui apparaissent puis disparaissent. Les confettis ne bloquent jamais le défilement ni les touches ; le bandeau disparaît seul après quelques secondes. Respecter les réglages « Son des récompenses » et « Animations et confettis ».
-- Refusés : 6, 7, 8, 9, 10. Plus tard : 4 mode sombre (version 10), 16 modèles de bug, version web.
+## Fait en 2.5.0 (décidé le 16/12)
+- Aide « ? » dans l'en-tête, onglets Haut A / Bas A / Haut B / Bas B, confirmation du changement de semaine, zones à toucher ≥ 44 pt, retour à la validation (onde, bandeau, vibration, son, confettis).
+- Refusés : 6, 7, 8, 9, 10.
+
+## Prochain build (décidé le 17/12)
+- Déjà prêt sur la branche `fix/coach-bords-et-anglais` : bords du coach fiables + 10 tests, textes français dans l'app en anglais (+ test en anglais, contrôle CI), icône calendrier en double retirée, relance auto des lancements en échec.
+- Planche des muscles : nouvelles portions jambier antérieur (+ extenseurs des orteils) et péroniers, sur les planches homme et femme ; zone adducteurs à dessiner.
+- Programme : relevés de pointes (jambier antérieur, péroniers en soutien des mollets) en Bas A et Bas B ; un exercice adducteurs ; un exercice de rotation pour les obliques ; pectoral haut 2 fois par semaine (développé incliné en Haut B).
+- Volume par muscle et par semaine, méthode « fractionnelle » (série en soutien = 0,5), affiché dans l'app.
+- Cardio, option 2 : lire dans Santé les sorties (Strava) et afficher les minutes de cardio de la semaine dans Progrès, objectif OMS 150 min.
+
+## Version 10
+- Mode sombre.
+- Cardio, option 1 : étape « Cardio » à la fin de Haut A et Haut B (≈ 20 min de vélo ou rameur, minuteur), comptée comme les autres étapes.
+- Plus tard aussi : modèles de rapport de bug (16), version web.
 
 ## Règle de livraison (16/12)
 - Branches : une branche par lot de travail, nommée par sujet (ex. `feat/retour-validation`) ; ne jamais supprimer une branche après fusion (elle garde l'histoire du projet) ; fusion par commit de fusion, pas d'écrasement. Ne jamais supprimer ni réécrire main.
