@@ -97,6 +97,14 @@ struct Muscu37App: App {
                 .environment(store)
                 .tint(T.accent)
                 .preferredColorScheme(.light)
+                .onAppear {
+                    // Tests de parcours : animations SwiftUI jouées 4 fois plus vite (elles se terminent quand même,
+                    // avec leurs fins d'animation) ; pas pour la mesure de fluidité (-probe)
+                    guard Store.isUITest, !ProcessInfo.processInfo.arguments.contains("-probe") else { return }
+                    for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+                        for w in scene.windows { w.layer.speed = 4 }
+                    }
+                }
                 .onChange(of: scenePhase) { _, phase in
                     guard !Store.isUITest else { return }
                     if phase == .active {

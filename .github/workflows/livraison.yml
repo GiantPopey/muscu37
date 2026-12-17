@@ -7,7 +7,11 @@
 #    puis en parallèle CodeQL, MobSF, SBOM, Snyk, SonarQube Cloud.
 # 3. Publication : attend tous les contrôles bloquants, puis la validation manuelle
 #    (environnement « production »), atteste la provenance du .ipa et publie la version.
-# Chaque lundi : contrôles complets de la version en production (nouvelles règles, nouvelles failles).
+# Chaque lundi : contrôles complets de la version en production (nouvelles règles, nouvelles failles)
+# et mesure de fluidité (indicatif ; à la demande : Run workflow › etape = fluidite).
+# Après une fusion, les tests ne sont pas refaits si la demande de fusion les a réussis sur exactement le même
+# contenu (arbre Git identique) ; au moindre écart, tout est retesté.
+# À la fin de chaque lancement : tableau des temps d'attente et de durée de chaque tâche (page du lancement).
 # La sécurité est appliquée dès l'écriture du code (OWASP MASVS, voir SECURITY.md) ;
 # les contrôles ne font que la vérifier avant la mise en production.
 name: Livraison
@@ -69,11 +73,41 @@ jobs:
               gh release create "$t" --repo "$REPO" --prerelease --title "$n" --notes "Généré par la chaîne de livraison. Ne pas installer."
           done
 
+  deja-teste:
+    # Après une fusion : si la demande de fusion a réussi les tests sur exactement le même contenu, on réutilise ce résultat
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
+    needs: version
+    runs-on: ubuntu-latest
+    outputs:
+      reutiliser: ${{ steps.r.outputs.reutiliser }}
+    steps:
+      - id: r
+        run: |
+          R=false
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            ARBRE=$(gh api "repos/$REPO/git/commits/$GITHUB_SHA" --jq .tree.sha)
+            for PR in $(gh api "repos/$REPO/commits/$GITHUB_SHA/pulls" --jq '.[]|select(.merged_at!=null)|.number'); do
+              TETE=$(gh api "repos/$REPO/pulls/$PR" --jq .head.sha)
+              ARBRE_PR=$(gh api "repos/$REPO/git/commits/$TETE" --jq .tree.sha)
+              if [ "$ARBRE" != "$ARBRE_PR" ]; then echo "Contenu fusionné différent de la demande n° $PR : tests relancés."; continue; fi
+              for id in $(gh api "repos/$REPO/actions/runs?head_sha=$TETE&event=pull_request" --jq '.workflow_runs[]|select(.name=="Livraison")|.id'); do
+                n=$(gh api "repos/$REPO/actions/runs/$id/jobs" --jq '[.jobs[]|select(.name=="tests" and .conclusion=="success")]|length')
+                if [ "$n" -gt 0 ]; then R=true; echo "Demande n° $PR : tests réussis sur le même contenu ($TETE, lancement $id)."; fi
+              done
+            done
+          fi
+          echo "reutiliser=$R" >> "$GITHUB_OUTPUT"
+          if [ $R = true ]; then M="réutilisés : contenu identique à la demande de fusion déjà testée"; else M="lancés"; fi
+          echo "### Tests : $M" >> "$GITHUB_STEP_SUMMARY"
+
   tests:
     permissions:
       contents: write   # rapports dans la release « tests »
-    needs: version
-    if: github.event_name != 'schedule'
+    needs: [version, deja-teste]
+    if: needs.deja-teste.outputs.reutiliser != 'true'
     runs-on: macos-15
     timeout-minutes: 75
     steps:
@@ -109,6 +143,7 @@ jobs:
       # Une étape en échec arrête les suivantes (inutile de lancer le parcours si la logique est cassée).
       # Pour ne relancer qu'une étape : Actions › Livraison › Run workflow › « etape ».
       - name: Compiler pour les tests
+        if: github.event_name != 'schedule' && inputs.etape != 'fluidite'
         run: |
           set -o pipefail
           xcodebuild build-for-testing -project Muscu37.xcodeproj -scheme Muscu37 -destination "id=$UDID" \
@@ -116,7 +151,7 @@ jobs:
             || { grep -E "error:" test.log | head -40; exit 1; }
       - name: "Étape 1 · Logique (tests unitaires)"
         id: logique
-        if: inputs.etape == '' || inputs.etape == 'toutes' || inputs.etape == 'logique'
+        if: github.event_name != 'schedule' && (inputs.etape == '' || inputs.etape == 'toutes' || inputs.etape == 'logique')
         run: |
           set +e
           xcodebuild test-without-building -project Muscu37.xcodeproj -scheme Muscu37 -destination "id=$UDID" \
@@ -126,7 +161,7 @@ jobs:
           tail -40 logique.txt; exit $S
       - name: "Étape 2 · Parcours (robot sur iPhone simulé)"
         id: parcours
-        if: inputs.etape == 'parcours' || ((inputs.etape == '' || inputs.etape == 'toutes') && steps.logique.outcome == 'success')
+        if: github.event_name != 'schedule' && (inputs.etape == 'parcours' || ((inputs.etape == '' || inputs.etape == 'toutes') && steps.logique.outcome == 'success'))
         run: |
           set +e
           xcodebuild test-without-building -project Muscu37.xcodeproj -scheme Muscu37 -destination "id=$UDID" \
@@ -137,8 +172,9 @@ jobs:
           tail -40 parcours.txt; exit $S
       - name: "Étape 3 · Fluidité (Release, rapport seulement)"
         id: fluidite
-        # Le simulateur de GitHub n'a pas de carte graphique : mesure indicative, jugée sur l'iPhone
-        if: inputs.etape == 'fluidite' || ((inputs.etape == '' || inputs.etape == 'toutes') && steps.parcours.outcome == 'success')
+        # Le simulateur de GitHub n'a pas de carte graphique : mesure indicative, jugée sur l'iPhone.
+        # Le lundi et à la demande seulement (Run workflow › etape = fluidite) : 10 min de Mac en moins par build
+        if: github.event_name == 'schedule' || inputs.etape == 'fluidite'
         continue-on-error: true
         run: |
           set +e
@@ -169,6 +205,8 @@ jobs:
           # Bloquant : les étapes lancées doivent toutes réussir
           S=0; for o in "$L" "$P"; do [ "$o" = failure ] && S=1; done
           [ -z "$L$P" ] && S=1
+          # Lundi et demande « fluidite » : mesure seule, jamais bloquante
+          if [ "$GITHUB_EVENT_NAME" = schedule ] || [ "${{ inputs.etape }}" = fluidite ]; then S=0; fi
           echo "STATUS=$S" >> "$GITHUB_ENV"
       - name: Captures et rapport
         if: always()
@@ -197,12 +235,18 @@ jobs:
         run: exit "${STATUS:-1}"
 
   candidat:
+    # Compilation de la version candidate ET analyse CodeQL Swift sur le même Mac, à partir de la même compilation :
+    # une seule attente de machine et une seule compilation au lieu de deux
     permissions:
-      contents: write   # .ipa candidat
-    needs: [version, tests, semgrep, gitleaks]
-    if: needs.version.outputs.nouvelle == 'true'
+      contents: write          # .ipa candidat, rapport dans la release « securite »
+      security-events: write   # résultats CodeQL dans l'onglet Security
+      actions: read
+    needs: [version, deja-teste, tests, semgrep, gitleaks]
+    if: >-
+      always() && needs.version.outputs.nouvelle == 'true' && needs.semgrep.result == 'success' && needs.gitleaks.result == 'success' &&
+      (needs.tests.result == 'success' || (needs.tests.result == 'skipped' && needs.deja-teste.outputs.reutiliser == 'true'))
     runs-on: macos-15
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - name: Récupérer le code
         run: |
@@ -219,12 +263,24 @@ jobs:
           sudo xcode-select -s "$X" && xcodebuild -version
       - name: Générer le projet
         run: brew install xcodegen && xcodegen generate
-      - name: Compiler la version candidate
+      - uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          languages: swift
+          build-mode: manual
+          queries: security-extended
+      - name: Compiler la version candidate (suivie par CodeQL)
         run: |
           xcodebuild -project Muscu37.xcodeproj -target Muscu37 -configuration Release \
             -sdk iphoneos SYMROOT="$PWD/build" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             CURRENT_PROJECT_VERSION=${{ github.run_number }} build
+      - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        continue-on-error: true
+        with:
+          output: codeql-results
+          upload: always
+      - name: Empaqueter l'app
+        run: |
           mkdir Payload && cp -R build/Release-iphoneos/Muscu37.app Payload/
           # Signature provisoire avec les droits déclarés (Santé) : Sideloadly les reprend en signant avec ton identifiant Apple
           for x in Payload/Muscu37.app/PlugIns/*.appex; do codesign --force --sign - --timestamp=none "$x"; done
@@ -235,6 +291,11 @@ jobs:
       - name: Déposer le candidat
         run: |
           ok=0; for t in 1 2 3; do gh release upload candidat Muscu37.ipa Muscu37.ipa.sha256 --repo "$REPO" --clobber && { ok=1; break; }; sleep 15; done; [ $ok = 1 ]  # l'IPA est indispensable : échec si GitHub refuse 3 fois
+      - name: Contrôle CodeQL et rapport
+        run: |
+          f=$(ls codeql-results/*.sarif | head -1) && cp "$f" codeql-swift.sarif
+          for t in 1 2 3; do gh release upload securite codeql-swift.sarif --repo "$REPO" --clobber && break; [ $t = 3 ] && echo "::warning::Envoi du rapport impossible (GitHub) — le build continue"; sleep 15; done
+          python3 -c "import json,sys;r=json.load(open('codeql-swift.sarif'))['runs'][0]['results'];print(len(r),'résultat(s)');sys.exit(1 if any(x.get('level')=='error' for x in r) else 0)"
 
   prepare-securite:
     permissions:
@@ -256,7 +317,8 @@ jobs:
       security-events: write   # résultats CodeQL dans l'onglet Security
       actions: read
     needs: prepare-securite
-    if: always() && needs.prepare-securite.result == 'success'
+    # Analyse de la version en production, chaque lundi (à chaque livraison, elle est faite dans « candidat »)
+    if: always() && needs.prepare-securite.result == 'success' && github.event_name == 'schedule'
     runs-on: macos-15
     timeout-minutes: 45
     steps:
@@ -474,7 +536,7 @@ jobs:
   publier:
     # Mise en production : seulement si tests, compilation et contrôles de sécurité sont passés,
     # puis après validation manuelle (règle à activer dans Settings › Environments › production)
-    needs: [version, candidat, codeql, semgrep, gitleaks, mobsf, sbom]
+    needs: [version, candidat, semgrep, gitleaks, mobsf, sbom]
     if: needs.version.outputs.nouvelle == 'true'
     runs-on: ubuntu-latest
     environment: production
@@ -510,3 +572,40 @@ jobs:
           printf '\n---\nVersion contrôlée : tests (logique, parcours), Gitleaks, Semgrep, CodeQL et MobSF passés, validée manuellement.\nProvenance attestée et signée (Sigstore) : `gh attestation verify Muscu37.ipa -R %s`, ou hors ligne avec `Muscu37.ipa.intoto.jsonl`. Inventaire des composants : `sbom.spdx.json`.\nInstallation : voir INSTALL.md.\n' "$REPO" >> notes.md
           gh release create "v$V" Muscu37.ipa Muscu37.ipa.sha256 Muscu37.ipa.intoto.jsonl sbom.spdx.json --repo "$REPO" --target "$GITHUB_SHA" \
             --title "Muscu 3/7 v$V" --latest --notes-file notes.md
+
+  temps:
+    # Chiffres d'attente de machine et de durée de chaque tâche, en tableau sur la page du lancement
+    permissions:
+      actions: read
+    needs: [version, deja-teste, tests, candidat, prepare-securite, codeql, semgrep, gitleaks, mobsf, sbom, snyk, sonar, publier]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Temps d'attente et de durée
+        run: |
+          gh api "repos/$REPO/actions/runs/$GITHUB_RUN_ID" --jq .created_at > debut.txt
+          : > taches.tsv
+          for a in $(seq 1 "$GITHUB_RUN_ATTEMPT"); do
+            gh api "repos/$REPO/actions/runs/$GITHUB_RUN_ID/attempts/$a/jobs?per_page=50" \
+              --jq ".jobs[]|select(.name!=\"temps\")|[\"$a\",.name,(.conclusion//\"en cours\"),.created_at,(.started_at//\"\"),(.completed_at//\"\"),(.labels|join(\",\")),(.steps|length)]|@tsv" >> taches.tsv
+          done
+          python3 - >> "$GITHUB_STEP_SUMMARY" <<'EOF'
+          from datetime import datetime, timezone
+          d = lambda t: datetime.strptime(t, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc) if t else None
+          m = lambda x: f"{x:.1f} min" if x is not None else "–"
+          mn = lambda a, b: (b - a).total_seconds() / 60 if a and b else None
+          debut = d(open("debut.txt").read().strip()); fin = debut; mac_att = 0.0; perdu = 0.0
+          print("## Temps de ce lancement\n\n| Tâche | Tentative | Machine | Résultat | Attente | Durée |\n|---|---|---|---|---|---|")
+          for l in open("taches.tsv"):
+              a, n, c, cr, st, co, lab, nst = (l.rstrip("\n").split("\t") + [""] * 8)[:8]
+              cr, st, co = d(cr), d(st), d(co)
+              if c == "skipped" or (st and cr and st < cr): continue   # non lancée, ou reprise d'une tentative précédente
+              mac = "macos" in lab; att = mn(cr, st); dur = mn(st, co)
+              if co and co > fin: fin = co
+              if mac and att: mac_att += att
+              if c == "cancelled" and nst == "0":   # abandonnée faute de machine : toute l'attente est perdue
+                  perdu += mn(cr, co) or 0; att, dur, c = mn(cr, co), None, "abandonnée (pas de Mac libre)"
+              print(f"| {n} | {a} | {'Mac' if mac else 'Linux'} | {c} | {m(att)} | {m(dur)} |")
+          print(f"\n**Total depuis le début : {m(mn(debut, fin))}**, dont {mac_att + perdu:.1f} min d'attente de machine Mac"
+                + (f" (dont {perdu:.1f} min perdues sur une tâche abandonnée puis relancée)." if perdu else "."))
+          EOF
