@@ -631,7 +631,10 @@ final class MissingKgTests: XCTestCase {
     func testCoachAsksForAMissingLoad() {
         let s = Store()
         s.data = DataFile()
-        let day = P.defaultDays[0]
+        // Séance construite pour le test (indépendante du programme de départ)
+        let day = Day(id: "lun", name: "Lundi", short: "Lun", title: "Haut A", upper: true, plan: [
+            Block(kind: .classic, ex: ["shrugs", "machAbdos"], sets: 3, reps: "12", rest: 60, sw: 15),
+            Block(kind: .classic, ex: ["releves"], sets: 3, reps: "12", rest: 60, sw: 15)])
         // Étape « shrugs + machine abdos » : pas de charge de départ pour les shrugs
         let i = day.blocks("A").firstIndex { $0.ex.contains("shrugs") }!
         XCTAssertEqual(s.missingKg(day: day, week: "A", block: i).map { $0.split(separator: "|").first.map(String.init) }, ["shrugs"])
