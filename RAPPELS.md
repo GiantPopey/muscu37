@@ -31,6 +31,13 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 - Volume par muscle et par semaine, méthode « fractionnelle » (série en soutien = 0,5), affiché dans l'app.
 - Cardio, option 2 : lire dans Santé les sorties (Strava) et afficher les minutes de cardio de la semaine dans Progrès, objectif OMS 150 min.
 
+## Vitesse des livraisons (décidé le 17/12)
+- Après une fusion, les tests ne sont pas refaits si la demande de fusion les a réussis sur le même contenu (arbre Git identique).
+- Fluidité : le lundi et à la demande (Run workflow › etape = fluidite), plus à chaque build.
+- CodeQL Swift tourne dans « candidat », sur le même Mac que la fabrication de l'app ; le job « codeql » ne tourne plus que le lundi.
+- Parcours : animations 4 fois plus rapides en mode test (sauf mesure de fluidité).
+- Après chaque build, donner à l'utilisateur les chiffres d'attente : tableau « Temps de ce lancement » du job « temps ».
+
 ## Titres de livraison (décidé le 17/12)
 - Aucun prénom ni nom propre dans les titres : commits, demandes de fusion, branches, versions. Le contrôle des messages de commit le refuse.
 - Renommage de la 2.7.0 : l'ancienne branche `feat/programme-yen` et la copie `sauvegarde/avant-renommage-2.7.0` gardent l'état d'avant (même contenu), pour revenir en arrière. Un ancien commit de main garde le prénom dans son titre : main ne se réécrit jamais.
