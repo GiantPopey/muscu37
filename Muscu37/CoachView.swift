@@ -330,6 +330,8 @@ struct CoachView: View {
                     VStack(spacing: 6) {
                         Text(mmss(left)).font(.system(size: engine.inWarmup ? 64 : 80, weight: left <= 5 && left > 0 ? .semibold : .thin).monospacedDigit())
                             .foregroundStyle(left <= 5 && left > 0 ? T.accent : T.ink)
+                            // Toujours tous les chiffres : jamais « 0:1… », quelle que soit la place proposée
+                            .lineLimit(1).fixedSize()
                             .scaleEffect(beat)
                         if let e = engine.end {
                             Label(e.formatted(date: .omitted, time: .shortened), systemImage: "bell.fill")
