@@ -321,7 +321,9 @@ final class ProgramDataTests: XCTestCase {
     func testDraftBecomesLogWithResultsSwapsAndFeelings() {
         let s = Store()
         s.data = DataFile()
-        let day = P.defaultDays[0]
+        // Séance construite pour le test (indépendante du programme de départ)
+        let day = Day(id: "lun", name: "Lundi", short: "Lun", title: "Haut A", upper: true, plan: [
+            Block(kind: .heavy, ex: ["devInc", "pouHaut"]), Block(kind: .k37, ex: ["devMach", "rowing"])])
         var d = Draft()
         d.res["devMach|37"] = ExRes(state: "ok", feel: 1)
         d.res["rowing|37"] = ExRes(state: "skip", why: "Machine prise")
@@ -412,7 +414,7 @@ final class ProgramDataTests: XCTestCase {
         XCTAssertFalse(ru.contains("bas"))
         // Une étape d'abdos seule ne demande pas d'échauffement
         XCTAssertNil(P.region(Block(kind: .classic, ex: ["poulAbdos", "releves"]), dayUpper: true))
-        // Bas de Yen : épaules et triceps d'abord (échauffement du haut), puis les jambes (échauffement du bas)
+        // Séance du bas : épaules et triceps d'abord (échauffement du haut), puis les jambes (échauffement du bas)
         let rl = lower.blocks("A").compactMap { P.region($0, dayUpper: lower.upper) }
         XCTAssertEqual(rl.first, "haut")
         XCTAssertEqual(rl.dropFirst().first, "bas", "Le super squat déclenche l'échauffement du bas")
@@ -902,8 +904,8 @@ final class VolumeTests: XCTestCase {
         XCTAssertTrue(Store.bodyweight.contains("relevesPointes"))
     }
 
-    /// Programme de Yen (2.7.0) : chaque exercice a sa fiche complète et chaque muscle est dans la zone utile
-    func testProgrammeDeYen() {
+    /// Programme Haut / Bas (2.7.0) : chaque exercice a sa fiche complète et chaque muscle est dans la zone utile
+    func testProgrammeHautBas() {
         let nouveaux = ["tirageHoriz", "tirageVertSerre", "curlBarre", "curlMarteau", "tricepsPronation", "tricepsSupination",
                         "elevLatHalt", "rotPoulieBasse", "shrugsBarre", "superSquat", "fentesHack", "molletsSuperSquat", "abduct", "vLateral"]
         let groupes = Set(P.groups.flatMap(\.ex))
