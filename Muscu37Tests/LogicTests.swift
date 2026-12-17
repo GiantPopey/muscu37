@@ -921,7 +921,7 @@ final class SaisiesHostilesTests: XCTestCase {
     private func hostile(_ g: inout Graine) -> String {
         (0..<Int.random(in: 1...4, using: &g)).map { _ in
             Bool.random(using: &g) ? Self.pieges.randomElement(using: &g)!
-                : String((0..<Int.random(in: 0...12, using: &g)).map { _ in Character(Unicode.Scalar(UInt32.random(in: 1...0x2FFF, using: &g)) ?? "?") })
+                : String((0..<Int.random(in: 0...12, using: &g)).map { _ in Character(Unicode.Scalar(UInt32.random(in: 1...0x2FFF, using: &g)) ?? Unicode.Scalar(UInt8(63))) })
         }.joined()
     }
     private func sain(_ t: String, _ max: Int) -> Bool {
@@ -955,7 +955,7 @@ final class SaisiesHostilesTests: XCTestCase {
                 var c = Array(base)
                 for _ in 0..<Int.random(in: 1...6, using: &g) {
                     let k = Int.random(in: 0..<c.count, using: &g)
-                    if Bool.random(using: &g) { c.remove(at: k) } else { c.insert(Character(Self.pieges.randomElement(using: &g)!.first ?? "x"), at: k) }
+                    if Bool.random(using: &g) { c.remove(at: k) } else { c.insert(Self.pieges.randomElement(using: &g)!.first ?? Character("x"), at: k) }
                 }
                 txt = String(c)
             default:                                                     // fichier valide, champs texte piégés
