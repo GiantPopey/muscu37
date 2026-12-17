@@ -32,9 +32,9 @@ on:
         type: choice
         options: [toutes, logique, parcours, fluidite]
         default: toutes
+# Droits minimaux : lecture par défaut, écriture donnée tâche par tâche (OpenSSF Scorecard, Token-Permissions)
 permissions:
-  contents: write          # releases et étiquettes
-  security-events: write   # résultats CodeQL dans l'onglet Security
+  contents: read
 concurrency:
   group: livraison-${{ github.event_name }}
   cancel-in-progress: true
@@ -44,6 +44,8 @@ env:
 
 jobs:
   version:
+    permissions:
+      contents: write   # étiquette de version
     runs-on: ubuntu-latest
     outputs:
       v: ${{ steps.v.outputs.v }}
@@ -68,6 +70,8 @@ jobs:
           done
 
   tests:
+    permissions:
+      contents: write   # rapports dans la release « tests »
     needs: version
     if: github.event_name != 'schedule'
     runs-on: macos-15
@@ -193,6 +197,8 @@ jobs:
         run: exit "${STATUS:-1}"
 
   candidat:
+    permissions:
+      contents: write   # .ipa candidat
     needs: [version, tests, semgrep, gitleaks]
     if: needs.version.outputs.nouvelle == 'true'
     runs-on: macos-15
@@ -231,6 +237,8 @@ jobs:
           ok=0; for t in 1 2 3; do gh release upload candidat Muscu37.ipa Muscu37.ipa.sha256 --repo "$REPO" --clobber && { ok=1; break; }; sleep 15; done; [ $ok = 1 ]  # l'IPA est indispensable : échec si GitHub refuse 3 fois
 
   prepare-securite:
+    permissions:
+      contents: read
     needs: [version, candidat]
     if: always() && (needs.candidat.result == 'success' || github.event_name == 'schedule')
     runs-on: ubuntu-latest
@@ -243,6 +251,10 @@ jobs:
           else echo "source=$(gh release view --repo "$REPO" --json tagName --jq .tagName)" >> "$GITHUB_OUTPUT"; fi
 
   codeql:
+    permissions:
+      contents: write   # rapport dans la release « securite »
+      security-events: write   # résultats CodeQL dans l'onglet Security
+      actions: read
     needs: prepare-securite
     if: always() && needs.prepare-securite.result == 'success'
     runs-on: macos-15
@@ -281,6 +293,8 @@ jobs:
           python3 -c "import json,sys;r=json.load(open('codeql-swift.sarif'))['runs'][0]['results'];print(len(r),'résultat(s)');sys.exit(1 if any(x.get('level')=='error' for x in r) else 0)"
 
   semgrep:
+    permissions:
+      contents: write   # rapport dans la release « securite »
     needs: version
     runs-on: ubuntu-latest
     steps:
@@ -291,9 +305,13 @@ jobs:
           # Le commit exact de ce lancement (aussi celui d'une demande de fusion), pas seulement le dernier de main
           git -C src -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
             fetch --depth 1 origin "$GITHUB_SHA" && git -C src checkout -q FETCH_HEAD
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.13"
       - name: Semgrep (OWASP Top 10, Swift, secrets, GitHub Actions)
         run: |
-          python3 -m venv sg && sg/bin/pip install -q semgrep
+          # Versions et empreintes verrouillées (.github/requirements, généré par pip-compile --generate-hashes)
+          python3 -m venv sg && sg/bin/pip install -q --require-hashes -r src/.github/requirements/semgrep.txt
           cd src
           ../sg/bin/semgrep scan --metrics=off \
             --config p/owasp-top-ten --config p/swift --config p/secrets --config p/github-actions \
@@ -306,6 +324,8 @@ jobs:
         run: python3 -c "import json,sys;r=json.load(open('semgrep.sarif'))['runs'][0]['results'];print(len(r),'résultat(s)');sys.exit(1 if any(x.get('level')=='error' for x in r) else 0)"
 
   gitleaks:
+    permissions:
+      contents: write   # rapport dans la release « securite »
     needs: version
     runs-on: ubuntu-latest
     steps:
@@ -328,6 +348,8 @@ jobs:
           python3 -c "import json,sys;r=json.load(open('gitleaks.sarif'))['runs'][0]['results'];print(len(r),'secret(s)');sys.exit(1 if r else 0)"
 
   mobsf:
+    permissions:
+      contents: write   # rapport dans la release « securite »
     needs: prepare-securite
     if: always() && needs.prepare-securite.result == 'success'
     runs-on: ubuntu-latest
@@ -340,9 +362,13 @@ jobs:
           git -C src -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
             fetch --depth 1 origin "$GITHUB_SHA" && git -C src checkout -q FETCH_HEAD
           gh release download "${{ needs.prepare-securite.outputs.source }}" --repo "$REPO" --pattern "Muscu37.ipa" --dir .
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.13"
       - name: mobsfscan (règles OWASP MASVS sur le code)
         run: |
-          pip install -q mobsfscan
+          python3 -m venv ms && ms/bin/pip install -q --require-hashes -r src/.github/requirements/mobsfscan.txt
+          export PATH="$PWD/ms/bin:$PATH"
           mobsfscan src/Muscu37 --sarif -o mobsfscan.sarif || true
           mobsfscan src/Muscu37 > mobsfscan.txt 2>&1 || true
       - name: MobSF (analyse de l'app compilée)
@@ -367,6 +393,8 @@ jobs:
           sys.exit(1 if s['high'] or s['security_score']<80 else 0)"
 
   sbom:
+    permissions:
+      contents: write   # inventaire dans la release « securite »
     # Inventaire des composants (SBOM SPDX) : code de l'app + frameworks Apple déclarés
     needs: prepare-securite
     if: always() && needs.prepare-securite.result == 'success'
@@ -391,6 +419,8 @@ jobs:
           for t in 1 2 3; do gh release upload securite sbom.spdx.json --repo "$REPO" --clobber && break; [ $t = 3 ] && echo "::warning::Envoi du rapport impossible (GitHub) — le build continue"; sleep 15; done
 
   snyk:
+    permissions:
+      contents: write   # rapport dans la release « securite »
     # SAST Snyk Code : actif dès que le secret SNYK_TOKEN existe (compte Snyk gratuit)
     needs: prepare-securite
     if: always() && needs.prepare-securite.result == 'success'
@@ -415,6 +445,8 @@ jobs:
           for t in 1 2 3; do gh release upload securite snyk.txt $( [ -s snyk.sarif ] && echo snyk.sarif ) --repo "$REPO" --clobber && break; [ $t = 3 ] && echo "::warning::Envoi du rapport impossible (GitHub) — le build continue"; sleep 15; done
 
   sonar:
+    permissions:
+      contents: write   # rapport dans la release « securite »
     # SAST SonarQube Cloud (gratuit pour les projets publics) : actif dès que le secret SONAR_TOKEN existe
     needs: prepare-securite
     if: always() && needs.prepare-securite.result == 'success'

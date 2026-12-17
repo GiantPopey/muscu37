@@ -1,0 +1,30 @@
+Muscu 3/7
+Copyright (c) 2026 GiantPopey. Tous droits réservés. / All rights reserved.
+
+FRANÇAIS
+Le code source, la documentation et les contenus originaux de ce dépôt sont protégés par le droit d'auteur.
+Ils sont rendus publics pour consultation uniquement. Sans autorisation écrite préalable de l'auteur, il est
+interdit de les copier, modifier, fusionner, publier, distribuer, concéder en sous-licence ou vendre, en tout
+ou en partie, ainsi que d'en créer des œuvres dérivées. Les fonctions de GitHub qui permettent de consulter
+le dépôt et d'en faire une copie (« fork ») dans le cadre de ses conditions d'utilisation restent permises,
+sans droit d'utiliser ni de redistribuer ces copies.
+
+Contenus de tiers : les planches anatomiques (Muscu37/Assets.xcassets/anat_*, mg_*, et leurs copies dans
+web/img) sont des illustrations sous licence de leurs auteurs ; elles ne sont pas couvertes par le présent
+texte et restent soumises à leur propre licence.
+
+Le logiciel est fourni « tel quel », sans garantie d'aucune sorte.
+Demande d'autorisation ou de licence commerciale : ouvrir une discussion privée avec l'auteur sur GitHub (@GiantPopey).
+
+ENGLISH
+The source code, documentation and original content of this repository are protected by copyright. They are
+made public for viewing only. Without the author's prior written permission, you may not copy, modify, merge,
+publish, distribute, sublicense or sell them, in whole or in part, nor create derivative works. GitHub features
+that let you view and fork the repository under GitHub's terms remain allowed, with no right to use or
+redistribute such copies.
+
+Third-party content: the anatomy illustrations (Muscu37/Assets.xcassets/anat_*, mg_*, and their copies in
+web/img) are licensed from their authors; they are not covered by this notice and remain under their own license.
+
+The software is provided "as is", without warranty of any kind.
+Permission or commercial licensing requests: contact the author privately on GitHub (@GiantPopey).

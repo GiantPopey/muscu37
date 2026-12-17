@@ -76,3 +76,6 @@ Sans Mac, avec un identifiant Apple gratuit : voir **[INSTALL.md](INSTALL.md)**.
 - Messages : format [Conventional Commits](https://www.conventionalcommits.org/fr/v1.0.0/) (`feat`, `fix`, `perf`, `docs`, `test`, `ci`, `chore`…), description en français.
 - Vérifications locales avant chaque envoi : `git config core.hooksPath .githooks` (format du message, recherche de secrets).
 - Les tests tournent par étapes (logique → parcours → fluidité) ; pour relancer une seule étape : *Actions › Livraison › Run workflow › etape*.
+
+## Licence
+Tous droits réservés © 2026 GiantPopey : le code est public pour consultation, pas pour réutilisation. Détails et contenus de tiers dans [LICENSE](LICENSE).

@@ -2,3 +2,5 @@
 build/
 Payload/
 *.ipa
+__pycache__/
+*.pyc
