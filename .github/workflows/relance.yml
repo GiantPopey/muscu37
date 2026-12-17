@@ -5,11 +5,12 @@ on:
   workflow_run:
     workflows: [Livraison]
     types: [completed]
-permissions:
-  actions: write
-  contents: read
+permissions: {}
 jobs:
   relancer:
+    permissions:
+      actions: write   # relancer les tâches annulées
+      contents: read
     # Une tâche annulée faute de machine donne un lancement « failure » (pas « cancelled ») : on regarde les deux
     if: contains(fromJSON('["cancelled","failure"]'), github.event.workflow_run.conclusion) && github.event.workflow_run.run_attempt < 3
     runs-on: ubuntu-latest

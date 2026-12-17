@@ -1,5 +1,12 @@
 # Sécurité de Muscu 3/7
 
+## Signaler une faille
+Merci de ne pas ouvrir de ticket public. Utilise le signalement privé de GitHub :
+**[Signaler une vulnérabilité](https://github.com/GiantPopey/muscu37/security/advisories/new)** (onglet Security › Report a vulnerability).
+Indique la version (Profil › à propos), les étapes pour reproduire et l'impact. Réponse sous 7 jours ; la correction est publiée dans une nouvelle version, notée dans `CHANGELOG.md`.
+
+Versions prises en charge : la dernière version publiée seulement.
+
 ## Surface d'attaque
 - App iPhone **100 % locale** : aucun serveur, aucun compte, aucun appel réseau, aucune bibliothèque tierce (uniquement les frameworks d'Apple).
 - Données : séances, charges et pesées, dans un seul fichier JSON du dossier de l'app, chiffré par iOS.
@@ -48,6 +55,3 @@ Rapports publiés dans la release **securite** ; résultats CodeQL dans l'onglet
 ## Veille
 - Dépendances de l'app : aucune bibliothèque tierce, donc aucun CVE de dépendance à suivre. Les failles d'iOS lui-même sont corrigées par les mises à jour d'Apple : garder l'iPhone à jour.
 - Chaîne de compilation : Dependabot surveille les actions GitHub ; les scans tournent chaque lundi avec les dernières règles.
-
-## Signaler une faille
-Ouvrir une alerte privée dans l'onglet Security › « Report a vulnerability ».

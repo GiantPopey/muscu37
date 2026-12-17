@@ -1,10 +1,12 @@
-# Veille automatique : propose une mise à jour dès qu'une action utilisée
-# reçoit un correctif (y compris de sécurité).
+# Mises à jour automatiques des actions GitHub (versions verrouillées par empreinte) : une demande par mois au plus
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
-    cooldown:
-      default-days: 7   # laisse 7 jours à la communauté pour repérer une version piégée
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "chore(ci)"
