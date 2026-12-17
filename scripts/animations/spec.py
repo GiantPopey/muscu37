@@ -147,7 +147,7 @@ HI_FOR = {"dorsaux": {"torsoBack"}, "pec_mil": {"torsoFront", "chest"}, "pec_hau
           "delt_lat": {"shoulder"}, "delt_post": {"shoulderBack", "shoulder"}, "avantbras": {"fore"},
           "tibial": {"shin"}, "adducteurs": {"thigh"}, "obliques": {"abs"}, "fess_moy": {"glute", "thigh"}}
 
-# ---- Programme de Yen (2.7.0) ----
+# ---- Programme Haut / Bas (2.7.0) ----
 # Tirage horizontal assis à la poulie : câble horizontal, la poignée revient en ligne droite vers le ventre, buste droit
 S["tirageHoriz"] = dict(tempo="up", root="hip", pos=[96, G-58],
     a=dict(thigh=86, shin=176, torso=0),

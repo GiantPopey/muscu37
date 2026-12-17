@@ -145,7 +145,7 @@ enum P {
         }
     }
 
-    /// Programme de Yen (2.7.0) : séance du haut 2 fois par semaine (lundi, jeudi), séance du bas 2 fois (mardi, samedi).
+    /// Programme Haut / Bas (2.7.0) : séance du haut 2 fois par semaine (lundi, jeudi), séance du bas 2 fois (mardi, samedi).
     /// Force en premier mouvement de base, le reste en 3/7 (masse) ; semaine A : haut lourd (4×5), bas en volume (4×8) ;
     /// semaine B : l'inverse, et le hip thrust remplace le soulevé de terre roumain.
     /// Chaque appel crée des étapes neuves (identifiants distincts pour lundi et jeudi, mardi et samedi)
