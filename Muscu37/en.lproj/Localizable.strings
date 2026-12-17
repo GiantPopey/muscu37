@@ -677,3 +677,4 @@
 "Refaire cette série" = "Redo this set";
 "L'XP gagnée avec cette séance sera retirée." = "The XP earned with this workout will be removed.";
 "Niveau %lld, %@. Voir les rangs" = "Level %lld, %@. See ranks";
+"%lld × %@ · repos %@ · " = "%lld × %@ · rest %@ · ";
