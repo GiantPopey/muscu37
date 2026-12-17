@@ -416,7 +416,7 @@ struct PageHeader: View {
     var body: some View {
         HStack(alignment: .center) {
             VStack(alignment: .leading, spacing: 2) {
-                if let over { Text(over).sectionLabel() }
+                if let over { Text(over).sectionLabel().lineLimit(1).minimumScaleFactor(0.7) }
                 Text(title).font(.largeTitle.weight(.heavy)).foregroundStyle(T.ink)
                     .lineLimit(1).minimumScaleFactor(0.75)
             }
