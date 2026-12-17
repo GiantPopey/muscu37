@@ -346,6 +346,8 @@ final class Store {
             UserDefaults.standard.set(ProcessInfo.processInfo.arguments.contains("-warmup"), forKey: "warmup")
             UserDefaults.standard.set(true, forKey: "memoHintSeen")
             data.profile.name = "Yen"
+            // Test de fluidité des Rangs avec tous les rangs débloqués (images en couleur, animation du rang en cours)
+            if ProcessInfo.processInfo.arguments.contains("-rangs-debloques") { data.logs = Store.seancesDeTest(jours: 90) }
             save()
         } else {
             load()
@@ -400,6 +402,17 @@ final class Store {
         applyProgram()
         save()
         return id
+    }
+
+    /// Séances parfaites fictives, une par jour, charges en hausse (tests uniquement)
+    static func seancesDeTest(jours: Int) -> [LogItem] {
+        let ex = Array(Set(P.defaultDays.flatMap { $0.plan.flatMap(\.ex) })).sorted().prefix(8)
+        return (0..<jours).map { i in
+            let date = D.string(Calendar.current.date(byAdding: .day, value: i - jours, to: Date()) ?? Date())
+            let day = P.defaultDays[i % P.defaultDays.count].id
+            let entries = ex.enumerated().map { k, x in Entry(ex: x, fmt: "cl", kg: Double(20 + i), ok: true, step: k, res: "ok") }
+            return LogItem(id: date + "-" + day, date: date, day: day, week: i % 14 < 7 ? "A" : "B", entries: entries)
+        }
     }
 
     static func cleanCustom(_ m: [String: String]) -> [String: String] {

@@ -979,3 +979,10 @@ final class SaisiesHostilesTests: XCTestCase {
         XCTAssertEqual(Set(t.data.customEx.values), Set(noms))
     }
 }
+
+final class RangsDeTestTests: XCTestCase {
+    /// Les données du test de fluidité « tous débloqués » atteignent bien le dernier rang
+    func testSeancesDeTestAtteignentLeRang10() {
+        XCTAssertEqual(Rewards.compute(Store.seancesDeTest(jours: 90)).rank, 10)
+    }
+}

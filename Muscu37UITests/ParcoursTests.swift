@@ -116,9 +116,13 @@ final class ParcoursTests: XCTestCase {
 
 /// Page Rangs : ouverture rapide et défilement sans à-coups, mesurés image par image dans l'app
 final class RangsPerformanceTests: XCTestCase {
-    func testRangsOuvertureEtDefilement() throws {
+    func testRangsOuvertureEtDefilement() throws { try mesurer(cas: "debutant") }
+    /// Même mesure quand tous les rangs sont débloqués : images en couleur et animation du rang 10
+    func testRangsTousDebloques() throws { try mesurer(cas: "tous-debloques", ["-rangs-debloques"]) }
+
+    private func mesurer(cas: String, _ extra: [String] = []) throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-uitest", "-probe", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
+        app.launchArguments = ["-uitest", "-probe", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"] + extra
         app.launch()
         XCTAssertTrue(app.tabBars.buttons["Rangs"].waitForExistence(timeout: 10))
         sleep(2)   // images préparées au lancement
@@ -128,7 +132,7 @@ final class RangsPerformanceTests: XCTestCase {
         let probe = app.staticTexts["frame-probe"]
         XCTAssertTrue(probe.waitForExistence(timeout: 5))
         let open = Date().timeIntervalSince(t0)
-        print("MESURE rangs ouverture=\(String(format: "%.2f", open))s")
+        print("MESURE rangs \(cas) ouverture=\(String(format: "%.2f", open))s")
         XCTAssertLessThan(open, 2.5, "La page Rangs met trop de temps à s'ouvrir")
 
         let scroll = app.scrollViews.firstMatch
@@ -138,7 +142,7 @@ final class RangsPerformanceTests: XCTestCase {
         let done = NSPredicate(format: "label BEGINSWITH 'n=' AND label != 'n=0'")
         _ = XCTWaiter.wait(for: [expectation(for: done, evaluatedWith: probe)], timeout: 45)
         let summary = probe.label
-        print("MESURE rangs defilement \(summary)")
+        print("MESURE rangs \(cas) defilement \(summary)")
         let parts = Dictionary(uniqueKeysWithValues: summary.split(separator: " ").compactMap { p -> (String, Int)? in
             let kv = p.split(separator: "="); guard kv.count == 2, let v = Int(kv[1]) else { return nil }
             return (String(kv[0]), v)
