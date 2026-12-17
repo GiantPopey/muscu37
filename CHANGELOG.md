@@ -3,6 +3,16 @@
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec son empreinte SHA-256.
 
+## [2.7.0] – 2026-12-17
+### Ajouts
+- Nouveau programme de départ, en deux séances Haut et Bas : séance du haut le lundi et le jeudi, séance du bas le mardi et le samedi. Un seul bloc Force par séance (haut lourd en semaine A, bas lourd en semaine B), tout le reste en 3/7 pour la masse.
+- 14 exercices ajoutés à la bibliothèque, avec leur nom réel, leurs muscles principaux et de soutien, leur charge de départ et leur animation : tirage horizontal assis à la poulie, tirage vertical prise serrée, curl biceps à la barre, curl marteau aux haltères, triceps à la poulie paumes vers le bas et paumes vers le haut, élévations latérales aux haltères, rotation du buste à la poulie basse, haussements d'épaules à la barre, super squat (machine guidée), fentes alternées au hack squat, mollets debout au super squat, abducteurs (machine), flexions latérales au banc à 45°.
+- Noms précisés : « Écarté à la poulie haute » (ex-« Poulie pecs »), « Développé épaules assis aux haltères ».
+### À savoir
+- Pour passer au nouveau programme si tu avais modifié le tien : Modifier › Revenir au programme de départ.
+- Les lombaires et le grand droit de l'abdomen sont travaillés en soutien (soulevé de terre roumain, haussements d'épaules, rotations et flexions latérales), sans exercice dédié.
+- Animations : adducteurs et abducteurs assis à la machine ; rotation du buste face à toi, deux mains sur la poignée, la carrure qui pivote ; super squat face à la machine et mollets dos au rail, la barre suit les épaules ; flexions latérales de profil, une main sur la hanche, l'autre bras tendu avec le poids ; haussements d'épaules sans que la tête monte.
+
 ## [2.6.1] – 2026-12-17
 ### Corrections
 - Coach : toucher les bords ne se bloque plus après plusieurs appuis (un geste interrompu laissait un état qui faisait passer les touchers suivants pour des glissements ; sécurité si une page ne finit pas de tourner).

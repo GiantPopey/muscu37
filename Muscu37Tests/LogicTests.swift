@@ -31,10 +31,10 @@ final class ProgramTests: XCTestCase {
         XCTAssertTrue(s.first!.label.contains("5 "))
     }
 
-    func testSaturdayAlternatesHipThrustAndCableGlutes() {
+    func testSaturdayAlternatesRomanianDeadliftAndHipThrust() {
         let sam = P.day("sam")
-        XCTAssertTrue(sam.blocks("A").contains { $0.ex == ["hipThrust"] })
-        XCTAssertTrue(sam.blocks("B").contains { $0.ex == ["poulFess"] })
+        XCTAssertTrue(sam.blocks("A").contains { $0.ex == ["rdl", "shrugsBarre"] })
+        XCTAssertTrue(sam.blocks("B").contains { $0.ex == ["hipThrust", "shrugsBarre"] })
     }
 
     func testEveryExerciseHasAName() {
@@ -321,7 +321,9 @@ final class ProgramDataTests: XCTestCase {
     func testDraftBecomesLogWithResultsSwapsAndFeelings() {
         let s = Store()
         s.data = DataFile()
-        let day = P.defaultDays[0]
+        // Séance construite pour le test (indépendante du programme de départ)
+        let day = Day(id: "lun", name: "Lundi", short: "Lun", title: "Haut A", upper: true, plan: [
+            Block(kind: .heavy, ex: ["devInc", "pouHaut"]), Block(kind: .k37, ex: ["devMach", "rowing"])])
         var d = Draft()
         d.res["devMach|37"] = ExRes(state: "ok", feel: 1)
         d.res["rowing|37"] = ExRes(state: "skip", why: "Machine prise")
@@ -405,13 +407,17 @@ final class ProgramDataTests: XCTestCase {
     }
 
     func testWarmupOncePerBodyPart() {
-        // Haut : toutes les étapes du lundi sont « haut », sauf les abdos qui ne déclenchent rien
+        // Haut : toutes les étapes du lundi sont « haut »
         let upper = P.defaultDays[0], lower = P.defaultDays[1]
         let ru = upper.blocks("A").map { P.region($0, dayUpper: upper.upper) }
         XCTAssertEqual(ru.first, "haut")
         XCTAssertFalse(ru.contains("bas"))
-        XCTAssertTrue(ru.contains(nil), "Une étape d'abdos seule ne demande pas d'échauffement")
-        XCTAssertEqual(lower.blocks("A").compactMap { P.region($0, dayUpper: lower.upper) }.first, "bas")
+        // Une étape d'abdos seule ne demande pas d'échauffement
+        XCTAssertNil(P.region(Block(kind: .classic, ex: ["poulAbdos", "releves"]), dayUpper: true))
+        // Séance du bas : épaules et triceps d'abord (échauffement du haut), puis les jambes (échauffement du bas)
+        let rl = lower.blocks("A").compactMap { P.region($0, dayUpper: lower.upper) }
+        XCTAssertEqual(rl.first, "haut")
+        XCTAssertEqual(rl.dropFirst().first, "bas", "Le super squat déclenche l'échauffement du bas")
         // Séance mixte : le haut puis le bas
         XCTAssertEqual(P.region(Block(kind: .k37, ex: ["legExt", "legCurl"]), dayUpper: true), "bas")
         XCTAssertEqual(P.region(Block(kind: .k37, ex: ["biceps", "triceps"]), dayUpper: false), "haut")
@@ -526,7 +532,7 @@ final class AnimTests: XCTestCase {
                                                 "biceps": ["upper"], "triceps": ["upper"], "abdos": ["abs"], "quad": ["thigh"], "ischios": ["thigh"], "fess_max": ["glute"],
                                                 "mollets": ["shin"], "lombaires": ["torsoBack"], "delt_ant": ["shoulder"], "delt_lat": ["shoulder"],
                                                 "delt_post": ["shoulderBack", "shoulder"], "avantbras": ["fore"],
-                                                "tibial": ["shin"], "adducteurs": ["thigh"], "obliques": ["abs"]]
+                                                "tibial": ["shin"], "adducteurs": ["thigh"], "obliques": ["abs"], "fess_moy": ["glute", "thigh"]]
 
     private func frames(_ s: AnimSpec) -> [[String: CGPoint]] {
         (0..<210).map { AnimEngine.joints(s, Pose.phase(Double($0) / 60, down: s.down)) }
@@ -551,6 +557,10 @@ final class AnimTests: XCTestCase {
             // Longueurs constantes (pas de membre qui s'étire)
             for (a, b, n) in segs where F[0][a] != nil && F[0][b] != nil {
                 if front && n == "fore" && s.foreScale != 1 { continue }
+                // Buste qui tourne face à nous : la carrure se rétrécit, le segment du buste aussi
+                if front && n == "torso" && s.a["rot"] != nil { continue }
+                // Bras tendus vers l'avant, vus de face : raccourcis par la perspective
+                if front && (n == "up" || n == "fore") && s.armIK != nil { continue }
                 if n == "torso" && s.a["lift"] != nil { continue }
                 let ls = F.map { AnimEngine.dist($0[a]!, $0[b]!) }
                 XCTAssertLessThan(ls.max()! - ls.min()!, 0.5, "\(ex) : \(n) change de longueur")
@@ -623,7 +633,10 @@ final class MissingKgTests: XCTestCase {
     func testCoachAsksForAMissingLoad() {
         let s = Store()
         s.data = DataFile()
-        let day = P.defaultDays[0]
+        // Séance construite pour le test (indépendante du programme de départ)
+        let day = Day(id: "lun", name: "Lundi", short: "Lun", title: "Haut A", upper: true, plan: [
+            Block(kind: .classic, ex: ["shrugs", "machAbdos"], sets: 3, reps: "12", rest: 60, sw: 15),
+            Block(kind: .classic, ex: ["releves"], sets: 3, reps: "12", rest: 60, sw: 15)])
         // Étape « shrugs + machine abdos » : pas de charge de départ pour les shrugs
         let i = day.blocks("A").firstIndex { $0.ex.contains("shrugs") }!
         XCTAssertEqual(s.missingKg(day: day, week: "A", block: i).map { $0.split(separator: "|").first.map(String.init) }, ["shrugs"])
@@ -876,8 +889,9 @@ final class VolumeTests: XCTestCase {
         for w in ["A", "B"] {
             for l in Volume.weekly(P.defaultDays, week: w) {
                 XCTAssertGreaterThan(l.sets, 0, "\(l.muscle) jamais travaillé en semaine \(w)")
-                // Péroniers : travaillés en soutien des mollets (choix du programme)
-                if l.muscle != "peroniers" { XCTAssertGreaterThanOrEqual(l.primaryDays, 1, "\(l.muscle) jamais en principal en semaine \(w)") }
+                // Péroniers (soutien des mollets), lombaires (soutien du soulevé de terre roumain, des haussements d'épaules et des
+                // flexions latérales) et grand droit de l'abdomen (soutien des rotations et flexions latérales) : choix du programme
+                if !["peroniers", "lombaires", "abdos"].contains(l.muscle) { XCTAssertGreaterThanOrEqual(l.primaryDays, 1, "\(l.muscle) jamais en principal en semaine \(w)") }
             }
         }
     }
@@ -888,15 +902,42 @@ final class VolumeTests: XCTestCase {
             XCTAssertNotNil(Anatomy.map[x], x)
         }
         XCTAssertTrue(Store.bodyweight.contains("relevesPointes"))
-        let a = Dictionary(uniqueKeysWithValues: Volume.weekly(P.defaultDays, week: "A").map { ($0.muscle, $0) })
-        XCTAssertEqual(a["tibial"]?.primaryDays, 2, "Relevés de pointes en Bas A et Bas B")
-        XCTAssertEqual(a["pec_haut"]?.primaryDays, 2, "Développé incliné en Haut A et en Haut B (semaine A)")
-        XCTAssertGreaterThanOrEqual(a["obliques"]?.primaryDays ?? 0, 1)
-        XCTAssertGreaterThanOrEqual(a["adducteurs"]?.primaryDays ?? 0, 1)
-        // Haut B : une seule première étape par semaine
-        let jeu = P.defaultDays[2]
-        XCTAssertEqual(jeu.blocks("A", on: "2026-01-01").first?.ex, ["devInc", "pouHaut"])
-        XCTAssertEqual(jeu.blocks("B", on: "2026-01-01").first?.ex, ["devMach", "pouHaut"])
+    }
+
+    /// Programme Haut / Bas (2.7.0) : chaque exercice a sa fiche complète et chaque muscle est dans la zone utile
+    func testProgrammeHautBas() {
+        let nouveaux = ["tirageHoriz", "tirageVertSerre", "curlBarre", "curlMarteau", "tricepsPronation", "tricepsSupination",
+                        "elevLatHalt", "rotPoulieBasse", "shrugsBarre", "superSquat", "fentesHack", "molletsSuperSquat", "abduct", "vLateral"]
+        let groupes = Set(P.groups.flatMap(\.ex))
+        for x in nouveaux {
+            XCTAssertNotNil(P.names[x], x); XCTAssertNotNil(Anatomy.map[x], x); XCTAssertNotNil(P.defaults[x], x)
+            XCTAssertTrue(groupes.contains(x), "\(x) absent de la bibliothèque")
+            XCTAssertNotEqual(P.icon(x), "dumbbell", "\(x) sans icône propre")
+            XCTAssertTrue(ExerciseAnimation.available(x), "\(x) sans animation")
+        }
+        // Tous les exercices du programme de départ sont dans la bibliothèque
+        for d in P.defaultDays { for b in d.plan { for x in b.ex { XCTAssertTrue(groupes.contains(x), x) } } }
+        // Haut et bas 2 fois par semaine, une seule étape Force par séance
+        XCTAssertEqual(P.defaultDays.filter(\.upper).count, 2)
+        for d in P.defaultDays { for w in ["A", "B"] {
+            XCTAssertEqual(d.blocks(w, on: "2026-01-01").filter { $0.kind == .heavy }.count, 1, "\(d.title) semaine \(w)")
+        } }
+        // Semaine A : soulevé de terre roumain ; semaine B : hip thrust
+        let bas = P.defaultDays[1]
+        XCTAssertTrue(bas.blocks("A", on: "2026-01-01").contains { $0.ex.contains("rdl") })
+        XCTAssertTrue(bas.blocks("B", on: "2026-01-01").contains { $0.ex.contains("hipThrust") })
+        XCTAssertFalse(bas.blocks("A", on: "2026-01-01").contains { $0.ex.contains("hipThrust") })
+        // Lundi et jeudi : mêmes exercices, étapes distinctes
+        XCTAssertEqual(P.defaultDays[0].plan.map(\.ex), P.defaultDays[2].plan.map(\.ex))
+        XCTAssertTrue(Set(P.defaultDays[0].plan.map(\.id)).isDisjoint(with: P.defaultDays[2].plan.map(\.id)))
+        // Volume : 10 à 24 séries par semaine pour les muscles principaux du programme
+        for w in ["A", "B"] {
+            let v = Dictionary(uniqueKeysWithValues: Volume.weekly(P.defaultDays, week: w).map { ($0.muscle, $0.sets) })
+            for m in ["pec_haut", "dorsaux", "delt_lat", "biceps", "triceps", "quad", "ischios", "fess_max", "mollets", "adducteurs"] {
+                XCTAssertGreaterThanOrEqual(v[m] ?? 0, 10, "\(m) semaine \(w) : \(v[m] ?? 0) séries")
+                XCTAssertLessThanOrEqual(v[m] ?? 99, 24, "\(m) semaine \(w) : \(v[m] ?? 0) séries")
+            }
+        }
     }
 
     func testNewMuscleImagesExist() {

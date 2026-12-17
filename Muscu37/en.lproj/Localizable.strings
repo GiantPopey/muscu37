@@ -145,7 +145,7 @@
 "Démarrer" = "Start";
 "Développé incliné haltères" = "Incline dumbbell press";
 "Développé machine" = "Machine chest press";
-"Développé épaules assis" = "Seated shoulder press";
+"Développé épaules assis aux haltères" = "Seated dumbbell shoulder press";
 "Effacer" = "Clear";
 "En partie" = "Partly";
 "En pause" = "Paused";
@@ -296,7 +296,7 @@
 "Poulie abdos" = "Cable crunch";
 "Poulie fessiers" = "Cable glute kickback";
 "Poulie haut du dos" = "Lat pulldown";
-"Poulie pecs" = "Cable fly";
+"Écarté à la poulie haute" = "High cable fly";
 "Pour la débloquer" = "To unlock it";
 "Pourquoi ? (facultatif)" = "Why? (optional)";
 "Premier message après %lld jours" = "First message after %lld days";
@@ -713,3 +713,19 @@
 "Lecture de Santé…" = "Reading Health…";
 "Cardio de la semaine · Santé" = "This week's cardio · Health";
 "Depuis lundi : course, vélo, rameur, marche, natation… enregistrés dans Santé (par Strava ou Forme). L'OMS conseille 150 à 300 minutes d'activité modérée par semaine." = "Since Monday: running, cycling, rowing, walking, swimming… saved in Health (by Strava or Fitness). The WHO recommends 150 to 300 minutes of moderate activity a week.";
+
+/* Exercices du programme Haut / Bas (2.7.0) */
+"Tirage horizontal assis à la poulie" = "Seated cable row";
+"Tirage vertical prise serrée" = "Close-grip lat pulldown";
+"Curl biceps à la barre" = "Barbell biceps curl";
+"Curl marteau aux haltères" = "Dumbbell hammer curl";
+"Triceps poulie, paumes vers le bas" = "Cable triceps pushdown, palms down";
+"Triceps poulie, paumes vers le haut" = "Cable triceps pushdown, palms up";
+"Élévations latérales aux haltères" = "Dumbbell lateral raises";
+"Rotation du buste, poulie basse" = "Low cable torso rotation";
+"Haussements d'épaules à la barre" = "Barbell shrugs";
+"Super squat (machine guidée)" = "Super squat (guided machine)";
+"Fentes alternées au hack squat" = "Alternating lunges on the hack squat";
+"Mollets debout au super squat" = "Standing calf raises on the super squat";
+"Abducteurs (machine)" = "Hip abductors (machine)";
+"Flexions latérales au banc à 45°" = "45° bench side bends";

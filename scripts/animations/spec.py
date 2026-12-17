@@ -130,10 +130,11 @@ S["relevesPointes"] = dict(tempo="up", root="ankle", pos=[100, G-6],
     a=dict(shin=4, thigh=-2, torso=-6, up=178, fore=178, foot=[96, 60]),
     props=[["line",[83,G-200],[83,G],8,B]],
     hi=["shin"], fixed=["ankle","hip"], minAmp=8)
-# Adducteurs (vue de face) : la jambe revient de l'extérieur vers l'intérieur, contre la résistance
-S["adduct"] = dict(tempo="up", view="front", a=dict(up=176, fore=178, leg=[150, 183]),
-    props=[["cable",[226,G-14],"ankle"],["pad","ankle",[0,0],6]],
-    hi=["thigh"], fixed=["sh","ankleL","hip"], arm="front")
+# Adducteurs à la machine, assis (vue de face) : les genoux se rapprochent contre les coussins placés à l'intérieur
+S["adduct"] = dict(tempo="up", view="front", both=True, a=dict(up=162, fore=150, spread=[32, 4]),
+    props=[["line",[120,G-124],[120,G-182],40,B],["line",[90,G-66],[150,G-66],8,B],["line",[120,G-62],[120,G],6,B],
+           ["pad","kneeS",[-9,0],6],["pad","kneeSL",[9,0],6]],
+    hi=["thigh"], fixed=["sh","hip"], arm="front")
 # Rotation à la poulie (vue de face) : bras tendu qui traverse devant le bassin, le buste tourne (obliques)
 S["rotPoulie"] = dict(tempo="up", view="front", a=dict(up=[120, 240], fore=[120, 240]),
     props=[["cable",[226,60],"hand"],["handle","hand"]],
@@ -144,4 +145,88 @@ HI_FOR = {"dorsaux": {"torsoBack"}, "pec_mil": {"torsoFront", "chest"}, "pec_hau
           "biceps": {"upper"}, "triceps": {"upper"}, "abdos": {"abs"}, "quad": {"thigh"}, "ischios": {"thigh"},
           "fess_max": {"glute"}, "mollets": {"shin"}, "lombaires": {"torsoBack"}, "delt_ant": {"shoulder"},
           "delt_lat": {"shoulder"}, "delt_post": {"shoulderBack", "shoulder"}, "avantbras": {"fore"},
-          "tibial": {"shin"}, "adducteurs": {"thigh"}, "obliques": {"abs"}}
+          "tibial": {"shin"}, "adducteurs": {"thigh"}, "obliques": {"abs"}, "fess_moy": {"glute", "thigh"}}
+
+# ---- Programme Haut / Bas (2.7.0) ----
+# Tirage horizontal assis à la poulie : câble horizontal, la poignée revient en ligne droite vers le ventre, buste droit
+S["tirageHoriz"] = dict(tempo="up", root="hip", pos=[96, G-58],
+    a=dict(thigh=86, shin=176, torso=0),
+    armIK=dict(fr=[52, 30], to=[12, 30]),
+    props=[["line",[74,G-48],[124,G-48],10,B],["line",[96,G-42],[96,G],6,B],["line",[156,G-58],[156,G],8,B],
+           ["line",[226,G-110],[226,G],8,B],["cable",[222,G-88],"hand"],["handle","hand"]],
+    hi=["torsoBack"], fixed=["hip","ankle"], rail="hand")
+# Tirage vertical prise serrée : poignée triangle, coudes qui descendent devant le buste
+S["tirageVertSerre"] = dict(tempo="up", root="hip", pos=[112, G-58],
+    a=dict(thigh=88, shin=178, torso=-10),
+    armIK=dict(fr=[20, -54], to=[18, 8]),
+    props=[["line",[86,G-48],[140,G-48],10,B],["line",[112,G-42],[112,G],6,B],["pad","knee",[0,-12],7],
+           ["cable",[136,6],"hand"],["handle","hand"]],
+    hi=["torsoBack"], fixed=["hip","ankle"], rail="hand")
+# Curl biceps à la barre, debout : coude fixe contre le buste, la barre chargée monte vers les épaules (de profil on voit le disque)
+S["curlBarre"] = dict(tempo="up", root="ankle", pos=[112, G-6],
+    a=dict(shin=3, thigh=-3, torso=-2, up=178, fore=[172, 38]),
+    props=[["weight","hand"]],
+    hi=["upper"], fixed=["ankle","elbow"])
+# Curl marteau aux haltères : même trajet, haltère tenu à la verticale (pouces vers le haut)
+S["curlMarteau"] = dict(tempo="up", root="ankle", pos=[112, G-6],
+    a=dict(shin=3, thigh=-3, torso=-2, up=178, fore=[172, 44]),
+    props=[["dumbbell","hand"]],
+    hi=["upper","fore"], fixed=["ankle","elbow"])
+# Extensions triceps à la poulie haute, paumes vers le bas puis vers le haut (barre droite)
+S["tricepsPronation"] = dict(tempo="up", root="ankle", pos=[108, G-6],
+    a=dict(shin=3, thigh=-3, torso=10, up=176, fore=[42, 172]),
+    props=[["cable",[150,12],"hand"],["bar","hand"]],
+    hi=["upper"], fixed=["ankle","elbow"])
+S["tricepsSupination"] = dict(tempo="up", root="ankle", pos=[108, G-6],
+    a=dict(shin=3, thigh=-3, torso=6, up=178, fore=[50, 174]),
+    props=[["cable",[150,12],"hand"],["handle","hand"]],
+    hi=["upper"], fixed=["ankle","elbow"])
+# Élévations latérales aux haltères (vue de face) : les deux bras montent à hauteur d'épaules
+S["elevLatHalt"] = dict(tempo="up", view="front", both=True, a=dict(up=[176, 96], fore=[174, 92]),
+    props=[["weight","hand"],["weight","handL"]], hi=["shoulder"], fixed=["sh"], arm="front")
+# Rotation du buste depuis la poulie basse (face à nous) : les deux mains sur la poignée, de bas à droite vers haut à gauche ;
+# les épaules tournent (la carrure se rétrécit et pivote), bassin et pieds fixes
+S["rotPoulieBasse"] = dict(tempo="up", view="front", a=dict(rot=[40, -40]),
+    armIK=dict(fr=[136, 98], to=[68, 44]),
+    props=[["line",[226,G-60],[226,G],8,B],["cable",[220,G-24],"hand"],["handle","hand"]],
+    hi=["abs"], fixed=["hip"], arm="front")
+# Haussements d'épaules à la barre : bras tendus, barre chargée devant les cuisses ; seules les épaules montent
+S["shrugsBarre"] = dict(tempo="up", root="ankle", pos=[118, G-6],
+    a=dict(shin=3, thigh=-3, torso=2, up=178, fore=178, lift=[0, 9]),
+    props=[["weight","hand"]],
+    hi=["traps"], fixed=["ankle"], minAmp=8)
+# Super squat (machine guidée) : face à la machine, épaules sous la barre horizontale ; la barre inclinée est un levier
+# ancré au sol qui bascule d'avant en arrière avec elle ; genoux vers l'avant (quadriceps)
+S["superSquat"] = dict(tempo="down", root="ankle", pos=[118, G-6],
+    a=dict(shin=[4, 40]),
+    shIK=dict(fr=[120, 39], to=[132, 92]),
+    armIK=dict(fr=[14, -4], to=[14, -4]),
+    props=[["lever",[205,G-4],"sh",[45,-8],8,B],["jline","sh",[-6,-8],[45,-8],6,B],["pad","sh",[0,-7],8],["line",[100,G-3],[152,G-3],6,B]],
+    hi=["thigh"], fixed=["ankle"], rail="sh")
+# Fentes alternées au hack squat : dos contre le chariot qui glisse sur le rail incliné vers l'arrière, plateau des pieds
+# relevé à 30° ; la barre des épaules suit les épaules ; jambe avant qui travaille, genou arrière qui descend vers le sol
+S["fentesHack"] = dict(tempo="down", root="ankle", pos=[140, G-18],
+    a=dict(shin=[8, 30], foot=[60, 60], thigh2=[155, 139], shin2=[-146, -94]),
+    shIK=dict(fr=[112, 50], to=[126, 96]),
+    armIK=dict(fr=[12, 10], to=[12, 10]),
+    props=[["line",[120,G],[57,0],8,B],["jline","sh",[-40,-8],[6,-8],6,B],["pad","sh",[0,-7],8],["line",[118,G],[176,G-33],7,B]],
+    hi=["thigh"], fixed=["ankle"], rail="sh")
+# Mollets debout au super squat : face au levier incliné, épaules sous la barre horizontale ; levier et barre suivent
+# les épaules quand les talons montent
+S["molletsSuperSquat"] = dict(tempo="up", root="toe", pos=[150, G-6],
+    a=dict(foot=[-94, -50], shin=[2, 2], thigh=[-2, -2], torso=0),
+    armIK=dict(fr=[14, -4], to=[14, -4]),
+    props=[["lever",[200,G-4],"sh",[41,-8],8,B],["jline","sh",[0,-8],[41,-8],6,B],["pad","sh",[0,-7],8]],
+    hi=["shin"], fixed=["toe"], minAmp=10)
+# Abducteurs à la machine, assis (vue de face) : les genoux s'écartent contre les coussins placés à l'extérieur
+S["abduct"] = dict(tempo="up", view="front", both=True, a=dict(up=162, fore=150, spread=[4, 32]),
+    props=[["line",[120,G-124],[120,G-182],40,B],["line",[90,G-66],[150,G-66],8,B],["line",[120,G-62],[120,G],6,B],
+           ["pad","kneeS",[9,0],6],["pad","kneeSL",[-9,0],6]],
+    hi=["thigh"], fixed=["sh","hip"], arm="front")
+# Flexions latérales au banc à 45° (de profil) : hanche calée sur le coussin, pieds au sol ; seul le buste descend puis remonte
+# autour de la hanche ; une main sur la hanche, l'autre bras tendu tient le poids (il pend vers le sol)
+S["vLateral"] = dict(tempo="up", root="hip", pos=[118, G-92],
+    a=dict(thigh=-132, shin=-132, torso=[108, 50], upL=[180, 180], foreL=[180, 180]),
+    armIK=dict(fr=[6, -4], to=[6, -4], at="hip"),
+    props=[["line",[100,G-78],[132,G-110],10,B],["line",[112,G-86],[112,G],6,B],["pad","ankle",[6,4],7],["line",[64,G-30],[64,G],6,B],["weight","handL"]],
+    hi=["abs"], fixed=["hip","ankle"], arm="mixed")

@@ -81,14 +81,21 @@ struct Day: Codable, Identifiable, Hashable {
 enum P {
     static let names: [String: String] = [
         "devInc": L("Développé incliné haltères"), "pouHaut": L("Poulie haut du dos"), "devMach": L("Développé machine"),
-        "rowing": L("Rowing haut du dos"), "poulPecs": L("Poulie pecs"), "biceps": L("Biceps"),
+        "rowing": L("Rowing haut du dos"), "poulPecs": L("Écarté à la poulie haute"), "biceps": L("Biceps"),
         "elevLat": L("Élévation latérale 1 bras"), "triceps": L("Triceps"), "poulAbdos": L("Poulie abdos"),
         "releves": L("Relevés de jambes"), "shrugs": L("Shrugs"), "machAbdos": L("Machine abdos"), "squat": L("Squat"),
         "legExt": L("Leg extension"), "legCurl": L("Leg curl"), "poulFess": L("Poulie fessiers"), "mollets": L("Mollets"),
-        "basDos": L("Bas du dos"), "devEp": L("Développé épaules assis"), "machEp": L("Machine épaules coude plié"),
+        "basDos": L("Bas du dos"), "devEp": L("Développé épaules assis aux haltères"), "machEp": L("Machine épaules coude plié"),
         "facePull": L("Face pull"), "rdl": L("Soulevé de terre roumain"), "presse": L("Presse à cuisses"),
         "hipThrust": L("Hip thrust"), "avantBras": L("Avant-bras"),
-        "relevesPointes": L("Relevés de pointes"), "adduct": L("Adducteurs (machine ou poulie)"), "rotPoulie": L("Rotation à la poulie")
+        "relevesPointes": L("Relevés de pointes"), "adduct": L("Adducteurs (machine ou poulie)"), "rotPoulie": L("Rotation à la poulie"),
+        "tirageHoriz": L("Tirage horizontal assis à la poulie"), "tirageVertSerre": L("Tirage vertical prise serrée"),
+        "curlBarre": L("Curl biceps à la barre"), "curlMarteau": L("Curl marteau aux haltères"),
+        "tricepsPronation": L("Triceps poulie, paumes vers le bas"), "tricepsSupination": L("Triceps poulie, paumes vers le haut"),
+        "elevLatHalt": L("Élévations latérales aux haltères"), "rotPoulieBasse": L("Rotation du buste, poulie basse"),
+        "shrugsBarre": L("Haussements d'épaules à la barre"), "superSquat": L("Super squat (machine guidée)"),
+        "fentesHack": L("Fentes alternées au hack squat"), "molletsSuperSquat": L("Mollets debout au super squat"),
+        "abduct": L("Abducteurs (machine)"), "vLateral": L("Flexions latérales au banc à 45°")
     ]
     /// Exercices créés par l'utilisateur (identifiant → nom), tenus à jour par le Store.
     static var custom: [String: String] = [:]
@@ -98,19 +105,22 @@ enum P {
     static let defaults: [String: Double] = [
         "devInc": 20, "pouHaut": 45, "devMach": 40, "rowing": 25, "poulPecs": 7.5, "biceps": 20, "elevLat": 8,
         "triceps": 12, "poulAbdos": 12, "machAbdos": 15, "squat": 60, "legExt": 50, "poulFess": 8, "basDos": 25,
-        "machEp": 8, "avantBras": 10, "adduct": 20, "rotPoulie": 10
+        "machEp": 8, "avantBras": 10, "adduct": 20, "rotPoulie": 10,
+        "tirageHoriz": 40, "tirageVertSerre": 40, "curlBarre": 20, "curlMarteau": 10, "tricepsPronation": 15,
+        "tricepsSupination": 10, "elevLatHalt": 6, "rotPoulieBasse": 10, "shrugsBarre": 40, "superSquat": 40,
+        "fentesHack": 20, "molletsSuperSquat": 40, "abduct": 30, "vLateral": 5
     ]
-    static let uni: Set<String> = ["elevLat", "poulFess"]
-    static let bigSteps: Set<String> = ["squat", "rdl", "presse", "legExt", "legCurl", "hipThrust"]
+    static let uni: Set<String> = ["elevLat", "poulFess", "fentesHack", "rotPoulieBasse", "vLateral"]
+    static let bigSteps: Set<String> = ["squat", "rdl", "presse", "legExt", "legCurl", "hipThrust", "superSquat", "fentesHack", "molletsSuperSquat", "shrugsBarre"]
 
     /// Groupes musculaires de la bibliothèque d'exercices.
     static let groups: [(name: String, ex: [String])] = [
         (L("Pecs"), ["devInc", "devMach", "poulPecs"]),
-        (L("Dos"), ["pouHaut", "rowing", "facePull", "basDos", "shrugs"]),
-        (L("Épaules"), ["devEp", "machEp", "elevLat"]),
-        (L("Bras"), ["biceps", "triceps", "avantBras"]),
-        (L("Jambes"), ["squat", "presse", "legExt", "legCurl", "rdl", "hipThrust", "poulFess", "adduct", "mollets", "relevesPointes"]),
-        (L("Abdos"), ["poulAbdos", "releves", "machAbdos", "rotPoulie"])
+        (L("Dos"), ["pouHaut", "tirageVertSerre", "rowing", "tirageHoriz", "facePull", "basDos", "shrugs", "shrugsBarre"]),
+        (L("Épaules"), ["devEp", "machEp", "elevLat", "elevLatHalt"]),
+        (L("Bras"), ["biceps", "curlBarre", "curlMarteau", "triceps", "tricepsPronation", "tricepsSupination", "avantBras"]),
+        (L("Jambes"), ["squat", "superSquat", "fentesHack", "presse", "legExt", "legCurl", "rdl", "hipThrust", "poulFess", "adduct", "abduct", "mollets", "molletsSuperSquat", "relevesPointes"]),
+        (L("Abdos"), ["poulAbdos", "releves", "machAbdos", "rotPoulie", "rotPoulieBasse", "vLateral"])
     ]
 
     static func validId(_ x: String) -> Bool {
@@ -125,55 +135,46 @@ enum P {
         switch x {
         case "devInc", "devMach": return "dumbbell.fill"
         case "poulPecs": return "figure.arms.open"
-        case "pouHaut", "rowing", "facePull": return "figure.rower"
+        case "pouHaut", "rowing", "facePull", "tirageHoriz", "tirageVertSerre": return "figure.rower"
         case "basDos", "rdl", "hipThrust", "poulFess": return "figure.flexibility"
-        case "shrugs", "devEp", "machEp", "elevLat": return "figure.cross.training"
-        case "biceps", "triceps", "avantBras": return "figure.strengthtraining.functional"
-        case "squat", "presse", "legExt", "legCurl", "mollets", "adduct", "relevesPointes": return "figure.strengthtraining.traditional"
-        case "poulAbdos", "releves", "machAbdos", "rotPoulie": return "figure.core.training"
+        case "shrugs", "shrugsBarre", "devEp", "machEp", "elevLat", "elevLatHalt": return "figure.cross.training"
+        case "biceps", "curlBarre", "curlMarteau", "triceps", "tricepsPronation", "tricepsSupination", "avantBras": return "figure.strengthtraining.functional"
+        case "squat", "superSquat", "fentesHack", "presse", "legExt", "legCurl", "mollets", "molletsSuperSquat", "adduct", "abduct", "relevesPointes": return "figure.strengthtraining.traditional"
+        case "poulAbdos", "releves", "machAbdos", "rotPoulie", "rotPoulieBasse", "vLateral": return "figure.core.training"
         default: return "dumbbell"
         }
     }
 
+    /// Programme Haut / Bas (2.7.0) : séance du haut 2 fois par semaine (lundi, jeudi), séance du bas 2 fois (mardi, samedi).
+    /// Force en premier mouvement de base, le reste en 3/7 (masse) ; semaine A : haut lourd (4×5), bas en volume (4×8) ;
+    /// semaine B : l'inverse, et le hip thrust remplace le soulevé de terre roumain.
+    /// Chaque appel crée des étapes neuves (identifiants distincts pour lundi et jeudi, mardi et samedi)
+    static func upperPlan() -> [Block] { [
+        Block(kind: .heavy, ex: ["devInc", "tirageHoriz"]),
+        Block(kind: .k37, ex: ["poulPecs", "curlBarre"]),
+        Block(kind: .k37, ex: ["tirageVertSerre", "curlMarteau"]),
+        Block(kind: .k37, ex: ["elevLatHalt", "tricepsPronation"]),
+        // Arrière d'épaule et obliques
+        Block(kind: .classic, ex: ["facePull", "rotPoulieBasse"], sets: 3, reps: "12-15", rest: 60, sw: 15)
+    ] }
+    static func lowerPlan() -> [Block] { [
+        // Épaules et triceps en début de séance du bas
+        Block(kind: .k37, ex: ["devEp", "tricepsSupination"]),
+        Block(kind: .heavy, ex: ["superSquat"]),
+        Block(kind: .k37, ex: ["fentesHack", "molletsSuperSquat"]),
+        Block(kind: .k37, ex: ["legExt", "legCurl"]),
+        // Ischios et grand fessier : soulevé de terre roumain en semaine A, hip thrust en semaine B
+        Block(kind: .k37, ex: ["rdl", "shrugsBarre"], week: "A"),
+        Block(kind: .k37, ex: ["hipThrust", "shrugsBarre"], week: "B"),
+        Block(kind: .k37, ex: ["adduct", "abduct"]),
+        // Jambier antérieur, grand droit et obliques ; les lombaires sont travaillées en soutien (soulevé de terre roumain, squats)
+        Block(kind: .classic, ex: ["relevesPointes", "vLateral"], sets: 3, reps: "15-20", rest: 45, sw: 15)
+    ] }
     static let defaultDays: [Day] = [
-        Day(id: "lun", name: "Lundi", short: "Lun", title: "Haut A", upper: true, plan: [
-            Block(kind: .heavy, ex: ["devInc", "pouHaut"]),
-            Block(kind: .k37, ex: ["devMach", "rowing"]),
-            Block(kind: .k37, ex: ["poulPecs", "biceps"]),
-            Block(kind: .k37, ex: ["elevLat", "triceps"]),
-            Block(kind: .classic, ex: ["poulAbdos", "releves"], sets: 3, reps: "12-15", rest: 60, sw: 15),
-            Block(kind: .classic, ex: ["shrugs", "machAbdos"], sets: 3, reps: "12", rest: 60, sw: 15)
-        ]),
-        Day(id: "mar", name: "Mardi", short: "Mar", title: "Bas A", upper: false, plan: [
-            Block(kind: .heavy, ex: ["squat"]),
-            Block(kind: .k37, ex: ["legExt", "legCurl"]),
-            // Adducteurs en superset avec la poulie fessiers
-            Block(kind: .k37, ex: ["poulFess", "adduct"]),
-            Block(kind: .k37, ex: ["mollets"]),
-            // Jambier antérieur (relever la pointe du pied), dos contre un mur
-            Block(kind: .classic, ex: ["relevesPointes"], sets: 3, reps: "15-25", rest: 45, sw: 15),
-            Block(kind: .classic, ex: ["basDos"], sets: 3, reps: "12-15", rest: 90, sw: 15)
-        ]),
-        Day(id: "jeu", name: "Jeudi", short: "Jeu", title: "Haut B", upper: true, plan: [
-            // Pectoral haut 2 fois par semaine : développé incliné en semaine A, machine en semaine B
-            Block(kind: .k37, ex: ["devInc", "pouHaut"], week: "A"),
-            Block(kind: .k37, ex: ["devMach", "pouHaut"], week: "B"),
-            Block(kind: .heavy, ex: ["devEp", "rowing"]),
-            Block(kind: .k37, ex: ["biceps", "triceps"]),
-            Block(kind: .k37, ex: ["machEp", "facePull"]),
-            // Obliques travaillés directement : rotation à la poulie
-            Block(kind: .classic, ex: ["rotPoulie", "releves"], sets: 3, reps: "12-15", rest: 60, sw: 15)
-        ]),
-        Day(id: "sam", name: "Samedi", short: "Sam", title: "Bas B", upper: false, plan: [
-            Block(kind: .heavy, ex: ["rdl"]),
-            Block(kind: .k37, ex: ["presse"]),
-            Block(kind: .k37, ex: ["legCurl", "legExt"]),
-            Block(kind: .classic, ex: ["hipThrust"], sets: 3, reps: "8-12", rest: 120, sw: 15, week: "A"),
-            Block(kind: .k37, ex: ["poulFess"], week: "B"),
-            Block(kind: .k37, ex: ["mollets"]),
-            Block(kind: .classic, ex: ["relevesPointes"], sets: 3, reps: "15-25", rest: 45, sw: 15),
-            Block(kind: .k37, ex: ["avantBras"])
-        ])
+        Day(id: "lun", name: "Lundi", short: "Lun", title: "Haut A", upper: true, plan: upperPlan()),
+        Day(id: "mar", name: "Mardi", short: "Mar", title: "Bas A", upper: false, plan: lowerPlan()),
+        Day(id: "jeu", name: "Jeudi", short: "Jeu", title: "Haut B", upper: true, plan: upperPlan()),
+        Day(id: "sam", name: "Samedi", short: "Sam", title: "Bas B", upper: false, plan: lowerPlan())
     ]
 
     static var days: [Day] { program }
@@ -201,7 +202,7 @@ enum P {
             if b.ex.count > 1 { return b.ex.contains(where: { uni.contains($0) }) ? 11 : 10.5 }
             return uni.contains(b.ex.first ?? "") ? 7.5 : 7
         case .heavy:
-            return b.ex.count > 1 ? 14 : (b.ex.first == "squat" ? 15 : 14)
+            return b.ex.count > 1 ? 14 : (["squat", "superSquat"].contains(b.ex.first ?? "") ? 15 : 14)
         case .classic:
             if b.ex.count > 1 { return b.ex.contains("shrugs") ? 7 : 8 }
             return b.rest >= 120 ? 8 : 5
