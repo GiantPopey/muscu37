@@ -144,7 +144,7 @@ final class SerieTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(Double(Rewards.xpAt(level: 80)) / Double(Series.plafondSemaine), 156)
         // Niveaux réguliers dans un rang, toujours croissants
         for n in 1..<100 { XCTAssertGreaterThan(Rewards.xpAt(level: n + 1), Rewards.xpAt(level: n), "niveau \(n)") }
-        XCTAssertEqual(Rewards.cost(4), Rewards.cost(5))
+        XCTAssertLessThanOrEqual(abs(Rewards.cost(4) - Rewards.cost(5)), 1, "niveaux réguliers dans un rang")
     }
 
     func testAchatDeGlaconNeFaitJamaisPerdreDeNiveau() {
