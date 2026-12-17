@@ -215,6 +215,10 @@ struct DataFile: Codable {
     var ramps: [String: Ramp] = [:]
     /// Séance clôturée automatiquement dont le résumé reste à montrer
     var summary: String? = nil
+    /// Glaçons achetés avec des XP (date d'achat)
+    var achatsGlacons: [Date] = []
+    /// Semaines de décharge acceptées (lundi « aaaa-mm-jj »)
+    var decharges: [String] = []
 
     init() {}
     init(from decoder: Decoder) throws {
@@ -242,6 +246,8 @@ struct DataFile: Codable {
         pauseAsked = try? c.decode(String.self, forKey: .pauseAsked)
         ramps = (try? c.decode([String: Ramp].self, forKey: .ramps)) ?? [:]
         summary = try? c.decode(String.self, forKey: .summary)
+        achatsGlacons = (try? c.decode([Date].self, forKey: .achatsGlacons)) ?? []
+        decharges = ((try? c.decode([String].self, forKey: .decharges)) ?? []).filter { $0.count == 10 }
     }
 }
 
@@ -799,7 +805,7 @@ final class Store {
 
     /// Efface les données choisies. Les pesées lues dans Santé ne sont jamais effacées (elles restent dans Santé de toute façon).
     func reset(_ parts: Set<DataPart>) {
-        if parts.contains(.seances) { data.logs = []; data.ramps = [:]; data.summary = nil; data.seenLevel = 0; data.cycleWeek = nil }
+        if parts.contains(.seances) { data.logs = []; data.ramps = [:]; data.summary = nil; data.seenLevel = 0; data.cycleWeek = nil; data.achatsGlacons = []; data.decharges = [] }
         if parts.contains(.enCours) { data.drafts = [:]; data.coach = nil }
         if parts.contains(.pesees) { data.weights.removeAll { $0.source != "sante" } }
         if parts.contains(.programme) { data.program = nil; data.customEx = [:]; data.flip = false; applyProgram() }
@@ -1030,7 +1036,34 @@ final class Store {
 
     // MARK: Progression, rangs et skins
 
-    var progression: Progression { Rewards.compute(data.logs) }
+    var progression: Progression {
+        var p = Rewards.compute(data.logs, glaconsAchetes: data.achatsGlacons.count)
+        p.weeksStreak = serie.record
+        return p
+    }
+
+    var serie: Serie { Series.compute(data.logs, absences: data.absences, achats: data.achatsGlacons, decharges: data.decharges) }
+
+    /// Achat d'un glaçon : jamais plus de 2 en réserve, et jamais au prix d'un niveau ou d'un rang
+    func peutAcheterGlacon(_ p: Progression? = nil, _ s: Serie? = nil) -> Bool {
+        let p = p ?? progression, s = s ?? serie
+        return s.glacons < Series.maxGlacons && p.xp - Series.prixGlacon >= p.levelStart
+    }
+
+    @discardableResult
+    func acheterGlacon() -> Bool {
+        guard peutAcheterGlacon() else { return false }
+        data.achatsGlacons.append(Date())
+        save()
+        return true
+    }
+
+    func accepterDecharge(_ lundi: String) {
+        guard lundi.count == 10, !data.decharges.contains(lundi) else { return }
+        data.decharges.append(lundi)
+        save()
+        RappelSerie.reschedule(self)
+    }
 
     func equip(_ skin: String) {
         guard Skins.all.contains(where: { $0.id == skin }), Skins.unlocked(skin, progression) else { return }

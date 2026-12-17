@@ -731,3 +731,43 @@
 "Flexions latérales au banc à 45°" = "45° bench side bends";
 
 "Voir ce mois" = "Show this month";
+
+/* Série et flamme (2.8.0) */
+"Encore 2 séances cette semaine pour garder ta série de %lld semaines." = "2 more workouts this week to keep your %lld-week streak.";
+"Encore 1 séance cette semaine pour garder ta série de %lld semaines." = "1 more workout this week to keep your %lld-week streak.";
+"Dernier jour pour rallumer ta série de %lld semaines : une séance avant minuit." = "Last day to relight your %lld-week streak: one workout before midnight.";
+"Ta série" = "Your streak";
+"Semaine de décharge : charges allégées, série protégée" = "Deload week: lighter loads, streak protected";
+"%lld glaçons sur %lld" = "%lld of %lld streak freezes";
+"Aucun glaçon" = "No streak freeze";
+"%lld glaçon(s)" = "%lld freeze(s)";
+"Glaçon · %lld XP" = "Freeze · %lld XP";
+"Règles de la série" = "Streak rules";
+"Acheter un glaçon pour %lld XP ?" = "Buy a streak freeze for %lld XP?";
+"Acheter" = "Buy";
+"Un glaçon sauve ta série une semaine où tu fais moins de 2 séances. Tu ne perds jamais de niveau en l'achetant." = "A freeze saves your streak in a week with fewer than 2 workouts. Buying one never costs you a level.";
+"Pas encore de série" = "No streak yet";
+"Série de %lld sem. à rallumer" = "%lld-week streak to relight";
+"%lld semaines · légendaire" = "%lld weeks · legendary";
+"%lld semaine(s) d'affilée" = "%lld week(s) in a row";
+"Une séance avant %@ soir la rallume." = "One workout before %@ evening relights it.";
+"Semaine de décharge : ta série est protégée." = "Deload week: your streak is protected.";
+"Un glaçon a sauvé la semaine dernière." = "A freeze saved last week.";
+"4 séances la semaine dernière : bravo !" = "4 workouts last week: well done!";
+"2 séances cette semaine gardent la série." = "2 workouts this week keep the streak.";
+"Encore 1 séance pour garder la série." = "1 more workout to keep the streak.";
+"Série gardée. 3e séance : +%lld XP." = "Streak kept. 3rd workout: +%lld XP.";
+"+%lld XP. 4e séance : +%lld XP." = "+%lld XP. 4th workout: +%lld XP.";
+"Semaine complète : +%lld XP." = "Full week: +%lld XP.";
+"%lld séances valides cette semaine" = "%lld valid workouts this week";
+"La série" = "The streak";
+"2 séances valides dans la semaine (lundi à dimanche) gardent la série. Une séance est valide quand au moins la moitié des étapes sont faites." = "2 valid workouts in the week (Monday to Sunday) keep the streak. A workout is valid when at least half of its steps are done.";
+"3 séances : +%lld XP. 4 séances : +%lld XP et une flamme dorée la semaine suivante." = "3 workouts: +%lld XP. 4 workouts: +%lld XP and a golden flame the following week.";
+"Au plus %lld XP par semaine, bonus compris." = "At most %lld XP per week, bonuses included.";
+"Sauver la série" = "Saving the streak";
+"Glaçon : sauve une semaine manquée, tout seul. Tu en gagnes un toutes les 2 semaines à 3 séances ou plus, ou tu l'achètes %lld XP. %lld au plus." = "Freeze: saves a missed week automatically. You earn one every 2 weeks with 3 or more workouts, or buy one for %lld XP. %lld at most.";
+"Rattrapage : sans glaçon, une séance le lundi ou le mardi compte pour la semaine manquée." = "Catch-up: without a freeze, a workout on Monday or Tuesday counts for the missed week.";
+"Décharge : toutes les %lld semaines, une semaine allégée est proposée ; acceptée, elle protège la série." = "Deload: every %lld weeks, a lighter week is offered; once accepted, it protects the streak.";
+"Vacances et blessure : une absence de 4 jours ou plus dans la semaine protège la série." = "Holidays and injury: an absence of 4 days or more in the week protects the streak.";
+"La flamme" = "The flame";
+"Elle grandit sur 3 semaines, puis change de couleur toutes les 3 semaines. Braises, étincelles puis rayons s'ajoutent, jusqu'à la flamme légendaire à 52 semaines." = "It grows over 3 weeks, then changes color every 3 weeks. Embers, sparks and rays are added, up to the legendary flame at 52 weeks.";

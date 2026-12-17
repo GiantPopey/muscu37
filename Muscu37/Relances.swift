@@ -45,6 +45,7 @@ enum Relances {
 
     /// Recalcule les relances : la première après N jours sans séance, puis une tous les 2 jours (8 au plus).
     static func reschedule(_ store: Store, now: Date = Date()) {
+        RappelSerie.reschedule(store, now: now)
         let center = UNUserNotificationCenter.current()
         // Une absence terminée compte comme une reprise : les relances repartent de sa fin
         let lastDay = (store.data.logs.map(\.date) + store.data.absences.map(\.end).filter { $0 <= D.string(now) }).max().map(D.date) ?? now

@@ -83,7 +83,7 @@ struct ProfileView: View {
                     HStack {
                         stat("\(p.sessions)", L("séances"))
                         stat("\(p.records)", "records")
-                        stat("\(p.weeksStreak)", L("semaines d'affilée"))
+                        stat("\(store.serie.semaines)", L("semaines d'affilée"))
                     }
                 }
                 // Entraînement, notifications et apparence : une seule page

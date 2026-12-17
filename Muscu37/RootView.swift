@@ -124,8 +124,10 @@ struct RootView: View {
         }
         .task {
             RankArt.preload()
-            if store.data.seenLevel == 0 {
-                store.data.seenLevel = store.progression.level
+            // Premier lancement, ou niveau recalculé plus bas (nouvelles règles d'XP) : repart du niveau actuel
+            let lv = store.progression.level
+            if store.data.seenLevel == 0 || store.data.seenLevel > lv {
+                store.data.seenLevel = lv
                 store.save()
             }
             engine.cleanUpActivities()

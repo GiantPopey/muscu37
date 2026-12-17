@@ -3,7 +3,19 @@
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec son empreinte SHA-256.
 
-## [2.7.1] – 2026-12-17
+## [2.8.0] – 2026-12-17
+### Ajouts
+- Série de semaines avec sa flamme, sur Aujourd'hui et dans Progrès. 2 séances valides dans la semaine gardent la série (une séance est valide quand au moins la moitié des étapes sont faites). 3 séances : +100 XP ; 4 séances : +250 XP et une auréole dorée la semaine suivante.
+- La flamme grandit sur 3 semaines, puis change de couleur toutes les 3 semaines ; braises, étincelles puis rayons s'ajoutent jusqu'à la flamme légendaire à 52 semaines. Seules les pointes bougent ; elle reste fixe avec « Réduire les animations ».
+- Glaçons : un glaçon sauve tout seul une semaine manquée. Un gagné toutes les 2 semaines à 3 séances ou plus, ou acheté 300 XP (jamais au prix d'un niveau), 2 au plus.
+- Rattrapage : sans glaçon, une séance le lundi ou le mardi compte pour la semaine manquée et rallume la braise.
+- Décharge : toutes les 12 semaines, une semaine allégée est proposée ; acceptée, elle protège la série. Une absence (vacances, blessure) de 4 jours ou plus dans la semaine la protège aussi.
+- Rappels : samedi soir s'il manque des séances pour garder la série, mardi soir si la braise est encore à rallumer.
+### Changements
+- XP : au plus 1000 XP par semaine, bonus compris ; au plus 2 séances comptent sur 24 h, pour l'XP comme pour la série.
+- Rangs calés sur ce rythme maximal : Apprenti en 1 semaine, Régulier 3, Solide 6, Costaud 10, Athlète environ 4 mois, Élite environ 7 mois, Champion 1 an, Légende 2 ans, Titan 3 ans au plus tôt. Les niveaux sont régulièrement espacés dans chaque rang.
+- Tout l'historique est recalculé avec ces règles : le niveau affiché peut changer.
+- Profil : « semaines d'affilée » montre la série en cours ; les barres débloquées par une série comptent la meilleure série.
 ### Corrections
 - Progrès, vue Année : toucher un mois ouvre la vue Mois sur ce mois.
 

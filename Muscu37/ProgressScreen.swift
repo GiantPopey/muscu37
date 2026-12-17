@@ -23,6 +23,9 @@ struct ProgressScreen: View {
     var body: some View {
         NavigationStack {
             List {
+                Section { SerieCard(grande: true) }
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
                 Section { CalendarCard() }
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)

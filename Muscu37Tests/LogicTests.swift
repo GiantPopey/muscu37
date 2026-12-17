@@ -284,7 +284,7 @@ final class RewardsTests: XCTestCase {
         let p = Rewards.compute([l1, l2])
         XCTAssertEqual(p.records, 1)
         XCTAssertEqual(p.xp, 40 + 40 + 30)
-        XCTAssertEqual(p.level, 2)
+        XCTAssertEqual(p.level, 1, "niveau 2 à 333 XP")
         XCTAssertEqual(Ranks.rank(forLevel: 1), 1)
         XCTAssertEqual(Ranks.rank(forLevel: 10), 4)
         XCTAssertEqual(Ranks.rank(forLevel: 100), 10)
@@ -478,10 +478,10 @@ final class CatchUpTests: XCTestCase {
             return l
         }
         // Deux séances la même nuit : les deux comptent ; une troisième dans les 24 h ne rapporte rien
-        XCTAssertEqual(Rewards.compute([log("a", 0), log("b", 3)]).xp, 80)
-        XCTAssertEqual(Rewards.compute([log("a", 0), log("b", 3), log("c", 20)]).xp, 80)
-        // Plus de 24 h après la première : de nouveau récompensée
-        XCTAssertEqual(Rewards.compute([log("a", 0), log("b", 3), log("c", 25)]).xp, 120)
+        XCTAssertEqual(Rewards.compute([log("a", 0), log("b", 3)], prevues: { _ in 1 }).xp, 80)
+        XCTAssertEqual(Rewards.compute([log("a", 0), log("b", 3), log("c", 20)], prevues: { _ in 1 }).xp, 80, "la 3e ne compte pas non plus pour le bonus")
+        // Plus de 24 h après la première : de nouveau récompensée, et 3e séance de la semaine (+100 XP)
+        XCTAssertEqual(Rewards.compute([log("a", 0), log("b", 3), log("c", 25)], prevues: { _ in 1 }).xp, 120 + Series.bonus3)
     }
 
     func testDeclaredStepsMustFitTimeAway() {
@@ -515,12 +515,12 @@ final class RenouvellementTests: XCTestCase {
         XCTAssertNil(Renouvellement.parse(Data("pas un profil".utf8)))
     }
 
-    func testLevel100TakesAboutTwoAndAHalfYears() {
+    func testLevel100TakesAboutFourYearsAtMaxPace() {
         let total = Rewards.xpAt(level: 100)
-        XCTAssertEqual(total, 97_218)
-        // ~22 étapes par semaine, la plupart parfaites, records et semaines complètes : environ 750 XP par semaine
-        let weeks = Double(total) / 750
-        XCTAssertTrue((104.0...156.0).contains(weeks), "\(weeks) semaines")
+        XCTAssertEqual(total, 205_523)
+        // Au rythme maximal (1000 XP par semaine, bonus compris) : environ 4 ans
+        let weeks = Double(total) / Double(Series.plafondSemaine)
+        XCTAssertTrue((200.0...210.0).contains(weeks), "\(weeks) semaines")
     }
 }
 
