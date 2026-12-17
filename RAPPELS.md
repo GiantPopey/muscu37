@@ -31,6 +31,9 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 - Volume par muscle et par semaine, méthode « fractionnelle » (série en soutien = 0,5), affiché dans l'app.
 - Cardio, option 2 : lire dans Santé les sorties (Strava) et afficher les minutes de cardio de la semaine dans Progrès, objectif OMS 150 min.
 
+## Version web : en pause (décidé le 17/12)
+- Après le Build de la 2.6.1, plus de développement sur la version web. Ses tests et son fuzzing restent dans la chaîne (quelques secondes, sur Linux) pour qu'aucun changement commun ne la casse.
+
 ## Version 10
 - Mode sombre.
 - Cardio, option 1 : étape « Cardio » à la fin de Haut A et Haut B (≈ 20 min de vélo ou rameur, minuteur), comptée comme les autres étapes.
