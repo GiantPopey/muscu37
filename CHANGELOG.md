@@ -11,7 +11,7 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 ### À savoir
 - Pour passer au nouveau programme si tu avais modifié le tien : Modifier › Revenir au programme de départ.
 - Les lombaires et le grand droit de l'abdomen sont travaillés en soutien (soulevé de terre roumain, haussements d'épaules, rotations et flexions latérales), sans exercice dédié.
-- Animations : adducteurs et abducteurs assis à la machine ; rotation du buste de profil, deux mains sur la poignée ; haussements d'épaules sans que la tête monte.
+- Animations : adducteurs et abducteurs assis à la machine ; rotation du buste face à toi, deux mains sur la poignée, la carrure qui pivote ; super squat face à la machine et mollets dos au rail, la barre suit les épaules ; flexions latérales de profil, une main sur la hanche, l'autre bras tendu avec le poids ; haussements d'épaules sans que la tête monte.
 
 ## [2.6.1] – 2026-12-17
 ### Corrections

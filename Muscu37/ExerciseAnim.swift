@@ -102,6 +102,19 @@ enum AnimEngine {
             }
             // Jambe tendue qui pivote à la hanche (adducteurs)
             if s.a["leg"] != nil { J["ankle"] = pol(hip, len["shin"]! + len["thigh"]!, v("leg")) }
+            // Buste qui tourne face à nous : la carrure se rétrécit et pivote, la tête suit
+            if s.a["rot"] != nil {
+                let r = v("rot") * .pi / 180, half = CGFloat(18 * cos(r)), off = CGFloat(9 * sin(r))
+                J["sh"] = CGPoint(x: 120 + off + half, y: J["sh"]!.y); J["shL"] = CGPoint(x: 120 + off - half, y: J["shL"]!.y)
+                J["head"] = CGPoint(x: 120 + off * 1.4, y: J["head"]!.y)
+            }
+            // Deux mains sur la même poignée (trajet absolu)
+            if let t = s.armIK {
+                let h = CGPoint(x: lerp(t.fr.x, t.to.x, k), y: lerp(t.fr.y, t.to.y, k))
+                J["hand"] = h; J["elbow"] = ik(J["sh"]!, h, len["up"]!, len["fore"]!, -1)
+                J["handL"] = h; J["elbowL"] = ik(J["shL"]!, h, len["up"]!, len["fore"]!, -1)
+                return J
+            }
             J["elbow"] = pol(J["sh"]!, len["up"]!, v("up"))
             J["hand"] = pol(J["elbow"]!, len["fore"]! * CGFloat(s.foreScale), v("fore"))
             if s.both {
@@ -169,6 +182,11 @@ enum AnimEngine {
             let u = pol(.zero, 1, pa)
             J["toe"] = toe
             J["plateC"] = CGPoint(x: (ank.x + toe.x) / 2 + u.x * 7, y: (ank.y + toe.y) / 2 + u.y * 7)
+        }
+        // De profil : bras du fond tendu, angle absolu (le poids pend vers le sol)
+        if s.a["upL"] != nil, let sh = J["sh"] {
+            let shL = CGPoint(x: sh.x - 3, y: sh.y + 2)
+            J["shL"] = shL; J["elbowL"] = pol(shL, len["up"]!, v("upL")); J["handL"] = pol(J["elbowL"]!, len["fore"]!, v("foreL"))
         }
         // De profil, deux mains sur la même poignée ; « twist » : l'épaule du fond bouge quand le buste tourne
         if s.both, s.armIK != nil, let sh = J["sh"], let h = J["hand"] {
