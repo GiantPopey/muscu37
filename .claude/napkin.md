@@ -90,3 +90,8 @@
 - Lancer le coach : kgReady() refuse si une charge manque (sauf Store.bodyweight) → vibration d'erreur, champ entouré de rouge, défilement jusqu'au champ.
 
 - **Sans compilateur ici** : `python3 scripts/outils/verifier_syntaxe.py` (tree-sitter) avant chaque envoi. Pièges Swift vus : une variable locale qui porte le nom d'une propriété (`let store = store`) masque la propriété dans TOUT le bloc, même avant sa déclaration (erreur) ; ne jamais redéclarer une variable du même bloc (`let dd = dd`) ; dans `Task {}` capturer une copie `let` des `var`.
+- Le contrôle tree-sitter ne voit pas les types : `Character(x ?? "?")` et `Character(Character)` sont ambigus pour le compilateur → écrire le type (`Unicode.Scalar(UInt8(63))`, `Character("x")`).
+- fast-check 5 : `fc.assert` et `fc.sample` renvoient une promesse → les attendre (`await`), sinon les « ok » s'affichent avant l'échec.
+- Brouillon → prêt à fusionner : `gh api -X POST repos/GiantPopey/muscu37/pulls/N/ccr/ready_for_review` (GraphQL bloqué).
+- Un test de sécurité se valide en le faisant échouer exprès (protection retirée le temps d'un essai) : le premier test navigateur ne voyait pas une injection qui ne s'exécutait pas.
+- Rangs : rang 10 = niveau 80 (≈ 63 000 XP) ; `-rangs-debloques` charge 220 séances fictives pour mesurer la page tout débloquée.

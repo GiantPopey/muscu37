@@ -1,4 +1,4 @@
-"""Contrôle les 22 animations décrites dans spec.py (longueurs, sol, appuis, articulations, fluidité, rails).
+"""Contrôle les animations décrites dans spec.py (longueurs, sol, appuis, articulations, fluidité, rails).
 Usage : python3 check.py   → code de sortie 1 s'il reste un défaut."""
 import re, os, sys
 from engine import S, check, hi_ok

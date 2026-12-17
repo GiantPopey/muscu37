@@ -32,7 +32,7 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 - Cardio, option 2 : lire dans Santé les sorties (Strava) et afficher les minutes de cardio de la semaine dans Progrès, objectif OMS 150 min.
 
 ## Version web : en pause (décidé le 17/12)
-- Après le Build de la 2.6.1, plus de développement sur la version web. Ses tests et son fuzzing restent dans la chaîne (quelques secondes, sur Linux) pour qu'aucun changement commun ne la casse.
+- Après le Build de la 2.6.1, plus de développement sur la version web. Depuis la 2.7.0, la version web garde l'ancien programme et ne connaît pas les 14 nouveaux exercices : une sauvegarde de l'iPhone qui les contient y sera importée sans eux. Ses tests et son fuzzing restent dans la chaîne (quelques secondes, sur Linux) pour qu'aucun changement commun ne la casse.
 
 ## Version 10
 - Mode sombre.
