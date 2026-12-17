@@ -1,0 +1,14 @@
+{
+  "name": "muscu37-web",
+  "private": true,
+  "description": "Tests de la version web (logique, fuzzing, saisies hostiles dans le navigateur)",
+  "scripts": {
+    "test": "node tests.js",
+    "fuzz": "node fuzz.js",
+    "fuzz:ui": "node fuzz-ui.js"
+  },
+  "devDependencies": {
+    "fast-check": "5.0.0",
+    "playwright": "1.66.0"
+  }
+}

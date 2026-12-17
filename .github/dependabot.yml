@@ -10,3 +10,13 @@ updates:
         patterns: ["*"]
     commit-message:
       prefix: "chore(ci)"
+  # Outils de test de la version web (fast-check, Playwright) : rien de tout cela n'est livré aux utilisateurs
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: monthly
+    groups:
+      outils-de-test:
+        patterns: ["*"]
+    commit-message:
+      prefix: "chore(tests)"

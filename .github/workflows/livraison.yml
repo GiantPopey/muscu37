@@ -490,9 +490,15 @@ jobs:
           gh release download securite --repo "$REPO" --pattern "sbom.spdx.json"
           shasum -a 256 -c Muscu37.ipa.sha256
       - name: Attester la provenance (Sigstore)
+        id: attest
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: rel/Muscu37.ipa
+      - name: Joindre la preuve signée à la version
+        # Fichier .intoto.jsonl : vérifiable par tous, hors de GitHub (OpenSSF Scorecard, Signed-Releases)
+        env:
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: cp "$BUNDLE" rel/Muscu37.ipa.intoto.jsonl
       - name: Publier la version et son étiquette
         run: |
           V="${{ needs.version.outputs.v }}"
@@ -501,6 +507,6 @@ jobs:
           gh api "repos/$REPO/contents/CHANGELOG.md?ref=$GITHUB_SHA" --jq .content | base64 -d \
             | awk -v v="## [$V]" 'index($0,v)==1{f=1;next} /^## \[/{if(f)exit} f' > notes.md
           [ -s notes.md ] || echo "Nouveautés : voir CHANGELOG.md." > notes.md
-          printf '\n---\nVersion contrôlée : tests (logique, parcours), Gitleaks, Semgrep, CodeQL et MobSF passés, validée manuellement.\nProvenance attestée : `gh attestation verify Muscu37.ipa -R %s`. Inventaire des composants : `sbom.spdx.json`.\nInstallation : voir INSTALL.md.\n' "$REPO" >> notes.md
-          gh release create "v$V" Muscu37.ipa Muscu37.ipa.sha256 sbom.spdx.json --repo "$REPO" --target "$GITHUB_SHA" \
+          printf '\n---\nVersion contrôlée : tests (logique, parcours), Gitleaks, Semgrep, CodeQL et MobSF passés, validée manuellement.\nProvenance attestée et signée (Sigstore) : `gh attestation verify Muscu37.ipa -R %s`, ou hors ligne avec `Muscu37.ipa.intoto.jsonl`. Inventaire des composants : `sbom.spdx.json`.\nInstallation : voir INSTALL.md.\n' "$REPO" >> notes.md
+          gh release create "v$V" Muscu37.ipa Muscu37.ipa.sha256 Muscu37.ipa.intoto.jsonl sbom.spdx.json --repo "$REPO" --target "$GITHUB_SHA" \
             --title "Muscu 3/7 v$V" --latest --notes-file notes.md

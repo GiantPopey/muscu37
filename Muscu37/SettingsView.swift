@@ -140,7 +140,7 @@ struct ProfileView: View {
     }
 
     private func saveName() {
-        let n = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(30))
+        let n = Store.cleanText(name, max: 30)
         guard n != store.data.profile.name else { return }
         store.data.profile.name = n
         store.save()

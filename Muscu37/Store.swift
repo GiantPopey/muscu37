@@ -393,7 +393,7 @@ final class Store {
 
     @discardableResult
     func addCustom(_ name: String) -> String? {
-        let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let n = Store.cleanText(name)
         guard !n.isEmpty, n.count <= 40, data.customEx.count < 200 else { return nil }
         let id = "c_" + String(UUID().uuidString.prefix(8))
         data.customEx[id] = n
@@ -405,10 +405,24 @@ final class Store {
     static func cleanCustom(_ m: [String: String]) -> [String: String] {
         var out: [String: String] = [:]
         for (k, v) in m.prefix(200) where P.validId(k) && k.hasPrefix("c_") {
-            let n = v.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !n.isEmpty { out[k] = String(n.prefix(40)) }
+            let n = cleanText(v, max: 40)
+            if !n.isEmpty { out[k] = n }
         }
         return out
+    }
+
+    /// Texte saisi ou importé : sans caractères de contrôle ni d'inversion du sens d'écriture,
+    /// limité à `max` caractères visibles (un émoji n'est jamais coupé en deux). Même règle que la version web.
+    static func cleanText(_ s: String, max: Int = .max) -> String {
+        let kept = s.unicodeScalars.filter { u in
+            let v = u.value
+            return !(v < 0x20 || (0x7F...0x9F).contains(v) || v == 0x200E || v == 0x200F || (0x202A...0x202E).contains(v)
+                     || (0x2066...0x2069).contains(v) || v == 0xFEFF || (0xFFF9...0xFFFB).contains(v))
+        }
+        var view = String.UnicodeScalarView()
+        view.append(contentsOf: kept)
+        let t = String(view).trimmingCharacters(in: .whitespacesAndNewlines)
+        return t.count > max ? String(t.prefix(max)).trimmingCharacters(in: .whitespacesAndNewlines) : t
     }
 
     // MARK: Séance du jour
@@ -1046,7 +1060,7 @@ final class Store {
             guard P.known(e.ex), fmts.contains(e.fmt), let kg = clampKg(e.kg) else { return nil }
             let res = e.res.flatMap { results.contains($0) ? $0 : nil }
             let last = e.last.map { Array($0.prefix(4).map { min(max($0, 0), 10) }) }
-            let why = e.why.map { String($0.prefix(40)) }
+            let why = e.why.map { cleanText($0, max: 40) }.flatMap { $0.isEmpty ? nil : $0 }
             let feel = e.feel.flatMap { (0...4).contains($0) ? $0 : nil }
             let step = e.step.flatMap { (0...30).contains($0) ? $0 : nil }
             return Entry(ex: e.ex, fmt: e.fmt, kg: kg, ok: res.map { $0 == "ok" } ?? e.ok, step: step,

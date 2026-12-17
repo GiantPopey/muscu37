@@ -54,6 +54,16 @@ const nf = v => {
 };
 const mmss = secs => { const s = Math.max(0, Math.ceil(secs)); const r = s % 60; return Math.floor(s / 60) + ':' + (r < 10 ? '0' : '') + r; };
 const hms = secs => { const s = Math.max(0, Math.floor(secs)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), r = s % 60; const p = n => String(n).padStart(2, '0'); return h ? h + ':' + p(m) + ':' + p(r) : m + ':' + p(r); };
+/** Texte saisi ou importé : sans caractères de contrôle ni d'inversion du sens d'écriture, jamais coupé au milieu d'un émoji
+ *  (longueur comptée en caractères visibles, comme sur l'iPhone). */
+const SEG = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter() : null;
+const glyphs = s => SEG ? Array.from(SEG.segment(s), x => x.segment) : Array.from(s);
+const cleanText = (v, max = Infinity) => {
+  if (typeof v !== 'string') return '';
+  const s = (v.toWellFormed ? v.toWellFormed() : v).replace(/[\u0000-\u001F\u007F-\u009F\u200E\u200F\u202A-\u202E\u2066-\u2069\uFEFF\uFFF9-\uFFFB]/g, '').trim();
+  const g = glyphs(s);
+  return g.length > max ? g.slice(0, max).join('').trim() : s;
+};
 const uid = () => (crypto?.randomUUID?.() ?? (Date.now().toString(36) + Math.random().toString(36).slice(2))).toUpperCase();
 
 /* ---------- Programme ---------- */
@@ -153,8 +163,8 @@ function emptyData() {
 const P = {
   custom: {}, program: DEFAULT_DAYS,
   validId: x => typeof x === 'string' && x.length > 0 && x.length <= 40 && /^[\p{L}\p{N}_-]+$/u.test(x),
-  known(x) { return NAMES[x] !== undefined || P.custom[x] !== undefined; },
-  name(x) { return NAMES[x] ? L(NAMES[x]) : (P.custom[x] ?? x); },
+  known(x) { return typeof x === 'string' && (Object.hasOwn(NAMES, x) || Object.hasOwn(P.custom, x)); },
+  name(x) { return Object.hasOwn(NAMES, x) ? L(NAMES[x]) : Object.hasOwn(P.custom, x) ? P.custom[x] : x; },
   step: x => BIG.has(x) ? 5 : 2.5,
   get days() { return P.program; },
   day(id) { return P.days.find(d => d.id === id) ?? P.days[0] ?? DEFAULT_DAYS[0]; },
@@ -263,8 +273,8 @@ const S = {
   setProgram(days) { S.data.program = days; S.applyProgram(); S.save('conf'); },
   resetProgram() { S.data.program = null; S.applyProgram(); S.save('conf'); },
   addCustom(name) {
-    const n = String(name ?? '').trim();
-    if (!n || n.length > 40 || Object.keys(S.data.customEx).length >= 200) return null;
+    const n = cleanText(String(name ?? ''));
+    if (!n || glyphs(n).length > 40 || Object.keys(S.data.customEx).length >= 200) return null;
     const id = 'c_' + uid().slice(0, 8);
     S.data.customEx[id] = n; S.applyProgram(); S.save('conf'); return id;
   },
@@ -551,10 +561,10 @@ const S = {
     if (parts.includes('absences')) e.absences = S.data.absences;
     return JSON.stringify(e);
   },
-  clampKg(v) { v = Number(v); return Number.isFinite(v) && v >= 0 && v <= 500 ? Math.round(v * 10) / 10 : null; },
+  clampKg(v) { v = typeof v === 'string' ? Number(v) : v; if (typeof v !== 'number') return null; return Number.isFinite(v) && v >= 0 && v <= 500 ? Math.round(v * 10) / 10 : null; },
   cleanCustom(m) {
     const out = {};
-    for (const [k, v] of Object.entries(m ?? {}).slice(0, 200)) if (P.validId(k) && k.startsWith('c_') && typeof v === 'string' && v.trim()) out[k] = v.trim().slice(0, 40);
+    for (const [k, v] of Object.entries(m ?? {}).slice(0, 200)) { const n = cleanText(v, 40); if (P.validId(k) && k.startsWith('c_') && n) out[k] = n; }
     return out;
   },
   cleanLog(l) {
@@ -566,8 +576,8 @@ const S = {
       const o = { ex: e.ex, fmt: e.fmt, kg, ok: res ? res === 'ok' : e.ok === true };
       if (Number.isInteger(e.step) && e.step >= 0 && e.step <= 30) o.step = e.step;
       if (res) o.res = res;
-      if (Array.isArray(e.last)) o.last = e.last.slice(0, 4).map(n => Math.min(Math.max(parseInt(n) || 0, 0), 10));
-      if (typeof e.why === 'string') o.why = e.why.slice(0, 40);
+      if (Array.isArray(e.last)) o.last = e.last.slice(0, 4).map(n => Math.min(Math.max(Number.isFinite(n) ? Math.trunc(n) : 0, 0), 10));
+      const why = cleanText(e.why, 40); if (why) o.why = why;
       if (Number.isInteger(e.feel) && e.feel >= 0 && e.feel <= 4) o.feel = e.feel;
       for (const b of ['fast', 'decl', 'extra', 'late']) if (e[b] === true) o[b] = true;
       if (Number.isFinite(e.kg0)) o.kg0 = S.clampKg(e.kg0) ?? undefined;
@@ -581,12 +591,12 @@ const S = {
     if (l.auto === true) out.auto = true;
     return out;
   },
-  cleanWeight(w) { const kg = Number(w?.kg); return w && D.validDate(w.date) && Number.isFinite(kg) && kg > 20 && kg < 300 ? { id: w.date, date: w.date, kg: Math.round(kg * 10) / 10 } : null; },
+  cleanWeight(w) { const kg = typeof w?.kg === 'number' ? w.kg : NaN; return w && D.validDate(w.date) && Number.isFinite(kg) && kg > 20 && kg < 300 ? { id: w.date, date: w.date, kg: Math.round(kg * 10) / 10 } : null; },
   cleanBlock(b) {
     if (!b || !['k37', 'heavy', 'classic'].includes(b.kind)) return null;
     const ex = (Array.isArray(b.ex) ? b.ex : []).filter(x => P.validId(x) && P.known(x)).slice(0, 2);
     const num = (v, a, z, d) => Number.isInteger(v) ? Math.min(Math.max(v, a), z) : d;
-    return { id: typeof b.id === 'string' ? b.id.slice(0, 60) : uid(), kind: b.kind, ex, sets: num(b.sets, 1, 10, 3), reps: String(b.reps ?? '12').slice(0, 10),
+    return { id: typeof b.id === 'string' ? b.id.slice(0, 60) : uid(), kind: b.kind, ex, sets: num(b.sets, 1, 10, 3), reps: typeof b.reps === 'string' || typeof b.reps === 'number' ? String(b.reps).slice(0, 10) : '12',
       rest: num(b.rest, 10, 600, 60), sw: num(b.sw, 5, 120, 15), week: b.week === 'A' || b.week === 'B' ? b.week : null, only: D.validDate(b.only) ? b.only : null };
   },
   /** Importe un export de l'app (ou de la version web). Renvoie le nombre de séances, ou null si le fichier est illisible. */
@@ -607,7 +617,7 @@ const S = {
     S.data.absences.sort((x, y) => x.start < y.start ? -1 : 1);
     if (Array.isArray(e.program) && e.program.length === DEFAULT_DAYS.length && e.program.every(d => d && DEFAULT_DAYS.some(x => x.id === d.id) && Array.isArray(d.plan) && d.plan.length <= 20)) {
       const p = e.program.map(d => { const def = DEFAULT_DAYS.find(x => x.id === d.id); return { ...def, plan: d.plan.map(S.cleanBlock).filter(Boolean) }; });
-      if (e.program.every(d => d.plan.every(b => (b.ex ?? []).every(x => P.known(x))))) { S.data.program = p; S.applyProgram(); }
+      if (e.program.every(d => d.plan.every(b => b && (b.ex == null || (Array.isArray(b.ex) && b.ex.every(x => P.known(x))))))) { S.data.program = p; S.applyProgram(); }
     }
     S.save('all');
     return logs.length;
@@ -714,6 +724,6 @@ function skinProgress(s, p) {
   return [[L('Niveau'), p.level, a], [L('Records personnels'), p.records, b]];
 }
 
-G.Core = { I18N, t, L, D, nf, mmss, hms, uid, NAMES, DEFAULTS, UNI, BIG, BODYWEIGHT, GROUPS, DEFAULT_DAYS, PORTIONS, FAMILY, AMAP,
+G.Core = { cleanText, glyphs, I18N, t, L, D, nf, mmss, hms, uid, NAMES, DEFAULTS, UNI, BIG, BODYWEIGHT, GROUPS, DEFAULT_DAYS, PORTIONS, FAMILY, AMAP,
   muscles, families, volume, PORTION_NAMES, P, S, Rewards, Ranks, Skins, skinProgress, emptyData, OPEN_WINDOW };
 })(typeof window !== 'undefined' ? window : globalThis);

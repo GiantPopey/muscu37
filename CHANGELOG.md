@@ -7,6 +7,12 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 ### Corrections
 - Coach : toucher les bords ne se bloque plus après plusieurs appuis (un geste interrompu laissait un état qui faisait passer les touchers suivants pour des glissements ; sécurité si une page ne finit pas de tourner).
 - Coach : le minuteur du repos affiche toujours tous ses chiffres (« 0:1… »).
+- Noms saisis ou importés (prénom, exercices perso, motifs) : caractères invisibles et inversions du sens d'écriture retirés ; la limite compte les caractères visibles, pour qu'un émoji ne soit jamais coupé en deux et que l'iPhone et le web acceptent les mêmes noms.
+- Version web : une sauvegarde piégée (objet à la place d'un nombre, exercice nommé « __proto__ ») est refusée proprement au lieu de faire planter l'import.
+### Sécurité
+- Fuzzing : des milliers de textes et de fichiers aléatoires ou piégés (émojis, écritures arabe et japonaise, caractères de contrôle, injections HTML et SQL, nombres géants) envoyés à l'import, aux noms et aux traductions, sur l'iPhone et sur le web ; dans un vrai navigateur, ces pièges sont tapés dans le prénom, le nouvel exercice, les répétitions et l'import, puis tous les écrans sont parcourus à la recherche d'une injection.
+- Analyse de code CodeQL (web et workflows) à chaque demande de fusion, en plus de celle de l'app à chaque version.
+- Chaque version publiée joint sa preuve de provenance signée (Sigstore, `Muscu37.ipa.intoto.jsonl`).
 ### Outils
 - Test : 12 touchers rapides tout contre le bord, puis un toucher à deux doigts, et les bords répondent encore.
 

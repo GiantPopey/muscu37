@@ -1,5 +1,6 @@
 // Tests de la logique web (node web/tests.js) : mêmes règles que les tests Swift de l'app.
 require('./core.js');
+const Core = globalThis.Core;
 const { P, S, D, Rewards, DEFAULT_DAYS, muscles, emptyData, t, I18N } = globalThis.Core;
 const assert = require('assert');
 let n = 0;
@@ -124,5 +125,13 @@ test('volume fractionnel et programme qui couvre chaque muscle', () => {
   for (const w of ['A', 'B']) for (const l of volume(DEFAULT_DAYS, w)) assert.ok(l.primaryDays >= 1 || (l.muscle === 'peroniers' && l.sets > 0), l.muscle + ' semaine ' + w);
   const a = Object.fromEntries(volume(DEFAULT_DAYS, 'A').map(l => [l.muscle, l]));
   assert.equal(a.tibial.primaryDays, 2); assert.equal(a.pec_haut.primaryDays, 2);
+});
+test('import piégé : objets à la place de nombres, clés de prototype, émojis coupés', () => {
+  const log = { id: 'x', date: '2026-12-07', day: 'lun', week: 'A', entries: [{ ex: 'squat', fmt: '4×5', kg: { toString: false }, ok: true }, { ex: '__proto__', fmt: '4×5', kg: 50, ok: true }, { ex: 'squat', fmt: '4×5', kg: 60, ok: true, last: [{ toString: false }], why: '\u202Eabc\u0000' }] };
+  const prog = DEFAULT_DAYS.map(d => ({ id: d.id, plan: [{ kind: 'classic', ex: 'squat', reps: { toString: false } }] }));
+  assert.equal(S.importJSON(JSON.stringify({ logs: [log], weights: [{ date: '2026-12-07', kg: { toString: false } }], program: prog, customEx: { c_1: '💪'.repeat(41), c_2: '\ud800x' } })), 1);
+  const e = S.data.logs[0].entries; assert.equal(e.length, 1); assert.deepEqual(e[0].last, [0]); assert.equal(e[0].why, 'abc');
+  assert.equal(S.data.weights.length, 0); assert.equal(P.known('constructor'), false);
+  assert.equal(Core.glyphs(S.data.customEx.c_1).length, 40); assert.ok(S.data.customEx.c_2.isWellFormed());
 });
 console.log(n + ' tests réussis');
