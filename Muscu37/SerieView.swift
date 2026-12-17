@@ -13,7 +13,8 @@ struct SerieCard: View {
         let p = store.progression
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center, spacing: 14) {
-                FlammeView(palier: s.palier, taille: s.taille, etat: s.flamme)
+                // Immobile pendant le coach (écran caché dessous) : pas de calcul pour rien
+                FlammeView(palier: s.palier, taille: s.taille, etat: s.flamme, anime: !CoachEngine.shared.active)
                     .frame(width: grande ? 92 : 64, height: grande ? 150 : 104)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(titre(s)).font(.title3.weight(.heavy)).foregroundStyle(T.ink)

@@ -162,15 +162,13 @@ enum Flamme {
         if etat == .glace {
             ctx.fill(Path(roundedRect: CGRect(x: cx - 150 * k, y: by - 428 * k, width: 282 * k, height: 442 * k), cornerRadius: 24 * k), with: .color(hx(0xCBEBFB)))
         }
-        if etat == .braise || etat == .eteinte {
+        if etat == .braise {
             g.fill(Path(ellipseIn: CGRect(x: 98, y: 436, width: 180, height: 44)), with: .color(hx(0x3A2A22)))
-            if etat == .braise {
-                for (i, (x, y)) in [(-50.0, -8.0), (-15, -16), (20, -6), (52, -12), (0, 0)].enumerated() {
-                    let r = CGFloat(12 + 4 * (i % 2))
-                    var c = g
-                    c.opacity = anime ? 0.675 + 0.325 * cos(tt * 2 * .pi / 1.8 + Double(i) * 0.35 * 2 * .pi / 1.8) : 1
-                    c.fill(Path(ellipseIn: CGRect(x: 188 + x - r, y: 452 + y - r, width: 2 * r, height: 2 * r)), with: .color(hx(0xFF6A1A)))
-                }
+            for (i, (x, y)) in [(-50.0, -8.0), (-15, -16), (20, -6), (52, -12), (0, 0)].enumerated() {
+                let r = CGFloat(12 + 4 * (i % 2))
+                var c = g
+                c.opacity = anime ? 0.675 + 0.325 * cos(tt * 2 * .pi / 1.8 + Double(i) * 0.35 * 2 * .pi / 1.8) : 1
+                c.fill(Path(ellipseIn: CGRect(x: 188 + x - r, y: 452 + y - r, width: 2 * r, height: 2 * r)), with: .color(hx(0xFF6A1A)))
             }
             return
         }
@@ -289,7 +287,8 @@ struct FlammeView: View {
                 ctx.translateBy(x: (size.width - 340 * s) / 2, y: (size.height - 565 * s) / 2)
                 ctx.scaleBy(x: s, y: s)
                 ctx.translateBy(x: -20, y: 15)
-                if etat == .eteinte { ctx.opacity = 0.5 }
+                // Pas encore de série : la première flamme, en gris et immobile
+                if etat == .eteinte { ctx.opacity = 0.35; ctx.addFilter(.grayscale(1)) }
                 Flamme.dessiner(&ctx, palier: p, taille: taille, etat: etat, t: tl.date.timeIntervalSinceReferenceDate, anime: bouge)
             }
         }
