@@ -11,12 +11,12 @@ struct SeriePastille: View {
         Button { ui.showSerie = true } label: {
             HStack(spacing: 3) {
                 FlammeView(palier: s.palier, taille: 2, etat: s.flamme, anime: false)
-                    .frame(width: 20, height: 30)
+                    .frame(width: 17, height: 26)
                     .opacity(s.etat == .braise ? (clignote ? 1 : 0.45) : 1)
-                Text("\(s.semaines)").font(.system(size: 17, weight: .heavy).monospacedDigit())
+                Text("\(s.semaines)").font(.system(size: 16, weight: .heavy).monospacedDigit())
                     .foregroundStyle(s.semaines == 0 ? T.sub : T.ink)
             }
-            .padding(.horizontal, 10).frame(height: 40)
+            .padding(.horizontal, 8).frame(height: 40)
             .background(Capsule().fill(Color(hex: 0xE8E8E6)))
             .frame(minHeight: 44).contentShape(Capsule())
         }

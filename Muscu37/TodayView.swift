@@ -418,6 +418,7 @@ struct PageHeader: View {
             VStack(alignment: .leading, spacing: 2) {
                 if let over { Text(over).sectionLabel() }
                 Text(title).font(.largeTitle.weight(.heavy)).foregroundStyle(T.ink)
+                    .lineLimit(1).minimumScaleFactor(0.75)
             }
             Spacer()
             SeriePastille()
