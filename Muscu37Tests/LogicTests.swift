@@ -551,6 +551,8 @@ final class AnimTests: XCTestCase {
             // Longueurs constantes (pas de membre qui s'étire)
             for (a, b, n) in segs where F[0][a] != nil && F[0][b] != nil {
                 if front && n == "fore" && s.foreScale != 1 { continue }
+                // Buste qui tourne face à nous : la carrure se rétrécit, le segment du buste aussi
+                if front && n == "torso" && s.a["rot"] != nil { continue }
                 if n == "torso" && s.a["lift"] != nil { continue }
                 let ls = F.map { AnimEngine.dist($0[a]!, $0[b]!) }
                 XCTAssertLessThan(ls.max()! - ls.min()!, 0.5, "\(ex) : \(n) change de longueur")
