@@ -347,7 +347,7 @@ final class Store {
             UserDefaults.standard.set(true, forKey: "memoHintSeen")
             data.profile.name = "Yen"
             // Test de fluidité des Rangs avec tous les rangs débloqués (images en couleur, animation du rang en cours)
-            if ProcessInfo.processInfo.arguments.contains("-rangs-debloques") { data.logs = Store.seancesDeTest(jours: 90) }
+            if ProcessInfo.processInfo.arguments.contains("-rangs-debloques") { data.logs = Store.seancesDeTest(jours: 220) }
             save()
         } else {
             load()
