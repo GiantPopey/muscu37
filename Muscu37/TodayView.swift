@@ -31,7 +31,6 @@ struct TodayView: View {
                     // Coach en route : la mini-barre du bas suffit, pas de deuxième carte
                     if !CoachEngine.shared.active, let o = store.openSession() { ongoing(o) }
                     hero(day: day, week: week, blocks: blocks, done: doneCount, saved: savedToday)
-                    SerieCard()
                     musclesRow(day: day, week: week, draft: draft,
                                done: doneCount == blocks.count || store.data.logs.contains { $0.day == dayId && $0.date == Store.today() })
                     Picker("Jour", selection: $dayId) {
@@ -421,6 +420,7 @@ struct PageHeader: View {
                 Text(title).font(.largeTitle.weight(.heavy)).foregroundStyle(T.ink)
             }
             Spacer()
+            SeriePastille()
             // Mémo de la méthode : un petit « ? » dans l'en-tête (ne cache plus rien de la page)
             if help && memoVisible {
                 Button { ui.showMemo = true } label: {

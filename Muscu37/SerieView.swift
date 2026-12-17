@@ -1,11 +1,101 @@
 import SwiftUI
 
-/// Carte de la série : flamme, semaines d'affilée, séances de la semaine, glaçons et décharge.
-/// `grande` : version de l'écran Progrès (flamme plus grande, règles visibles).
+/// Pastille de la série dans l'en-tête des trois onglets, façon Duolingo : petite flamme et nombre de semaines.
+/// Toucher ouvre la feuille de la série.
+struct SeriePastille: View {
+    @Environment(Store.self) private var store
+    @Environment(UIState.self) private var ui
+
+    var body: some View {
+        let s = store.serie
+        Button { ui.showSerie = true } label: {
+            HStack(spacing: 3) {
+                FlammeView(palier: s.palier, taille: 2, etat: s.flamme, anime: false)
+                    .frame(width: 20, height: 30)
+                    .opacity(s.etat == .braise ? (clignote ? 1 : 0.45) : 1)
+                Text("\(s.semaines)").font(.system(size: 17, weight: .heavy).monospacedDigit())
+                    .foregroundStyle(s.semaines == 0 ? T.sub : T.ink)
+            }
+            .padding(.horizontal, 10).frame(height: 40)
+            .background(Capsule().fill(Color(hex: 0xE8E8E6)))
+            .frame(minHeight: 44).contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(String(localized: "Série : \(s.semaines) semaine(s)"))
+        .accessibilityIdentifier("serie")
+        .onAppear { if s.etat == .braise { withAnimation(.easeInOut(duration: 0.9).repeatForever()) { clignote = true } } }
+    }
+    @State private var clignote = false
+}
+
+/// Feuille de la série : grande flamme, semaine en cours, glaçons, décharge, semaines passées et règles
+struct SerieSheet: View {
+    @Environment(Store.self) private var store
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        let s = store.serie
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    SerieCard()
+                    if !s.historique.isEmpty {
+                        Text("Dernières semaines").sectionLabel()
+                        SerieHistorique(serie: s).padding(14).card()
+                    }
+                    SerieRegles.contenu.padding(14).card()
+                }
+                .padding(16)
+            }
+            .background(T.bg)
+            .navigationTitle("Ta série")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("OK") { dismiss() } } }
+        }
+    }
+}
+
+/// Les 12 dernières semaines terminées, puis la semaine en cours
+struct SerieHistorique: View {
+    var serie: Serie
+
+    var body: some View {
+        let h = Array(serie.historique.suffix(12))
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 0) {
+                ForEach(Array(h.enumerated()), id: \.offset) { _, b in
+                    pastille(b.bilan).frame(maxWidth: .infinity)
+                }
+                Circle().strokeBorder(T.accent, style: StrokeStyle(lineWidth: 2, dash: [3, 2]))
+                    .frame(width: 18, height: 18).frame(maxWidth: .infinity)
+            }
+            HStack(spacing: 12) {
+                legende(.tenue, L("tenue")); legende(.glace, L("glaçon")); legende(.protegee, L("protégée"))
+                legende(.rattrapee, L("rattrapée")); legende(.manquee, L("manquée"))
+            }
+            .font(.caption2).foregroundStyle(T.sub)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(String(localized: "\(h.filter { $0.bilan != .manquee }.count) semaines gardées sur les \(h.count) dernières"))
+    }
+
+    @ViewBuilder private func pastille(_ b: Serie.Semaine) -> some View {
+        switch b {
+        case .tenue: Circle().fill(T.accent).frame(width: 18, height: 18)
+        case .rattrapee: Image(systemName: "arrow.uturn.backward.circle.fill").font(.system(size: 18)).foregroundStyle(T.accent)
+        case .glace: Image(systemName: "snowflake.circle.fill").font(.system(size: 18)).foregroundStyle(Color(hex: 0x3A8DDE))
+        case .protegee: Image(systemName: "leaf.circle.fill").font(.system(size: 18)).foregroundStyle(T.ok)
+        case .manquee: Circle().strokeBorder(T.line, lineWidth: 2).frame(width: 18, height: 18)
+        }
+    }
+    private func legende(_ b: Serie.Semaine, _ t: String) -> some View {
+        HStack(spacing: 3) { pastille(b).scaleEffect(0.6).frame(width: 12, height: 12); Text(t) }
+    }
+}
+
+/// Haut de la feuille : flamme, semaines d'affilée, séances de la semaine, glaçons et décharge
 struct SerieCard: View {
     @Environment(Store.self) private var store
-    var grande = false
-    @State private var regles = false
     @State private var achat = false
 
     var body: some View {
@@ -15,7 +105,7 @@ struct SerieCard: View {
             HStack(alignment: .center, spacing: 14) {
                 // Immobile pendant le coach (écran caché dessous) : pas de calcul pour rien
                 FlammeView(palier: s.palier, taille: s.taille, etat: s.flamme, anime: !CoachEngine.shared.active)
-                    .frame(width: grande ? 92 : 64, height: grande ? 150 : 104)
+                    .frame(width: 96, height: 156)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(titre(s)).font(.title3.weight(.heavy)).foregroundStyle(T.ink)
                         .accessibilityIdentifier("serie-titre")
@@ -53,8 +143,6 @@ struct SerieCard: View {
                         .disabled(!store.peutAcheterGlacon(p, s))
                         .accessibilityIdentifier("serie-acheter-glacon")
                 }
-                Button { regles = true } label: { Image(systemName: "info.circle") }
-                    .accessibilityLabel(L("Règles de la série"))
             }
         }
         .padding(14).card()
@@ -64,7 +152,6 @@ struct SerieCard: View {
         } message: {
             Text("Un glaçon sauve ta série une semaine où tu fais moins de 2 séances. Tu ne perds jamais de niveau en l'achetant.")
         }
-        .sheet(isPresented: $regles) { SerieRegles().presentationDetents([.medium, .large]) }
     }
 
     private func titre(_ s: Serie) -> String {
@@ -109,27 +196,78 @@ struct SerieCard: View {
 }
 
 /// Règles de la série, en clair
-struct SerieRegles: View {
+enum SerieRegles {
+    static var contenu: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("La série").font(.headline).foregroundStyle(T.ink)
+            Text("2 séances valides dans la semaine (lundi à dimanche) gardent la série. Une séance est valide quand au moins la moitié des étapes sont faites.")
+            Text("3 séances : +\(Series.bonus3) XP. 4 séances : +\(Series.bonus4) XP et une flamme dorée la semaine suivante.")
+            Text("Au plus \(Series.plafondSemaine) XP par semaine, bonus compris.")
+            Text("Sauver la série").font(.headline).foregroundStyle(T.ink).padding(.top, 4)
+            Text("Glaçon : sauve une semaine manquée, tout seul. Tu en gagnes un toutes les 2 semaines à 3 séances ou plus, ou tu l'achètes \(Series.prixGlacon) XP. \(Series.maxGlacons) au plus.")
+            Text("Rattrapage : sans glaçon, une séance le lundi ou le mardi compte pour la semaine manquée.")
+            Text("Décharge : toutes les \(Series.rythmeDecharge) semaines, une semaine allégée est proposée ; acceptée, elle protège la série.")
+            Text("Vacances et blessure : une absence de 4 jours ou plus dans la semaine protège la série.")
+            Text("La flamme").font(.headline).foregroundStyle(T.ink).padding(.top, 4)
+            Text("Elle grandit sur 3 semaines, puis change de couleur toutes les 3 semaines. Braises, étincelles puis rayons s'ajoutent, jusqu'à la flamme légendaire à 52 semaines.")
+        }
+        .font(.subheadline).foregroundStyle(T.sub)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// Écran de série en grand, après la séance qui garde la semaine, à un nouveau palier ou quand la braise est rallumée
+struct SerieFete: Identifiable, Equatable {
+    let id = UUID()
+    var titre: String
+    var detail: String
+
+    /// Ce qui mérite une fête entre l'état d'avant la séance et celui d'après (nil : rien à fêter)
+    static func entre(_ avant: Serie, _ apres: Serie) -> SerieFete? {
+        if apres.semaines >= 52 && avant.semaines < 52 {
+            return SerieFete(titre: L("Flamme légendaire"), detail: String(localized: "\(apres.semaines) semaines d'affilée : ta flamme a toutes les couleurs."))
+        }
+        if avant.etat == .braise && apres.etat != .braise {
+            return SerieFete(titre: L("Série rallumée"), detail: String(localized: "\(apres.semaines) semaine(s) d'affilée : la semaine manquée est rattrapée."))
+        }
+        if apres.semaines > avant.semaines && apres.palier > avant.palier {
+            return SerieFete(titre: L("Nouvelle couleur"), detail: String(localized: "\(apres.semaines) semaines d'affilée : ta flamme change de couleur."))
+        }
+        if apres.semaines > avant.semaines {
+            return SerieFete(titre: String(localized: "\(apres.semaines) semaine(s) d'affilée"), detail: L("2 séances cette semaine : la série est gardée."))
+        }
+        return nil
+    }
+}
+
+struct SerieFeteView: View {
+    @Environment(Store.self) private var store
+    var fete: SerieFete
+    var fini: () -> Void
+    @State private var montre = false
+
     var body: some View {
-        NavigationStack {
-            List {
-                Section("La série") {
-                    Text("2 séances valides dans la semaine (lundi à dimanche) gardent la série. Une séance est valide quand au moins la moitié des étapes sont faites.")
-                    Text("3 séances : +\(Series.bonus3) XP. 4 séances : +\(Series.bonus4) XP et une flamme dorée la semaine suivante.")
-                    Text("Au plus \(Series.plafondSemaine) XP par semaine, bonus compris.")
-                }
-                Section("Sauver la série") {
-                    Text("Glaçon : sauve une semaine manquée, tout seul. Tu en gagnes un toutes les 2 semaines à 3 séances ou plus, ou tu l'achètes \(Series.prixGlacon) XP. \(Series.maxGlacons) au plus.")
-                    Text("Rattrapage : sans glaçon, une séance le lundi ou le mardi compte pour la semaine manquée.")
-                    Text("Décharge : toutes les \(Series.rythmeDecharge) semaines, une semaine allégée est proposée ; acceptée, elle protège la série.")
-                    Text("Vacances et blessure : une absence de 4 jours ou plus dans la semaine protège la série.")
-                }
-                Section("La flamme") {
-                    Text("Elle grandit sur 3 semaines, puis change de couleur toutes les 3 semaines. Braises, étincelles puis rayons s'ajoutent, jusqu'à la flamme légendaire à 52 semaines.")
-                }
+        let s = store.serie
+        ZStack {
+            Color.black.opacity(0.88).ignoresSafeArea()
+            VStack(spacing: 18) {
+                FlammeView(palier: s.palier, taille: s.taille, etat: s.flamme)
+                    .frame(width: 190, height: 310)
+                    .scaleEffect(montre ? 1 : 0.4)
+                    .opacity(montre ? 1 : 0)
+                Text("\(s.semaines)").font(.system(size: 64, weight: .heavy).monospacedDigit()).foregroundStyle(.white)
+                Text(fete.titre).font(.title2.weight(.heavy)).foregroundStyle(.white)
+                Text(fete.detail).font(.subheadline).foregroundStyle(.white.opacity(0.8)).multilineTextAlignment(.center)
+                Button("Continuer", action: fini)
+                    .buttonStyle(PrimaryButton(color: T.accent))
+                    .padding(.top, 10)
+                    .accessibilityIdentifier("serie-continuer")
             }
-            .navigationTitle("Règles de la série")
-            .navigationBarTitleDisplayMode(.inline)
+            .padding(32)
+        }
+        .onAppear {
+            withAnimation(.spring(response: 0.5, dampingFraction: 0.6)) { montre = true }
+            SoundKit.shared.reward(levelUp: false, rank: false)
         }
     }
 }

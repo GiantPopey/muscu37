@@ -156,6 +156,19 @@ final class SerieTests: XCTestCase {
         XCTAssertTrue(s.data.achatsGlacons.isEmpty)
     }
 
+    func testFeteApresLaSeanceQuiGardeLaSemaine() {
+        let base = semaines(2, 2) + [seance(2, 0)]
+        let avant = serie(base, instant(2, 3)), apres = serie(base + [seance(2, 3)], instant(2, 3))
+        XCTAssertEqual(SerieFete.entre(avant, apres)?.titre, String(localized: "\(3) semaine(s) d'affilée"))
+        XCTAssertNil(SerieFete.entre(apres, apres), "3e séance : pas de nouvel écran de série")
+        // 4e semaine : nouvelle couleur
+        let b4 = semaines(3, 2) + [seance(3, 0)]
+        XCTAssertEqual(SerieFete.entre(serie(b4, instant(3, 3)), serie(b4 + [seance(3, 3)], instant(3, 3)))?.titre, L("Nouvelle couleur"))
+        // Braise rallumée le mardi
+        let br = semaines(3, 2) + [seance(3, 0)]
+        XCTAssertEqual(SerieFete.entre(serie(br, instant(4, 1)), serie(br + [seance(4, 1)], instant(4, 1)))?.titre, L("Série rallumée"))
+    }
+
     func testFlammeFormeEtPaliers() {
         XCTAssertEqual(Flamme.paliers.count, 18)
         XCTAssertEqual(Flamme.formes.count, 4)

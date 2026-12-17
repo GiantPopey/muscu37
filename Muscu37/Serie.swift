@@ -7,6 +7,9 @@ import UserNotifications
 /// Tout est recalculé depuis l'historique ; seuls les achats de glaçons et les décharges acceptées sont stockés.
 struct Serie: Equatable {
     enum Etat: String { case normale, halo, faible, glace, braise, eteinte }
+    /// Bilan d'une semaine terminée
+    enum Semaine: String { case tenue, glace, protegee, rattrapee, manquee }
+    struct Bilan: Equatable { var lundi: String; var bilan: Semaine; var seances: Int }
 
     /// Semaines d'affilée affichées (la semaine en cours compte dès qu'elle a 2 séances)
     var semaines = 0
@@ -23,6 +26,8 @@ struct Serie: Equatable {
     var dechargeProposee: String? = nil
     /// Cette semaine est une semaine de décharge acceptée
     var enDecharge = false
+    /// Semaines terminées, de la plus ancienne à la plus récente
+    var historique: [Bilan] = []
 
     /// Palier de la flamme (0 = orange … 16 = cinq couleurs, 17 = légendaire) et taille (0 petite … 2 grande)
     var palier: Int { semaines >= 52 ? 17 : max(0, (semaines - 1) / 3) }
@@ -131,6 +136,7 @@ enum Series {
             let compte = max(0, jours.count - empruntees)
             empruntees = 0
             var glace = false
+            var bilan = Serie.Semaine.tenue
             if compte >= minSemaine {
                 serie += 1
                 if compte >= 3 {
@@ -139,12 +145,16 @@ enum Series {
                 }
             } else if serie == 0 {
                 // Pas de série en cours : rien à sauver
+                bilan = .manquee
             } else if decharges.contains(k) || absente(w, absences, cal) {
                 // Semaine protégée : la série tient sans grandir
+                bilan = .protegee
             } else if reserve > 0 {
                 reserve -= 1
                 glace = true
+                bilan = .glace
             } else {
+                bilan = .manquee
                 // Rattrapage : séances du lundi et du mardi suivants
                 let finMardi = cal.date(byAdding: .day, value: 2, to: suivante) ?? suivante
                 let tot = (semaines[D.string(suivante)] ?? []).filter { $0 < finMardi }.count
@@ -152,6 +162,7 @@ enum Series {
                 if tot >= manque {
                     empruntees = manque
                     serie += 1
+                    bilan = .rattrapee
                 } else if suivante == courante && now < finMardi {
                     s.rattrapageAvant = finMardi
                 } else {
@@ -159,6 +170,7 @@ enum Series {
                 }
             }
             derniere = (compte, glace)
+            s.historique.append(Serie.Bilan(lundi: k, bilan: bilan, seances: compte))
             s.record = max(s.record, serie)
             // Décharge proposée la semaine qui suit chaque palier de 12 semaines
             if compte >= minSemaine, serie > 0, serie % rythmeDecharge == 0, suivante == courante, !decharges.contains(D.string(suivante)) {
