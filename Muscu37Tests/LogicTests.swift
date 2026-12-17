@@ -405,13 +405,17 @@ final class ProgramDataTests: XCTestCase {
     }
 
     func testWarmupOncePerBodyPart() {
-        // Haut : toutes les étapes du lundi sont « haut », sauf les abdos qui ne déclenchent rien
+        // Haut : toutes les étapes du lundi sont « haut »
         let upper = P.defaultDays[0], lower = P.defaultDays[1]
         let ru = upper.blocks("A").map { P.region($0, dayUpper: upper.upper) }
         XCTAssertEqual(ru.first, "haut")
         XCTAssertFalse(ru.contains("bas"))
-        XCTAssertTrue(ru.contains(nil), "Une étape d'abdos seule ne demande pas d'échauffement")
-        XCTAssertEqual(lower.blocks("A").compactMap { P.region($0, dayUpper: lower.upper) }.first, "bas")
+        // Une étape d'abdos seule ne demande pas d'échauffement
+        XCTAssertNil(P.region(Block(kind: .classic, ex: ["poulAbdos", "releves"]), dayUpper: true))
+        // Bas de Yen : épaules et triceps d'abord (échauffement du haut), puis les jambes (échauffement du bas)
+        let rl = lower.blocks("A").compactMap { P.region($0, dayUpper: lower.upper) }
+        XCTAssertEqual(rl.first, "haut")
+        XCTAssertEqual(rl.dropFirst().first, "bas", "Le super squat déclenche l'échauffement du bas")
         // Séance mixte : le haut puis le bas
         XCTAssertEqual(P.region(Block(kind: .k37, ex: ["legExt", "legCurl"]), dayUpper: true), "bas")
         XCTAssertEqual(P.region(Block(kind: .k37, ex: ["biceps", "triceps"]), dayUpper: false), "haut")
