@@ -189,7 +189,7 @@ final class ImportFuzzTests: XCTestCase {
             for l in s.data.logs {
                 XCTAssertTrue(Store.validDate(l.date))
                 XCTAssertTrue(["A", "B"].contains(l.week))
-                for e in l.entries { XCTAssertTrue((0...500).contains(e.kg)); XCTAssertNotNil(P.names[e.ex]) }
+                for e in l.entries { XCTAssertTrue((0.0...500.0).contains(e.kg)); XCTAssertNotNil(P.names[e.ex]) }
             }
             for w in s.data.weights { XCTAssertTrue(w.kg > 20 && w.kg < 300) }
         }
@@ -903,5 +903,86 @@ final class VolumeTests: XCTestCase {
         for sx in ["h", "f"] { for g in ["tibial", "peroniers", "adducteurs"] {
             XCTAssertNotNil(UIImage(named: "mg_\(sx)_\(g)"), "mg_\(sx)_\(g)")
         } }
+    }
+}
+
+/// Fuzzing : tout ce qu'un utilisateur peut coller ou taper, volontairement ou non.
+/// Graine fixe (reproductible), 400 essais : quelques secondes seulement.
+final class SaisiesHostilesTests: XCTestCase {
+    struct Graine: RandomNumberGenerator {
+        var s: UInt64
+        mutating func next() -> UInt64 { s &+= 0x9E3779B97F4A7C15; var z = s; z = (z ^ (z >> 30)) &* 0xBF58476D1CE4E5B9; z = (z ^ (z >> 27)) &* 0x94D049BB133111EB; return z ^ (z >> 31) }
+    }
+    static let pieges = ["", " ", "\u{0}", "\n\t\r", "%@ %lld %n %s %%", "\\", "\"", "'", "<script>alert(1)</script>", "<img src=x onerror=alert(1)>",
+                         "${7*7}", "'; DROP TABLE logs;--", "\u{202E}gnp.exe", "\u{2066}a\u{2069}", "\u{200B}\u{200D}\u{FEFF}", "👨‍👩‍👧‍👦", "🏋🏽‍♀️", "🇧🇪",
+                         "e\u{301}\u{301}\u{301}", "ﷺ", "مرحبا", "日本語", "Z̴̡̛͓a̷l̸g̵o", "\u{FFFD}", "\u{10FFFF}", String(repeating: "A", count: 5000),
+                         String(repeating: "💪", count: 41), "NaN", "-0", "1e309", "null", "{}", "[]"]
+    private func fresh() -> Store { let s = Store(); s.data = DataFile(); return s }
+    private func hostile(_ g: inout Graine) -> String {
+        (0..<Int.random(in: 1...4, using: &g)).map { _ in
+            Bool.random(using: &g) ? Self.pieges.randomElement(using: &g)!
+                : String((0..<Int.random(in: 0...12, using: &g)).map { _ in Character(Unicode.Scalar(UInt32.random(in: 1...0x2FFF, using: &g)) ?? Unicode.Scalar(UInt8(63))) })
+        }.joined()
+    }
+    private func sain(_ t: String, _ max: Int) -> Bool {
+        t.count <= max && t == t.trimmingCharacters(in: .whitespacesAndNewlines)
+            && !t.unicodeScalars.contains { $0.value < 0x20 || (0x202A...0x202E).contains($0.value) || (0x2066...0x2069).contains($0.value) }
+    }
+
+    func testNomsSaisisToujoursPropres() {
+        var g = Graine(s: 37)
+        let s = fresh()
+        for _ in 0..<400 {
+            let n = hostile(&g)
+            let clean = Store.cleanText(n, max: 30)
+            XCTAssertTrue(sain(clean, 30), "prénom mal nettoyé : \(n.debugDescription)")
+            if let id = s.addCustom(n) { XCTAssertTrue(sain(s.data.customEx[id] ?? "", 40) && !(s.data.customEx[id] ?? "").isEmpty) }
+            if s.data.customEx.count >= 190 { s.data.customEx = [:] }
+        }
+        XCTAssertEqual(Store.cleanText(String(repeating: "💪", count: 41), max: 40).count, 40)
+        XCTAssertEqual(Store.cleanText("\u{202E}abc\u{0}"), "abc")
+    }
+
+    func testImportNePlanteJamais() {
+        var g = Graine(s: 7)
+        let base = #"{"v":2,"logs":[{"id":"x","date":"2026-12-07","day":"lun","week":"A","entries":[{"ex":"squat","fmt":"4×5","kg":80,"ok":true,"why":"W"}]}],"weights":[{"id":"2026-12-07","date":"2026-12-07","kg":95.2}],"customEx":{"c_1":"N"},"absences":[{"id":"a","start":"2026-12-01","end":"2026-12-03","kind":"vacances"}]}"#
+        for i in 0..<400 {
+            let s = fresh()
+            let txt: String
+            switch i % 3 {
+            case 0: txt = hostile(&g)                                    // n'importe quoi
+            case 1:                                                      // fichier valide abîmé au hasard
+                var c = Array(base)
+                for _ in 0..<Int.random(in: 1...6, using: &g) {
+                    let k = Int.random(in: 0..<c.count, using: &g)
+                    if Bool.random(using: &g) { c.remove(at: k) } else { c.insert(Self.pieges.randomElement(using: &g)!.first ?? Character("x"), at: k) }
+                }
+                txt = String(c)
+            default:                                                     // fichier valide, champs texte piégés
+                let p = { (x: String) in String(data: try! JSONEncoder().encode(x), encoding: .utf8)! }
+                txt = base.replacingOccurrences(of: #""W""#, with: p(hostile(&g))).replacingOccurrences(of: #""N""#, with: p(hostile(&g)))
+                    .replacingOccurrences(of: "80", with: ["1e309", "-5", "500.04", "0", "\"80\"", "null"].randomElement(using: &g)!)
+            }
+            _ = s.importJSON(txt)
+            for (k, v) in s.data.customEx { XCTAssertTrue(k.hasPrefix("c_") && sain(v, 40) && !v.isEmpty) }
+            for l in s.data.logs { for e in l.entries { XCTAssertTrue((0.0...500.0).contains(e.kg)); if let w = e.why { XCTAssertTrue(sain(w, 40)) } } }
+            XCTAssertTrue(s.data.weights.allSatisfy { $0.kg > 20 && $0.kg < 300 })
+        }
+    }
+
+    func testAllerRetourAvecEmojisEtAccents() {
+        let s = fresh()
+        let noms = ["Développé 🏋🏽‍♀️", "مرحبا", "日本語の練習", "Tirage \"serré\" <prise>", String(repeating: "💪", count: 40)]
+        for n in noms { XCTAssertNotNil(s.addCustom(n), n) }
+        let t = fresh()
+        XCTAssertNotNil(t.importJSON(s.exportJSON()))
+        XCTAssertEqual(Set(t.data.customEx.values), Set(noms))
+    }
+}
+
+final class RangsDeTestTests: XCTestCase {
+    /// Les données du test de fluidité « tous débloqués » atteignent bien le dernier rang
+    func testSeancesDeTestAtteignentLeRang10() {
+        XCTAssertEqual(Rewards.compute(Store.seancesDeTest(jours: 220)).rank, 10)
     }
 }

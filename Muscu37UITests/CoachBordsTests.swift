@@ -90,6 +90,28 @@ final class CoachBordsTests: XCTestCase {
         attendre(3, "Trois touchers à la suite")
     }
 
+    /// Longue série de touchers rapides, puis un toucher à deux doigts (geste interrompu) : les bords répondent toujours
+    func testLongueSerieRapidePuisDeuxDoigts() {
+        // Étape 2 (superset 3/7) : 23 pages
+        let coach2 = app.buttons["coach-1"]
+        app.buttons["fermer-coach"].tap()
+        XCTAssertTrue(coach2.waitForExistence(timeout: 5))
+        var n = 0
+        while !coach2.isHittable && n < 6 { app.swipeUp(); n += 1 }
+        coach2.tap()
+        XCTAssertTrue(app.buttons["bord-suivant"].waitForExistence(timeout: 5))
+        let p0 = page()
+        for _ in 0..<12 { point(suivant, x: 0.05, y: 0.5).tap() }
+        attendre(p0 + 12, "12 touchers rapides tout contre le bord")
+        suivant.twoFingerTap()
+        sleep(1)
+        let p1 = page()
+        point(suivant, x: 0.05, y: 0.5).tap()
+        attendre(p1 + 1, "Toucher après un toucher à deux doigts")
+        point(precedent, x: 0.05, y: 0.5).tap()
+        attendre(p1, "Bord gauche après un toucher à deux doigts")
+    }
+
     func testAppuiLong() {
         point(suivant, x: 0.5, y: 0.5).press(forDuration: 0.8)
         attendre(1, "Appui long à droite")

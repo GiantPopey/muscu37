@@ -948,7 +948,7 @@ function openProfile() {
   sb.onchange = e => {
     const pf = e.target.closest('[data-pref]'); if (pf) { Prefs[pf.dataset.pref] = pf.checked; savePrefs(); if (pf.dataset.pref === 'localOnly') { if (pf.checked) { Store.mode = 'local'; Store.db = null; Store.synced = {}; } else Store.connect(); openProfile(); } return; }
     const pn = e.target.closest('[data-prefn]'); if (pn) { Prefs[pn.dataset.prefn] = +pn.value; savePrefs(); return; }
-    if (e.target.id === 'pname') { S.data.profile.name = e.target.value.trim().slice(0, 30); S.save('conf'); renderHead(); }
+    if (e.target.id === 'pname') { S.data.profile.name = Core.cleanText(e.target.value, 30); S.save('conf'); renderHead(); }
     if (e.target.id === 'pphoto') loadPhoto(e.target.files?.[0]);
   };
   sb.onclick = e => {
