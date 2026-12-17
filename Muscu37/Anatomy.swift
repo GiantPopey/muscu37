@@ -71,7 +71,7 @@ enum Anatomy {
         "fentesHack": (["quad"], ["fess_max", "adducteurs", "fess_moy"]),
         "molletsSuperSquat": (["mollets"], ["peroniers"]),
         "abduct": (["fess_moy"], ["fess_max"]),
-        "vLateral": (["obliques", "abdos"], [])
+        "vLateral": (["obliques"], ["abdos", "lombaires"])
     ]
 
     static func known(_ ex: String) -> Bool { map[ex] != nil }
@@ -317,6 +317,8 @@ enum Pose {
     static let hi = T.accent
     static let plate = Color(hex: 0x8E8E96)
     static let hub = Color(hex: 0x3A3A40)
+    /// Bras du fond, de profil (deux mains sur la même poignée)
+    static let far = Color(hex: 0x5A5A62)
     static let bench = Color(hex: 0xC9C9CF)
     static let g: CGFloat = 206
     static let pr: CGFloat = 16

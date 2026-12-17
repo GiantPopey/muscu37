@@ -16,6 +16,10 @@ enum AnimProp {
     case cable(CGPoint, String)
     case weight(String), bar(String), handle(String), plate(String)
     case pad(String, CGPoint, CGFloat)
+    /// Haltère tenu à la verticale (prise neutre)
+    case dumbbell(String)
+    /// Trait attaché à une articulation (barre posée sur les épaules qui descend avec elles)
+    case jline(String, CGPoint, CGPoint, CGFloat, UInt32)
 }
 
 struct AnimSpec {
@@ -88,6 +92,14 @@ enum AnimEngine {
             let shY = hip.y - len["torso"]!
             J["hip"] = hip; J["sh"] = CGPoint(x: 138, y: shY + 4); J["shL"] = CGPoint(x: 102, y: shY + 4)
             J["head"] = CGPoint(x: 120, y: shY - 20); J["ankle"] = CGPoint(x: 132, y: g - 6); J["ankleL"] = CGPoint(x: 108, y: g - 6)
+            // Assis à la machine (vue de face) : cuisses vers nous, les genoux s'écartent ou se rapprochent
+            if s.a["spread"] != nil {
+                let sp = CGFloat(v("spread")), hy = g - 6 - len["shin"]! - 14, sy = hy - len["torso"]!
+                J["hip"] = CGPoint(x: 120, y: hy); J["sh"] = CGPoint(x: 138, y: sy + 4); J["shL"] = CGPoint(x: 102, y: sy + 4)
+                J["head"] = CGPoint(x: 120, y: sy - 20)
+                J["kneeS"] = CGPoint(x: 128 + sp, y: hy + 14); J["kneeSL"] = CGPoint(x: 112 - sp, y: hy + 14)
+                J["ankle"] = CGPoint(x: 128 + sp, y: hy + 14 + len["shin"]!); J["ankleL"] = CGPoint(x: 112 - sp, y: hy + 14 + len["shin"]!)
+            }
             // Jambe tendue qui pivote à la hanche (adducteurs)
             if s.a["leg"] != nil { J["ankle"] = pol(hip, len["shin"]! + len["thigh"]!, v("leg")) }
             J["elbow"] = pol(J["sh"]!, len["up"]!, v("up"))
@@ -137,9 +149,10 @@ enum AnimEngine {
             J["head"] = pol(sh, len["neck"]!, tor * 0.5 + 4)
         } else if s.root != "shoulder" {
             var sh = pol(J["hip"]!, len["torso"]!, tor)
+            J["head"] = pol(sh, len["neck"]!, s.a["head"] == nil ? tor * 0.5 + 4 : v("head"))
+            // Haussement d'épaules : seules les épaules montent, la tête reste en place
             sh.y -= CGFloat(v("lift"))
             J["sh"] = sh
-            J["head"] = pol(sh, len["neck"]!, s.a["head"] == nil ? tor * 0.5 + 4 : v("head"))
         } else {
             J["head"] = pol(J["sh"]!, 16, v("head"))
         }
@@ -156,6 +169,11 @@ enum AnimEngine {
             let u = pol(.zero, 1, pa)
             J["toe"] = toe
             J["plateC"] = CGPoint(x: (ank.x + toe.x) / 2 + u.x * 7, y: (ank.y + toe.y) / 2 + u.y * 7)
+        }
+        // De profil, deux mains sur la même poignée ; « twist » : l'épaule du fond bouge quand le buste tourne
+        if s.both, s.armIK != nil, let sh = J["sh"], let h = J["hand"] {
+            let shL = CGPoint(x: sh.x + CGFloat(v("twist")), y: sh.y + 2)
+            J["shL"] = shL; J["handL"] = h; J["elbowL"] = ik(shL, h, len["up"]!, len["fore"]!, -1)
         }
         if s.a["palm"] != nil { J["handEnd"] = pol(J["hand"]!, len["palm"]!, v("palm")) }
         if s.a["thigh2"] != nil {
@@ -177,16 +195,28 @@ enum AnimEngine {
             switch p {
             case let .line(a, b, w, c): line(a, b, w, Color(hex: c))
             case let .cable(a, j): if let q = J[j] { line(a, q, 2, Pose.plate); dot(a, 5, Pose.hub) }
+            case let .jline(j, a, b, w, c):
+                if let q = J[j] { line(CGPoint(x: q.x + a.x, y: q.y + a.y), CGPoint(x: q.x + b.x, y: q.y + b.y), w, Color(hex: c)) }
             default: break
             }
         }
         if s.view == .front {
             let hip = J["hip"]!, sh = J["sh"]!, shL = J["shL"]!
-            line(J["ankleL"]!, hip, 14, Pose.ink)
+            let seated = J["kneeS"] != nil
+            if let kR = J["kneeS"], let kL = J["kneeSL"] {
+                // Assis : cuisses vers nous (les deux travaillent), tibias verticaux, pieds sur les repose-pieds
+                let th = hi.contains("thigh")
+                for (k, h, a, dx) in [(kL, CGPoint(x: 112, y: hip.y), J["ankleL"]!, -14.0), (kR, CGPoint(x: 128, y: hip.y), J["ankle"]!, 14.0)] {
+                    line(k, a, 12, Pose.ink); line(a, CGPoint(x: a.x + CGFloat(dx) * 0.6, y: a.y + 2), 9, Pose.ink)
+                    line(h, k, 18, th ? Pose.hi : Pose.ink, outline: th)
+                }
+            } else {
+                line(J["ankleL"]!, hip, 14, Pose.ink)
+            }
             line(hip, CGPoint(x: (sh.x + shL.x) / 2, y: sh.y), 24, Pose.ink)
             // Abdos et obliques : bas du buste ; adducteurs : la jambe qui travaille
             if hi.contains("abs") { line(CGPoint(x: hip.x, y: hip.y - 4), CGPoint(x: hip.x, y: hip.y - 28), 20, Pose.hi) }
-            line(J["ankle"]!, hip, 14, hi.contains("thigh") ? Pose.hi : Pose.ink, outline: hi.contains("thigh"))
+            if !seated { line(J["ankle"]!, hip, 14, hi.contains("thigh") ? Pose.hi : Pose.ink, outline: hi.contains("thigh")) }
             line(shL, sh, 14, Pose.ink)
             dot(J["head"]!, Pose.head, Pose.ink)
             if hi.contains("chest") { line(CGPoint(x: 112, y: sh.y + 10), CGPoint(x: 128, y: sh.y + 10), 12, Pose.hi) }
@@ -196,9 +226,16 @@ enum AnimEngine {
                 line(shL, CGPoint(x: shL.x - 4, y: shL.y + 60), 10, Pose.ink, outline: true)
             }
             line(sh, J["elbow"]!, 10, Pose.ink, outline: true); line(J["elbow"]!, J["hand"]!, 9, Pose.ink, outline: true)
-            if hi.contains("shoulder") { dot(sh, 8, Pose.hi) }
+            if hi.contains("shoulder") {
+                dot(sh, 8, Pose.hi)
+                if J["handL"] != nil { dot(shL, 8, Pose.hi) }   // les deux bras travaillent
+            }
         } else {
             let hip = J["hip"]!, sh = J["sh"]!, knee = J["knee"]!, ank = J["ankle"]!
+            // Bras du fond (deux mains sur la même poignée), derrière le corps
+            if let sL = J["shL"], let e = J["elbowL"], let h = J["handL"] {
+                line(sL, e, 10, Pose.far, outline: true); line(e, h, 9, Pose.far, outline: true)
+            }
             if let k2 = J["knee2"], let a2 = J["ankle2"] {
                 line(hip, k2, 15, Pose.ink, outline: true); line(k2, a2, 12, Pose.ink, outline: true)
             }
@@ -233,6 +270,11 @@ enum AnimEngine {
         for p in s.props {
             switch p {
             case let .weight(j): if let q = J[j] { Pose.weight(&ctx, q) }
+            case let .dumbbell(j):
+                if let q = J[j] {
+                    line(CGPoint(x: q.x, y: q.y - 15), CGPoint(x: q.x, y: q.y + 15), 5, Pose.hub)
+                    for y in [-15.0, 15.0] { dot(CGPoint(x: q.x, y: q.y + CGFloat(y)), 9, .white); dot(CGPoint(x: q.x, y: q.y + CGFloat(y)), 7.5, Pose.plate) }
+                }
             case let .bar(j): if let q = J[j] { line(CGPoint(x: q.x - 14, y: q.y), CGPoint(x: q.x + 14, y: q.y), 5, Pose.hub) }
             case let .handle(j): if let q = J[j] { dot(q, 5, Pose.hub) }
             case let .plate(j): if let q = J[j] { line(CGPoint(x: q.x - 14, y: q.y + 14), CGPoint(x: q.x + 16, y: q.y - 16), 8, Color(hex: 0x9A9AA2)) }

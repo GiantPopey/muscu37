@@ -12,6 +12,8 @@ def prop(p):
     if k=="cable": return f'.cable({pt(p[1])}, "{p[2]}")'
     if k in ("weight","bar","handle","plate"): return f'.{k}("{p[1]}")'
     if k=="pad": return f'.pad("{p[1]}", {pt(p[2])}, {num(p[3])})'
+    if k=="dumbbell": return f'.dumbbell("{p[1]}")'
+    if k=="jline": return f'.jline("{p[1]}", {pt(p[2])}, {pt(p[3])}, {num(p[4])}, 0x{p[5].lstrip("#")})'
     raise ValueError(k)
 out=["// Généré par scripts/animations/gen_swift.py depuis scripts/animations/spec.py : ne pas modifier à la main.","import CoreGraphics","","extension AnimSpec {","    static let all: [String: AnimSpec] = ["]
 for ex,s in S.items():

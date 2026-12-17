@@ -2,6 +2,7 @@ import cairocffi as cairo, math, io
 from PIL import Image
 from engine import *
 INK=(0x1E/255,0x1E/255,0x22/255); HIc=(0xD7/255,0x19/255,0x3F/255); PLATE=(0x8E/255,0x8E/255,0x96/255); HUB=(0x3A/255,0x3A/255,0x40/255)
+FAR=(0x5A/255,0x5A/255,0x62/255)   # bras du fond (de profil, deux mains)
 def hx(c): c=c.lstrip('#'); return tuple(int(c[i:i+2],16)/255 for i in (0,2,4))
 def draw(ex,k,scale=2):
     s=S[ex]; J=joints(ex,k)
@@ -13,24 +14,36 @@ def draw(ex,k,scale=2):
         c.set_source_rgb(*col); c.set_line_width(w); c.move_to(*a); c.line_to(*b); c.stroke()
     def dot(p,r,col): c.set_source_rgb(*col); c.arc(p[0],p[1],r,0,2*math.pi); c.fill()
     def weight(p): dot(p,18,(1,1,1)); dot(p,16,PLATE); dot(p,4.5,HUB)
+    def dumbbell(p):   # haltère tenu à la verticale (prise neutre)
+        line((p[0],p[1]-15),(p[0],p[1]+15),5,HUB)
+        for y in (-15,15): dot((p[0],p[1]+y),9,(1,1,1)); dot((p[0],p[1]+y),7.5,PLATE)
     line((20,G+1),(220,G+1),3,hx('#D8D8DC'))
     hi=set(s["hi"])
     for pr in s.get("props",[]):
         if pr[0]=="line": line(pr[1],pr[2],pr[3],hx(pr[4]))
         if pr[0]=="cable": line(pr[1],J[pr[2]],2,hx('#8E8E96')); dot(pr[1],5,HUB)
+        if pr[0]=="jline": q=J[pr[1]]; line((q[0]+pr[2][0],q[1]+pr[2][1]),(q[0]+pr[3][0],q[1]+pr[3][1]),pr[4],hx(pr[5]))
     col=lambda seg: HIc if seg in hi else INK
     if s.get("view")=="front":
-        line(J["ankleL"],J["hip"],14,INK)
+        if "kneeS" in J:
+            th=HIc if "thigh" in hi else INK
+            for kn,hp,an,dx in ((J["kneeSL"],(112,J["hip"][1]),J["ankleL"],-14),(J["kneeS"],(128,J["hip"][1]),J["ankle"],14)):
+                line(kn,an,12,INK); line(an,(an[0]+dx*0.6,an[1]+2),9,INK); line(hp,kn,18,th,"thigh" in hi)
+        else:
+            line(J["ankleL"],J["hip"],14,INK)
         line(J["hip"],((J["sh"][0]+J["shL"][0])/2,J["sh"][1]),24,INK)
         if "abs" in hi: line((J["hip"][0],J["hip"][1]-4),(J["hip"][0],J["hip"][1]-28),20,HIc)
-        line(J["ankle"],J["hip"],14,HIc if "thigh" in hi else INK,"thigh" in hi)
+        if "kneeS" not in J: line(J["ankle"],J["hip"],14,HIc if "thigh" in hi else INK,"thigh" in hi)
         line(J["shL"],J["sh"],14,INK); dot(J["head"],13,INK)
         if "handL" not in J: line(J["shL"],(J["shL"][0]-4,J["shL"][1]+60),10,INK,True)
         if "chest" in hi: line((112,J["sh"][1]+10),(128,J["sh"][1]+10),12,HIc)
         if "handL" in J: line(J["shL"],J["elbowL"],10,INK,True); line(J["elbowL"],J["handL"],9,INK,True)
         line(J["sh"],J["elbow"],10,INK,True); line(J["elbow"],J["hand"],9,INK,True)
-        if "shoulder" in hi: dot(J["sh"],8,HIc)
+        if "shoulder" in hi:
+            dot(J["sh"],8,HIc)
+            if "handL" in J: dot(J["shL"],8,HIc)
     else:
+        if "elbowL" in J: line(J["shL"],J["elbowL"],10,FAR,True); line(J["elbowL"],J["handL"],9,FAR,True)
         if "ankle2" in J: line(J["hip"],J["knee2"],15,INK,True); line(J["knee2"],J["ankle2"],12,INK,True)
         toe = J.get("toe", (J["ankle"][0]+18, J["ankle"][1]+5) if S[ex].get("view")!="prone" else None)
         if toe: line(J["ankle"],toe,9,INK)
@@ -60,6 +73,7 @@ def draw(ex,k,scale=2):
         line((c0[0]+u[0]*4,c0[1]+u[1]*4),(c0[0]+u[0]*4+v[0]*0,c0[1]+u[1]*4),1,hx('#9A9AA2'))
     for pr in s.get("props",[]):
         if pr[0]=="weight": weight(J[pr[1]])
+        if pr[0]=="dumbbell": dumbbell(J[pr[1]])
         if pr[0]=="bar": line((J[pr[1]][0]-14,J[pr[1]][1]),(J[pr[1]][0]+14,J[pr[1]][1]),5,HUB)
         if pr[0]=="handle": dot(J[pr[1]],5,HUB)
         if pr[0]=="plate":
