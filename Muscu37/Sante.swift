@@ -80,6 +80,31 @@ final class Sante {
                          fat: await sum(fat, .gram()))
     }
 
+    /// Activités cardio enregistrées dans Santé (Strava, Forme…), avec leur nom affiché
+    static let cardioTypes: [HKWorkoutActivityType: String] = [
+        .running: L("Course"), .cycling: L("Vélo"), .rowing: L("Rameur"), .walking: L("Marche"), .hiking: L("Randonnée"),
+        .swimming: L("Natation"), .elliptical: L("Elliptique"), .stairClimbing: L("Escaliers"), .stairs: L("Escaliers"),
+        .crossCountrySkiing: L("Ski de fond"), .highIntensityIntervalTraining: L("HIIT"), .mixedCardio: L("Cardio"),
+        .jumpRope: L("Corde à sauter"), .cardioDance: L("Danse"), .handCycling: L("Vélo à bras"), .wheelchairRunPace: L("Fauteuil")
+    ]
+
+    /// Minutes de cardio depuis lundi, au total et par activité (les séances de musculation ne comptent pas)
+    func cardioThisWeek(now: Date = Date()) async -> (total: Double, byType: [(String, Double)]) {
+        guard Sante.enabled, available else { return (0, []) }
+        var cal = Calendar(identifier: .iso8601)
+        cal.timeZone = .current
+        let start = cal.dateInterval(of: .weekOfYear, for: now)?.start ?? cal.startOfDay(for: now)
+        let pred = HKQuery.predicateForSamples(withStart: start, end: now)
+        let q = HKSampleQueryDescriptor(predicates: [.workout(pred)], sortDescriptors: [])
+        guard let ws = try? await q.result(for: store) else { return (0, []) }
+        var by: [String: Double] = [:]
+        for w in ws {
+            guard let name = Sante.cardioTypes[w.workoutActivityType] else { continue }
+            by[name, default: 0] += w.duration / 60
+        }
+        return (by.values.reduce(0, +), by.sorted { $0.value > $1.value }.map { ($0.key, $0.value) })
+    }
+
     /// Effort réel pendant une absence de l'appli : au moins 10 mesures de pouls, dont un quart au-dessus de 100 bpm.
     /// Sans montre (ou sans accès), renvoie false : la séance déclarée reste à XP réduits.
     func effortConfirmed(from start: Date, to end: Date) async -> Bool {

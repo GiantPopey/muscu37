@@ -20,8 +20,10 @@ def draw(ex,k,scale=2):
         if pr[0]=="cable": line(pr[1],J[pr[2]],2,hx('#8E8E96')); dot(pr[1],5,HUB)
     col=lambda seg: HIc if seg in hi else INK
     if s.get("view")=="front":
-        line(J["ankle"],J["hip"],14,INK); line(J["ankleL"],J["hip"],14,INK)
+        line(J["ankleL"],J["hip"],14,INK)
         line(J["hip"],((J["sh"][0]+J["shL"][0])/2,J["sh"][1]),24,INK)
+        if "abs" in hi: line((J["hip"][0],J["hip"][1]-4),(J["hip"][0],J["hip"][1]-28),20,HIc)
+        line(J["ankle"],J["hip"],14,HIc if "thigh" in hi else INK,"thigh" in hi)
         line(J["shL"],J["sh"],14,INK); dot(J["head"],13,INK)
         if "handL" not in J: line(J["shL"],(J["shL"][0]-4,J["shL"][1]+60),10,INK,True)
         if "chest" in hi: line((112,J["sh"][1]+10),(128,J["sh"][1]+10),12,HIc)

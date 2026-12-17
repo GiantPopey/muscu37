@@ -525,7 +525,8 @@ final class AnimTests: XCTestCase {
     private let hiFor: [String: Set<String>] = ["dorsaux": ["torsoBack"], "pec_mil": ["torsoFront", "chest"], "pec_haut": ["torsoFront", "chest"], "traps": ["traps", "torsoBack"],
                                                 "biceps": ["upper"], "triceps": ["upper"], "abdos": ["abs"], "quad": ["thigh"], "ischios": ["thigh"], "fess_max": ["glute"],
                                                 "mollets": ["shin"], "lombaires": ["torsoBack"], "delt_ant": ["shoulder"], "delt_lat": ["shoulder"],
-                                                "delt_post": ["shoulderBack", "shoulder"], "avantbras": ["fore"]]
+                                                "delt_post": ["shoulderBack", "shoulder"], "avantbras": ["fore"],
+                                                "tibial": ["shin"], "adducteurs": ["thigh"], "obliques": ["abs"]]
 
     private func frames(_ s: AnimSpec) -> [[String: CGPoint]] {
         (0..<210).map { AnimEngine.joints(s, Pose.phase(Double($0) / 60, down: s.down)) }
@@ -855,5 +856,52 @@ final class BannerTests: XCTestCase {
         let none = Banner.step(1, xp: 0, reason: "étape faite trop vite")
         XCTAssertFalse(none.earned)
         XCTAssertTrue(none.detail.contains("trop vite"))
+    }
+}
+
+/// Volume par muscle (méthode fractionnelle) et couverture du programme de départ
+final class VolumeTests: XCTestCase {
+    func testFractionalSets() {
+        let d = Day(id: "lun", name: "Lundi", short: "Lun", title: "Haut A", upper: false,
+                    plan: [Block(kind: .classic, ex: ["legCurl"], sets: 3), Block(kind: .k37, ex: ["legExt"])])
+        let v = Dictionary(uniqueKeysWithValues: Volume.weekly([d], week: "A").map { ($0.muscle, $0) })
+        XCTAssertEqual(v["ischios"]?.sets, 3, "3 séries, ischios principal")
+        XCTAssertEqual(v["mollets"]?.sets, 1.5, "en soutien : une demi-série par série")
+        XCTAssertEqual(v["quad"]?.sets, 4, "un cycle 3/7 vaut 2 séries, 2 cycles")
+        XCTAssertEqual(v["mollets"]?.primaryDays, 0)
+        XCTAssertEqual(v["mollets"]?.anyDays, 1)
+    }
+
+    func testDefaultProgramTrainsEveryPortion() {
+        for w in ["A", "B"] {
+            for l in Volume.weekly(P.defaultDays, week: w) {
+                XCTAssertGreaterThan(l.sets, 0, "\(l.muscle) jamais travaillé en semaine \(w)")
+                // Péroniers : travaillés en soutien des mollets (choix du programme)
+                if l.muscle != "peroniers" { XCTAssertGreaterThanOrEqual(l.primaryDays, 1, "\(l.muscle) jamais en principal en semaine \(w)") }
+            }
+        }
+    }
+
+    func testNewExercisesAndTwiceAWeek() {
+        for x in ["relevesPointes", "adduct", "rotPoulie"] {
+            XCTAssertNotNil(P.names[x], x)
+            XCTAssertNotNil(Anatomy.map[x], x)
+        }
+        XCTAssertTrue(Store.bodyweight.contains("relevesPointes"))
+        let a = Dictionary(uniqueKeysWithValues: Volume.weekly(P.defaultDays, week: "A").map { ($0.muscle, $0) })
+        XCTAssertEqual(a["tibial"]?.primaryDays, 2, "Relevés de pointes en Bas A et Bas B")
+        XCTAssertEqual(a["pec_haut"]?.primaryDays, 2, "Développé incliné en Haut A et en Haut B (semaine A)")
+        XCTAssertGreaterThanOrEqual(a["obliques"]?.primaryDays ?? 0, 1)
+        XCTAssertGreaterThanOrEqual(a["adducteurs"]?.primaryDays ?? 0, 1)
+        // Haut B : une seule première étape par semaine
+        let jeu = P.defaultDays[2]
+        XCTAssertEqual(jeu.blocks("A", on: "2026-01-01").first?.ex, ["devInc", "pouHaut"])
+        XCTAssertEqual(jeu.blocks("B", on: "2026-01-01").first?.ex, ["devMach", "pouHaut"])
+    }
+
+    func testNewMuscleImagesExist() {
+        for sx in ["h", "f"] { for g in ["tibial", "peroniers", "adducteurs"] {
+            XCTAssertNotNil(UIImage(named: "mg_\(sx)_\(g)"), "mg_\(sx)_\(g)")
+        } }
     }
 }

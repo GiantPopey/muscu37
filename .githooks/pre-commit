@@ -2,6 +2,8 @@
 # Syntaxe Swift des fichiers envoyés (sans Mac) : accolades, parenthèses…
 files=$(git diff --cached --name-only --diff-filter=ACM | grep '\.swift$')
 if [ -n "$files" ]; then python3 scripts/outils/verifier_syntaxe.py $files >/dev/null || { python3 scripts/outils/verifier_syntaxe.py $files; exit 1; }; fi
+# Texte français sans traduction anglaise
+if [ -n "$files" ] || git diff --cached --name-only | grep -q 'Localizable.strings'; then python3 scripts/outils/verifier_traductions.py --strict >/dev/null || { python3 scripts/outils/verifier_traductions.py --strict; exit 1; }; fi
 # Aucun secret dans un envoi : Gitleaks s'il est installé, sinon une recherche simple des formes connues.
 if command -v gitleaks >/dev/null 2>&1; then
   gitleaks git --staged --redact --no-banner --config .gitleaks.toml 2>/dev/null || gitleaks protect --staged --redact --no-banner || exit 1

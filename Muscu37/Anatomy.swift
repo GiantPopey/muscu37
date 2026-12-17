@@ -23,7 +23,9 @@ enum Anatomy {
         "quad": String(localized: "Quadriceps"),
         "adducteurs": String(localized: "Adducteurs"),
         "ischios": String(localized: "Ischio-jambiers"),
-        "mollets": String(localized: "Mollets")
+        "mollets": String(localized: "Mollets"),
+        "tibial": String(localized: "Jambier antérieur et extenseurs des orteils"),
+        "peroniers": String(localized: "Péroniers")
     ]
 
     /// Exercice → (muscles principaux, muscles en soutien)
@@ -44,7 +46,7 @@ enum Anatomy {
         "legExt": (["quad"], []),
         "legCurl": (["ischios"], ["mollets"]),
         "poulFess": (["fess_max", "fess_moy"], ["ischios"]),
-        "mollets": (["mollets"], []),
+        "mollets": (["mollets"], ["peroniers"]),
         "basDos": (["lombaires"], ["fess_max", "ischios"]),
         "devEp": (["delt_ant", "delt_lat"], ["triceps", "traps"]),
         "machEp": (["delt_lat"], ["delt_ant", "traps"]),
@@ -52,7 +54,10 @@ enum Anatomy {
         "rdl": (["ischios", "fess_max"], ["lombaires", "avantbras"]),
         "presse": (["quad", "fess_max"], ["ischios"]),
         "hipThrust": (["fess_max"], ["ischios", "fess_moy"]),
-        "avantBras": (["avantbras"], [])
+        "avantBras": (["avantbras"], []),
+        "relevesPointes": (["tibial"], []),
+        "adduct": (["adducteurs"], []),
+        "rotPoulie": (["obliques"], ["abdos"])
     ]
 
     static func known(_ ex: String) -> Bool { map[ex] != nil }
@@ -60,7 +65,7 @@ enum Anatomy {
     /// Groupes musculaires, dans l'ordre d'affichage (haut du corps puis bas)
     static let order = ["pec_haut", "pec_mil", "pec_bas", "delt_ant", "delt_lat", "delt_post", "traps", "dorsaux", "infra",
                         "biceps", "triceps", "avantbras", "abdos", "obliques", "lombaires", "fess_max", "fess_moy",
-                        "quad", "adducteurs", "ischios", "mollets"]
+                        "quad", "adducteurs", "ischios", "mollets", "tibial", "peroniers"]
 
     /// Noms courts pour les étiquettes (plusieurs portions → un seul muscle)
     static let family: [String: String] = [
@@ -70,7 +75,8 @@ enum Anatomy {
         "biceps": String(localized: "Biceps"), "triceps": String(localized: "Triceps"), "avantbras": String(localized: "Avant-bras"),
         "abdos": String(localized: "Abdos"), "obliques": String(localized: "Obliques"), "lombaires": String(localized: "Lombaires"),
         "fess_max": String(localized: "Fessiers"), "fess_moy": String(localized: "Fessiers"), "quad": String(localized: "Quadriceps"),
-        "adducteurs": String(localized: "Adducteurs"), "ischios": String(localized: "Ischio-jambiers"), "mollets": String(localized: "Mollets")
+        "adducteurs": String(localized: "Adducteurs"), "ischios": String(localized: "Ischio-jambiers"), "mollets": String(localized: "Mollets"),
+        "tibial": String(localized: "Jambier antérieur"), "peroniers": String(localized: "Péroniers")
     ]
 
     /// Muscles de plusieurs exercices : principaux, puis en soutien (sans ceux déjà principaux)

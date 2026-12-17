@@ -51,7 +51,7 @@ enum Relances {
         let pause = store.data.pauseUntil
         let absences = store.data.absences
         let name = store.data.profile.name
-        let seance = P.day(store.nextDayId()).title
+        let seance = P.day(store.nextDayId()).titleL
         let tone = self.tone
         center.getPendingNotificationRequests { pending in
             center.removePendingNotificationRequests(withIdentifiers: pending.map(\.identifier).filter { $0.hasPrefix(idPrefix) })

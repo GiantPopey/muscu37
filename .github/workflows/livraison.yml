@@ -71,7 +71,7 @@ jobs:
     needs: version
     if: github.event_name != 'schedule'
     runs-on: macos-15
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - name: Récupérer le code
         run: |
@@ -86,6 +86,8 @@ jobs:
         run: |
           X=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
           sudo xcode-select -s "$X" && xcodebuild -version
+      - name: Traductions anglaises complètes
+        run: python3 scripts/outils/verifier_traductions.py --strict
       - name: Générer le projet
         run: brew install xcodegen && xcodegen generate
       - name: Choisir un iPhone simulé

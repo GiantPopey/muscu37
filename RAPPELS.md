@@ -20,13 +20,21 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 - [ ] **Exporter ses données de temps en temps** : si l'app est supprimée, elles sont perdues.
 - [ ] **Compte Apple gratuit** : 3 apps installées au maximum de cette façon, SideStore compris. 10 identifiants d'app par 7 jours : chaque nouvelle cible, comme un widget, en consomme un.
 
-## Prochain build (décidé le 16/12)
-- 1 : bouton d'aide en petit « ? » dans l'en-tête (plus de bulle flottante).
-- 2 : onglets des séances Haut A / Bas A / Haut B / Bas B (au lieu de Lun/Mar/Jeu/Sam).
-- 3 : confirmation avant de changer de semaine A/B.
-- 5 : zones à toucher ≥ 44 pt (calendrier, points de répétitions, pastilles).
-- Retour à la validation (validé par Yen sur visuel) : exercice validé → onde sur le rond ; étape terminée → bandeau « Étape N terminée » (+XP, ou « Pas d'XP : étape faite trop vite »). Sur le bandeau d'étape ou d'exercice terminé : vibration, son de réussite façon casino (son original, généré), confettis qui apparaissent puis disparaissent. Les confettis ne bloquent jamais le défilement ni les touches ; le bandeau disparaît seul après quelques secondes. Respecter les réglages « Son des récompenses » et « Animations et confettis ».
-- Refusés : 6, 7, 8, 9, 10. Plus tard : 4 mode sombre (version 10), 16 modèles de bug, version web.
+## Fait en 2.5.0 (décidé le 16/12)
+- Aide « ? » dans l'en-tête, onglets Haut A / Bas A / Haut B / Bas B, confirmation du changement de semaine, zones à toucher ≥ 44 pt, retour à la validation (onde, bandeau, vibration, son, confettis).
+- Refusés : 6, 7, 8, 9, 10.
+
+## Livré en 2.6.0 (décidé le 17/12)
+- Déjà prêt sur la branche `fix/coach-bords-et-anglais` : bords du coach fiables + 10 tests, textes français dans l'app en anglais (+ test en anglais, contrôle CI), icône calendrier en double retirée, relance auto des lancements en échec.
+- Planche des muscles : nouvelles portions jambier antérieur (+ extenseurs des orteils) et péroniers, sur les planches homme et femme ; zone adducteurs à dessiner.
+- Programme : relevés de pointes (jambier antérieur, péroniers en soutien des mollets) en Bas A et Bas B ; un exercice adducteurs ; un exercice de rotation pour les obliques ; pectoral haut 2 fois par semaine (développé incliné en Haut B).
+- Volume par muscle et par semaine, méthode « fractionnelle » (série en soutien = 0,5), affiché dans l'app.
+- Cardio, option 2 : lire dans Santé les sorties (Strava) et afficher les minutes de cardio de la semaine dans Progrès, objectif OMS 150 min.
+
+## Version 10
+- Mode sombre.
+- Cardio, option 1 : étape « Cardio » à la fin de Haut A et Haut B (≈ 20 min de vélo ou rameur, minuteur), comptée comme les autres étapes.
+- Plus tard aussi : modèles de rapport de bug (16), version web.
 
 ## Règle de livraison (16/12)
 - Branches : une branche par lot de travail, nommée par sujet (ex. `feat/retour-validation`) ; ne jamais supprimer une branche après fusion (elle garde l'histoire du projet) ; fusion par commit de fusion, pas d'écrasement. Ne jamais supprimer ni réécrire main.
@@ -41,4 +49,6 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 - ~~**16/12, v2.3.0 — Décocher un exercice ne retirait pas l'XP.**~~ Fermée 16/12 (Yen : OK).
 - **16/12, v2.4.0 — Yen ne gagne pas d'XP du tout.** Pistes : étapes cochées sur Aujourd'hui sans le coach ou trop vite (XP refusée), plafond de 2 séances / 24 h. La 2.5.0 affiche la raison dans le bandeau ; demander à Yen ce qu'il lit, ou son export (Profil › Mes données) pour calculer.
 - ~~**16/12, v2.3.0 — Deuxième séance du même jour écrasait la première.**~~ Fermée 16/12 (Yen : OK).
+- **17/12, v2.5.1 — Toucher les bords gauche/droite du coach marche « quand ça veut ».** Causes trouvées : un doigt qui bouge un peu annulait le toucher, et un toucher fait pendant que la page tourne (0,16 s) était ignoré. Corrigé (toucher dès la pose, tolérance 16 pt, touchers rejoués) avec 10 tests CoachBordsTests. À revérifier sur l'iPhone.
+- **17/12, v2.5.1 — Du français dans l'app en anglais.** Corrigés : 4 textes sans traduction, nom de séance brut (programme, relances), autorisation appareil photo. Test LangueAnglaiseTests + contrôle en CI. Demander à Yen où il en voit encore (capture).
 - **À vérifier au prochain essai — Entraînement en direct (iOS 26).** La Concentration Fitness s'active-t-elle au lancement du coach et se coupe-t-elle à la fin ? Une seule séance dans Santé ? (pas testable dans le simulateur)

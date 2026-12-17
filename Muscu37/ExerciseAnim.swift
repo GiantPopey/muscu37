@@ -88,6 +88,8 @@ enum AnimEngine {
             let shY = hip.y - len["torso"]!
             J["hip"] = hip; J["sh"] = CGPoint(x: 138, y: shY + 4); J["shL"] = CGPoint(x: 102, y: shY + 4)
             J["head"] = CGPoint(x: 120, y: shY - 20); J["ankle"] = CGPoint(x: 132, y: g - 6); J["ankleL"] = CGPoint(x: 108, y: g - 6)
+            // Jambe tendue qui pivote à la hanche (adducteurs)
+            if s.a["leg"] != nil { J["ankle"] = pol(hip, len["shin"]! + len["thigh"]!, v("leg")) }
             J["elbow"] = pol(J["sh"]!, len["up"]!, v("up"))
             J["hand"] = pol(J["elbow"]!, len["fore"]! * CGFloat(s.foreScale), v("fore"))
             if s.both {
@@ -100,6 +102,8 @@ enum AnimEngine {
         case "ankle":
             J["ankle"] = s.pos
             J["knee"] = pol(s.pos, len["shin"]!, v("shin"))
+            // Talon au sol, la pointe du pied bouge (relevés de pointes)
+            if s.a["foot"] != nil { J["toe"] = pol(s.pos, len["foot"]!, v("foot")) }
             if s.shIK == nil { J["hip"] = pol(J["knee"]!, len["thigh"]!, v("thigh")) }
         case "toe":
             J["toe"] = s.pos
@@ -178,8 +182,11 @@ enum AnimEngine {
         }
         if s.view == .front {
             let hip = J["hip"]!, sh = J["sh"]!, shL = J["shL"]!
-            line(J["ankle"]!, hip, 14, Pose.ink); line(J["ankleL"]!, hip, 14, Pose.ink)
+            line(J["ankleL"]!, hip, 14, Pose.ink)
             line(hip, CGPoint(x: (sh.x + shL.x) / 2, y: sh.y), 24, Pose.ink)
+            // Abdos et obliques : bas du buste ; adducteurs : la jambe qui travaille
+            if hi.contains("abs") { line(CGPoint(x: hip.x, y: hip.y - 4), CGPoint(x: hip.x, y: hip.y - 28), 20, Pose.hi) }
+            line(J["ankle"]!, hip, 14, hi.contains("thigh") ? Pose.hi : Pose.ink, outline: hi.contains("thigh"))
             line(shL, sh, 14, Pose.ink)
             dot(J["head"]!, Pose.head, Pose.ink)
             if hi.contains("chest") { line(CGPoint(x: 112, y: sh.y + 10), CGPoint(x: 128, y: sh.y + 10), 12, Pose.hi) }

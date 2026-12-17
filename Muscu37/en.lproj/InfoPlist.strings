@@ -1,2 +1,3 @@
-"NSHealthShareUsageDescription" = "Muscu 3/7 reads your weigh-ins and today's intake to track your progress. This data stays on your iPhone.";
-"NSHealthUpdateUsageDescription" = "Muscu 3/7 saves your strength workouts to Health.";
+"NSHealthShareUsageDescription" = "Muscu 3/7 reads your weigh-ins and today's intake to track your bulk, and your heart rate (watch) to confirm a workout logged afterwards. This data stays on your iPhone.";
+"NSHealthUpdateUsageDescription" = "Muscu 3/7 saves your strength sessions as workouts in Health.";
+"NSCameraUsageDescription" = "Muscu 3/7 uses the camera only if you choose to take your profile photo.";

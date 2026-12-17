@@ -648,7 +648,7 @@ final class Store {
     }
 
     /// Exercices au poids du corps : pas de charge à demander
-    static let bodyweight: Set<String> = ["releves"]
+    static let bodyweight: Set<String> = ["releves", "relevesPointes"]
 
     /// Exercices de l'étape sans charge connue (ni notée, ni précédente, ni de départ) : clés « exercice|format »
     func missingKg(day: Day, week: String, block i: Int) -> [String] {

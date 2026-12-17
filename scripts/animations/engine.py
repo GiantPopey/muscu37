@@ -38,6 +38,7 @@ def joints(ex, k):
     if s.get("view") == "front":
         hip = (120, G-6-L["shin"]-L["thigh"]); sh = (120, hip[1]-L["torso"])
         J.update(hip=hip, sh=(138, sh[1]+4), shL=(102, sh[1]+4), head=(120, sh[1]-20), ankle=(132, G-6), ankleL=(108, G-6))
+        if "leg" in a: J["ankle"] = pol(hip, L["shin"]+L["thigh"], val(a["leg"], k))   # jambe tendue qui pivote à la hanche
         J["elbow"] = pol(J["sh"], L["up"], val(a["up"], k))
         J["hand"] = pol(J["elbow"], L["fore"]*s.get("foreScale", 1), val(a["fore"], k))
         if s.get("both"):
@@ -46,6 +47,7 @@ def joints(ex, k):
     root = s["root"]; pos = s["pos"]
     if root == "ankle":
         J["ankle"] = tuple(pos); J["knee"] = pol(J["ankle"], L["shin"], val(a["shin"], k))
+        if "foot" in a: J["toe"] = pol(J["ankle"], L["foot"], val(a["foot"], k))   # talon au sol, la pointe du pied bouge
         if "shIK" not in s: J["hip"] = pol(J["knee"], L["thigh"], val(a["thigh"], k))
     elif root == "toe":
         J["toe"] = tuple(pos); J["ankle"] = pol(J["toe"], L["foot"], val(a["foot"], k))
