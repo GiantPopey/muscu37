@@ -57,7 +57,21 @@ enum Anatomy {
         "avantBras": (["avantbras"], []),
         "relevesPointes": (["tibial"], []),
         "adduct": (["adducteurs"], []),
-        "rotPoulie": (["obliques"], ["abdos"])
+        "rotPoulie": (["obliques"], ["abdos"]),
+        "tirageHoriz": (["dorsaux", "traps"], ["biceps", "delt_post", "avantbras"]),
+        "tirageVertSerre": (["dorsaux"], ["biceps", "traps", "delt_post"]),
+        "curlBarre": (["biceps"], ["avantbras"]),
+        "curlMarteau": (["biceps", "avantbras"], []),
+        "tricepsPronation": (["triceps"], ["avantbras"]),
+        "tricepsSupination": (["triceps"], ["avantbras"]),
+        "elevLatHalt": (["delt_lat"], ["traps", "delt_ant"]),
+        "rotPoulieBasse": (["obliques"], ["abdos", "delt_ant"]),
+        "shrugsBarre": (["traps"], ["avantbras", "lombaires"]),
+        "superSquat": (["quad"], ["fess_max", "adducteurs"]),
+        "fentesHack": (["quad"], ["fess_max", "adducteurs", "fess_moy"]),
+        "molletsSuperSquat": (["mollets"], ["peroniers"]),
+        "abduct": (["fess_moy"], ["fess_max"]),
+        "vLateral": (["obliques", "abdos"], [])
     ]
 
     static func known(_ ex: String) -> Bool { map[ex] != nil }
