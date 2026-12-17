@@ -519,9 +519,8 @@ struct CalendarCard: View {
 
     private func year() -> some View {
         let y = cal.component(.year, from: anchor)
-        // Une séance = un jour d'entraînement : plusieurs fiches le même jour (exercices de deux séances) comptent pour une
-        let days = Set(store.data.logs.map(\.date))
-        let counts = (1...12).map { m in days.filter { $0.hasPrefix(String(format: "%04d-%02d", y, m)) }.count }
+        // Nombre de séances (entraînements) du mois
+        let counts = (1...12).map { m in store.data.logs.filter { $0.date.hasPrefix(String(format: "%04d-%02d", y, m)) }.count }
         let mx = max(counts.max() ?? 1, 1)
         let names = Calendar.current.shortMonthSymbols
         return VStack(alignment: .leading, spacing: 8) {
