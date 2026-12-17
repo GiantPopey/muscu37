@@ -525,7 +525,8 @@ final class AnimTests: XCTestCase {
     private let hiFor: [String: Set<String>] = ["dorsaux": ["torsoBack"], "pec_mil": ["torsoFront", "chest"], "pec_haut": ["torsoFront", "chest"], "traps": ["traps", "torsoBack"],
                                                 "biceps": ["upper"], "triceps": ["upper"], "abdos": ["abs"], "quad": ["thigh"], "ischios": ["thigh"], "fess_max": ["glute"],
                                                 "mollets": ["shin"], "lombaires": ["torsoBack"], "delt_ant": ["shoulder"], "delt_lat": ["shoulder"],
-                                                "delt_post": ["shoulderBack", "shoulder"], "avantbras": ["fore"]]
+                                                "delt_post": ["shoulderBack", "shoulder"], "avantbras": ["fore"],
+                                                "tibial": ["shin"], "adducteurs": ["thigh"], "obliques": ["abs"]]
 
     private func frames(_ s: AnimSpec) -> [[String: CGPoint]] {
         (0..<210).map { AnimEngine.joints(s, Pose.phase(Double($0) / 60, down: s.down)) }

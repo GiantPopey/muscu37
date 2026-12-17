@@ -6,7 +6,7 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 ## [2.6.0] – 2026-12-17
 ### Ajouts
 - Planche des muscles : nouvelles zones jambier antérieur (avec les extenseurs des orteils), péroniers et adducteurs, sur les planches homme et femme.
-- Programme de départ : relevés de pointes en Bas A et Bas B ; machine adducteurs en superset avec la poulie fessiers (Bas A) ; rotation à la poulie pour les obliques (Haut B) ; développé incliné en Haut B la semaine A, pour travailler le pectoral haut 2 fois par semaine.
+- Programme de départ : relevés de pointes en Bas A et Bas B ; adducteurs (machine ou poulie) en superset avec la poulie fessiers (Bas A) ; rotation à la poulie pour les obliques (Haut B) ; développé incliné en Haut B la semaine A, pour travailler le pectoral haut 2 fois par semaine.
 - Progrès : volume par muscle (séries par semaine, méthode fractionnelle), avec la zone conseillée de 10 à 20 séries et le nombre de séances où chaque muscle est principal.
 - Progrès : minutes de cardio de la semaine lues dans Santé (Strava, Forme), objectif de 150 minutes.
 - Version web au niveau de l'app : séance du jour, coach, résultats, XP et rangs, calendrier, poids, charges, programme, profil, export/import au même format.
@@ -15,7 +15,7 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 - Anglais : textes restés en français (suppression d'une séance, modification d'une séance enregistrée, « Refaire cette série », nom de séance dans le programme et les relances, sous-titre des étapes classiques, autorisation de l'appareil photo).
 - Calendrier : l'icône « Aller à une date » en double est retirée.
 ### Outils
-- 10 tests des bords du coach ; test de l'app en anglais qui relève tout texte resté en français ; contrôle des traductions avant chaque commit et dans la chaîne.
+- Animations des 3 nouveaux exercices. 10 tests des bords du coach ; test de l'app en anglais qui relève tout texte resté en français ; contrôle des traductions avant chaque commit et dans la chaîne.
 - Relance automatique aussi quand un lancement échoue à cause d'une tâche annulée faute de Mac.
 - Si tu as modifié ton programme, les nouveaux exercices ne s'y ajoutent pas d'eux-mêmes : « Modifier » ou « Revenir au programme de départ ».
 

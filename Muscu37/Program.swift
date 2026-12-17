@@ -88,7 +88,7 @@ enum P {
         "basDos": L("Bas du dos"), "devEp": L("Développé épaules assis"), "machEp": L("Machine épaules coude plié"),
         "facePull": L("Face pull"), "rdl": L("Soulevé de terre roumain"), "presse": L("Presse à cuisses"),
         "hipThrust": L("Hip thrust"), "avantBras": L("Avant-bras"),
-        "relevesPointes": L("Relevés de pointes"), "adduct": L("Machine adducteurs"), "rotPoulie": L("Rotation à la poulie")
+        "relevesPointes": L("Relevés de pointes"), "adduct": L("Adducteurs (machine ou poulie)"), "rotPoulie": L("Rotation à la poulie")
     ]
     /// Exercices créés par l'utilisateur (identifiant → nom), tenus à jour par le Store.
     static var custom: [String: String] = [:]
@@ -98,7 +98,7 @@ enum P {
     static let defaults: [String: Double] = [
         "devInc": 20, "pouHaut": 45, "devMach": 40, "rowing": 25, "poulPecs": 7.5, "biceps": 20, "elevLat": 8,
         "triceps": 12, "poulAbdos": 12, "machAbdos": 15, "squat": 60, "legExt": 50, "poulFess": 8, "basDos": 25,
-        "machEp": 8, "avantBras": 10, "adduct": 30, "rotPoulie": 10
+        "machEp": 8, "avantBras": 10, "adduct": 20, "rotPoulie": 10
     ]
     static let uni: Set<String> = ["elevLat", "poulFess"]
     static let bigSteps: Set<String> = ["squat", "rdl", "presse", "legExt", "legCurl", "hipThrust"]

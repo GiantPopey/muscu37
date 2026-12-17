@@ -64,10 +64,10 @@ const NAMES = {
   squat: 'Squat', legExt: 'Leg extension', legCurl: 'Leg curl', poulFess: 'Poulie fessiers', mollets: 'Mollets',
   basDos: 'Bas du dos', devEp: 'Développé épaules assis', machEp: 'Machine épaules coude plié', facePull: 'Face pull',
   rdl: 'Soulevé de terre roumain', presse: 'Presse à cuisses', hipThrust: 'Hip thrust', avantBras: 'Avant-bras',
-  relevesPointes: 'Relevés de pointes', adduct: 'Machine adducteurs', rotPoulie: 'Rotation à la poulie'
+  relevesPointes: 'Relevés de pointes', adduct: 'Adducteurs (machine ou poulie)', rotPoulie: 'Rotation à la poulie'
 };
 const DEFAULTS = { devInc: 20, pouHaut: 45, devMach: 40, rowing: 25, poulPecs: 7.5, biceps: 20, elevLat: 8, triceps: 12, poulAbdos: 12,
-  machAbdos: 15, squat: 60, legExt: 50, poulFess: 8, basDos: 25, machEp: 8, avantBras: 10, adduct: 30, rotPoulie: 10 };
+  machAbdos: 15, squat: 60, legExt: 50, poulFess: 8, basDos: 25, machEp: 8, avantBras: 10, adduct: 20, rotPoulie: 10 };
 const UNI = new Set(['elevLat', 'poulFess']);
 const BIG = new Set(['squat', 'rdl', 'presse', 'legExt', 'legCurl', 'hipThrust']);
 const BODYWEIGHT = new Set(['releves', 'relevesPointes']);

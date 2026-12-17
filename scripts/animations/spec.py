@@ -125,8 +125,23 @@ S["elevLat"] = dict(tempo="up", view="front", a=dict(up=[178, 96], fore=[176, 92
 S["machEp"] = dict(tempo="up", view="front", a=dict(up=[178, 98], fore=[178, 180]), foreScale=0.4,
     props=[["pad","elbow",[0,-6],7]], hi=["shoulder"], fixed=["sh"], arm="front")
 
+# Relevés de pointes, dos contre un mur : talons au sol, la pointe des pieds monte (jambier antérieur)
+S["relevesPointes"] = dict(tempo="up", root="ankle", pos=[100, G-6],
+    a=dict(shin=4, thigh=-2, torso=-6, up=178, fore=178, foot=[96, 60]),
+    props=[["line",[83,G-200],[83,G],8,B]],
+    hi=["shin"], fixed=["ankle","hip"], minAmp=8)
+# Adducteurs (vue de face) : la jambe revient de l'extérieur vers l'intérieur, contre la résistance
+S["adduct"] = dict(tempo="up", view="front", a=dict(up=176, fore=178, leg=[150, 183]),
+    props=[["cable",[226,G-14],"ankle"],["pad","ankle",[0,0],6]],
+    hi=["thigh"], fixed=["sh","ankleL","hip"], arm="front")
+# Rotation à la poulie (vue de face) : bras tendu qui traverse devant le bassin, le buste tourne (obliques)
+S["rotPoulie"] = dict(tempo="up", view="front", a=dict(up=[120, 240], fore=[120, 240]),
+    props=[["cable",[226,60],"hand"],["handle","hand"]],
+    hi=["abs"], fixed=["sh"], arm="front")
+
 # Muscle principal (Anatomy.map) → partie colorée attendue
 HI_FOR = {"dorsaux": {"torsoBack"}, "pec_mil": {"torsoFront", "chest"}, "pec_haut": {"torsoFront", "chest"}, "traps": {"traps", "torsoBack"},
           "biceps": {"upper"}, "triceps": {"upper"}, "abdos": {"abs"}, "quad": {"thigh"}, "ischios": {"thigh"},
           "fess_max": {"glute"}, "mollets": {"shin"}, "lombaires": {"torsoBack"}, "delt_ant": {"shoulder"},
-          "delt_lat": {"shoulder"}, "delt_post": {"shoulderBack", "shoulder"}, "avantbras": {"fore"}}
+          "delt_lat": {"shoulder"}, "delt_post": {"shoulderBack", "shoulder"}, "avantbras": {"fore"},
+          "tibial": {"shin"}, "adducteurs": {"thigh"}, "obliques": {"abs"}}
