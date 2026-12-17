@@ -31,10 +31,10 @@ final class ProgramTests: XCTestCase {
         XCTAssertTrue(s.first!.label.contains("5 "))
     }
 
-    func testSaturdayAlternatesHipThrustAndCableGlutes() {
+    func testSaturdayAlternatesRomanianDeadliftAndHipThrust() {
         let sam = P.day("sam")
-        XCTAssertTrue(sam.blocks("A").contains { $0.ex == ["hipThrust"] })
-        XCTAssertTrue(sam.blocks("B").contains { $0.ex == ["poulFess"] })
+        XCTAssertTrue(sam.blocks("A").contains { $0.ex == ["rdl", "shrugsBarre"] })
+        XCTAssertTrue(sam.blocks("B").contains { $0.ex == ["hipThrust", "shrugsBarre"] })
     }
 
     func testEveryExerciseHasAName() {
