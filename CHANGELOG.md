@@ -5,7 +5,7 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 
 ## [2.8.0] – 2026-12-17
 ### Ajouts
-- Série de semaines avec sa flamme, sur Aujourd'hui et dans Progrès. 2 séances valides dans la semaine gardent la série (une séance est valide quand au moins la moitié des étapes sont faites). 3 séances : +100 XP ; 4 séances : +250 XP et une auréole dorée la semaine suivante.
+- Série de semaines avec sa flamme : une pastille (flamme et nombre de semaines) dans l'en-tête d'Aujourd'hui, Rangs et Progrès ; la toucher ouvre la feuille de la série (grande flamme, séances de la semaine, glaçons, décharge, 12 dernières semaines, règles). Un écran de série en grand suit la séance qui garde la semaine, chaque nouvelle couleur, la braise rallumée et la flamme légendaire. 2 séances valides dans la semaine gardent la série (une séance est valide quand au moins la moitié des étapes sont faites). 3 séances : +100 XP ; 4 séances : +250 XP et une auréole dorée la semaine suivante.
 - La flamme grandit sur 3 semaines, puis change de couleur toutes les 3 semaines ; braises, étincelles puis rayons s'ajoutent jusqu'à la flamme légendaire à 52 semaines. Seules les pointes bougent ; elle reste fixe avec « Réduire les animations ».
 - Glaçons : un glaçon sauve tout seul une semaine manquée. Un gagné toutes les 2 semaines à 3 séances ou plus, ou acheté 300 XP (jamais au prix d'un niveau), 2 au plus.
 - Rattrapage : sans glaçon, une séance le lundi ou le mardi compte pour la semaine manquée et rallume la braise.
