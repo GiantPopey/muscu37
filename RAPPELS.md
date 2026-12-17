@@ -24,7 +24,7 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 - Aide « ? » dans l'en-tête, onglets Haut A / Bas A / Haut B / Bas B, confirmation du changement de semaine, zones à toucher ≥ 44 pt, retour à la validation (onde, bandeau, vibration, son, confettis).
 - Refusés : 6, 7, 8, 9, 10.
 
-## Prochain build (décidé le 17/12)
+## Livré en 2.6.0 (décidé le 17/12)
 - Déjà prêt sur la branche `fix/coach-bords-et-anglais` : bords du coach fiables + 10 tests, textes français dans l'app en anglais (+ test en anglais, contrôle CI), icône calendrier en double retirée, relance auto des lancements en échec.
 - Planche des muscles : nouvelles portions jambier antérieur (+ extenseurs des orteils) et péroniers, sur les planches homme et femme ; zone adducteurs à dessiner.
 - Programme : relevés de pointes (jambier antérieur, péroniers en soutien des mollets) en Bas A et Bas B ; un exercice adducteurs ; un exercice de rotation pour les obliques ; pectoral haut 2 fois par semaine (développé incliné en Haut B).

@@ -87,7 +87,8 @@ enum P {
         "legExt": L("Leg extension"), "legCurl": L("Leg curl"), "poulFess": L("Poulie fessiers"), "mollets": L("Mollets"),
         "basDos": L("Bas du dos"), "devEp": L("Développé épaules assis"), "machEp": L("Machine épaules coude plié"),
         "facePull": L("Face pull"), "rdl": L("Soulevé de terre roumain"), "presse": L("Presse à cuisses"),
-        "hipThrust": L("Hip thrust"), "avantBras": L("Avant-bras")
+        "hipThrust": L("Hip thrust"), "avantBras": L("Avant-bras"),
+        "relevesPointes": L("Relevés de pointes"), "adduct": L("Machine adducteurs"), "rotPoulie": L("Rotation à la poulie")
     ]
     /// Exercices créés par l'utilisateur (identifiant → nom), tenus à jour par le Store.
     static var custom: [String: String] = [:]
@@ -97,7 +98,7 @@ enum P {
     static let defaults: [String: Double] = [
         "devInc": 20, "pouHaut": 45, "devMach": 40, "rowing": 25, "poulPecs": 7.5, "biceps": 20, "elevLat": 8,
         "triceps": 12, "poulAbdos": 12, "machAbdos": 15, "squat": 60, "legExt": 50, "poulFess": 8, "basDos": 25,
-        "machEp": 8, "avantBras": 10
+        "machEp": 8, "avantBras": 10, "adduct": 30, "rotPoulie": 10
     ]
     static let uni: Set<String> = ["elevLat", "poulFess"]
     static let bigSteps: Set<String> = ["squat", "rdl", "presse", "legExt", "legCurl", "hipThrust"]
@@ -108,8 +109,8 @@ enum P {
         (L("Dos"), ["pouHaut", "rowing", "facePull", "basDos", "shrugs"]),
         (L("Épaules"), ["devEp", "machEp", "elevLat"]),
         (L("Bras"), ["biceps", "triceps", "avantBras"]),
-        (L("Jambes"), ["squat", "presse", "legExt", "legCurl", "rdl", "hipThrust", "poulFess", "mollets"]),
-        (L("Abdos"), ["poulAbdos", "releves", "machAbdos"])
+        (L("Jambes"), ["squat", "presse", "legExt", "legCurl", "rdl", "hipThrust", "poulFess", "adduct", "mollets", "relevesPointes"]),
+        (L("Abdos"), ["poulAbdos", "releves", "machAbdos", "rotPoulie"])
     ]
 
     static func validId(_ x: String) -> Bool {
@@ -128,8 +129,8 @@ enum P {
         case "basDos", "rdl", "hipThrust", "poulFess": return "figure.flexibility"
         case "shrugs", "devEp", "machEp", "elevLat": return "figure.cross.training"
         case "biceps", "triceps", "avantBras": return "figure.strengthtraining.functional"
-        case "squat", "presse", "legExt", "legCurl", "mollets": return "figure.strengthtraining.traditional"
-        case "poulAbdos", "releves", "machAbdos": return "figure.core.training"
+        case "squat", "presse", "legExt", "legCurl", "mollets", "adduct", "relevesPointes": return "figure.strengthtraining.traditional"
+        case "poulAbdos", "releves", "machAbdos", "rotPoulie": return "figure.core.training"
         default: return "dumbbell"
         }
     }
@@ -146,16 +147,22 @@ enum P {
         Day(id: "mar", name: "Mardi", short: "Mar", title: "Bas A", upper: false, plan: [
             Block(kind: .heavy, ex: ["squat"]),
             Block(kind: .k37, ex: ["legExt", "legCurl"]),
-            Block(kind: .k37, ex: ["poulFess"]),
+            // Adducteurs en superset avec la poulie fessiers
+            Block(kind: .k37, ex: ["poulFess", "adduct"]),
             Block(kind: .k37, ex: ["mollets"]),
+            // Jambier antérieur (relever la pointe du pied), dos contre un mur
+            Block(kind: .classic, ex: ["relevesPointes"], sets: 3, reps: "15-25", rest: 45, sw: 15),
             Block(kind: .classic, ex: ["basDos"], sets: 3, reps: "12-15", rest: 90, sw: 15)
         ]),
         Day(id: "jeu", name: "Jeudi", short: "Jeu", title: "Haut B", upper: true, plan: [
-            Block(kind: .k37, ex: ["devMach", "pouHaut"]),
+            // Pectoral haut 2 fois par semaine : développé incliné en semaine A, machine en semaine B
+            Block(kind: .k37, ex: ["devInc", "pouHaut"], week: "A"),
+            Block(kind: .k37, ex: ["devMach", "pouHaut"], week: "B"),
             Block(kind: .heavy, ex: ["devEp", "rowing"]),
             Block(kind: .k37, ex: ["biceps", "triceps"]),
             Block(kind: .k37, ex: ["machEp", "facePull"]),
-            Block(kind: .classic, ex: ["machAbdos", "releves"], sets: 3, reps: "12-15", rest: 60, sw: 15)
+            // Obliques travaillés directement : rotation à la poulie
+            Block(kind: .classic, ex: ["rotPoulie", "releves"], sets: 3, reps: "12-15", rest: 60, sw: 15)
         ]),
         Day(id: "sam", name: "Samedi", short: "Sam", title: "Bas B", upper: false, plan: [
             Block(kind: .heavy, ex: ["rdl"]),
@@ -164,6 +171,7 @@ enum P {
             Block(kind: .classic, ex: ["hipThrust"], sets: 3, reps: "8-12", rest: 120, sw: 15, week: "A"),
             Block(kind: .k37, ex: ["poulFess"], week: "B"),
             Block(kind: .k37, ex: ["mollets"]),
+            Block(kind: .classic, ex: ["relevesPointes"], sets: 3, reps: "15-25", rest: 45, sw: 15),
             Block(kind: .k37, ex: ["avantBras"])
         ])
     ]
@@ -221,7 +229,7 @@ enum P {
 
     /// Partie du corps d'une étape : « haut » ou « bas » (nil pour une étape d'abdos seule, qui ne déclenche pas d'échauffement)
     static func region(_ b: Block, dayUpper: Bool) -> String? {
-        let lower: Set<String> = ["quad", "ischios", "fess_max", "fess_moy", "mollets", "adducteurs", "lombaires"]
+        let lower: Set<String> = ["quad", "ischios", "fess_max", "fess_moy", "mollets", "adducteurs", "lombaires", "tibial", "peroniers"]
         let core: Set<String> = ["abdos", "obliques"]
         var up = 0, low = 0
         for x in b.ex {
@@ -247,7 +255,7 @@ enum P {
             "dorsaux": "dos", "traps": "dos", "delt_post": "dos", "infra": "dos",
             "delt_ant": "epaules", "delt_lat": "epaules", "biceps": "bras", "triceps": "bras", "avantbras": "bras",
             "quad": "jambes", "fess_max": "jambes", "fess_moy": "jambes", "adducteurs": "jambes",
-            "ischios": "ischios", "lombaires": "ischios", "mollets": "mollets", "abdos": "abdos", "obliques": "abdos"]
+            "ischios": "ischios", "lombaires": "ischios", "mollets": "mollets", "tibial": "mollets", "peroniers": "mollets", "abdos": "abdos", "obliques": "abdos"]
         var count: [String: Int] = [:], order: [String] = []
         for x in exercises { for m in Anatomy.map[x]?.0 ?? [] { if let f = family[m] { if count[f] == nil { order.append(f) }; count[f, default: 0] += 1 } } }
         let ranked = order.filter { $0 != "abdos" }.sorted { (count[$0] ?? 0) > (count[$1] ?? 0) }

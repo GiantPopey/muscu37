@@ -1,6 +1,6 @@
 /* Muscu 3/7 · interface web (portée de l'app iPhone). La logique est dans core.js. */
 {
-const { I18N, t, L, D, nf, mmss, hms, uid, GROUPS, DEFAULT_DAYS, FAMILY, AMAP, UNI, muscles, families, P, S, Rewards, Ranks, Skins, skinProgress, emptyData } = Core;
+const { I18N, t, L, D, nf, mmss, hms, uid, GROUPS, DEFAULT_DAYS, FAMILY, AMAP, UNI, muscles, families, volume, PORTION_NAMES, P, S, Rewards, Ranks, Skins, skinProgress, emptyData } = Core;
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -117,7 +117,7 @@ const Sound = {
 const buzz = p => { if (Prefs.haptics) try { navigator.vibrate?.(p); } catch {} };
 
 /* ---------- État de l'interface ---------- */
-const UI = { tab: LS.get('m37tab', 0), dayId: null, missing: new Set(), msg: '', wave: null, calView: 2, calAnchor: D.today(), calSel: D.today(), chartEx: null };
+const UI = { volWeek: null, volAll: false, tab: LS.get('m37tab', 0), dayId: null, missing: new Set(), msg: '', wave: null, calView: 2, calAnchor: D.today(), calSel: D.today(), chartEx: null };
 function setTab(i) { UI.tab = i; LS.set('m37tab', i); render(); scrollTo(0, 0); }
 
 /* ---------- Coach : même déroulé que l'app ---------- */
@@ -573,7 +573,7 @@ function pickExercise(title, done) {
 /* Planche des muscles */
 function boardHTML(primary, support) {
   const sx = S.data.profile.sex === 'f' ? 'f' : 'h';
-  const has = g => ['adducteurs'].indexOf(g) < 0;
+  const has = () => true;
   const layer = (g, col) => has(g) ? `<i class="m" style="background:${col};-webkit-mask-image:url(img/mg_${sx}_${g}.png);mask-image:url(img/mg_${sx}_${g}.png)"></i>` : '';
   return `<div class="board" role="img" aria-label="${esc(t('Muscles travaillés : %@', families(primary).join(', ')))}"><img src="img/anat_fb_${sx}.png" alt="">${support.map(g => layer(g, '#F59AAE')).join('')}${primary.map(g => layer(g, '#D7193F')).join('')}</div>
     <div class="legend"><span><i style="background:#D7193F"></i>${esc(L('Principal'))}</span><span><i style="background:#F59AAE"></i>${esc(L('En soutien'))}</span></div>
@@ -828,6 +828,19 @@ function renderProgress() {
   let h = `<div class="seg">${[L('Jour'), L('Semaine'), L('Mois'), L('Année')].map((l, i) => `<button data-cv="${i}" aria-pressed="${UI.calView === i}">${esc(l)}</button>`).join('')}</div>`;
   h += `<section class="card" style="padding:14px;display:grid;gap:10px">${calendarHTML()}</section>`;
   h += dayDetail(UI.calSel);
+  // Volume par muscle
+  const vw = UI.volWeek ?? S.week, lines = volume(P.days, vw), shown = UI.volAll ? lines : lines.filter(l => l.sets < 10);
+  h += `<span class="lab">${esc(L('Volume par muscle · séries par semaine'))}</span><section class="card" style="padding:14px;display:grid;gap:10px">
+    <div class="seg"><button data-vw="A" aria-pressed="${vw === 'A'}">${esc(t('Semaine %@', 'A'))}</button><button data-vw="B" aria-pressed="${vw === 'B'}">${esc(t('Semaine %@', 'B'))}</button></div>`;
+  if (!shown.length) h += `<p class="cap">${esc(L('Tous les muscles ont au moins 10 séries par semaine.'))}</p>`;
+  for (const l of shown) {
+    const col = l.sets < 10 ? '#E08A00' : l.sets <= 20 ? 'var(--ok)' : 'var(--acc)', k = 100 / 30;
+    h += `<div style="display:grid;gap:4px"><div style="display:flex;gap:8px"><b style="flex:1;font-size:15px">${esc(L(PORTION_NAMES[l.muscle]))}</b><b class="num" style="color:${col}">${nf(l.sets)}</b></div>
+      <div style="position:relative;height:8px;border-radius:4px;background:var(--line);overflow:hidden"><i style="position:absolute;left:${10 * k}%;width:${10 * k}%;top:0;bottom:0;background:var(--okS)"></i><i style="position:absolute;left:0;top:0;bottom:0;width:${Math.max(1.5, Math.min(l.sets, 30) * k)}%;background:${col};border-radius:4px"></i></div>
+      <span class="cap" style="${l.primaryDays >= 2 ? '' : 'color:var(--part)'}">${esc(l.primaryDays ? t('Principal %lld fois par semaine', l.primaryDays) : l.anyDays ? t('Seulement en soutien, %lld séance(s)', l.anyDays) : L('Jamais travaillé'))}</span></div>`;
+  }
+  h += `<button class="link" data-act="vol-all" style="justify-self:start">${esc(UI.volAll ? L('Voir seulement les muscles à renforcer') : L('Voir tous les muscles'))}</button>
+    <p class="cap">${esc(L('Prévu par ton programme. Une série compte 1 pour un muscle principal et 0,5 pour un muscle en soutien ; un cycle 3/7 vaut 2 séries. Repère des études : 10 à 20 séries par muscle et par semaine, réparties sur au moins 2 séances.'))}</p></section>`;
   // Pesées
   const wk = S.weekly(), ws = [...S.data.weights].sort((a, b) => a.date < b.date ? 1 : -1);
   h += `<span class="lab">${esc(L('Poids'))}</span><section class="card" style="padding:14px;display:grid;gap:10px">`;
@@ -1024,6 +1037,7 @@ document.addEventListener('click', e => {
     UI.calAnchor = D.string(d); if (k === 'd') UI.calSel = UI.calAnchor; render(); return;
   }
   const rk = e.target.closest('[data-rank]'); if (rk) { pose(rk); return; }
+  const vwb = e.target.closest('[data-vw]'); if (vwb) { UI.volWeek = vwb.dataset.vw; render(); return; }
   const dw = e.target.closest('[data-delw]'); if (dw) { S.deleteWeight(dw.dataset.delw); render(); return; }
   const da = e.target.closest('[data-dela]'); if (da) { S.removeAbsence(da.dataset.dela); render(); return; }
   const a = e.target.closest('[data-act]');
@@ -1072,6 +1086,7 @@ document.addEventListener('click', e => {
     case 'pause': E.togglePause(); break;
     case 'plus15': E.addTime(15); break;
     case 'edge-next': case 'edge-prev': if (e.detail === 0) E.turn(act === 'edge-next'); break;
+    case 'vol-all': UI.volAll = !UI.volAll; render(); break;
     case 'cal-today': UI.calAnchor = D.today(); UI.calSel = D.today(); render(); break;
     case 'export': openExport(); break;
     case 'import': openImport(); break;

@@ -27,6 +27,8 @@ struct ProgressScreen: View {
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
                 if Sante.enabled { nutritionSection }
+                if Sante.enabled { CardioSection() }
+                VolumeSection()
                 weightSection
                 weighInSection
                 recentWeightsSection

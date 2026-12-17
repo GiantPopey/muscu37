@@ -17,7 +17,7 @@ test('étapes 3/7 superset : 4 cycles de 5 séries, 3 changements de poste', () 
   assert.equal(s.filter(x => !x.work && x.secs === 15).length, 16);
 });
 test('étapes 3/7 seul avec unilatéral : gauche et droite, 2:30 entre les cycles', () => {
-  const s = P.steps(DEFAULT_DAYS[1].plan[2], '37');
+  const s = P.steps({ kind: 'k37', ex: ['poulFess'], sets: 3, reps: '12', rest: 60, sw: 15 }, '37');
   assert.equal(s.filter(x => x.work).length, 20);
   assert.ok(s.some(x => x.secs === 150));
 });
@@ -116,5 +116,13 @@ test('traductions avec format de l’app', () => {
   assert.equal(t('Réduction : %lld %%', 10), 'Reduction: 10%');
   I18N.lang = 'fr';
   assert.equal(t('Réduction : %lld %%', 10), 'Réduction : 10 %');
+});
+test('volume fractionnel et programme qui couvre chaque muscle', () => {
+  const { volume } = globalThis.Core;
+  const v = Object.fromEntries(volume([{ id: 'x', plan: [{ kind: 'classic', ex: ['legCurl'], sets: 3 }, { kind: 'k37', ex: ['legExt'] }] }], 'A').map(l => [l.muscle, l]));
+  assert.equal(v.ischios.sets, 3); assert.equal(v.mollets.sets, 1.5); assert.equal(v.quad.sets, 4);
+  for (const w of ['A', 'B']) for (const l of volume(DEFAULT_DAYS, w)) assert.ok(l.primaryDays >= 1 || (l.muscle === 'peroniers' && l.sets > 0), l.muscle + ' semaine ' + w);
+  const a = Object.fromEntries(volume(DEFAULT_DAYS, 'A').map(l => [l.muscle, l]));
+  assert.equal(a.tibial.primaryDays, 2); assert.equal(a.pec_haut.primaryDays, 2);
 });
 console.log(n + ' tests réussis');

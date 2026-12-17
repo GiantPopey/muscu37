@@ -63,16 +63,17 @@ const NAMES = {
   triceps: 'Triceps', poulAbdos: 'Poulie abdos', releves: 'Relevés de jambes', shrugs: 'Shrugs', machAbdos: 'Machine abdos',
   squat: 'Squat', legExt: 'Leg extension', legCurl: 'Leg curl', poulFess: 'Poulie fessiers', mollets: 'Mollets',
   basDos: 'Bas du dos', devEp: 'Développé épaules assis', machEp: 'Machine épaules coude plié', facePull: 'Face pull',
-  rdl: 'Soulevé de terre roumain', presse: 'Presse à cuisses', hipThrust: 'Hip thrust', avantBras: 'Avant-bras'
+  rdl: 'Soulevé de terre roumain', presse: 'Presse à cuisses', hipThrust: 'Hip thrust', avantBras: 'Avant-bras',
+  relevesPointes: 'Relevés de pointes', adduct: 'Machine adducteurs', rotPoulie: 'Rotation à la poulie'
 };
 const DEFAULTS = { devInc: 20, pouHaut: 45, devMach: 40, rowing: 25, poulPecs: 7.5, biceps: 20, elevLat: 8, triceps: 12, poulAbdos: 12,
-  machAbdos: 15, squat: 60, legExt: 50, poulFess: 8, basDos: 25, machEp: 8, avantBras: 10 };
+  machAbdos: 15, squat: 60, legExt: 50, poulFess: 8, basDos: 25, machEp: 8, avantBras: 10, adduct: 30, rotPoulie: 10 };
 const UNI = new Set(['elevLat', 'poulFess']);
 const BIG = new Set(['squat', 'rdl', 'presse', 'legExt', 'legCurl', 'hipThrust']);
-const BODYWEIGHT = new Set(['releves']);
+const BODYWEIGHT = new Set(['releves', 'relevesPointes']);
 const GROUPS = [['Pecs', ['devInc', 'devMach', 'poulPecs']], ['Dos', ['pouHaut', 'rowing', 'facePull', 'basDos', 'shrugs']],
   ['Épaules', ['devEp', 'machEp', 'elevLat']], ['Bras', ['biceps', 'triceps', 'avantBras']],
-  ['Jambes', ['squat', 'presse', 'legExt', 'legCurl', 'rdl', 'hipThrust', 'poulFess', 'mollets']], ['Abdos', ['poulAbdos', 'releves', 'machAbdos']]];
+  ['Jambes', ['squat', 'presse', 'legExt', 'legCurl', 'rdl', 'hipThrust', 'poulFess', 'adduct', 'mollets', 'relevesPointes']], ['Abdos', ['poulAbdos', 'releves', 'machAbdos', 'rotPoulie']]];
 
 const B = (id, kind, ex, o = {}) => ({ id, kind, ex, sets: o.sets ?? 3, reps: o.reps ?? '12', rest: o.rest ?? 60, sw: o.sw ?? 15, week: o.week ?? null, only: null });
 const DEFAULT_DAYS = [
@@ -80,34 +81,35 @@ const DEFAULT_DAYS = [
     B('lun1', 'heavy', ['devInc', 'pouHaut']), B('lun2', 'k37', ['devMach', 'rowing']), B('lun3', 'k37', ['poulPecs', 'biceps']),
     B('lun4', 'k37', ['elevLat', 'triceps']), B('lun5', 'classic', ['poulAbdos', 'releves'], { reps: '12-15' }), B('lun6', 'classic', ['shrugs', 'machAbdos'])] },
   { id: 'mar', name: 'Mardi', short: 'Mar', title: 'Bas A', upper: false, plan: [
-    B('mar1', 'heavy', ['squat']), B('mar2', 'k37', ['legExt', 'legCurl']), B('mar3', 'k37', ['poulFess']), B('mar4', 'k37', ['mollets']),
-    B('mar5', 'classic', ['basDos'], { reps: '12-15', rest: 90 })] },
+    B('mar1', 'heavy', ['squat']), B('mar2', 'k37', ['legExt', 'legCurl']), B('mar3', 'k37', ['poulFess', 'adduct']), B('mar4', 'k37', ['mollets']),
+    B('mar6', 'classic', ['relevesPointes'], { reps: '15-25', rest: 45 }), B('mar5', 'classic', ['basDos'], { reps: '12-15', rest: 90 })] },
   { id: 'jeu', name: 'Jeudi', short: 'Jeu', title: 'Haut B', upper: true, plan: [
-    B('jeu1', 'k37', ['devMach', 'pouHaut']), B('jeu2', 'heavy', ['devEp', 'rowing']), B('jeu3', 'k37', ['biceps', 'triceps']),
-    B('jeu4', 'k37', ['machEp', 'facePull']), B('jeu5', 'classic', ['machAbdos', 'releves'], { reps: '12-15' })] },
+    B('jeu1', 'k37', ['devInc', 'pouHaut'], { week: 'A' }), B('jeu6', 'k37', ['devMach', 'pouHaut'], { week: 'B' }), B('jeu2', 'heavy', ['devEp', 'rowing']), B('jeu3', 'k37', ['biceps', 'triceps']),
+    B('jeu4', 'k37', ['machEp', 'facePull']), B('jeu5', 'classic', ['rotPoulie', 'releves'], { reps: '12-15' })] },
   { id: 'sam', name: 'Samedi', short: 'Sam', title: 'Bas B', upper: false, plan: [
     B('sam1', 'heavy', ['rdl']), B('sam2', 'k37', ['presse']), B('sam3', 'k37', ['legCurl', 'legExt']),
     B('sam4', 'classic', ['hipThrust'], { reps: '8-12', rest: 120, week: 'A' }), B('sam5', 'k37', ['poulFess'], { week: 'B' }),
-    B('sam6', 'k37', ['mollets']), B('sam7', 'k37', ['avantBras'])] }
+    B('sam6', 'k37', ['mollets']), B('sam8', 'classic', ['relevesPointes'], { reps: '15-25', rest: 45 }), B('sam7', 'k37', ['avantBras'])] }
 ];
 
 /* ---------- Anatomie ---------- */
 const PORTIONS = ['pec_haut', 'pec_mil', 'pec_bas', 'delt_ant', 'delt_lat', 'delt_post', 'traps', 'dorsaux', 'infra', 'biceps', 'triceps',
-  'avantbras', 'abdos', 'obliques', 'lombaires', 'fess_max', 'fess_moy', 'quad', 'adducteurs', 'ischios', 'mollets'];
+  'avantbras', 'abdos', 'obliques', 'lombaires', 'fess_max', 'fess_moy', 'quad', 'adducteurs', 'ischios', 'mollets', 'tibial', 'peroniers'];
 const FAMILY = { pec_haut: 'Pectoraux', pec_mil: 'Pectoraux', pec_bas: 'Pectoraux', delt_ant: 'Épaules', delt_lat: 'Épaules', delt_post: 'Épaules',
   traps: 'Trapèzes', dorsaux: 'Grand dorsal', infra: 'Coiffe des rotateurs', biceps: 'Biceps', triceps: 'Triceps', avantbras: 'Avant-bras',
   abdos: 'Abdos', obliques: 'Obliques', lombaires: 'Lombaires', fess_max: 'Fessiers', fess_moy: 'Fessiers', quad: 'Quadriceps',
-  adducteurs: 'Adducteurs', ischios: 'Ischio-jambiers', mollets: 'Mollets' };
+  adducteurs: 'Adducteurs', ischios: 'Ischio-jambiers', mollets: 'Mollets', tibial: 'Jambier antérieur', peroniers: 'Péroniers' };
 const AMAP = {
   devInc: [['pec_haut'], ['pec_mil', 'delt_ant', 'triceps']], pouHaut: [['dorsaux'], ['biceps', 'delt_post', 'traps']],
   devMach: [['pec_mil'], ['pec_haut', 'pec_bas', 'delt_ant', 'triceps']], rowing: [['traps', 'dorsaux', 'delt_post'], ['biceps', 'infra']],
   poulPecs: [['pec_mil', 'pec_bas'], ['pec_haut', 'delt_ant']], biceps: [['biceps'], ['avantbras']], elevLat: [['delt_lat'], ['traps', 'delt_ant']],
   triceps: [['triceps'], ['avantbras']], poulAbdos: [['abdos'], ['obliques']], releves: [['abdos'], ['obliques']], shrugs: [['traps'], ['avantbras']],
   machAbdos: [['abdos'], ['obliques']], squat: [['quad', 'fess_max'], ['lombaires', 'ischios']], legExt: [['quad'], []],
-  legCurl: [['ischios'], ['mollets']], poulFess: [['fess_max', 'fess_moy'], ['ischios']], mollets: [['mollets'], []],
+  legCurl: [['ischios'], ['mollets']], poulFess: [['fess_max', 'fess_moy'], ['ischios']], mollets: [['mollets'], ['peroniers']],
   basDos: [['lombaires'], ['fess_max', 'ischios']], devEp: [['delt_ant', 'delt_lat'], ['triceps', 'traps']], machEp: [['delt_lat'], ['delt_ant', 'traps']],
   facePull: [['delt_post', 'infra'], ['traps']], rdl: [['ischios', 'fess_max'], ['lombaires', 'avantbras']], presse: [['quad', 'fess_max'], ['ischios']],
-  hipThrust: [['fess_max'], ['ischios', 'fess_moy']], avantBras: [['avantbras'], []]
+  hipThrust: [['fess_max'], ['ischios', 'fess_moy']], avantBras: [['avantbras'], []],
+  relevesPointes: [['tibial'], []], adduct: [['adducteurs'], []], rotPoulie: [['obliques'], ['abdos']]
 };
 function muscles(exs) {
   const p = new Set(), s = new Set();
@@ -116,6 +118,27 @@ function muscles(exs) {
   return { primary: PORTIONS.filter(x => p.has(x)), support: PORTIONS.filter(x => s.has(x)) };
 }
 function families(groups) { const seen = new Set(), out = []; for (const g of groups) { const f = L(FAMILY[g]); if (f && !seen.has(f)) { seen.add(f); out.push(f); } } return out; }
+
+/* ---------- Volume par muscle (méthode fractionnelle) : principal 1, soutien 0,5 ; un cycle 3/7 = 2 séries ---------- */
+const PORTION_NAMES = { pec_haut: 'Pectoral, faisceau haut (claviculaire)', pec_mil: 'Pectoral, faisceau milieu (sternal)', pec_bas: 'Pectoral, faisceau bas (abdominal)',
+  delt_ant: 'Deltoïde avant', delt_lat: 'Deltoïde côté', delt_post: 'Deltoïde arrière', biceps: 'Biceps', triceps: 'Triceps', avantbras: 'Avant-bras', traps: 'Trapèzes',
+  infra: 'Coiffe des rotateurs (infra-épineux)', dorsaux: 'Grand dorsal', lombaires: 'Lombaires', abdos: "Grand droit de l'abdomen", obliques: 'Obliques',
+  fess_max: 'Grand fessier', fess_moy: 'Moyen fessier', quad: 'Quadriceps', adducteurs: 'Adducteurs', ischios: 'Ischio-jambiers', mollets: 'Mollets',
+  tibial: 'Jambier antérieur et extenseurs des orteils', peroniers: 'Péroniers' };
+const blockSets = b => b.kind === 'classic' ? b.sets : 4;
+function volume(days, week) {
+  const sets = {}, prim = {}, any = {};
+  for (const d of days) for (const b of d.plan) {
+    if ((b.week != null && b.week !== week) || b.only != null || !b.ex.length) continue;
+    const n = blockSets(b);
+    for (const x of b.ex) {
+      const m = AMAP[x]; if (!m) continue;
+      for (const p of m[0]) { sets[p] = (sets[p] ?? 0) + n; (prim[p] ??= new Set()).add(d.id); (any[p] ??= new Set()).add(d.id); }
+      for (const q of m[1]) if (!m[0].includes(q)) { sets[q] = (sets[q] ?? 0) + n / 2; (any[q] ??= new Set()).add(d.id); }
+    }
+  }
+  return PORTIONS.map(m => ({ muscle: m, sets: sets[m] ?? 0, primaryDays: prim[m]?.size ?? 0, anyDays: any[m]?.size ?? 0 }));
+}
 
 /* ---------- Le Store : mêmes règles que l'app ---------- */
 const OPEN_WINDOW = 6 * 3600;
@@ -160,7 +183,7 @@ const P = {
   },
   dayMinutes(d, week) { return Math.round(P.blocks(d, week).reduce((s, b) => s + P.minutes(b) + 1, 0) + (d.upper ? 10 : 15)); },
   region(b, dayUpper) {
-    const lower = new Set(['quad', 'ischios', 'fess_max', 'fess_moy', 'mollets', 'adducteurs', 'lombaires']), core = new Set(['abdos', 'obliques']);
+    const lower = new Set(['quad', 'ischios', 'fess_max', 'fess_moy', 'mollets', 'adducteurs', 'lombaires', 'tibial', 'peroniers']), core = new Set(['abdos', 'obliques']);
     let up = 0, low = 0;
     for (const x of b.ex) {
       const m = AMAP[x]?.[0];
@@ -177,7 +200,7 @@ const P = {
   warmupTips(region, exercises, first, kg) {
     const fam = { pec_haut: 'pecs', pec_mil: 'pecs', pec_bas: 'pecs', dorsaux: 'dos', traps: 'dos', delt_post: 'dos', infra: 'dos', delt_ant: 'epaules',
       delt_lat: 'epaules', biceps: 'bras', triceps: 'bras', avantbras: 'bras', quad: 'jambes', fess_max: 'jambes', fess_moy: 'jambes', adducteurs: 'jambes',
-      ischios: 'ischios', lombaires: 'ischios', mollets: 'mollets', abdos: 'abdos', obliques: 'abdos' };
+      ischios: 'ischios', lombaires: 'ischios', mollets: 'mollets', tibial: 'mollets', peroniers: 'mollets', abdos: 'abdos', obliques: 'abdos' };
     const count = {}, order = [];
     for (const x of exercises) for (const m of AMAP[x]?.[0] ?? []) { const f = fam[m]; if (f) { if (count[f] === undefined) order.push(f); count[f] = (count[f] ?? 0) + 1; } }
     const ranked = order.filter(f => f !== 'abdos').sort((a, b) => count[b] - count[a]);
@@ -692,5 +715,5 @@ function skinProgress(s, p) {
 }
 
 G.Core = { I18N, t, L, D, nf, mmss, hms, uid, NAMES, DEFAULTS, UNI, BIG, BODYWEIGHT, GROUPS, DEFAULT_DAYS, PORTIONS, FAMILY, AMAP,
-  muscles, families, P, S, Rewards, Ranks, Skins, skinProgress, emptyData, OPEN_WINDOW };
+  muscles, families, volume, PORTION_NAMES, P, S, Rewards, Ranks, Skins, skinProgress, emptyData, OPEN_WINDOW };
 })(typeof window !== 'undefined' ? window : globalThis);
