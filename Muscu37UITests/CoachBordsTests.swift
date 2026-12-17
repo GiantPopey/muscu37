@@ -45,10 +45,11 @@ final class CoachBordsTests: XCTestCase {
     }
 
     /// Haut, milieu, bas de la bande ; tout contre le bord de l'écran ou côté contenu
+    /// (l'étape Force du début compte 15 pages : 10 touchers à droite, puis 6 à gauche)
     func testToutLeLongDesBandes() {
         var n = 0
         for y in [0.03, 0.2, 0.5, 0.8, 0.97] as [CGFloat] {
-            for x in [0.05, 0.5, 0.95] as [CGFloat] {
+            for x in [0.05, 0.95] as [CGFloat] {
                 point(suivant, x: x, y: y).tap()
                 n += 1
                 attendre(n, "Bord droit à x=\(x) y=\(y)")
