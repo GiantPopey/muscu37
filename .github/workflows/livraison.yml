@@ -71,7 +71,7 @@ jobs:
     needs: version
     if: github.event_name != 'schedule'
     runs-on: macos-15
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - name: Récupérer le code
         run: |

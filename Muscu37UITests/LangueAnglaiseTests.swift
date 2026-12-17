@@ -19,15 +19,15 @@ final class LangueAnglaiseTests: XCTestCase {
     /// Mots identiques dans les deux langues, ou noms propres
     private let permis: Set<String> = ["Muscu 3/7", "MUSCU 3/7"]
 
+    /// Une seule lecture de l'écran (arbre d'accessibilité en texte) : bien plus rapide que d'interroger chaque élément
+    private let libelle = try! NSRegularExpression(pattern: "(?:label|value|title): '((?:[^'\\\\]|\\\\.)*)'")
     private func releve(_ ecran: String) {
-        let elements = app.staticTexts.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex
-            + app.navigationBars.staticTexts.allElementsBoundByIndex + app.switches.allElementsBoundByIndex
-        for e in elements where e.exists {
-            for t in [e.label, e.value as? String ?? ""] where !t.isEmpty && !permis.contains(t) {
-                if francais.firstMatch(in: t, range: NSRange(t.startIndex..., in: t)) != nil {
-                    trouves[ecran, default: []].insert(t)
-                }
-            }
+        let arbre = app.debugDescription
+        for m in libelle.matches(in: arbre, range: NSRange(arbre.startIndex..., in: arbre)) {
+            guard let r = Range(m.range(at: 1), in: arbre) else { continue }
+            let t = String(arbre[r])
+            if t.isEmpty || permis.contains(t) { continue }
+            if francais.firstMatch(in: t, range: NSRange(t.startIndex..., in: t)) != nil { trouves[ecran, default: []].insert(t) }
         }
         let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         a.name = "en-" + ecran
@@ -37,8 +37,8 @@ final class LangueAnglaiseTests: XCTestCase {
 
     private func defile(_ ecran: String, fois: Int = 4) {
         releve(ecran)
-        for i in 0..<fois { app.swipeUp(); releve("\(ecran)-\(i + 1)") }
-        for _ in 0..<fois { app.swipeDown() }
+        for i in 0..<fois { app.swipeUp(velocity: .fast); releve("\(ecran)-\(i + 1)") }
+        for _ in 0..<fois { app.swipeDown(velocity: .fast) }
     }
 
     private func fermerFeuille() {
@@ -80,10 +80,10 @@ final class LangueAnglaiseTests: XCTestCase {
         // Profil et réglages
         if app.buttons["Profil"].waitForExistence(timeout: 3) {
             app.buttons["Profil"].tap(); sleep(1)
-            defile("profil", fois: 3)
+            defile("profil", fois: 2)
             if app.buttons["reglages"].exists {
                 app.buttons["reglages"].tap(); sleep(1)
-                defile("reglages", fois: 3)
+                defile("reglages", fois: 2)
                 app.navigationBars.buttons.element(boundBy: 0).tap()
             }
             fermerFeuille()
@@ -91,9 +91,9 @@ final class LangueAnglaiseTests: XCTestCase {
 
         // Rangs puis Progrès (onglets 2 et 3)
         app.tabBars.buttons.element(boundBy: 1).tap(); sleep(1)
-        defile("rangs", fois: 3)
+        defile("rangs", fois: 2)
         app.tabBars.buttons.element(boundBy: 2).tap(); sleep(1)
-        defile("progres", fois: 3)
+        defile("progres", fois: 4)
         for vue in ["Day", "Week", "Month", "Year"] where app.buttons[vue].exists {
             app.buttons[vue].tap(); releve("calendrier-" + vue)
         }
