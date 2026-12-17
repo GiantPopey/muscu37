@@ -31,6 +31,10 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 - Volume par muscle et par semaine, méthode « fractionnelle » (série en soutien = 0,5), affiché dans l'app.
 - Cardio, option 2 : lire dans Santé les sorties (Strava) et afficher les minutes de cardio de la semaine dans Progrès, objectif OMS 150 min.
 
+## Titres de livraison (décidé le 17/12)
+- Aucun prénom ni nom propre dans les titres : commits, demandes de fusion, branches, versions. Le contrôle des messages de commit le refuse.
+- Renommage de la 2.7.0 : l'ancienne branche `feat/programme-yen` et la copie `sauvegarde/avant-renommage-2.7.0` gardent l'état d'avant (même contenu), pour revenir en arrière. Un ancien commit de main garde le prénom dans son titre : main ne se réécrit jamais.
+
 ## Version web : en pause (décidé le 17/12)
 - Après le Build de la 2.6.1, plus de développement sur la version web. Depuis la 2.7.0, la version web garde l'ancien programme et ne connaît pas les 14 nouveaux exercices : une sauvegarde de l'iPhone qui les contient y sera importée sans eux. Ses tests et son fuzzing restent dans la chaîne (quelques secondes, sur Linux) pour qu'aucun changement commun ne la casse.
 

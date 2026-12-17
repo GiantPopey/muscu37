@@ -9,3 +9,8 @@ if ! printf '%s' "$msg" | grep -Eq '^(feat|fix|perf|refactor|docs|test|ci|chore|
   echo "  Types : feat fix perf refactor docs test ci chore build style revert deps" >&2
   exit 1
 fi
+# Aucun prénom ni nom propre dans les titres de livraison (commits, fusions, versions)
+if printf '%s' "$msg" | grep -Eiq '(^|[^[:alpha:]])yen([^[:alpha:]]|$)'; then
+  echo "✗ Message refusé : pas de prénom dans les titres de livraison" >&2
+  exit 1
+fi
