@@ -519,7 +519,9 @@ struct CalendarCard: View {
 
     private func year() -> some View {
         let y = cal.component(.year, from: anchor)
-        let counts = (1...12).map { m in store.data.logs.filter { $0.date.hasPrefix(String(format: "%04d-%02d", y, m)) }.count }
+        // Une séance = un jour d'entraînement : plusieurs fiches le même jour (exercices de deux séances) comptent pour une
+        let days = Set(store.data.logs.map(\.date))
+        let counts = (1...12).map { m in days.filter { $0.hasPrefix(String(format: "%04d-%02d", y, m)) }.count }
         let mx = max(counts.max() ?? 1, 1)
         let names = Calendar.current.shortMonthSymbols
         return VStack(alignment: .leading, spacing: 8) {
@@ -531,6 +533,14 @@ struct CalendarCard: View {
               ForEach(0..<4, id: \.self) { r in
                GridRow {
                 ForEach((r * 3)..<(r * 3 + 3), id: \.self) { i in
+                    // Toucher un mois : ouvrir la vue Mois sur ce mois
+                    Button {
+                        Haptics.tap()
+                        withAnimation(.snappy) {
+                            anchor = cal.date(from: DateComponents(year: y, month: i + 1, day: 1)) ?? anchor
+                            view = 2
+                        }
+                    } label: {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(names[i]).font(.caption.bold()).foregroundStyle(T.sub)
                         Text(counts[i] > 0 ? "\(counts[i])" : "–").font(T.display(28)).foregroundStyle(counts[i] > 0 ? T.ink : Color(hex: 0xA8A8A3))
@@ -544,6 +554,12 @@ struct CalendarCard: View {
                     }
                     .padding(10)
                     .background(RoundedRectangle(cornerRadius: 12).fill(T.bg))
+                    .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text(verbatim: "\(Calendar.current.monthSymbols[i]) : \(counts[i])"))
+                    .accessibilityHint(Text("Voir ce mois"))
+                    .accessibilityIdentifier("annee-mois-\(i + 1)")
                 }
                }
               }

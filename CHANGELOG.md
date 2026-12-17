@@ -3,6 +3,11 @@
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec son empreinte SHA-256.
 
+## [2.7.1] – 2026-12-17
+### Corrections
+- Progrès, vue Année : chaque mois compte les jours d'entraînement (plusieurs fiches le même jour ne comptent qu'une séance).
+- Progrès, vue Année : toucher un mois ouvre la vue Mois sur ce mois.
+
 ## [2.7.0] – 2026-12-17
 ### Ajouts
 - Nouveau programme de départ, en deux séances Haut et Bas : séance du haut le lundi et le jeudi, séance du bas le mardi et le samedi. Un seul bloc Force par séance (haut lourd en semaine A, bas lourd en semaine B), tout le reste en 3/7 pour la masse.

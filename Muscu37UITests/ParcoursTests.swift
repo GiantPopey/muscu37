@@ -105,6 +105,13 @@ final class ParcoursTests: XCTestCase {
         app.tabBars.buttons["Progrès"].tap()
         XCTAssertTrue(app.buttons["Mois"].waitForExistence(timeout: 5))
         shot("10-calendrier")
+        // Vue Année : toucher un mois ouvre la vue Mois sur ce mois
+        app.buttons["Année"].tap()
+        let mars = app.buttons["annee-mois-3"]
+        XCTAssertTrue(mars.waitForExistence(timeout: 5))
+        mars.tap()
+        XCTAssertTrue(app.buttons["Mois"].isSelected, "La vue Mois doit s'ouvrir")
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH[c] 'mars'")).firstMatch.waitForExistence(timeout: 3))
         let poids = app.textFields["Poids en kg"]
         scrollTo(poids)
         poids.tap()
