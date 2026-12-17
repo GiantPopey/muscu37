@@ -20,6 +20,8 @@ enum AnimProp {
     case dumbbell(String)
     /// Trait attaché à une articulation (barre posée sur les épaules qui descend avec elles)
     case jline(String, CGPoint, CGPoint, CGFloat, UInt32)
+    /// Levier ancré au sol dont le bout suit une articulation (barre inclinée qui bascule avec les épaules)
+    case lever(CGPoint, String, CGPoint, CGFloat, UInt32)
 }
 
 struct AnimSpec {
@@ -111,8 +113,10 @@ enum AnimEngine {
             // Deux mains sur la même poignée (trajet absolu)
             if let t = s.armIK {
                 let h = CGPoint(x: lerp(t.fr.x, t.to.x, k), y: lerp(t.fr.y, t.to.y, k))
-                J["hand"] = h; J["elbow"] = ik(J["sh"]!, h, len["up"]!, len["fore"]!, -1)
-                J["handL"] = h; J["elbowL"] = ik(J["shL"]!, h, len["up"]!, len["fore"]!, -1)
+                // Bras tendus vers l'avant : vus de face, ils paraissent raccourcis mais restent droits (coude au milieu)
+                let mid = { (a: CGPoint, b: CGPoint) in CGPoint(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2) }
+                J["hand"] = h; J["elbow"] = mid(J["sh"]!, h)
+                J["handL"] = h; J["elbowL"] = mid(J["shL"]!, h)
                 return J
             }
             J["elbow"] = pol(J["sh"]!, len["up"]!, v("up"))
@@ -213,6 +217,8 @@ enum AnimEngine {
             switch p {
             case let .line(a, b, w, c): line(a, b, w, Color(hex: c))
             case let .cable(a, j): if let q = J[j] { line(a, q, 2, Pose.plate); dot(a, 5, Pose.hub) }
+            case let .lever(a, j, o, w, c):
+                if let q = J[j] { line(a, CGPoint(x: q.x + o.x, y: q.y + o.y), w, Color(hex: c)); dot(a, 6, Color(hex: 0x9A9AA2)) }
             case let .jline(j, a, b, w, c):
                 if let q = J[j] { line(CGPoint(x: q.x + a.x, y: q.y + a.y), CGPoint(x: q.x + b.x, y: q.y + b.y), w, Color(hex: c)) }
             default: break

@@ -195,27 +195,28 @@ S["shrugsBarre"] = dict(tempo="up", root="ankle", pos=[118, G-6],
     a=dict(shin=3, thigh=-3, torso=2, up=178, fore=178, lift=[0, 9]),
     props=[["weight","hand"]],
     hi=["traps"], fixed=["ankle"], minAmp=8)
-# Super squat (machine guidée) : face à la machine, épaules sous la barre ; le rail devant lui est incliné vers sa tête,
-# la barre horizontale posée sur les épaules descend avec elles ; genoux vers l'avant (quadriceps)
+# Super squat (machine guidée) : face à la machine, épaules sous la barre horizontale ; la barre inclinée est un levier
+# ancré au sol qui bascule d'avant en arrière avec elle ; genoux vers l'avant (quadriceps)
 S["superSquat"] = dict(tempo="down", root="ankle", pos=[118, G-6],
     a=dict(shin=[4, 40]),
     shIK=dict(fr=[120, 39], to=[132, 92]),
     armIK=dict(fr=[14, -4], to=[14, -4]),
-    props=[["line",[203,G],[156,0],8,B],["jline","sh",[-6,-8],[45,-8],6,B],["pad","sh",[0,-7],8],["line",[100,G-3],[152,G-3],6,B]],
+    props=[["lever",[205,G-4],"sh",[45,-8],8,B],["jline","sh",[-6,-8],[45,-8],6,B],["pad","sh",[0,-7],8],["line",[100,G-3],[152,G-3],6,B]],
     hi=["thigh"], fixed=["ankle"], rail="sh")
-# Fentes alternées au hack squat : jambe avant qui travaille, genou arrière qui descend vers le sol, épaules sur le rail
-S["fentesHack"] = dict(tempo="down", root="ankle", pos=[140, G-6],
-    a=dict(shin=[8, 30], thigh2=[160, 149], shin2=[-133, -94]),
-    shIK=dict(fr=[120, 56], to=[120, 90]),
+# Fentes alternées au hack squat : dos contre le chariot qui glisse sur le rail incliné vers l'arrière, plateau des pieds
+# relevé à 30° ; la barre des épaules suit les épaules ; jambe avant qui travaille, genou arrière qui descend vers le sol
+S["fentesHack"] = dict(tempo="down", root="ankle", pos=[140, G-18],
+    a=dict(shin=[8, 30], foot=[60, 60], thigh2=[155, 139], shin2=[-146, -94]),
+    shIK=dict(fr=[112, 50], to=[126, 96]),
     armIK=dict(fr=[12, 10], to=[12, 10]),
-    props=[["line",[94,0],[94,G],8,B],["line",[94,G-150],[124,G-150],6,B],["pad","sh",[0,-7],8],["line",[60,G-3],[170,G-3],6,B]],
-    hi=["thigh"], fixed=["ankle"], vertical="sh")
-# Mollets debout au super squat : dos à la machine, épaules sous la barre ; le rail derrière lui est incliné vers sa tête,
-# la barre horizontale suit les épaules quand les talons montent
+    props=[["line",[120,G],[57,0],8,B],["jline","sh",[-40,-8],[6,-8],6,B],["pad","sh",[0,-7],8],["line",[118,G],[176,G-33],7,B]],
+    hi=["thigh"], fixed=["ankle"], rail="sh")
+# Mollets debout au super squat : face au levier incliné, épaules sous la barre horizontale ; levier et barre suivent
+# les épaules quand les talons montent
 S["molletsSuperSquat"] = dict(tempo="up", root="toe", pos=[150, G-6],
     a=dict(foot=[-94, -50], shin=[2, 2], thigh=[-2, -2], torso=0),
-    armIK=dict(fr=[12, 10], to=[12, 10]),
-    props=[["line",[42,G],[106,0],8,B],["jline","sh",[-38,-8],[6,-8],6,B],["pad","sh",[0,-7],8]],
+    armIK=dict(fr=[14, -4], to=[14, -4]),
+    props=[["lever",[200,G-4],"sh",[41,-8],8,B],["jline","sh",[0,-8],[41,-8],6,B],["pad","sh",[0,-7],8]],
     hi=["shin"], fixed=["toe"], minAmp=10)
 # Abducteurs à la machine, assis (vue de face) : les genoux s'écartent contre les coussins placés à l'extérieur
 S["abduct"] = dict(tempo="up", view="front", both=True, a=dict(up=162, fore=150, spread=[4, 32]),

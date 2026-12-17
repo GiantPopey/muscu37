@@ -49,8 +49,9 @@ def joints(ex, k):
             J["sh"] = (120+off+half, J["sh"][1]); J["shL"] = (120+off-half, J["shL"][1]); J["head"] = (120+off*1.4, J["head"][1])
         if "armIK" in s:   # deux mains sur la même poignée (trajet absolu)
             t = s["armIK"]; J["hand"] = (lerp(t["fr"][0], t["to"][0], k), lerp(t["fr"][1], t["to"][1], k))
-            J["elbow"] = ik(J["sh"], J["hand"], L["up"], L["fore"], -1)
-            J["handL"] = J["hand"]; J["elbowL"] = ik(J["shL"], J["hand"], L["up"], L["fore"], -1)
+            # bras tendus vers l'avant : vus de face, ils paraissent raccourcis mais restent droits (coude au milieu)
+            mid = lambda a, b: ((a[0]+b[0])/2, (a[1]+b[1])/2)
+            J["elbow"] = mid(J["sh"], J["hand"]); J["handL"] = J["hand"]; J["elbowL"] = mid(J["shL"], J["hand"])
             return J
         J["elbow"] = pol(J["sh"], L["up"], val(a["up"], k))
         J["hand"] = pol(J["elbow"], L["fore"]*s.get("foreScale", 1), val(a["fore"], k))
@@ -126,7 +127,7 @@ def check(ex):
     front = s.get("view") == "front"
     # 1. longueurs constantes
     for a_, b_, name in SEGS:
-        if a_ in F[0] and b_ in F[0] and not (front and name == "fore" and s.get("foreScale")) and not (front and name == "torso" and "rot" in s["a"]):
+        if a_ in F[0] and b_ in F[0] and not (front and name == "fore" and s.get("foreScale")) and not (front and name == "torso" and "rot" in s["a"]) and not (front and name in ("up", "fore") and "armIK" in s):
             ls = [math.dist(f[a_], f[b_]) for f in F]
             if max(ls)-min(ls) > 0.5 and not (name == "torso" and s["a"].get("lift")): err.append(f"segment {name} change de longueur ({min(ls):.1f}→{max(ls):.1f})")
             if not front and abs(ls[0]-L[name]) > 0.5: err.append(f"segment {name} mal dimensionné")

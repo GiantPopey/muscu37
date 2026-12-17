@@ -22,6 +22,7 @@ def draw(ex,k,scale=2):
     for pr in s.get("props",[]):
         if pr[0]=="line": line(pr[1],pr[2],pr[3],hx(pr[4]))
         if pr[0]=="cable": line(pr[1],J[pr[2]],2,hx('#8E8E96')); dot(pr[1],5,HUB)
+        if pr[0]=="lever": q=J[pr[2]]; e=(q[0]+pr[3][0],q[1]+pr[3][1]); line(pr[1],e,pr[4],hx(pr[5])); dot(pr[1],6,hx('#9A9AA2'))
         if pr[0]=="jline": q=J[pr[1]]; line((q[0]+pr[2][0],q[1]+pr[2][1]),(q[0]+pr[3][0],q[1]+pr[3][1]),pr[4],hx(pr[5]))
     col=lambda seg: HIc if seg in hi else INK
     if s.get("view")=="front":

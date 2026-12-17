@@ -553,6 +553,8 @@ final class AnimTests: XCTestCase {
                 if front && n == "fore" && s.foreScale != 1 { continue }
                 // Buste qui tourne face à nous : la carrure se rétrécit, le segment du buste aussi
                 if front && n == "torso" && s.a["rot"] != nil { continue }
+                // Bras tendus vers l'avant, vus de face : raccourcis par la perspective
+                if front && (n == "up" || n == "fore") && s.armIK != nil { continue }
                 if n == "torso" && s.a["lift"] != nil { continue }
                 let ls = F.map { AnimEngine.dist($0[a]!, $0[b]!) }
                 XCTAssertLessThan(ls.max()! - ls.min()!, 0.5, "\(ex) : \(n) change de longueur")
