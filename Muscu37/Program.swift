@@ -95,7 +95,7 @@ enum P {
         "elevLatHalt": L("Élévations latérales aux haltères"), "rotPoulieBasse": L("Rotation du buste, poulie basse"),
         "shrugsBarre": L("Haussements d'épaules à la barre"), "superSquat": L("Super squat (machine guidée)"),
         "fentesHack": L("Fentes alternées au hack squat"), "molletsSuperSquat": L("Mollets debout au super squat"),
-        "abduct": L("Abducteurs (machine)"), "vLateral": L("V latéral assis avec poids")
+        "abduct": L("Abducteurs (machine)"), "vLateral": L("Flexions latérales au banc à 45°")
     ]
     /// Exercices créés par l'utilisateur (identifiant → nom), tenus à jour par le Store.
     static var custom: [String: String] = [:]

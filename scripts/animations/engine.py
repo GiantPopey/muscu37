@@ -38,6 +38,11 @@ def joints(ex, k):
     if s.get("view") == "front":
         hip = (120, G-6-L["shin"]-L["thigh"]); sh = (120, hip[1]-L["torso"])
         J.update(hip=hip, sh=(138, sh[1]+4), shL=(102, sh[1]+4), head=(120, sh[1]-20), ankle=(132, G-6), ankleL=(108, G-6))
+        if "spread" in a:   # assis à la machine (vue de face) : cuisses vers nous, les genoux s'écartent ou se rapprochent
+            sp = val(a["spread"], k); hy = G-6-L["shin"]-14; shy = hy-L["torso"]
+            J.update(hip=(120, hy), sh=(138, shy+4), shL=(102, shy+4), head=(120, shy-20),
+                     kneeS=(128+sp, hy+14), kneeSL=(112-sp, hy+14))
+            J["ankle"] = (J["kneeS"][0], hy+14+L["shin"]); J["ankleL"] = (J["kneeSL"][0], hy+14+L["shin"])
         if "leg" in a: J["ankle"] = pol(hip, L["shin"]+L["thigh"], val(a["leg"], k))   # jambe tendue qui pivote à la hanche
         J["elbow"] = pol(J["sh"], L["up"], val(a["up"], k))
         J["hand"] = pol(J["elbow"], L["fore"]*s.get("foreScale", 1), val(a["fore"], k))
@@ -74,8 +79,9 @@ def joints(ex, k):
         J["head"] = pol(J["sh"], L["neck"], tor*0.5+4)
     elif root != "shoulder":
         J["sh"] = pol(J["hip"], L["torso"], tor)
-        lift = val(a.get("lift", 0), k); J["sh"] = (J["sh"][0], J["sh"][1]-lift)
         hd = val(a.get("head"), k); J["head"] = pol(J["sh"], L["neck"], tor*0.5+4 if hd is None else hd)
+        # Haussement d'épaules : seules les épaules montent, la tête reste en place
+        lift = val(a.get("lift", 0), k); J["sh"] = (J["sh"][0], J["sh"][1]-lift)
     else:
         J["head"] = pol(J["sh"], 16, val(a["head"], k))
     if "armIK" in s:
@@ -89,6 +95,9 @@ def joints(ex, k):
         J["toe"] = pol(J["ankle"], L["foot"], s["plate"]-90)
         u = pol((0, 0), 1, s["plate"]); m = ((J["ankle"][0]+J["toe"][0])/2, (J["ankle"][1]+J["toe"][1])/2)
         J["plateC"] = (m[0]+u[0]*7, m[1]+u[1]*7)
+    if s.get("both") and "armIK" in s:   # de profil, deux mains sur la même poignée ; « twist » : l'épaule du fond bouge quand le buste tourne
+        J["shL"] = (J["sh"][0]+val(a.get("twist", 0), k), J["sh"][1]+2)
+        J["handL"] = J["hand"]; J["elbowL"] = ik(J["shL"], J["hand"], L["up"], L["fore"], -1)
     if "palm" in a: J["handEnd"] = pol(J["hand"], L["palm"], val(a["palm"], k))
     if "thigh2" in a:
         J["knee2"] = pol(J["hip"], L["thigh"], val(a["thigh2"], k)); J["ankle2"] = pol(J["knee2"], L["shin"], val(a["shin2"], k))

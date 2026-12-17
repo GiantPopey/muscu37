@@ -876,8 +876,9 @@ final class VolumeTests: XCTestCase {
         for w in ["A", "B"] {
             for l in Volume.weekly(P.defaultDays, week: w) {
                 XCTAssertGreaterThan(l.sets, 0, "\(l.muscle) jamais travaillé en semaine \(w)")
-                // Péroniers (soutien des mollets) et lombaires (soutien du soulevé de terre roumain et des squats) : choix du programme
-                if !["peroniers", "lombaires"].contains(l.muscle) { XCTAssertGreaterThanOrEqual(l.primaryDays, 1, "\(l.muscle) jamais en principal en semaine \(w)") }
+                // Péroniers (soutien des mollets), lombaires (soutien du soulevé de terre roumain, des haussements d'épaules et des
+                // flexions latérales) et grand droit de l'abdomen (soutien des rotations et flexions latérales) : choix du programme
+                if !["peroniers", "lombaires", "abdos"].contains(l.muscle) { XCTAssertGreaterThanOrEqual(l.primaryDays, 1, "\(l.muscle) jamais en principal en semaine \(w)") }
             }
         }
     }
