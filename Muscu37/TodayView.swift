@@ -402,6 +402,10 @@ struct ProfileHeaderButton: View {
             .overlay(alignment: .bottomTrailing) {
                 LevelBadge(size: size) { ui.tab = 1 }.offset(x: size * 0.08, y: size * 0.06)
             }
+            // Série : badge blanc en haut à droite de la photo (bouton séparé, jamais imbriqué dans celui de la photo)
+            .overlay(alignment: .topTrailing) {
+                SeriePastille(size: size).offset(x: size * 0.18 + 6, y: -size * 0.1 - 6)
+            }
     }
 }
 
@@ -421,7 +425,6 @@ struct PageHeader: View {
                     .lineLimit(1).minimumScaleFactor(0.75)
             }
             Spacer()
-            SeriePastille()
             // Mémo de la méthode : un petit « ? » dans l'en-tête (ne cache plus rien de la page)
             if help && memoVisible {
                 Button { ui.showMemo = true } label: {

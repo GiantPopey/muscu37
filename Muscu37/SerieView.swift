@@ -1,31 +1,34 @@
 import SwiftUI
 
-/// Pastille de la série dans l'en-tête des trois onglets, façon Duolingo : petite flamme et nombre de semaines.
-/// Toucher ouvre la feuille de la série.
+/// Badge de la série en haut à droite de la photo de profil (dans l'en-tête des trois onglets) :
+/// petite flamme et nombre de semaines. Toucher ouvre la feuille de la série.
 struct SeriePastille: View {
     @Environment(Store.self) private var store
     @Environment(UIState.self) private var ui
+    var size: CGFloat = 56
+    @State private var clignote = false
 
     var body: some View {
         let s = store.serie
         Button { ui.showSerie = true } label: {
-            HStack(spacing: 3) {
+            HStack(spacing: 1) {
                 FlammeView(palier: s.palier, taille: 2, etat: s.flamme, anime: false)
-                    .frame(width: 17, height: 26)
+                    .frame(width: size * 0.23, height: size * 0.34)
                     .opacity(s.etat == .braise ? (clignote ? 1 : 0.45) : 1)
-                Text("\(s.semaines)").font(.system(size: 16, weight: .heavy).monospacedDigit())
+                Text("\(s.semaines)").font(.system(size: max(10, size * 0.22), weight: .heavy).monospacedDigit())
                     .foregroundStyle(s.semaines == 0 ? T.sub : T.ink)
+                    .fixedSize()
             }
-            .padding(.horizontal, 8).frame(height: 40)
-            .background(Capsule().fill(Color(hex: 0xE8E8E6)))
-            .frame(minHeight: 44).contentShape(Capsule())
+            .padding(.leading, size * 0.05).padding(.trailing, size * 0.1).padding(.vertical, size * 0.02)
+            .background(Capsule().fill(.white).shadow(color: .black.opacity(0.18), radius: 2, y: 1))
+            // Zone de toucher plus large que le dessin
+            .padding(6).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(String(localized: "Série : \(s.semaines) semaine(s)"))
         .accessibilityIdentifier("serie")
         .onAppear { if s.etat == .braise { withAnimation(.easeInOut(duration: 0.9).repeatForever()) { clignote = true } } }
     }
-    @State private var clignote = false
 }
 
 /// Feuille de la série : grande flamme, semaine en cours, glaçons, décharge, semaines passées et règles
