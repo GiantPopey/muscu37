@@ -323,7 +323,7 @@ enum P {
                 }
             }
         }
-        // Cardio : minuteurs enchaînés (allure tranquille, ou fractionné), puis on valide l'étape
+        // Cardio : minuteurs enchaînés (allure tranquille, ou fractionné) ; la fin du dernier valide l'étape
         if b.kind == .cardio {
             // Morceaux minutés : des repos qui portent l'exercice, pour avoir chacun leur case dans la barre
             func seg(_ sec: Int, _ l: String, hard: Bool = false) { s.append(Step(work: false, ex: first, label: l, secs: sec, hard: hard)) }
@@ -337,7 +337,6 @@ enum P {
             } else {
                 seg(20 * 60, L("Allure tranquille"))
             }
-            w(first, L("20 min de vélo faites"))
             return s
         }
         if b.kind == .k37 {

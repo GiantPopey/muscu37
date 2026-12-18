@@ -50,8 +50,8 @@ final class CoachEngine {
     var step: Step? { at < steps.count ? steps[at] : nil }
     var isRest: Bool { step.map { !$0.work } ?? false }
     var nextWork: Step? {
-        // Cardio : le morceau suivant (minute facile, retour au calme…), pas directement la fin de l'étape
-        if let s = step, s.isSegment, at + 1 < steps.count { return steps[at + 1] }
+        // Cardio : le morceau suivant (minute facile, retour au calme…) ; rien après le dernier
+        if let s = step, s.isSegment { return steps.dropFirst(at + 1).first }
         return steps.dropFirst(at + 1).first { $0.work }
     }
     var isPaused: Bool { paused != nil }
@@ -75,7 +75,7 @@ final class CoachEngine {
         let draft = store.draft(day, week)
         var list = P.steps(b, fmt: f).map { s in
             var s = s
-            if s.work { s.ex = store.actual(s.ex, draft) }
+            if s.work || s.isSegment { s.ex = store.actual(s.ex, draft) }
             return s
         }
         // Échauffement libre une fois par partie du corps : au début du haut, puis au début du bas s'il y en a

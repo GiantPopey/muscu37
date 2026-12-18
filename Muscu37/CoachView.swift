@@ -121,6 +121,7 @@ struct CoachView: View {
                     if engine.inWarmup { engine.skipWarmup() } else { engine.advance() }
                 } label: {
                     Text(engine.inWarmup ? String(localized: "Passer l'échauffement")
+                         : engine.step?.isSegment == true ? (engine.nextWork == nil ? String(localized: "Terminer le vélo") : String(localized: "Passer"))
                          : (engine.isRest ? String(localized: "Passer le repos") : String(localized: "Fait")))
                 }
                 .buttonStyle(PrimaryButton(color: engine.isRest ? T.ink : T.accent))
@@ -325,6 +326,10 @@ struct CoachView: View {
             // Ce qui se passe maintenant en gros (repos, échauffement) ; la suite en petit, pour ne pas croire que l'exercice dure
             // Fractionné : minute forte en framboise, minute facile en encre, reconnaissables sans lire
             let tint = s.isSegment && !s.hard ? T.ink : T.accent
+            // Cardio : l'animation reste visible pendant le minuteur (une seule page pour tout le vélo)
+            if s.isSegment && ExerciseAnimation.available(s.ex) {
+                ExerciseAnimation(ex: s.ex).frame(height: 130).onTapGesture { muscles = s.ex }
+            }
             Text(engine.free ? String(localized: "Minuteur") : s.label).font(T.display(s.isSegment ? 64 : 44)).textCase(.uppercase)
                 .foregroundStyle(tint).lineLimit(1).minimumScaleFactor(0.5).padding(.horizontal, 20)
             if let n = engine.nextWork {
@@ -337,14 +342,15 @@ struct CoachView: View {
                 let frac = left / max(engine.restTotal, 1)
                 // Décompte des 5 dernières secondes : le chiffre bat à chaque seconde
                 let beat = left > 0 && left <= 5 ? 1 + 0.12 * max(0, (left - left.rounded(.down)) * 2 - 1) : 1
-                let ring: CGFloat = engine.inWarmup ? 220 : 290
+                let small = engine.inWarmup || s.isSegment
+                let ring: CGFloat = small ? 220 : 290
                 ZStack {
                     Circle().stroke(Color(hex: 0xE4E4E0), lineWidth: 9)
                     Circle().trim(from: 0, to: CGFloat(min(max(frac, 0), 1)))
                         .stroke(tint, style: StrokeStyle(lineWidth: left <= 5 && left > 0 ? 12 : 9, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                     VStack(spacing: 6) {
-                        Text(mmss(left)).font(.system(size: engine.inWarmup ? 64 : 80, weight: left <= 5 && left > 0 ? .semibold : .thin).monospacedDigit())
+                        Text(mmss(left)).font(.system(size: small ? 64 : 80, weight: left <= 5 && left > 0 ? .semibold : .thin).monospacedDigit())
                             .foregroundStyle(left <= 5 && left > 0 ? T.accent : T.ink)
                             // Toujours tous les chiffres : jamais « 0:1… », quelle que soit la place proposée
                             .lineLimit(1).fixedSize()

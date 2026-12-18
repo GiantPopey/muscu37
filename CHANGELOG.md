@@ -3,6 +3,12 @@
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec son empreinte SHA-256.
 
+## [2.9.2] – 2026-12-18
+### Corrections
+- Vélo sur une seule page : l'animation reste au-dessus du minuteur, et la fin du dernier minuteur (ou « Terminer le vélo ») valide l'étape. Plus de page « 20 min de vélo faites » ni de « 0 kg ».
+- Le bouton du bas dit « Passer » entre les morceaux du fractionné et « Terminer le vélo » au dernier, plus « Passer le repos ».
+- Fin du vélo : champs calories et résistance encadrés, toute la case se touche ; le ressenti se juge au souffle (« Je pouvais encore parler »…), plus en répétitions.
+
 ## [2.9.1] – 2026-12-18
 ### Ajouts
 - Fin de l'étape vélo : calories affichées par le vélo et résistance (forte et facile en fractionné), facultatives ; la valeur de la dernière fois sert de repère. Les calories partent dans Santé avec la séance (et en sont retirées si la séance est supprimée).

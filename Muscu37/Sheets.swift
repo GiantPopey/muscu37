@@ -216,6 +216,7 @@ struct ResultSheet: View {
 /// Les 5 niveaux de ressenti
 struct FeelChooser: View {
     @Binding var feel: Int?
+    var hints = T.feelHints
     var body: some View {
         VStack(spacing: 6) {
             ForEach(0..<5, id: \.self) { i in
@@ -224,7 +225,7 @@ struct FeelChooser: View {
                         RoundedRectangle(cornerRadius: 5).fill(T.feelColors[i]).frame(width: 10, height: 28)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(T.feelLabels[i]).font(.subheadline.bold()).foregroundStyle(T.ink)
-                            Text(T.feelHints[i]).font(.caption).foregroundStyle(T.sub)
+                            Text(hints[i]).font(.caption).foregroundStyle(T.sub)
                         }
                         Spacer()
                         if feel == i { Image(systemName: "checkmark").font(.subheadline.bold()).foregroundStyle(T.accent) }
@@ -318,7 +319,8 @@ struct StepFeelSheet: View {
                 VStack(alignment: .leading, spacing: 18) {
                     Text("Étape \(target.block + 1) terminée").sectionLabel()
                     Text("Comment c'était ?").font(.largeTitle.weight(.heavy))
-                    Text("Pense à la dernière série, la plus dure.").font(.subheadline).foregroundStyle(T.sub)
+                    Text(block?.kind == .cardio ? L("Pense à ton souffle sur l'ensemble du vélo.") : L("Pense à la dernière série, la plus dure."))
+                        .font(.subheadline).foregroundStyle(T.sub)
                     if let b = block, Store.tooFast(d.times, block: target.block, b: b, fmt: fmt) {
                         Label("Étape validée trop vite : elle est enregistrée, mais sans XP.", systemImage: "hourglass")
                             .font(.footnote.weight(.semibold)).foregroundStyle(T.accent)
@@ -353,7 +355,7 @@ struct StepFeelSheet: View {
                                 Text("En partie").tag("part")
                             }
                             .pickerStyle(.segmented)
-                            FeelChooser(feel: Binding(get: { feels[x] }, set: { feels[x] = $0 }))
+                            FeelChooser(feel: Binding(get: { feels[x] }, set: { feels[x] = $0 }), hints: block?.kind == .cardio ? T.cardioHints : T.feelHints)
                         }
                     }
                 }
@@ -376,10 +378,12 @@ struct StepFeelSheet: View {
             Spacer()
             TextField(last.map { String(localized: "\($0) la dernière fois") } ?? L("Facultatif"), value: v, format: .number)
                 .keyboardType(.numberPad).multilineTextAlignment(.trailing)
-                .font(.body.monospacedDigit().weight(.semibold)).frame(maxWidth: 170)
+                .font(.body.monospacedDigit().weight(.semibold)).frame(maxWidth: .infinity)
                 .accessibilityIdentifier(id)
         }
-        .padding(.vertical, 4)
+        // Case encadrée, comme les autres cartes ; le champ occupe toute la largeur restante pour être facile à toucher
+        .padding(.horizontal, 14).padding(.vertical, 12)
+        .background(RoundedRectangle(cornerRadius: 12).fill(T.card))
     }
 
     private func save(fmt: String) {
