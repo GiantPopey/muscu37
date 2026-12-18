@@ -3,6 +3,21 @@
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec son empreinte SHA-256.
 
+## [2.9.0] – 2026-12-18
+### Ajouts
+- Étape cardio en fin de Haut A et Haut B : 20 minutes de vélo d'appartement, à allure tranquille (Haut A) ou en fractionné (Haut B : 4 min d'échauffement, 6 × [1 min fort, 1 min facile], 4 min de retour au calme). Le coach enchaîne les minuteurs, puis on valide l'étape.
+- Animation du vélo : les pieds tournent sur le cercle des pédales ; jambe du fond en gris, les deux quadriceps coloriés (rouge terne pour la cuisse du fond). Le moteur d'animation sait faire des tours complets, plus seulement des allers-retours.
+- Avant le rang Régulier, l'étape cardio est un bonus (elle rapporte des XP mais n'entre pas dans la validation de la séance) ; à partir de Régulier, elle compte comme les autres étapes.
+- Progrès, « Cardio de la semaine » : le vélo des séances s'ajoute aux activités de Santé ; le fractionné compte double (règle de l'OMS : une minute intense vaut deux minutes modérées). La section s'affiche aussi sans Santé.
+- Programme modifié avant cette version : le vélo est ajouté une fois en fin de Haut A et Haut B (on peut le retirer, il ne revient pas).
+### Changements
+- Le cardio ne compte pas dans le volume par muscle et ne déclenche pas d'échauffement.
+
+## [2.8.2] – 2026-12-18
+### Corrections
+- Progrès, en anglais : la section des apports s'appelle « Day's intake · Health » au lieu de « Today's intake · Health », puisqu'elle suit le jour ouvert dans le calendrier.
+- Supprimer une séance retire aussi son entraînement de Santé. L'entraînement en direct ne commence ni ne finit à la seconde près comme la séance, et la recherche, trop stricte, ne le trouvait pas. Les entraînements portent maintenant l'identifiant de leur séance ; pour les anciens, l'app cherche celui qui chevauche les horaires de la séance. Les entraînements de séances déjà supprimées restent à effacer à la main dans Santé.
+
 ## [2.8.1] – 2026-12-18
 ### Ajouts
 - Réglages, « À propos » : version de l'app et numéro de compilation.

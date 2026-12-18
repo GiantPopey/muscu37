@@ -55,7 +55,8 @@ enum Rewards {
         return stepXP + (results.allSatisfy { $0 == "ok" } ? perfectStepXP : 0)
     }
 
-    static func compute(_ logs: [LogItem], glaconsAchetes: Int = 0, prevues: (LogItem) -> Int = Series.prevues) -> Progression {
+    /// `bonus` faux : sans les bonus de semaine (XP des étapes et des records seulement, plafond compris)
+    static func compute(_ logs: [LogItem], glaconsAchetes: Int = 0, prevues: (LogItem) -> Int = Series.prevues, bonus: Bool = true) -> Progression {
         var p = Progression()
         var best: [String: Double] = [:]
         var weeks: [String: Int] = [:]
@@ -107,7 +108,7 @@ enum Rewards {
             weeks[w, default: 0] += 1
         }
         // Bonus de semaine (3 ou 4 séances valides), puis plafond de 1000 XP par semaine, bonus compris
-        let valides = Series.parSemaine(logs, prevues: prevues, cal: cal)
+        let valides = bonus ? Series.parSemaine(logs, prevues: prevues, cal: cal) : [:]
         for k in Set(weekXP.keys).union(valides.keys) {
             p.xp += min(Series.plafondSemaine, (weekXP[k] ?? 0) + Series.bonus(valides[k]?.count ?? 0))
         }

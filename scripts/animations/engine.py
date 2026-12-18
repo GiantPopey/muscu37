@@ -73,7 +73,11 @@ def joints(ex, k):
         J["hip"] = tuple(pos)
     elif root == "shoulder":
         J["sh"] = tuple(pos); J["hip"] = pol(J["sh"], L["torso"], val(a["torso"], k))
-    if root in ("hip", "shoulder"):
+    if "pedal" in s:   # pédalage : pieds sur un cercle (manivelle), genoux par IK, la jambe du fond à l'opposé
+        p = s["pedal"]; th = 360*p["tours"]*k; c = tuple(p["c"]); J["crank"] = c
+        J["ankle"] = pol(c, p["r"], th); J["knee"] = ik(J["hip"], J["ankle"], L["thigh"], L["shin"], +1)
+        J["ankle2"] = pol(c, p["r"], th+180); J["knee2"] = ik(J["hip"], J["ankle2"], L["thigh"], L["shin"], +1)
+    elif root in ("hip", "shoulder"):
         if "legIK" in s:
             t = s["legIK"]; o = (0, 0) if t.get("abs") else J["hip"]
             J["ankle"] = (o[0]+lerp(t["fr"][0], t["to"][0], k), o[1]+lerp(t["fr"][1], t["to"][1], k))
@@ -118,9 +122,15 @@ def joints(ex, k):
 SEGS = [("ankle","knee","shin"),("knee","hip","thigh"),("hip","sh","torso"),("sh","elbow","up"),("elbow","hand","fore"),
         ("knee2","hip","thigh"),("ankle2","knee2","shin"),("toe","ankle","foot"),("hand","handEnd","palm")]
 
+def kat(ex, t):
+    """Avancement du mouvement à l'instant t : aller-retour, ou tour complet régulier pour le pédalage"""
+    s = S[ex]
+    if "pedal" in s: return (t/CYCLE) % 1
+    return phase(t, s["tempo"] == "down")
+
 def frames(ex, fps=60):
     s = S[ex]; n = int(CYCLE*fps)
-    return [joints(ex, phase(i/fps, s["tempo"] == "down")) for i in range(n)]
+    return [joints(ex, kat(ex, i/fps)) for i in range(n)]
 
 def check(ex):
     s = S[ex]; F = frames(ex); err = []

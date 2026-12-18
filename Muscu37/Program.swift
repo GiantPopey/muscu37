@@ -1,14 +1,15 @@
 import Foundation
 
-/// Type d'étape : 3/7, Force (lourd, 4×5 ou 4×8) ou classique.
+/// Type d'étape : 3/7, Force (lourd, 4×5 ou 4×8), classique ou cardio (minuteur, sans charge).
 enum Kind: String, Codable, CaseIterable, Identifiable {
-    case k37, heavy, classic
+    case k37, heavy, classic, cardio
     var id: String { rawValue }
     var label: String {
         switch self {
         case .k37: return "3/7"
         case .heavy: return L("Force")
         case .classic: return L("Classique")
+        case .cardio: return L("Cardio")
         }
     }
 }
@@ -26,6 +27,8 @@ struct Block: Codable, Hashable, Identifiable {
     var week: String? = nil
     /// Étape ajoutée pour une seule séance : date de cette séance (aaaa-mm-jj)
     var only: String? = nil
+    /// Cardio en fractionné (sinon allure tranquille) ; `reps` vaut alors « fractionne »
+    var fractionne: Bool { kind == .cardio && reps == "fractionne" }
 
     init(id: String = UUID().uuidString, kind: Kind, ex: [String], sets: Int = 3, reps: String = "12",
          rest: Int = 60, sw: Int = 15, week: String? = nil, only: String? = nil) {
@@ -95,8 +98,11 @@ enum P {
         "elevLatHalt": L("Élévations latérales aux haltères"), "rotPoulieBasse": L("Rotation du buste, poulie basse"),
         "shrugsBarre": L("Haussements d'épaules à la barre"), "superSquat": L("Super squat (machine guidée)"),
         "fentesHack": L("Fentes alternées au hack squat"), "molletsSuperSquat": L("Mollets debout au super squat"),
-        "abduct": L("Abducteurs (machine)"), "vLateral": L("Flexions latérales au banc à 45°")
+        "abduct": L("Abducteurs (machine)"), "vLateral": L("Flexions latérales au banc à 45°"),
+        "velo": L("Vélo d'appartement")
     ]
+    /// Exercices de cardio : pas de charge, pas de volume musculaire ; comptés pour valider une séance à partir du rang Régulier
+    static let cardioEx: Set<String> = ["velo"]
     /// Exercices créés par l'utilisateur (identifiant → nom), tenus à jour par le Store.
     static var custom: [String: String] = [:]
     /// Programme en cours (modifiable), tenu à jour par le Store.
@@ -120,7 +126,8 @@ enum P {
         (L("Épaules"), ["devEp", "machEp", "elevLat", "elevLatHalt"]),
         (L("Bras"), ["biceps", "curlBarre", "curlMarteau", "triceps", "tricepsPronation", "tricepsSupination", "avantBras"]),
         (L("Jambes"), ["squat", "superSquat", "fentesHack", "presse", "legExt", "legCurl", "rdl", "hipThrust", "poulFess", "adduct", "abduct", "mollets", "molletsSuperSquat", "relevesPointes"]),
-        (L("Abdos"), ["poulAbdos", "releves", "machAbdos", "rotPoulie", "rotPoulieBasse", "vLateral"])
+        (L("Abdos"), ["poulAbdos", "releves", "machAbdos", "rotPoulie", "rotPoulieBasse", "vLateral"]),
+        (L("Cardio"), ["velo"])
     ]
 
     static func validId(_ x: String) -> Bool {
@@ -141,6 +148,7 @@ enum P {
         case "biceps", "curlBarre", "curlMarteau", "triceps", "tricepsPronation", "tricepsSupination", "avantBras": return "figure.strengthtraining.functional"
         case "squat", "superSquat", "fentesHack", "presse", "legExt", "legCurl", "mollets", "molletsSuperSquat", "adduct", "abduct", "relevesPointes": return "figure.strengthtraining.traditional"
         case "poulAbdos", "releves", "machAbdos", "rotPoulie", "rotPoulieBasse", "vLateral": return "figure.core.training"
+        case "velo": return "figure.indoor.cycle"
         default: return "dumbbell"
         }
     }
@@ -149,14 +157,19 @@ enum P {
     /// Force en premier mouvement de base, le reste en 3/7 (masse) ; semaine A : haut lourd (4×5), bas en volume (4×8) ;
     /// semaine B : l'inverse, et le hip thrust remplace le soulevé de terre roumain.
     /// Chaque appel crée des étapes neuves (identifiants distincts pour lundi et jeudi, mardi et samedi)
-    static func upperPlan() -> [Block] { [
+    /// Cardio en fin de séance du haut : vélo 20 min, à allure tranquille (Haut A) ou en fractionné (Haut B)
+    static func upperPlan(fractionne: Bool = false) -> [Block] { [
         Block(kind: .heavy, ex: ["devInc", "tirageHoriz"]),
         Block(kind: .k37, ex: ["poulPecs", "curlBarre"]),
         Block(kind: .k37, ex: ["tirageVertSerre", "curlMarteau"]),
         Block(kind: .k37, ex: ["elevLatHalt", "tricepsPronation"]),
         // Arrière d'épaule et obliques
-        Block(kind: .classic, ex: ["facePull", "rotPoulieBasse"], sets: 3, reps: "12-15", rest: 60, sw: 15)
+        Block(kind: .classic, ex: ["facePull", "rotPoulieBasse"], sets: 3, reps: "12-15", rest: 60, sw: 15),
+        cardio(fractionne: fractionne)
     ] }
+    static func cardio(fractionne: Bool) -> Block {
+        Block(kind: .cardio, ex: ["velo"], sets: 1, reps: fractionne ? "fractionne" : "20", rest: 60, sw: 15)
+    }
     static func lowerPlan() -> [Block] { [
         // Épaules et triceps en début de séance du bas
         Block(kind: .k37, ex: ["devEp", "tricepsSupination"]),
@@ -173,7 +186,7 @@ enum P {
     static let defaultDays: [Day] = [
         Day(id: "lun", name: "Lundi", short: "Lun", title: "Haut A", upper: true, plan: upperPlan()),
         Day(id: "mar", name: "Mardi", short: "Mar", title: "Bas A", upper: false, plan: lowerPlan()),
-        Day(id: "jeu", name: "Jeudi", short: "Jeu", title: "Haut B", upper: true, plan: upperPlan()),
+        Day(id: "jeu", name: "Jeudi", short: "Jeu", title: "Haut B", upper: true, plan: upperPlan(fractionne: true)),
         Day(id: "sam", name: "Samedi", short: "Sam", title: "Bas B", upper: false, plan: lowerPlan())
     ]
 
@@ -185,6 +198,7 @@ enum P {
         case .heavy: return (week == "A") == upper ? "4×5" : "4×8"
         case .k37: return "37"
         case .classic: return "cl"
+        case .cardio: return b.fractionne ? "cardioF" : "cardio"
         }
     }
 
@@ -192,6 +206,7 @@ enum P {
         switch f {
         case "37": return "3/7"
         case "cl": return L("classique")
+        case "cardio", "cardioF": return L("cardio")
         default: return L("Force ") + f
         }
     }
@@ -206,6 +221,7 @@ enum P {
         case .classic:
             if b.ex.count > 1 { return b.ex.contains("shrugs") ? 7 : 8 }
             return b.rest >= 120 ? 8 : 5
+        case .cardio: return 20
         }
     }
 
@@ -217,11 +233,13 @@ enum P {
         case .classic:
             let r = b.rest >= 120 ? "2:00" : (b.rest >= 90 ? "1:30" : "1:00")
             return String(localized: "\(b.sets) × \(b.reps) · repos \(r) · ") + m
+        case .cardio:
+            return name(b.ex.first ?? "velo") + " · " + m + " · " + (b.fractionne ? L("fractionné") : L("allure tranquille"))
         }
     }
 
     static func stepTitle(_ b: Block, index: Int) -> String {
-        String(localized: "Étape \(index + 1) · ") + (b.kind == .heavy ? L("Force") : (b.ex.count > 1 ? L("Superset") : (b.kind == .k37 ? "3/7" : L("Classique"))))
+        String(localized: "Étape \(index + 1) · ") + (b.kind == .cardio ? L("Cardio") : b.kind == .heavy ? L("Force") : (b.ex.count > 1 ? L("Superset") : (b.kind == .k37 ? "3/7" : L("Classique"))))
     }
 
     static func dayMinutes(_ d: Day, week: String) -> Int {
@@ -230,6 +248,8 @@ enum P {
 
     /// Partie du corps d'une étape : « haut » ou « bas » (nil pour une étape d'abdos seule, qui ne déclenche pas d'échauffement)
     static func region(_ b: Block, dayUpper: Bool) -> String? {
+        // Le cardio en fin de séance ne déclenche pas d'échauffement
+        if b.kind == .cardio { return nil }
         let lower: Set<String> = ["quad", "ischios", "fess_max", "fess_moy", "mollets", "adducteurs", "lombaires", "tibial", "peroniers"]
         let core: Set<String> = ["abdos", "obliques"]
         var up = 0, low = 0
@@ -298,6 +318,22 @@ enum P {
                     if i < 4 { r(15, L("Repos")) }
                 }
             }
+        }
+        // Cardio : minuteurs enchaînés (allure tranquille, ou fractionné), puis on valide l'étape
+        if b.kind == .cardio {
+            let n = name(first)
+            if b.fractionne {
+                r(4 * 60, String(localized: "\(n) · échauffement"))
+                for i in 1...6 {
+                    r(60, String(localized: "\(n) · fort \(i)/6"))
+                    r(60, String(localized: "\(n) · facile \(i)/6"))
+                }
+                r(4 * 60, String(localized: "\(n) · retour au calme"))
+            } else {
+                r(20 * 60, String(localized: "\(n) · allure tranquille"))
+            }
+            w(first, L("20 min de vélo faites"))
+            return s
         }
         if b.kind == .k37 {
             if b.ex.count > 1 {

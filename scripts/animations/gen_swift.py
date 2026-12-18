@@ -30,6 +30,7 @@ for ex,s in S.items():
             f'armRel: {str(bool(s.get("armRel"))).lower()}', f'elbowUp: {str(bool(s.get("elbowUp"))).lower()}', f'both: {str(bool(s.get("both"))).lower()}',
             f'foreScale: {num(s.get("foreScale",1))}',
             f'plate: {num(s["plate"]) if s.get("plate") is not None else "nil"}',
+            f'pedal: {("(c: "+pt(s["pedal"]["c"])+", r: "+num(s["pedal"]["r"])+", tours: "+num(s["pedal"]["tours"])+")") if s.get("pedal") else "nil"}',
             f'railThrough: {chr(34)+s["railThrough"]+chr(34) if s.get("railThrough") else "nil"}',
             f'props: [{", ".join(prop(p) for p in s.get("props",[]))}]',
             f'hi: [{", ".join(chr(34)+h+chr(34) for h in s["hi"])}]',

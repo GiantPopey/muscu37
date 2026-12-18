@@ -219,6 +219,8 @@ struct DataFile: Codable {
     var achatsGlacons: [Date] = []
     /// Semaines de décharge acceptées (lundi « aaaa-mm-jj »)
     var decharges: [String] = []
+    /// Étape cardio déjà ajoutée au programme modifié (2.9.0), une seule fois : on ne la remet pas si elle est retirée
+    var cardioAjoute = false
 
     init() {}
     init(from decoder: Decoder) throws {
@@ -248,6 +250,7 @@ struct DataFile: Codable {
         summary = try? c.decode(String.self, forKey: .summary)
         achatsGlacons = (try? c.decode([Date].self, forKey: .achatsGlacons)) ?? []
         decharges = ((try? c.decode([String].self, forKey: .decharges)) ?? []).filter { $0.count == 10 }
+        cardioAjoute = (try? c.decode(Bool.self, forKey: .cardioAjoute)) ?? false
     }
 }
 
@@ -381,6 +384,16 @@ final class Store {
 
     func applyProgram() {
         P.custom = data.customEx
+        // 2.9.0 : programme modifié avant l'arrivée du cardio : on ajoute une fois le vélo en fin de Haut A et Haut B
+        if !data.cardioAjoute {
+            data.cardioAjoute = true
+            if var prog = data.program {
+                for i in prog.indices where ["lun", "jeu"].contains(prog[i].id) && !prog[i].plan.contains(where: { $0.kind == .cardio }) {
+                    prog[i].plan.append(P.cardio(fractionne: prog[i].id == "jeu"))
+                }
+                data.program = prog
+            }
+        }
         let p = (data.program ?? P.defaultDays).filter { d in P.defaultDays.contains { $0.id == d.id } }
         P.program = p.count == P.defaultDays.count ? p : P.defaultDays
     }
@@ -564,8 +577,8 @@ final class Store {
             log.id = uniqueLogId(log.id)
             log.auto = true
             // Séance fermée au bout de 6 h : l'entraînement s'arrête à la dernière action notée
-            let title = "\(P.day(day).nameL) · \(P.day(day).titleL)", end = log.end ?? Date()
-            if Store.onMain(false, { Sante.shared.stopLive(save: true, title: title, at: end) }) { log.live = true }
+            let title = "\(P.day(day).nameL) · \(P.day(day).titleL)", end = log.end ?? Date(), id = log.id
+            if Store.onMain(false, { Sante.shared.stopLive(save: true, title: title, logId: id, at: end) }) { log.live = true }
             data.logs.append(log)
             data.summary = log.id
             advanceCycle(after: log)
@@ -590,11 +603,11 @@ final class Store {
             Store.onMain(false) { Sante.shared.stopLive(save: false) }
             return nil
         }
-        // Entraînement en direct : arrêté et écrit dans Santé (la fin de séance ne l'écrit pas une 2e fois)
-        let title = "\(day.nameL) · \(day.titleL)", end = log.end ?? Date()
-        if Store.onMain(false, { Sante.shared.stopLive(save: true, title: title, at: end) }) { log.live = true }
         // Deuxième séance du même jour : gardée à côté de la première, jamais à sa place
         log.id = uniqueLogId(log.id)
+        // Entraînement en direct : arrêté et écrit dans Santé avec l'identifiant de la séance (la fin de séance ne l'écrit pas une 2e fois)
+        let title = "\(day.nameL) · \(day.titleL)", end = log.end ?? Date(), id = log.id
+        if Store.onMain(false, { Sante.shared.stopLive(save: true, title: title, logId: id, at: end) }) { log.live = true }
         data.logs.append(log)
         advanceCycle(after: log)
         if data.coach?.day == day.id { data.coach = nil }
@@ -917,7 +930,7 @@ final class Store {
     func deleteLog(_ id: String) {
         // L'entraînement écrit dans Santé (et Strava, s'il est relié) part avec la séance
         if let l = log(id), let s = l.start, let e = l.end, !Store.isUITest {
-            Task { @MainActor in Sante.shared.deleteWorkout(start: s, end: e) }
+            Task { @MainActor in Sante.shared.deleteWorkout(logId: id, start: s, end: e) }
         }
         data.logs.removeAll { $0.id == id }
         save()
