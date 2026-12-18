@@ -45,7 +45,10 @@ def draw(ex,k,scale=2):
             if "handL" in J: dot(J["shL"],8,HIc)
     else:
         if "elbowL" in J: line(J["shL"],J["elbowL"],10,FAR,True); line(J["elbowL"],J["handL"],9,FAR,True)
-        if "ankle2" in J: line(J["hip"],J["knee2"],15,INK,True); line(J["knee2"],J["ankle2"],12,INK,True)
+        if "ankle2" in J:
+            fc = FAR if "pedal" in s else INK   # pédalage : jambe du fond en gris, pour lire les deux jambes
+            line(J["hip"],J["knee2"],15,fc,True); line(J["knee2"],J["ankle2"],12,fc,True)
+            if "pedal" in s: line(J["ankle2"],(J["ankle2"][0]+18,J["ankle2"][1]+5),9,fc)
         toe = J.get("toe", (J["ankle"][0]+18, J["ankle"][1]+5) if S[ex].get("view")!="prone" else None)
         if toe: line(J["ankle"],toe,9,INK)
         line(J["knee"],J["ankle"],13,col("shin"))

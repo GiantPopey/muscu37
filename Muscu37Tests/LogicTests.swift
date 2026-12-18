@@ -535,7 +535,7 @@ final class AnimTests: XCTestCase {
                                                 "tibial": ["shin"], "adducteurs": ["thigh"], "obliques": ["abs"], "fess_moy": ["glute", "thigh"]]
 
     private func frames(_ s: AnimSpec) -> [[String: CGPoint]] {
-        (0..<210).map { AnimEngine.joints(s, Pose.phase(Double($0) / 60, down: s.down)) }
+        (0..<210).map { AnimEngine.joints(s, AnimEngine.k(s, Double($0) / 60)) }
     }
 
     func testEveryExerciseHasAnAnimation() {

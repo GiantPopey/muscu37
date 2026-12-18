@@ -41,6 +41,8 @@ struct AnimSpec {
     var foreScale: Double
     /// Presse : angle du rail ; le pied reste à plat sur un plateau perpendiculaire
     var plate: Double?
+    /// Pédalage : pieds sur le cercle des pédales (centre, rayon, tours par cycle) ; la jambe du fond à l'opposé
+    var pedal: (c: CGPoint, r: CGFloat, tours: Double)?
     /// Le rail doit passer par cette articulation (on pousse dans l'axe des jambes)
     var railThrough: String?
     var props: [AnimProp]
@@ -80,6 +82,12 @@ enum AnimEngine {
             if cross(sub(m, a), sub(b, m)) * want >= 0 { return m }
         }
         return m
+    }
+
+    /// Avancement du mouvement à l'instant t : aller-retour, ou tour complet régulier pour le pédalage
+    static func k(_ s: AnimSpec, _ t: Double) -> Double {
+        if s.pedal != nil { return (t / Pose.cycle).truncatingRemainder(dividingBy: 1) }
+        return Pose.phase(t, down: s.down)
     }
 
     static func joints(_ s: AnimSpec, _ k: Double) -> [String: CGPoint] {
@@ -148,7 +156,12 @@ enum AnimEngine {
         default:
             J["hip"] = s.pos
         }
-        if s.root == "hip" || s.root == "shoulder" {
+        if let p = s.pedal, let hip = J["hip"] {
+            let th = 360 * p.tours * k
+            J["crank"] = p.c
+            J["ankle"] = pol(p.c, p.r, th); J["knee"] = ik(hip, J["ankle"]!, len["thigh"]!, len["shin"]!, 1)
+            J["ankle2"] = pol(p.c, p.r, th + 180); J["knee2"] = ik(hip, J["ankle2"]!, len["thigh"]!, len["shin"]!, 1)
+        } else if s.root == "hip" || s.root == "shoulder" {
             if let t = s.legIK {
                 J["ankle"] = path(t, J, J["hip"]!)
                 J["knee"] = ik(J["hip"]!, J["ankle"]!, len["thigh"]!, len["shin"]!, 1)
@@ -208,7 +221,7 @@ enum AnimEngine {
     // MARK: Dessin (même style que les trois premières animations)
 
     static func draw(_ s: AnimSpec, t: Double, in ctx: inout GraphicsContext) {
-        let J = joints(s, Pose.phase(t, down: s.down))
+        let J = joints(s, k(s, t))
         let hi = Set(s.hi)
         func line(_ a: CGPoint, _ b: CGPoint, _ w: CGFloat, _ c: Color, outline: Bool = false) { Pose.line(&ctx, a, b, w, c, outline: outline) }
         func dot(_ p: CGPoint, _ r: CGFloat, _ c: Color) { Pose.dot(&ctx, p, r, c) }
@@ -261,7 +274,10 @@ enum AnimEngine {
                 line(sL, e, 10, Pose.far, outline: true); line(e, h, 9, Pose.far, outline: true)
             }
             if let k2 = J["knee2"], let a2 = J["ankle2"] {
-                line(hip, k2, 15, Pose.ink, outline: true); line(k2, a2, 12, Pose.ink, outline: true)
+                // Pédalage : jambe du fond en gris, pour lire les deux jambes
+                let fc = s.pedal != nil ? Pose.far : Pose.ink
+                line(hip, k2, 15, fc, outline: true); line(k2, a2, 12, fc, outline: true)
+                if s.pedal != nil { line(a2, CGPoint(x: a2.x + 18, y: a2.y + 5), 9, fc) }
             }
             if let toe = J["toe"] { line(ank, toe, 9, Pose.ink) } else if s.view != .prone { line(ank, CGPoint(x: ank.x + 18, y: ank.y + 5), 9, Pose.ink) }
             line(knee, ank, 13, col("shin"))

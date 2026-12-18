@@ -230,3 +230,15 @@ S["vLateral"] = dict(tempo="up", root="hip", pos=[118, G-92],
     armIK=dict(fr=[6, -4], to=[6, -4], at="hip"),
     props=[["line",[100,G-78],[132,G-110],10,B],["line",[112,G-86],[112,G],6,B],["pad","ankle",[6,4],7],["line",[64,G-30],[64,G],6,B],["weight","handL"]],
     hi=["abs"], fixed=["hip","ankle"], arm="mixed")
+
+# ---- Cardio (2.9.0) ----
+# Vélo d'appartement (de profil) : assis sur la selle, buste penché vers le guidon, mains posées ; les pieds tournent
+# sur le cercle des pédales (3 tours par cycle de 3,5 s, environ 50 tours/min), la jambe du fond à l'opposé
+S["velo"] = dict(tempo="up", root="hip", pos=[100, G-104],
+    a=dict(torso=28),
+    pedal=dict(c=[138, G-30], r=16, tours=3),
+    armIK=dict(fr=[162, G-118], to=[162, G-118], abs=True),
+    props=[["line",[90,G],[182,G],8,B],["line",[100,G-96],[110,G],7,B],["line",[108,G-42],[138,G-30],7,B],
+           ["line",[138,G-30],[162,G-22],7,B],["line",[160,G],[166,G-114],7,B],["line",[158,G-118],[174,G-118],7,B],
+           ["line",[138,G-30],[138,G-30],50,"#E4E4E8"],["line",[84,G-98],[114,G-98],9,B],["cable",[138,G-30],"ankle"],["cable",[138,G-30],"ankle2"]],
+    hi=["thigh"], fixed=["hip","hand","crank"], arm="mixed")
