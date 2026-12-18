@@ -6,6 +6,7 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 - [ ] **Dire « grill me » avant de commencer.** Claude te pose les questions numérotées, avec sa réponse recommandée, jusqu'à ce que tout soit clair. Il ne code qu'ensuite. Si tu oublies, Claude te le propose.
 
 ## À faire maintenant
+- [ ] **Ne pas réinstaller une version antérieure à 2.9.0** tant que le lot « retour arrière sûr » n'est pas livré : elle ne lit pas l'étape cardio et repartirait de données vides.
 - [x] **LocalDevVPN installé** (AltStore PAL, source https://localdevvpn-repo.surge.sh/repo.json) — ne jamais le supprimer, déchargement des apps désactivé.
 - [x] **Santé fonctionne** (15/12/2026) avec SideStore HK (Nightly cd260851) + Muscu 3/7 v2.1.0.
 - [ ] **Réimporter la sauvegarde** dans la nouvelle app si ce n'est pas fait, puis supprimer l'ancienne app. **Avant toute réinstallation** : exporter ses données (Progrès › Sauvegarde), puis les réimporter dans la nouvelle app.

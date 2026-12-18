@@ -30,13 +30,17 @@ Claire, énergique, sportive (esprit Nike Training / App Store). Un seul accent 
 - Bouton secondaire : capsule claire, texte encre.
 - Barre d'onglets façon App Store : Aujourd'hui, Rangs, Progrès.
 - Avatar : anneau d'XP aux couleurs du rang + pastille du niveau ; silhouette grise sans photo.
+- Série : badge blanc en haut à droite de la photo (onglets Aujourd'hui, Progrès, Rangs), flamme + nombre de semaines ; un toucher ouvre la feuille de série. Pas de grande carte dans les en-têtes.
+- Flamme : forme ondulée unique (référence validée), seules les pointes bougent ; 18 paliers ; états halo (contour doré + rayons), faible, glace (glaçon réaliste), braise, éteinte (flamme grise immobile). Immobile sous « Réduire les animations » et sous le coach.
+- En-têtes : titre et ligne de date sur une seule ligne (réduction de taille plutôt que retour à la ligne).
 - Éléments flottants : mini-barre du coach (matériau translucide, coins 20 pt) et bulle du mémo (cercle framboise 56 pt).
 - Coach : anneau de minuteur façon Horloge ; décompte des 5 dernières secondes en framboise.
 
 ## Illustrations
 - Animations d'exercice : bonhomme noir façon sticker (contour blanc), muscle travaillé en framboise, poids gris, boucle sans son, rythme 2 s / 1 s.
 - Planches anatomiques : illustrations sous licence (homme, femme), portions coloriées sans déborder des traits.
-- Rangs : personnages sur montures (style à finaliser, pas de 3D).
+- Vélo (cardio) : pédalage circulaire, cuisse proche en framboise, jambe éloignée en gris et sa cuisse en framboise terne (`#9E3A4C`) pour la profondeur.
+- Rangs : personnages façon JoJo, poses de culturisme du bébé à Mr. Olympia, trophée aux 3 derniers rangs ; immobiles, un toucher joue la pose (coupes franches, jamais de fondu).
 
 ## Vocabulaire
 « Étape » (pas « bloc »), « Force » (pas « lourd »), « Superset », « 3/7 », « Classique ». Tutoiement, phrases courtes.

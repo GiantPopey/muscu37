@@ -1,21 +1,35 @@
 # État du projet · Muscu 3/7
 
-Mis à jour le 14/12/2026. À relire au début de chaque session de travail.
+Mis à jour le 18/12/2026. À relire au début de chaque session de travail, et à mettre à jour avant chaque « Build ».
 
-## Livré
-- v2.0.0 : nouvelle interface, programme modifiable, résultats et ressenti, coach + Live Activity, rangs et récompenses, calendrier, relances.
-- v2.1.0 : voir CHANGELOG (langue FR/EN, file de séances, reprise après pause, échauffement, chronos, coach réductible, muscles travaillés, sons).
+## Livré (dernière version : 2.9.0)
+- 2.0 → 2.1 : nouvelle interface, programme modifiable, coach + Live Activity, rangs, calendrier, relances, FR/EN, file de séances.
+- 2.4 → 2.7 : rangs illustrés, Santé (SideStore HK), volume par muscle, cardio lu dans Santé, programme haut/bas A/B de Yen par défaut.
+- 2.8.0 : série de semaines (flamme 18 paliers, glaçons, rattrapage, décharge), XP plafonnés à 1000/semaine, rangs recalés.
+- 2.8.1 : version dans Réglages ; jours de Progrès cliquables ; apports Santé du jour choisi.
+- 2.8.2 : séance supprimée dans l'app = supprimée dans Santé ; « Apports du jour · Santé ».
+- 2.9.0 : étape cardio au vélo (20 min en Haut A, fractionné en Haut B), bonus avant le rang Régulier, compte pour la validité ensuite.
+- Détail : CHANGELOG.md.
+
+## Prochain lot (décidé le 18/12)
+1. Moins de code : code mort, doublons, `Store.swift` découpé ; bilan de lignes avant/après. Règle « ponytail » à chaque lot.
+2. Retour arrière sûr : l'app ne réécrit jamais un fichier de données illisible, ignore les valeurs inconnues, sauvegarde avant migration ; action GitHub « Retour arrière » qui republie une ancienne version sous un numéro plus haut.
+3. Chaîne plus rapide : un seul passage sur Mac (l'IPA des tests de la PR est reprise à la publication), appels réseau réessayés.
+- **Jusque-là : ne pas réinstaller une version antérieure à 2.9.0** (elle ne lit pas l'étape cardio et repartirait de données vides).
 
 ## Validé, pas encore fait
-- Illustrations des rangs : tester les styles « Demon Slayer » et « JoJo » dans Gemini, puis 10 personnages (rangs 8 à 10 manquants). Table montures/poses dans la mémoire du projet.
-- Animations des 22 autres exercices (style validé : bonhomme noir, muscle en framboise).
-- Fichiers des planches anatomiques sans filigrane (licences achetées par l'utilisateur) : remplacer les images de départ et relancer le traitement.
-- Santé : tester SideStore avec Santé (pré-version « sidestore-healthkit »). Repli : Raccourcis d'Apple, ou compte développeur payant.
+- Widget de série sur l'écran d'accueil (lot séparé, risque App Group avec SideStore).
+- Vitrine du README (captures Aujourd'hui, Progrès, Rangs) : toutes les 2 semaines, seulement s'il y a eu une nouvelle version.
+- Personnages des rangs redessinés (ChatGPT) : quand Yen envoie les images, `scripts/rangs/make_assets.py` puis contrôle d'alignement.
+- Planches anatomiques sans filigrane : quand Yen les envoie.
+- Plus tard : mode sombre, modèles de rapport de bug.
 
 ## Décisions à retenir
-- Rien ne se construit sans « Build » de l'utilisateur.
-- Les changements de charge sont des conseils, jamais automatiques.
-- L'app suit la langue du téléphone.
+- « Build » = autorisation complète (push, PR, fusion après tests, publication). Avant « Build » : branches et PR brouillon pour tester seulement.
+- Branches jamais supprimées ; fusion en « merge commit » titrée « chore: fusion de … » ; `main` jamais supprimée ni réécrite.
+- Aucun prénom ni nom dans les commits, PR, branches, versions ; licence « tous droits réservés » (GiantPopey).
+- Les changements de charge sont des conseils, jamais automatiques. L'app suit la langue du téléphone.
+- Chaque nouvel exercice : animation et muscles validés par Yen avant livraison.
 
-## Carnet d'erreurs
-`.claude/napkin.md`
+## Fichiers à tenir à jour
+`ETAT.md` (ce fichier), `DESIGN.md`, `.claude/napkin.md` (erreurs à ne pas refaire), `RAPPELS.md` (rappels et erreurs ouvertes).
