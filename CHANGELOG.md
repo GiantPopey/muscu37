@@ -3,6 +3,10 @@
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec son empreinte SHA-256.
 
+## [2.8.2] – 2026-12-18
+### Corrections
+- Progrès, en anglais : la section des apports s'appelle « Day's intake · Health » au lieu de « Today's intake · Health », puisqu'elle suit le jour ouvert dans le calendrier.
+
 ## [2.8.1] – 2026-12-18
 ### Ajouts
 - Réglages, « À propos » : version de l'app et numéro de compilation.
