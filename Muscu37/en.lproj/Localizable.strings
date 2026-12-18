@@ -792,8 +792,8 @@
 "%@ (compilation %@)" = "%@ (build %@)";
 "fractionné" = "intervals";
 "allure tranquille" = "easy pace";
-"Fort %lld/6" = "Hard %lld/6";
-"Facile %lld/6" = "Easy %lld/6";
+"Fort %lld/%lld" = "Hard %lld/%lld";
+"Facile %lld/%lld" = "Easy %lld/%lld";
 "Retour au calme" = "Cool-down";
 "Allure tranquille" = "Easy pace";
 "Vélo · Muscu 3/7" = "Bike · Muscu 3/7";
@@ -819,3 +819,6 @@
 "Calories" = "Calories";
 "niv." = "lvl";
 "Facultatif · en gris, la dernière fois" = "Optional · in grey, last time";
+"Répétitions" = "Repetitions";
+"%lld × (1 min fort, 1 min facile)" = "%lld × (1 min hard, 1 min easy)";
+"Durée" = "Duration";

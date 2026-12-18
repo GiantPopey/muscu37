@@ -29,6 +29,8 @@ struct Block: Codable, Hashable, Identifiable {
     var only: String? = nil
     /// Cardio en fractionné (sinon allure tranquille) ; `reps` vaut alors « fractionne »
     var fractionne: Bool { kind == .cardio && reps == "fractionne" }
+    /// Fractionné : nombre de minutes fortes (6, 8 ou 10) ; rangé dans `sets` (1 = réglage d'origine, 6)
+    var intervals: Int { max(sets, 6) }
 
     init(id: String = UUID().uuidString, kind: Kind, ex: [String], sets: Int = 3, reps: String = "12",
          rest: Int = 60, sw: Int = 15, week: String? = nil, only: String? = nil) {
@@ -225,7 +227,8 @@ enum P {
         case .classic:
             if b.ex.count > 1 { return b.ex.contains("shrugs") ? 7 : 8 }
             return b.rest >= 120 ? 8 : 5
-        case .cardio: return 20
+        // Vélo tranquille : durée choisie (`reps`, en minutes) ; fractionné : 4 + 2 × répétitions + 4
+        case .cardio: return b.fractionne ? Double(8 + 2 * b.intervals) : Double(Int(b.reps) ?? 20)
         }
     }
 
@@ -328,14 +331,15 @@ enum P {
             // Morceaux minutés : des repos qui portent l'exercice, pour avoir chacun leur case dans la barre
             func seg(_ sec: Int, _ l: String, hard: Bool = false) { s.append(Step(work: false, ex: first, label: l, secs: sec, hard: hard)) }
             if b.fractionne {
+                let n = b.intervals
                 seg(4 * 60, L("Échauffement"))
-                for i in 1...6 {
-                    seg(60, String(localized: "Fort \(i)/6"), hard: true)
-                    seg(60, String(localized: "Facile \(i)/6"))
+                for i in 1...n {
+                    seg(60, String(localized: "Fort \(i)/\(n)"), hard: true)
+                    seg(60, String(localized: "Facile \(i)/\(n)"))
                 }
                 seg(4 * 60, L("Retour au calme"))
             } else {
-                seg(20 * 60, L("Allure tranquille"))
+                seg(Int(minutes(b)) * 60, L("Allure tranquille"))
             }
             return s
         }

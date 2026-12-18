@@ -29,6 +29,16 @@ final class CardioTests: XCTestCase {
         XCTAssertEqual(f.map(\.hard), [false] + Array(repeating: [true, false], count: 6).flatMap { $0 } + [false])
     }
 
+    func testDureeEtRepetitionsReglables() {
+        var b = P.cardio(fractionne: false); b.reps = "40"
+        XCTAssertEqual(P.steps(b, fmt: "cardio").map(\.secs), [2400])
+        var f = P.cardio(fractionne: true); f.sets = 8
+        let s = P.steps(f, fmt: "cardioF")
+        XCTAssertEqual(s.count, 2 + 16)
+        XCTAssertEqual(s.map(\.secs).reduce(0, +), Int(P.minutes(f)) * 60, "4 + 8 × 2 + 4 = 24 min")
+        XCTAssertEqual(P.cardio(fractionne: true).intervals, 6, "réglage d'origine : 6 répétitions")
+    }
+
     func testDonneesDuVeloGardees() throws {
         var e = entry("velo", step: 5, fmt: "cardioF")
         e.kcal = 250; e.resist = [8, 4]

@@ -56,6 +56,8 @@ final class CoachEngine {
     }
     var isPaused: Bool { paused != nil }
     var inWarmup: Bool { step?.warm ?? false }
+    /// Dernier minuteur du vélo : il finit sur le son de victoire
+    var bikeEnd: Bool { !free && step?.isSegment == true && nextWork == nil }
     /// Minute forte du fractionné : le coach passe en framboise
     var hot: Bool { !free && step?.isSegment == true && step?.hard == true }
 
@@ -462,7 +464,7 @@ final class CoachEngine {
         // Un seul son pour tout le décompte, programmé à l'échantillon près
         if !countdownArmed && Prefs.countdown && left <= 6.2 && left > 0.4 {
             countdownArmed = true
-            SoundKit.shared.countdown(endingAt: e)
+            SoundKit.shared.countdown(endingAt: e, victory: bikeEnd)
         }
         if sec != lastSecond {
             lastSecond = sec
@@ -471,9 +473,13 @@ final class CoachEngine {
         if left <= 0 {
             // Revenu longtemps après la fin : la notification a déjà sonné.
             // Le son de fin fait partie du décompte, sauf pour la voix.
-            let played = countdownArmed && Prefs.choice != .voix
+            let bike = bikeEnd, played = countdownArmed && (bike || Prefs.choice != .voix)
             countdownArmed = false
-            if left > -3 { Haptics.alert(sound: !played) }
+            if left > -3 {
+                Haptics.alert(sound: !played && !bike)
+                // Fin du vélo sans décompte : le jackpot à la place du son de fin
+                if bike && !played && Prefs.sound { SoundKit.shared.jackpot(force: true) }
+            }
             advance()
         }
     }

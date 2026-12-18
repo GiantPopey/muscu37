@@ -152,14 +152,16 @@ final class SoundKit: NSObject, AVAudioPlayerDelegate {
 
     /// Décompte des 5 dernières secondes joué d'un seul tenant : 5 bips à exactement 1 s d'écart, puis le son de fin.
     /// (Des bips lancés un par un partaient chacun avec un retard différent : le rythme semblait s'accélérer.)
-    func countdown(endingAt end: Date) {
+    /// victory : fin du vélo, le jackpot remplace le son de fin (dans le même enregistrement : jamais de chevauchement)
+    func countdown(endingAt end: Date, victory: Bool = false) {
         guard Prefs.sound, Prefs.countdown else { return }
         let c = Prefs.choice, n = Prefs.repeats
         q.async {
             self.countdownPlayer?.stop()
             self.activate(duck: Prefs.duck)
-            let key = "decompte-\(c.file)-\(n)"
-            guard let p = self.player(key, { SoundKit.countdownPCM(final: c == .voix ? nil : SoundKit.repeated(c.file, n)) }) else { return }
+            let key = victory ? "decompte-jackpot" : "decompte-\(c.file)-\(n)"
+            let final = victory ? SoundKit.repeated("jackpot", 1) : (c == .voix ? nil : SoundKit.repeated(c.file, n))
+            guard let p = self.player(key, { SoundKit.countdownPCM(final: final) }) else { return }
             let delay = end.timeIntervalSinceNow - 5
             if delay <= 0 {
                 p.currentTime = min(-delay, max(p.duration - 0.05, 0))
@@ -194,8 +196,8 @@ final class SoundKit: NSObject, AVAudioPlayerDelegate {
     }
 
     /// Son de réussite façon casino (bandeau d'exercice ou d'étape) ; suit le réglage « Son des récompenses »
-    func jackpot() {
-        guard Prefs.rewardSound else { return }
+    func jackpot(force: Bool = false) {
+        guard force || Prefs.rewardSound else { return }
         play("jackpot", duck: false) { SoundKit.repeated("jackpot", 1) }
     }
 
