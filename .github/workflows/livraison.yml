@@ -40,7 +40,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: livraison-${{ github.event_name }}
+  # Un groupe par branche : deux demandes de fusion ouvertes ne s'annulent plus l'une l'autre
+  group: livraison-${{ github.event_name }}-${{ github.head_ref || github.ref }}
   cancel-in-progress: true
 env:
   GH_TOKEN: ${{ github.token }}
