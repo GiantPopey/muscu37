@@ -194,6 +194,14 @@ struct SettingsPage: View {
                 .tint(T.accent)
                 .accessibilityIdentifier("bouton-aide")
             }
+            Section("À propos") {
+                row(L("Version"), "info.circle.fill", AppVersion.texte)
+                    .accessibilityIdentifier("version-app")
+                // Installation par SideStore : la signature expire au bout de 7 jours
+                if let exp = Renouvellement.expiration() {
+                    row(L("Valable jusqu'au"), "clock.arrow.circlepath", exp.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).hour().minute()))
+                }
+            }
         }
         .navigationTitle("Réglages")
         .navigationBarTitleDisplayMode(.inline)
@@ -427,4 +435,11 @@ struct SessionSettingsView: View {
         }
         .navigationTitle("Échauffement et séance")
     }
+}
+
+/// Version affichée dans les réglages : numéro de version et numéro de compilation (lancement de la livraison)
+enum AppVersion {
+    static var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?" }
+    static var build: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?" }
+    static var texte: String { String(localized: "\(version) (compilation \(build))") }
 }

@@ -80,6 +80,13 @@ final class ParcoursTests: XCTestCase {
         let son = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Son du minuteur'")).firstMatch
         XCTAssertTrue(son.waitForExistence(timeout: 5))
         shot("06b-reglages")
+        // À propos : la version de l'app est affichée
+        let version = app.descendants(matching: .any)["version-app"]
+        scrollTo(version)
+        XCTAssertTrue(version.exists, "La version de l'app doit apparaître dans les réglages")
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'compilation'")).firstMatch.exists)
+        var remonte = 0
+        while !son.isHittable && remonte < 6 { app.swipeDown(); remonte += 1 }
         son.tap()
         XCTAssertTrue(app.switches["Son"].waitForExistence(timeout: 5))
         shot("07-son")

@@ -788,3 +788,7 @@
 "2 séances cette semaine : la série est gardée." = "2 workouts this week: the streak is kept.";
 "Repas · Santé" = "Meals · Health";
 "Aucun repas enregistré dans Santé ce jour-là." = "No meals recorded in Health that day.";
+"À propos" = "About";
+"Version" = "Version";
+"Valable jusqu'au" = "Valid until";
+"%@ (compilation %@)" = "%@ (build %@)";
