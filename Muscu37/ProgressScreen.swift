@@ -16,6 +16,11 @@ struct ProgressScreen: View {
     @State private var importText = ""
     @State private var importMsg = ""
     @State private var nutrition: Sante.Nutrition?
+    /// Calendrier : vue (0 jour … 3 année) et date affichée ; les apports de Santé suivent le jour affiché en vue Jour
+    @State private var calView = 2
+    @State private var calAnchor = Date()
+    private var jourApports: Date { calView == 0 ? calAnchor : Date() }
+    private var apportsDuJour: Bool { Calendar.current.isDateInToday(jourApports) }
     @State private var toDelete: LogItem?
     @State private var editLog: LogItem?
     @State private var exportSheet = false
@@ -23,7 +28,7 @@ struct ProgressScreen: View {
     var body: some View {
         NavigationStack {
             List {
-                Section { CalendarCard() }
+                Section { CalendarCard(view: $calView, anchor: $calAnchor) }
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
                 if Sante.enabled { nutritionSection }
@@ -47,7 +52,10 @@ struct ProgressScreen: View {
             .task {
                 guard Sante.enabled else { return }
                 await Sante.shared.syncWeights(into: store)
-                nutrition = await Sante.shared.todayNutrition()
+            }
+            .task(id: D.string(jourApports)) {
+                guard Sante.enabled else { return }
+                nutrition = await Sante.shared.nutrition(on: jourApports)
             }
             .deleteLogConfirmation($toDelete, store: store)
             .sheet(item: $editLog) { l in LogEditor(log: l).environment(store) }
@@ -96,10 +104,12 @@ struct ProgressScreen: View {
                     macro(L("Lipides"), n.fat)
                 }
             } else {
-                Text("Aucun repas enregistré dans Santé aujourd'hui.").foregroundColor(.secondary)
+                Text(apportsDuJour ? L("Aucun repas enregistré dans Santé aujourd'hui.") : L("Aucun repas enregistré dans Santé ce jour-là."))
+                    .foregroundColor(.secondary)
             }
         } header: {
-            Text("Apports du jour · Santé")
+            Text(apportsDuJour ? L("Apports du jour · Santé")
+                               : String(localized: "Apports du \(jourApports.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))) · Santé"))
         } footer: {
             Text("Repris de Santé (ex. CalAI, si son partage vers Santé est activé).")
         }
@@ -250,16 +260,13 @@ struct ProgressScreen: View {
 /// Calendrier des séances : semaine, mois, année
 struct CalendarCard: View {
     @Environment(Store.self) private var store
-    @State private var view = 2
+    @Binding var view: Int
     @State private var toDelete: LogItem?
     @State private var editLog: LogItem?
     /// Date affichée : on recule et on avance dans le temps, ou on choisit une date précise
-    @State private var anchor = Date()
+    @Binding var anchor: Date
     @State private var pickDate = false
     @State private var scroller = false
-    /// Repas du jour affiché (vue Jour), repris de Santé
-    @State private var repas: Sante.Nutrition?
-    @State private var repasCharges = false
     private var cal: Calendar {
         var c = Calendar(identifier: .iso8601)
         c.locale = .current
@@ -357,45 +364,14 @@ struct CalendarCard: View {
         withAnimation(.snappy) { anchor = cal.date(byAdding: unit, value: n, to: anchor) ?? anchor }
     }
 
-    /// Un jour précis : la séance faite (exercices, charges, ressenti) ou ce qui était prévu, puis les repas de Santé
+    /// Un jour précis : la séance faite (exercices, charges, ressenti) ou ce qui était prévu
     private func dayDetail(_ byDate: [String: LogItem]) -> some View {
         let log = byDate[D.string(anchor)]
         let plan = planned(anchor)
         return VStack(alignment: .leading, spacing: 10) {
             dayWorkout(log, plan)
-            if Sante.enabled { dayMeals }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .task(id: D.string(anchor)) {
-            guard Sante.enabled else { return }
-            repasCharges = false
-            repas = await Sante.shared.nutrition(on: anchor)
-            repasCharges = true
-        }
-    }
-
-    /// Repas du jour affiché, repris de Santé (CalAI ou autre app qui y écrit)
-    private var dayMeals: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Divider().padding(.vertical, 4)
-            Text("Repas · Santé").sectionLabel()
-            if let n = repas, !n.isEmpty {
-                Text("\(Int(n.kcal.rounded())) kcal").font(.title2.bold()).monospacedDigit()
-                HStack(spacing: 16) {
-                    ForEach([(L("Protéines"), n.protein), (L("Glucides"), n.carbs), (L("Lipides"), n.fat)], id: \.0) { l, g in
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text("\(Int(g.rounded())) g").font(.headline).monospacedDigit()
-                            Text(l).font(.caption).foregroundStyle(T.sub)
-                        }
-                    }
-                }
-            } else if repasCharges {
-                Text("Aucun repas enregistré dans Santé ce jour-là.").font(.subheadline).foregroundStyle(T.sub)
-            } else {
-                ProgressView()
-            }
-        }
-        .accessibilityIdentifier("repas-du-jour")
     }
 
     @ViewBuilder private func dayWorkout(_ log: LogItem?, _ plan: Day?) -> some View {

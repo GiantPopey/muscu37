@@ -6,6 +6,8 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 ## [2.8.1] – 2026-12-18
 ### Ajouts
 - Réglages, « À propos » : version de l'app et numéro de compilation.
+### Changements
+- Progrès : les repas de Santé ne sont plus dans la carte du calendrier. La section « Apports du jour · Santé » suit le jour ouvert en vue Jour (« Apports du jeu. 17 déc. · Santé ») et revient à aujourd'hui dans les autres vues.
 
 ## [2.8.0] – 2026-12-17
 ### Ajouts
