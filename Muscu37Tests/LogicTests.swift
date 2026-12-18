@@ -1026,4 +1026,16 @@ final class RangsDeTestTests: XCTestCase {
     func testSeancesDeTestAtteignentLeRang10() {
         XCTAssertEqual(Rewards.compute(Store.seancesDeTest(jours: 1150)).rank, 10)
     }
+
+    /// Suppression d'une séance : l'entraînement de Santé est retrouvé même s'il commence ou finit
+    /// quelques secondes à côté de la séance (entraînement en direct), jamais une autre séance du jour
+    func testEntrainementSanteRetrouvePourLaSeance() {
+        let d = Date(timeIntervalSince1970: 1_800_000_000)
+        let s = d, e = d.addingTimeInterval(3600)
+        XCTAssertTrue(Sante.chevauche(s.addingTimeInterval(-40), e.addingTimeInterval(25), s, e), "entraînement en direct décalé de quelques secondes")
+        XCTAssertTrue(Sante.chevauche(s.addingTimeInterval(90), e.addingTimeInterval(-60), s, e))
+        XCTAssertFalse(Sante.chevauche(e.addingTimeInterval(3 * 3600), e.addingTimeInterval(4 * 3600), s, e), "séance du soir : intacte")
+        XCTAssertFalse(Sante.chevauche(s.addingTimeInterval(-2 * 3600), s.addingTimeInterval(-3 * 60), s, e), "séance du matin : intacte")
+    }
+
 }

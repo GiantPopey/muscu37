@@ -6,6 +6,7 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 ## [2.8.2] – 2026-12-18
 ### Corrections
 - Progrès, en anglais : la section des apports s'appelle « Day's intake · Health » au lieu de « Today's intake · Health », puisqu'elle suit le jour ouvert dans le calendrier.
+- Supprimer une séance retire aussi son entraînement de Santé. L'entraînement en direct ne commence ni ne finit à la seconde près comme la séance, et la recherche, trop stricte, ne le trouvait pas. Les entraînements portent maintenant l'identifiant de leur séance ; pour les anciens, l'app cherche celui qui chevauche les horaires de la séance. Les entraînements de séances déjà supprimées restent à effacer à la main dans Santé.
 
 ## [2.8.1] – 2026-12-18
 ### Ajouts

@@ -124,7 +124,10 @@ final class Sante {
 
     /// Enregistre la séance comme entraînement « Musculation » dans Santé.
     @discardableResult
-    func saveWorkout(start: Date, end: Date, title: String) async -> Bool {
+    /// Clé de métadonnée qui relie un entraînement de Santé à sa séance (identifiant de la séance)
+    nonisolated static let cleSeance = "MuscuLog"
+
+    func saveWorkout(start: Date, end: Date, title: String, logId: String) async -> Bool {
         guard Sante.enabled, available, end > start else { return false }
         let cfg = HKWorkoutConfiguration()
         cfg.activityType = .traditionalStrengthTraining
@@ -132,7 +135,7 @@ final class Sante {
         let b = HKWorkoutBuilder(healthStore: store, configuration: cfg, device: .local())
         do {
             try await b.beginCollection(at: start)
-            try await b.addMetadata([HKMetadataKeyWorkoutBrandName: L("Muscu 3/7"), "MuscuSeance": title])
+            try await b.addMetadata([HKMetadataKeyWorkoutBrandName: L("Muscu 3/7"), "MuscuSeance": title, Sante.cleSeance: logId])
             try await b.endCollection(at: end)
             _ = try await b.finishWorkout()
             return true
@@ -141,14 +144,30 @@ final class Sante {
         }
     }
 
-    /// Retire de Santé l'entraînement d'une séance supprimée (seulement ceux écrits par l'app, sur ses horaires)
-    func deleteWorkout(start: Date, end: Date) {
+    /// Retire de Santé l'entraînement d'une séance supprimée, seulement parmi ceux écrits par l'app :
+    /// celui qui porte l'identifiant de la séance, ou, pour les séances d'avant la 2.8.2 (sans identifiant),
+    /// celui qui chevauche ses horaires. L'entraînement en direct commence et finit à quelques secondes près
+    /// de la séance : un intervalle strict le manquait.
+    func deleteWorkout(logId: String, start: Date, end: Date) {
         guard available else { return }
         let pred = NSCompoundPredicate(andPredicateWithSubpredicates: [
-            HKQuery.predicateForSamples(withStart: start.addingTimeInterval(-1), end: end.addingTimeInterval(1), options: [.strictStartDate, .strictEndDate]),
+            HKQuery.predicateForSamples(withStart: start.addingTimeInterval(-15 * 60), end: end.addingTimeInterval(15 * 60), options: []),
             HKQuery.predicateForObjects(from: HKSource.default())
         ])
-        store.deleteObjects(of: HKObjectType.workoutType(), predicate: pred) { _, _, _ in }
+        let q = HKSampleQuery(sampleType: HKObjectType.workoutType(), predicate: pred, limit: 20, sortDescriptors: nil) { [store] _, res, _ in
+            let w = (res ?? []).filter { x in
+                if let id = x.metadata?[Sante.cleSeance] as? String { return id == logId }
+                return Sante.chevauche(x.startDate, x.endDate, start, end)
+            }
+            guard !w.isEmpty else { return }
+            store.delete(w) { _, _ in }
+        }
+        store.execute(q)
+    }
+
+    /// Deux plages horaires se chevauchent (à 2 minutes près)
+    nonisolated static func chevauche(_ a0: Date, _ a1: Date, _ b0: Date, _ b1: Date) -> Bool {
+        a0 < b1.addingTimeInterval(120) && b0 < a1.addingTimeInterval(120)
     }
 
     /// Importe les pesées de Santé dans l'app (une saisie manuelle du même jour reste prioritaire).
@@ -195,7 +214,7 @@ extension Sante {
     /// Arrête l'entraînement tout de suite (une nouvelle séance peut en relancer un aussitôt).
     /// save = false : séance effacée, rien n'est écrit dans Santé. Renvoie true si la séance va être écrite dans Santé.
     @discardableResult
-    func stopLive(save: Bool, title: String = "", at end: Date = Date()) -> Bool {
+    func stopLive(save: Bool, title: String = "", logId: String = "", at end: Date = Date()) -> Bool {
         guard let l = live else { return false }
         live = nil
         guard #available(iOS 26.0, *), let session = l.session as? HKWorkoutSession,
@@ -204,7 +223,7 @@ extension Sante {
         Task {
             do {
                 if save {
-                    try await builder.addMetadata([HKMetadataKeyWorkoutBrandName: L("Muscu 3/7"), "MuscuSeance": title])
+                    try await builder.addMetadata([HKMetadataKeyWorkoutBrandName: L("Muscu 3/7"), "MuscuSeance": title, Sante.cleSeance: logId])
                     try await builder.endCollection(at: max(end, builder.startDate ?? end))
                     _ = try await builder.finishWorkout()
                 } else {
