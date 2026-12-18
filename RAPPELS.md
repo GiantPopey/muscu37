@@ -60,7 +60,7 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 - [x] Nouveaux rangs dans l'esprit JoJo (bébé → M. Olympia, poses de compétition, trophée aux 3 derniers) : 10 personnages + animation de pose au toucher (rangs 4 à 10), intégrés le 15/12, à vérifier sur l'iPhone après le prochain build.
 
 ## Erreurs ouvertes (à vérifier sur l'iPhone après installation)
-- **18/12, v2.9.0 — Vélo : champ kg inutile, fractionné illisible (barre non segmentée, fort/facile pas distingués, « Next » faux), Concentration Fitness restée après la séance.** Corrigé en 2.9.1 (+ calories et résistance facultatives). À revérifier sur l'iPhone, surtout la Concentration Fitness : première séance après installation.
+- **18/12, v2.9.0 — Vélo : champ kg inutile, fractionné illisible (barre non segmentée, fort/facile pas distingués, « Next » faux).** Corrigé en 2.9.1 (+ calories et résistance facultatives). À revérifier sur l'iPhone.
 - ~~15/12, v2.2.0 — Page Rangs, à-coups au défilement.~~ Fermée le 16/12 : « Fluide » sur l'iPhone de Yen.
 - ~~**16/12, v2.3.0 — Repos absents dans les supersets de force.**~~ Fermée le 16/12 : Yen confirme que les repos étaient là avec « Fait » ; c'était bien le glissement qui les sautait. Corrigé (glisser = avancer comme « Fait »). À revérifier au prochain essai sur l'iPhone.
 - ~~**16/12, v2.3.0 — Décocher un exercice ne retirait pas l'XP.**~~ Fermée 16/12 (Yen : OK).

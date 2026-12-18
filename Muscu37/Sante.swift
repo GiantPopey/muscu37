@@ -210,30 +210,6 @@ extension Sante {
     func startLive() {
         guard Sante.enabled, Sante.liveEnabled, available, live == nil else { return }
         guard #available(iOS 26.0, *) else { return }
-        // App relancée pendant la séance : on reprend l'entraînement encore actif au lieu d'en ouvrir un second
-        recoverLive { [self] r in
-            if let r { live = r } else { newLive() }
-        }
-    }
-
-    /// Entraînement resté actif sans que l'app le tienne (app fermée par iOS pendant la séance).
-    /// Sans ça, il n'était jamais arrêté : la Concentration Fitness restait activée après la séance.
-    private func recoverLive(_ done: @escaping @MainActor (LiveSession?) -> Void) {
-        guard #available(iOS 26.0, *) else { return done(nil) }
-        store.recoverActiveWorkoutSession { s, _ in
-            let r = s.map { LiveSession(session: $0, builder: $0.associatedWorkoutBuilder()) }
-            Task { @MainActor in done(r) }
-        }
-    }
-
-    /// Au lancement, hors séance : arrête un entraînement orphelin (sans rien écrire dans Santé)
-    func endOrphanLive() {
-        guard Sante.enabled, available, live == nil else { return }
-        recoverLive { [self] r in if let r, live == nil { end(r, save: false) } }
-    }
-
-    private func newLive() {
-        guard #available(iOS 26.0, *), live == nil else { return }
         let cfg = HKWorkoutConfiguration()
         cfg.activityType = .traditionalStrengthTraining
         cfg.locationType = .indoor
@@ -254,20 +230,10 @@ extension Sante {
     /// save = false : séance effacée, rien n'est écrit dans Santé. Renvoie true si la séance va être écrite dans Santé.
     @discardableResult
     func stopLive(save: Bool, title: String = "", logId: String = "", at end: Date = Date(), kcal: Int? = nil) -> Bool {
-        guard let l = live else {
-            // Entraînement perdu de vue : on l'arrête quand même ; la séance est alors écrite par saveWorkout
-            recoverLive { [self] r in if let r { self.end(r, save: false) } }
-            return false
-        }
+        guard let l = live else { return false }
         live = nil
-        guard #available(iOS 26.0, *), l.session is HKWorkoutSession else { return false }
-        self.end(l, save: save, title: title, logId: logId, at: end, kcal: kcal)
-        return save
-    }
-
-    private func end(_ l: LiveSession, save: Bool, title: String = "", logId: String = "", at end: Date = Date(), kcal: Int? = nil) {
         guard #available(iOS 26.0, *), let session = l.session as? HKWorkoutSession,
-              let builder = l.builder as? HKLiveWorkoutBuilder else { return }
+              let builder = l.builder as? HKLiveWorkoutBuilder else { return false }
         session.end()
         Task {
             do {
@@ -282,6 +248,7 @@ extension Sante {
                 }
             } catch {}
         }
+        return save
     }
 }
 

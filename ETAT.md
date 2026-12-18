@@ -9,7 +9,7 @@ Mis à jour le 18/12/2026. À relire au début de chaque session de travail, et 
 - 2.8.1 : version dans Réglages ; jours de Progrès cliquables ; apports Santé du jour choisi.
 - 2.8.2 : séance supprimée dans l'app = supprimée dans Santé ; « Apports du jour · Santé ».
 - 2.9.0 : étape cardio au vélo (20 min en Haut A, fractionné en Haut B), bonus avant le rang Régulier, compte pour la validité ensuite.
-- 2.9.1 : vélo sans charge, fractionné segmenté (fort/facile), calories et résistance facultatives (calories dans Santé), entraînement Santé orphelin arrêté (Concentration Fitness).
+- 2.9.1 : vélo sans charge, fractionné segmenté (fort/facile), calories et résistance facultatives (calories dans Santé).
 - Détail : CHANGELOG.md.
 
 ## Prochain lot (décidé le 18/12)

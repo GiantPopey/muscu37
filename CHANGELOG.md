@@ -10,7 +10,6 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 - Plus de champ « kg » sur le vélo.
 - Fractionné : la barre de l'étape a une case par morceau, de largeur proportionnelle à sa durée ; minutes fortes en framboise, faciles en encre. Le titre « FORT 3/6 » ou « FACILE 3/6 » et l'anneau prennent la même couleur, et le téléphone vibre au début de chaque minute forte.
 - « Ensuite » annonce le morceau suivant (minute facile, retour au calme), plus directement la fin de l'étape.
-- Concentration Fitness restée active après la séance : un entraînement resté ouvert dans Santé (app fermée par iOS pendant la séance) est repris s'il faut continuer, et arrêté sinon.
 
 ## [2.9.0] – 2026-12-18
 ### Ajouts
