@@ -570,6 +570,7 @@ struct ExerciseLine: View {
     let onResult: () -> Void
     private var key: String { x + "|" + fmt }
     private var missingId: String { dayId + "|" + week + "|" + key }
+    private var cardio: Bool { fmt.hasPrefix("cardio") }
 
     var body: some View {
         let d = store.draft(dayId, week)
@@ -596,6 +597,8 @@ struct ExerciseLine: View {
                     .lineLimit(2)
             }
             Spacer(minLength: 4)
+            // Cardio : pas de charge ; calories et résistance se notent en fin d'étape
+            if !cardio {
             TextField("kg", value: kg, format: .number.precision(.fractionLength(0...1)))
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
@@ -607,6 +610,7 @@ struct ExerciseLine: View {
                 .accessibilityLabel(missing ? Text("Charge à renseigner pour \(P.name(real))") : Text("Charge de \(P.name(real))"))
                 .accessibilityIdentifier("kg-\(x)")
             Text("kg").font(.caption).foregroundStyle(missing ? T.accent : T.sub)
+            }
         }
         .padding(.vertical, 8)
         .overlay(alignment: .bottomTrailing) {
@@ -625,13 +629,25 @@ struct ExerciseLine: View {
         case "part": s = L("En partie") + (r?.last.map { " · " + $0.map(String.init).joined(separator: " / ") } ?? "")
         case "skip": s = L("Non fait") + (r?.why.map { " · " + L($0).lowercased() } ?? "")
         default:
-            if let l = last { s = String(localized: "Dernière fois (\(D.label(l.date))) : \(nf(l.entry.kg)) kg") }
+            if cardio { s = last.map { Self.cardioNote($0.entry) + " · " + D.label($0.date) } ?? L("Calories et résistance : à noter en fin d'étape, si tu veux") }
+            else if let l = last { s = String(localized: "Dernière fois (\(D.label(l.date))) : \(nf(l.entry.kg)) kg") }
             else if P.defaults[x] != nil { s = L("Charge de départ, à ajuster") }
             else { s = L("Pas encore de charge notée") }
         }
         if swapped { s = String(localized: "Remplace \(P.name(x)) · ") + s }
+        if cardio { return s }
         if P.uni.contains(x) && r == nil { s += L(" · 1 côté à la fois") }
         return s
+    }
+}
+
+extension ExerciseLine {
+    /// « Résistance 8 / 4 · 250 kcal », ou « 20 min » si rien n'a été noté
+    static func cardioNote(_ e: Entry) -> String {
+        var p: [String] = []
+        if let r = e.resist, !r.isEmpty { p.append(String(localized: "Résistance \(r.map(String.init).joined(separator: " / "))")) }
+        if let k = e.kcal { p.append("\(k) kcal") }
+        return p.isEmpty ? L("20 min") : p.joined(separator: " · ")
     }
 }
 

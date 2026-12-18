@@ -49,7 +49,11 @@ final class CoachEngine {
 
     var step: Step? { at < steps.count ? steps[at] : nil }
     var isRest: Bool { step.map { !$0.work } ?? false }
-    var nextWork: Step? { steps.dropFirst(at + 1).first { $0.work } }
+    var nextWork: Step? {
+        // Cardio : le morceau suivant (minute facile, retour au calme…), pas directement la fin de l'étape
+        if let s = step, s.isSegment, at + 1 < steps.count { return steps[at + 1] }
+        return steps.dropFirst(at + 1).first { $0.work }
+    }
     var isPaused: Bool { paused != nil }
     var inWarmup: Bool { step?.warm ?? false }
 
@@ -165,11 +169,11 @@ final class CoachEngine {
     }
 
     /// Séries de l'étape (échauffement compris), sans les repos
-    var seriesIndices: [Int] { steps.indices.filter { steps[$0].work || steps[$0].warm } }
+    var seriesIndices: [Int] { steps.indices.filter { steps[$0].work || steps[$0].warm || steps[$0].isSegment } }
     /// Série en cours ; pendant un repos, c'est la série qui suit (celle d'avant est faite)
     var currentSeries: Int {
         let w = seriesIndices
-        if isRest, !(step?.warm ?? false) { return w.first { $0 > at } ?? (w.last ?? 0) + 1 }
+        if isRest, let s = step, !s.warm, !s.isSegment { return w.first { $0 > at } ?? (w.last ?? 0) + 1 }
         return w.last { $0 <= at } ?? 0
     }
 
@@ -302,6 +306,7 @@ final class CoachEngine {
             restTotal = 0
             scheduleIdleNotif()
         } else {
+            if s.hard && !keepEnd { Haptics.alert(sound: false) }
             restTotal = max(Double(s.secs), paused ?? 0, end.map { $0.timeIntervalSinceNow } ?? 0)
             if !keepEnd { end = Date().addingTimeInterval(Double(s.secs)); paused = nil; restTotal = Double(s.secs) }
             scheduleNotif()
@@ -478,7 +483,7 @@ final class CoachEngine {
         let next = nextWork.map { String(localized: "Ensuite : ") + "\(P.name($0.ex)) · \($0.label)" } ?? (free ? "" : String(localized: "Fin de l'étape"))
         return CoachAttributes.ContentState(
             rest: rest,
-            title: rest ? (free ? String(localized: "Minuteur") : (step?.warm == true ? step?.label ?? "" : String(localized: "Repos"))) : P.name(step?.ex ?? ""),
+            title: rest ? (free ? String(localized: "Minuteur") : (step.map { $0.warm || $0.isSegment } == true ? step?.label ?? "" : String(localized: "Repos"))) : P.name(step?.ex ?? ""),
             detail: rest ? next : (step?.label ?? ""),
             end: paused == nil ? end : nil,
             paused: paused,

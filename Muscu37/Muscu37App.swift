@@ -112,6 +112,8 @@ struct Muscu37App: App {
                         let e = CoachEngine.shared
                         if e.active, !e.free, !store.draft(e.dayId, e.week).isOpen() { e.quit() }
                         if !e.active { store.closeStaleDrafts() }
+                        // Aucune séance en cours : un entraînement resté actif (Concentration Fitness) est arrêté
+                        if !e.active && !store.data.drafts.values.contains(where: { $0.isOpen() }) { Sante.shared.endOrphanLive() }
                         RappelPlanner.reschedule(store.data.rappels)
                         Relances.reschedule(store)
                         Renouvellement.reschedule()

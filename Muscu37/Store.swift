@@ -27,6 +27,9 @@ struct Entry: Codable, Hashable {
     var kg0: Double? = nil
     /// Coché après l'enregistrement : compte dans l'historique, sans record
     var late: Bool? = nil
+    /// Cardio, facultatif : calories affichées par l'appareil, résistance (allure tranquille ; ou forte puis facile)
+    var kcal: Int? = nil
+    var resist: [Int]? = nil
 
     init(ex: String, fmt: String, kg: Double, ok: Bool, step: Int? = nil, res: String? = nil,
          last: [Int]? = nil, why: String? = nil, feel: Int? = nil, fast: Bool? = nil, decl: Bool? = nil) {
@@ -49,6 +52,8 @@ struct Entry: Codable, Hashable {
         extra = try? c.decode(Bool.self, forKey: .extra)
         kg0 = try? c.decode(Double.self, forKey: .kg0)
         late = try? c.decode(Bool.self, forKey: .late)
+        kcal = try? c.decode(Int.self, forKey: .kcal)
+        resist = try? c.decode([Int].self, forKey: .resist)
     }
     /// Charge qui compte pour les records
     var recordKg: Double { min(kg, kg0 ?? kg) }
@@ -57,6 +62,8 @@ struct Entry: Codable, Hashable {
 }
 
 struct LogItem: Codable, Identifiable, Hashable {
+    /// Calories notées sur les étapes de cardio (nil si aucune)
+    var kcal: Int? { let k = entries.compactMap(\.kcal).reduce(0, +); return k > 0 ? k : nil }
     var id: String
     var date: String
     var day: String
@@ -116,6 +123,8 @@ struct ExRes: Codable, Hashable {
     var last: [Int]? = nil
     var why: String? = nil
     var feel: Int? = nil
+    var kcal: Int? = nil
+    var resist: [Int]? = nil
 }
 
 struct Draft: Codable {
@@ -577,8 +586,8 @@ final class Store {
             log.id = uniqueLogId(log.id)
             log.auto = true
             // Séance fermée au bout de 6 h : l'entraînement s'arrête à la dernière action notée
-            let title = "\(P.day(day).nameL) · \(P.day(day).titleL)", end = log.end ?? Date(), id = log.id
-            if Store.onMain(false, { Sante.shared.stopLive(save: true, title: title, logId: id, at: end) }) { log.live = true }
+            let title = "\(P.day(day).nameL) · \(P.day(day).titleL)", end = log.end ?? Date(), id = log.id, kcal = log.kcal
+            if Store.onMain(false, { Sante.shared.stopLive(save: true, title: title, logId: id, at: end, kcal: kcal) }) { log.live = true }
             data.logs.append(log)
             data.summary = log.id
             advanceCycle(after: log)
@@ -606,8 +615,8 @@ final class Store {
         // Deuxième séance du même jour : gardée à côté de la première, jamais à sa place
         log.id = uniqueLogId(log.id)
         // Entraînement en direct : arrêté et écrit dans Santé avec l'identifiant de la séance (la fin de séance ne l'écrit pas une 2e fois)
-        let title = "\(day.nameL) · \(day.titleL)", end = log.end ?? Date(), id = log.id
-        if Store.onMain(false, { Sante.shared.stopLive(save: true, title: title, logId: id, at: end) }) { log.live = true }
+        let title = "\(day.nameL) · \(day.titleL)", end = log.end ?? Date(), id = log.id, kcal = log.kcal
+        if Store.onMain(false, { Sante.shared.stopLive(save: true, title: title, logId: id, at: end, kcal: kcal) }) { log.live = true }
         data.logs.append(log)
         advanceCycle(after: log)
         if data.coach?.day == day.id { data.coach = nil }
@@ -794,6 +803,8 @@ final class Store {
                 entries.append(Entry(ex: real, fmt: f, kg: kg, ok: r.state == "ok", step: i, res: r.state,
                                      last: r.last, why: r.why, feel: r.feel, fast: fast && r.state != "skip" ? true : nil,
                                      decl: declared && !d.confirmed ? true : nil))
+                entries[entries.count - 1].kcal = r.kcal
+                entries[entries.count - 1].resist = r.resist
             }
         }
         var log = LogItem(id: date + "-" + day.id, date: date, day: day.id, week: week, entries: entries)
@@ -1122,8 +1133,11 @@ final class Store {
             let why = e.why.map { cleanText($0, max: 40) }.flatMap { $0.isEmpty ? nil : $0 }
             let feel = e.feel.flatMap { (0...4).contains($0) ? $0 : nil }
             let step = e.step.flatMap { (0...30).contains($0) ? $0 : nil }
-            return Entry(ex: e.ex, fmt: e.fmt, kg: kg, ok: res.map { $0 == "ok" } ?? e.ok, step: step,
-                         res: res, last: last, why: why, feel: feel)
+            var x = Entry(ex: e.ex, fmt: e.fmt, kg: kg, ok: res.map { $0 == "ok" } ?? e.ok, step: step,
+                          res: res, last: last, why: why, feel: feel)
+            x.kcal = e.kcal.flatMap { (1...5000).contains($0) ? $0 : nil }
+            x.resist = e.resist.map { Array($0.prefix(2).map { min(max($0, 0), 100) }) }
+            return x
         }
         return LogItem(id: l.date + "-" + l.day, date: l.date, day: l.day, week: l.week, entries: entries)
     }
