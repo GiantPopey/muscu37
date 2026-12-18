@@ -108,8 +108,7 @@ struct ProgressScreen: View {
                     .foregroundColor(.secondary)
             }
         } header: {
-            Text(apportsDuJour ? L("Apports du jour · Santé")
-                               : String(localized: "Apports du \(jourApports.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))) · Santé"))
+            Text("Apports du jour · Santé")
         } footer: {
             Text("Repris de Santé (ex. CalAI, si son partage vers Santé est activé).")
         }
