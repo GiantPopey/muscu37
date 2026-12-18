@@ -22,12 +22,14 @@ final class Sante {
     private let fat = HKQuantityType(.dietaryFatTotal)
     /// Fréquence cardiaque (montre) : confirme une séance déclarée après coup
     private let heart = HKQuantityType(.heartRate)
+    /// Calories dépensées (cardio, saisies depuis l'appareil)
+    private let brule = HKQuantityType(.activeEnergyBurned)
 
     /// Affiche la demande d'autorisation d'iOS. Renvoie nil si c'est bon, sinon la raison du refus en clair.
     func requestAccess() async -> String? {
         guard available else { return L("Santé n'est pas disponible sur cet appareil.") }
         do {
-            try await store.requestAuthorization(toShare: [HKObjectType.workoutType()],
+            try await store.requestAuthorization(toShare: [HKObjectType.workoutType(), brule],
                                                  read: [mass, kcal, prot, carbs, fat, heart, HKObjectType.workoutType()])
             return nil
         } catch {
@@ -127,7 +129,7 @@ final class Sante {
 
     /// Enregistre la séance comme entraînement « Musculation » dans Santé.
     @discardableResult
-    func saveWorkout(start: Date, end: Date, title: String, logId: String) async -> Bool {
+    func saveWorkout(start: Date, end: Date, title: String, logId: String, kcal: Int? = nil) async -> Bool {
         guard Sante.enabled, available, end > start else { return false }
         let cfg = HKWorkoutConfiguration()
         cfg.activityType = .traditionalStrengthTraining
@@ -136,12 +138,20 @@ final class Sante {
         do {
             try await b.beginCollection(at: start)
             try await b.addMetadata([HKMetadataKeyWorkoutBrandName: L("Muscu 3/7"), "MuscuSeance": title, Sante.cleSeance: logId])
+            if let k = energy(kcal, start: start, end: end, logId: logId) { try? await b.addSamples([k]) }
             try await b.endCollection(at: end)
             _ = try await b.finishWorkout()
             return true
         } catch {
             return false
         }
+    }
+
+    /// Calories notées par l'utilisateur (affichées par le vélo), rattachées à la séance par son identifiant
+    private func energy(_ kcal: Int?, start: Date, end: Date, logId: String) -> HKQuantitySample? {
+        guard let kcal, kcal > 0, end > start else { return nil }
+        return HKQuantitySample(type: brule, quantity: HKQuantity(unit: .kilocalorie(), doubleValue: Double(kcal)),
+                                start: start, end: end, metadata: [Sante.cleSeance: logId])
     }
 
     /// Retire de Santé l'entraînement d'une séance supprimée, seulement parmi ceux écrits par l'app :
@@ -163,6 +173,11 @@ final class Sante {
             store.delete(w) { _, _ in }
         }
         store.execute(q)
+        let kq = HKSampleQuery(sampleType: brule, predicate: HKQuery.predicateForObjects(withMetadataKey: Sante.cleSeance, allowedValues: [logId]),
+                               limit: 20, sortDescriptors: nil) { [store] _, res, _ in
+            if let r = res, !r.isEmpty { store.delete(r) { _, _ in } }
+        }
+        store.execute(kq)
     }
 
     /// Deux plages horaires se chevauchent (à 2 minutes près)
@@ -214,7 +229,7 @@ extension Sante {
     /// Arrête l'entraînement tout de suite (une nouvelle séance peut en relancer un aussitôt).
     /// save = false : séance effacée, rien n'est écrit dans Santé. Renvoie true si la séance va être écrite dans Santé.
     @discardableResult
-    func stopLive(save: Bool, title: String = "", logId: String = "", at end: Date = Date()) -> Bool {
+    func stopLive(save: Bool, title: String = "", logId: String = "", at end: Date = Date(), kcal: Int? = nil) -> Bool {
         guard let l = live else { return false }
         live = nil
         guard #available(iOS 26.0, *), let session = l.session as? HKWorkoutSession,
@@ -223,8 +238,10 @@ extension Sante {
         Task {
             do {
                 if save {
+                    let e = max(end, builder.startDate ?? end)
                     try await builder.addMetadata([HKMetadataKeyWorkoutBrandName: L("Muscu 3/7"), "MuscuSeance": title, Sante.cleSeance: logId])
-                    try await builder.endCollection(at: max(end, builder.startDate ?? end))
+                    if let k = energy(kcal, start: builder.startDate ?? e, end: e, logId: logId) { try? await builder.addSamples([k]) }
+                    try await builder.endCollection(at: e)
                     _ = try await builder.finishWorkout()
                 } else {
                     builder.discardWorkout()

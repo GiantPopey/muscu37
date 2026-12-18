@@ -60,6 +60,10 @@ struct Step: Hashable {
     var warm: Bool = false
     /// Charge conseillée pour une série d'approche
     var kg: Double? = nil
+    /// Cardio : minute forte du fractionné
+    var hard: Bool = false
+    /// Morceau minuté d'une étape de cardio (un repos qui porte l'exercice)
+    var isSegment: Bool { !work && !ex.isEmpty }
 }
 
 struct Day: Codable, Identifiable, Hashable {
@@ -321,16 +325,17 @@ enum P {
         }
         // Cardio : minuteurs enchaînés (allure tranquille, ou fractionné), puis on valide l'étape
         if b.kind == .cardio {
-            let n = name(first)
+            // Morceaux minutés : des repos qui portent l'exercice, pour avoir chacun leur case dans la barre
+            func seg(_ sec: Int, _ l: String, hard: Bool = false) { s.append(Step(work: false, ex: first, label: l, secs: sec, hard: hard)) }
             if b.fractionne {
-                r(4 * 60, String(localized: "\(n) · échauffement"))
+                seg(4 * 60, L("Échauffement"))
                 for i in 1...6 {
-                    r(60, String(localized: "\(n) · fort \(i)/6"))
-                    r(60, String(localized: "\(n) · facile \(i)/6"))
+                    seg(60, String(localized: "Fort \(i)/6"), hard: true)
+                    seg(60, String(localized: "Facile \(i)/6"))
                 }
-                r(4 * 60, String(localized: "\(n) · retour au calme"))
+                seg(4 * 60, L("Retour au calme"))
             } else {
-                r(20 * 60, String(localized: "\(n) · allure tranquille"))
+                seg(20 * 60, L("Allure tranquille"))
             }
             w(first, L("20 min de vélo faites"))
             return s

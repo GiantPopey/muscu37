@@ -3,6 +3,14 @@
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec son empreinte SHA-256.
 
+## [2.9.1] – 2026-12-18
+### Ajouts
+- Fin de l'étape vélo : calories affichées par le vélo et résistance (forte et facile en fractionné), facultatives ; la valeur de la dernière fois sert de repère. Les calories partent dans Santé avec la séance (et en sont retirées si la séance est supprimée).
+### Corrections
+- Plus de champ « kg » sur le vélo.
+- Fractionné : la barre de l'étape a une case par morceau, de largeur proportionnelle à sa durée ; minutes fortes en framboise, faciles en encre. Le titre « FORT 3/6 » ou « FACILE 3/6 » et l'anneau prennent la même couleur, et le téléphone vibre au début de chaque minute forte.
+- « Ensuite » annonce le morceau suivant (minute facile, retour au calme), plus directement la fin de l'étape.
+
 ## [2.9.0] – 2026-12-18
 ### Ajouts
 - Étape cardio en fin de Haut A et Haut B : 20 minutes de vélo d'appartement, à allure tranquille (Haut A) ou en fractionné (Haut B : 4 min d'échauffement, 6 × [1 min fort, 1 min facile], 4 min de retour au calme). Le coach enchaîne les minuteurs, puis on valide l'étape.

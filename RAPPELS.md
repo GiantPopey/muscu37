@@ -6,6 +6,7 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 - [ ] **Dire « grill me » avant de commencer.** Claude te pose les questions numérotées, avec sa réponse recommandée, jusqu'à ce que tout soit clair. Il ne code qu'ensuite. Si tu oublies, Claude te le propose.
 
 ## À faire maintenant
+- [ ] **Ne pas réinstaller une version antérieure à 2.9.0** tant que le lot « retour arrière sûr » n'est pas livré : elle ne lit pas l'étape cardio et repartirait de données vides.
 - [x] **LocalDevVPN installé** (AltStore PAL, source https://localdevvpn-repo.surge.sh/repo.json) — ne jamais le supprimer, déchargement des apps désactivé.
 - [x] **Santé fonctionne** (15/12/2026) avec SideStore HK (Nightly cd260851) + Muscu 3/7 v2.1.0.
 - [ ] **Réimporter la sauvegarde** dans la nouvelle app si ce n'est pas fait, puis supprimer l'ancienne app. **Avant toute réinstallation** : exporter ses données (Progrès › Sauvegarde), puis les réimporter dans la nouvelle app.
@@ -59,6 +60,7 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 - [x] Nouveaux rangs dans l'esprit JoJo (bébé → M. Olympia, poses de compétition, trophée aux 3 derniers) : 10 personnages + animation de pose au toucher (rangs 4 à 10), intégrés le 15/12, à vérifier sur l'iPhone après le prochain build.
 
 ## Erreurs ouvertes (à vérifier sur l'iPhone après installation)
+- **18/12, v2.9.0 — Vélo : champ kg inutile, fractionné illisible (barre non segmentée, fort/facile pas distingués, « Next » faux).** Corrigé en 2.9.1 (+ calories et résistance facultatives). À revérifier sur l'iPhone.
 - ~~15/12, v2.2.0 — Page Rangs, à-coups au défilement.~~ Fermée le 16/12 : « Fluide » sur l'iPhone de Yen.
 - ~~**16/12, v2.3.0 — Repos absents dans les supersets de force.**~~ Fermée le 16/12 : Yen confirme que les repos étaient là avec « Fait » ; c'était bien le glissement qui les sautait. Corrigé (glisser = avancer comme « Fait »). À revérifier au prochain essai sur l'iPhone.
 - ~~**16/12, v2.3.0 — Décocher un exercice ne retirait pas l'XP.**~~ Fermée 16/12 (Yen : OK).

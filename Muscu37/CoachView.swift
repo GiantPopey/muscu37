@@ -323,10 +323,12 @@ struct CoachView: View {
     private func restView(_ s: Step) -> some View {
         VStack(spacing: 8) {
             // Ce qui se passe maintenant en gros (repos, échauffement) ; la suite en petit, pour ne pas croire que l'exercice dure
-            Text(engine.free ? String(localized: "Minuteur") : s.label).font(T.display(44)).textCase(.uppercase)
-                .foregroundStyle(T.accent).lineLimit(1).minimumScaleFactor(0.5).padding(.horizontal, 20)
+            // Fractionné : minute forte en framboise, minute facile en encre, reconnaissables sans lire
+            let tint = s.isSegment && !s.hard ? T.ink : T.accent
+            Text(engine.free ? String(localized: "Minuteur") : s.label).font(T.display(s.isSegment ? 64 : 44)).textCase(.uppercase)
+                .foregroundStyle(tint).lineLimit(1).minimumScaleFactor(0.5).padding(.horizontal, 20)
             if let n = engine.nextWork {
-                Text(String(localized: "Ensuite : ") + P.name(n.ex) + " · " + n.label)
+                Text(String(localized: "Ensuite : ") + (n.isSegment ? n.label + " · " + mmss(Double(n.secs)) : P.name(n.ex) + " · " + n.label))
                     .font(.subheadline.weight(.bold)).foregroundStyle(T.ink)
                     .multilineTextAlignment(.center).lineLimit(2).padding(.horizontal, 24)
             }
@@ -339,7 +341,7 @@ struct CoachView: View {
                 ZStack {
                     Circle().stroke(Color(hex: 0xE4E4E0), lineWidth: 9)
                     Circle().trim(from: 0, to: CGFloat(min(max(frac, 0), 1)))
-                        .stroke(T.accent, style: StrokeStyle(lineWidth: left <= 5 && left > 0 ? 12 : 9, lineCap: .round))
+                        .stroke(tint, style: StrokeStyle(lineWidth: left <= 5 && left > 0 ? 12 : 9, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                     VStack(spacing: 6) {
                         Text(mmss(left)).font(.system(size: engine.inWarmup ? 64 : 80, weight: left <= 5 && left > 0 ? .semibold : .thin).monospacedDigit())
@@ -546,12 +548,17 @@ struct StepProgressBar: View {
         // Une case par série (les repos n'ont pas de case) : faite, en cours, à faire
         let works = engine.seriesIndices
         let current = engine.currentSeries
-        HStack(spacing: works.count > 16 ? 2 : 3) {
+        // Cardio : chaque morceau prend une largeur proportionnelle à sa durée (en minutes)
+        let weight = { (i: Int) in CGFloat(engine.steps[i].isSegment ? max(1, engine.steps[i].secs / 60) : 1) }
+        let total = works.map(weight).reduce(0, +)
+        let gap: CGFloat = works.count > 16 ? 2 : 3
+        GeometryReader { geo in HStack(spacing: gap) {
             ForEach(works, id: \.self) { i in
                 Capsule()
-                    .fill(i < current ? T.ink : (i == current ? T.accent : Color(hex: 0xE4E4E0)))
+                    .fill(color(i, current))
                     .frame(height: compact ? 3 : (i == current ? 8 : 6))
-                    .frame(maxWidth: .infinity, minHeight: compact ? 3 : 28)
+                    .frame(width: max(2, (geo.size.width - gap * CGFloat(works.count - 1)) * weight(i) / max(total, 1)))
+                    .frame(minHeight: compact ? 3 : 28)
                     .contentShape(Rectangle())
                     .onTapGesture { Haptics.tap(); onPick(i) }
                     .accessibilityElement()
@@ -560,8 +567,16 @@ struct StepProgressBar: View {
                     .accessibilityAddTraits(.isButton)
                     .accessibilityIdentifier("serie-\(i)")
             }
-        }
+        } }
+        .frame(height: compact ? 3 : 28)
         .animation(.snappy, value: current)
+    }
+
+    /// Faite, en cours, à faire ; en fractionné, la minute forte reste framboise et la facile encre
+    private func color(_ i: Int, _ current: Int) -> Color {
+        let s = engine.steps[i]
+        guard s.isSegment else { return i < current ? T.ink : (i == current ? T.accent : Color(hex: 0xE4E4E0)) }
+        return (s.hard ? T.accent : T.ink).opacity(i == current ? 1 : (i < current ? 0.25 : 0.45))
     }
 }
 
@@ -581,7 +596,7 @@ struct SeriesSheet: View {
                     .font(.caption.weight(.heavy)).textCase(.uppercase)
                     .foregroundStyle(index < current ? T.ok : (index == current ? T.accent : T.sub))
                 Text(s.warm ? s.label : P.name(s.ex)).font(T.display(30)).foregroundStyle(T.ink).lineLimit(2).minimumScaleFactor(0.7)
-                if s.work { Text(s.label).font(.headline).foregroundStyle(T.ink) }
+                if s.work || s.isSegment { Text(s.label).font(.headline).foregroundStyle(T.ink) }
                 Spacer(minLength: 0)
                 if redo {
                     // Recommencer cette série précisément : elle ne compte qu'une fois

@@ -25,6 +25,18 @@ final class CardioTests: XCTestCase {
         XCTAssertEqual(timers, [240] + Array(repeating: 60, count: 12) + [240], "4 min, 6 × (1 fort, 1 facile), 4 min")
         XCTAssertEqual(timers.reduce(0, +), 20 * 60)
         XCTAssertEqual(P.fmt(P.cardio(fractionne: true), upper: true, week: "A"), "cardioF")
+        // Chaque morceau a sa case dans la barre ; seules les minutes fortes sont marquées
+        XCTAssertTrue(f.filter { !$0.work }.allSatisfy(\.isSegment))
+        XCTAssertEqual(f.map(\.hard), [false] + Array(repeating: [true, false], count: 6).flatMap { $0 } + [false, false])
+    }
+
+    func testDonneesDuVeloGardees() throws {
+        var e = entry("velo", step: 5, fmt: "cardioF")
+        e.kcal = 250; e.resist = [8, 4]
+        let back = try JSONDecoder().decode(Entry.self, from: JSONEncoder().encode(e))
+        XCTAssertEqual(back.kcal, 250)
+        XCTAssertEqual(back.resist, [8, 4])
+        XCTAssertEqual(LogItem(id: "x", date: "2026-12-18", day: "jeu", week: "A", entries: [back]).kcal, 250)
     }
 
     func testCardioSansVolumeNiEchauffement() {

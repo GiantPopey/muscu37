@@ -299,6 +299,10 @@ struct StepFeelSheet: View {
     let onDone: (Int) -> Void
     @State private var feels: [String: Int] = [:]
     @State private var states: [String: String] = [:]
+    /// Cardio, facultatif : calories de l'appareil, résistance (forte puis facile en fractionné)
+    @State private var kcal: Int?
+    @State private var r1: Int?
+    @State private var r2: Int?
 
     private var day: Day { P.day(target.day) }
     private var block: Block? {
@@ -333,7 +337,16 @@ struct StepFeelSheet: View {
                                 Image(systemName: P.icon(real)).foregroundStyle(T.accent)
                                 Text(P.name(real)).font(.headline)
                                 Spacer()
-                                Text("\(nf(d.kg[x + "|" + fmt] ?? store.startKg(real, fmt) ?? 0)) kg").font(.subheadline.monospacedDigit()).foregroundStyle(T.sub)
+                                if block?.kind != .cardio {
+                                    Text("\(nf(d.kg[x + "|" + fmt] ?? store.startKg(real, fmt) ?? 0)) kg").font(.subheadline.monospacedDigit()).foregroundStyle(T.sub)
+                                }
+                            }
+                            if let b = block, b.kind == .cardio {
+                                let last = store.last(real, fmt)?.entry
+                                let fr = b.fractionne
+                                number(L("Calories (kcal)"), $kcal, last?.kcal, id: "kcal")
+                                number(fr ? L("Résistance minutes fortes") : L("Résistance"), $r1, last?.resist?.first, id: "resistance")
+                                if fr { number(L("Résistance minutes faciles"), $r2, last?.resist?.dropFirst().first, id: "resistance-facile") }
                             }
                             Picker("Résultat", selection: Binding(get: { states[x] ?? "ok" }, set: { states[x] = $0 })) {
                                 Text("Tout réussi").tag("ok")
@@ -356,6 +369,19 @@ struct StepFeelSheet: View {
         }
     }
 
+    /// Champ chiffré facultatif ; la valeur de la dernière fois sert de repère
+    private func number(_ title: String, _ v: Binding<Int?>, _ last: Int?, id: String) -> some View {
+        HStack {
+            Text(title).font(.subheadline)
+            Spacer()
+            TextField(last.map { String(localized: "\($0) la dernière fois") } ?? L("Facultatif"), value: v, format: .number)
+                .keyboardType(.numberPad).multilineTextAlignment(.trailing)
+                .font(.body.monospacedDigit().weight(.semibold)).frame(maxWidth: 170)
+                .accessibilityIdentifier(id)
+        }
+        .padding(.vertical, 4)
+    }
+
     private func save(fmt: String) {
         var dd = store.draft(target.day, target.week)
         var results: [String] = []
@@ -364,6 +390,13 @@ struct StepFeelSheet: View {
             let s = states[x] ?? "ok"
             let old = dd.res[k]
             dd.res[k] = ExRes(state: s, last: s == "part" ? (old?.last ?? [7, 6]) : nil, why: nil, feel: feels[x])
+            if block?.kind == .cardio {
+                dd.res[k]?.kcal = kcal.flatMap { (1...5000).contains($0) ? $0 : nil }
+                let r = [r1, r2].prefix(block?.fractionne == true ? 2 : 1)
+                dd.res[k]?.resist = r.allSatisfy { $0 == nil } ? nil : r.map { min(max($0 ?? 0, 0), 100) }
+                // Calories envoyées dans Santé avec la séance : iOS ne demande que l'autorisation qui manque
+                if kcal != nil && Sante.enabled { Task { _ = await Sante.shared.requestAccess() } }
+            }
             results.append(s)
         }
         var xp = 0
