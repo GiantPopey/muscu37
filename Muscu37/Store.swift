@@ -219,6 +219,8 @@ struct DataFile: Codable {
     var achatsGlacons: [Date] = []
     /// Semaines de décharge acceptées (lundi « aaaa-mm-jj »)
     var decharges: [String] = []
+    /// Étape cardio déjà ajoutée au programme modifié (2.9.0), une seule fois : on ne la remet pas si elle est retirée
+    var cardioAjoute = false
 
     init() {}
     init(from decoder: Decoder) throws {
@@ -248,6 +250,7 @@ struct DataFile: Codable {
         summary = try? c.decode(String.self, forKey: .summary)
         achatsGlacons = (try? c.decode([Date].self, forKey: .achatsGlacons)) ?? []
         decharges = ((try? c.decode([String].self, forKey: .decharges)) ?? []).filter { $0.count == 10 }
+        cardioAjoute = (try? c.decode(Bool.self, forKey: .cardioAjoute)) ?? false
     }
 }
 
@@ -381,6 +384,16 @@ final class Store {
 
     func applyProgram() {
         P.custom = data.customEx
+        // 2.9.0 : programme modifié avant l'arrivée du cardio : on ajoute une fois le vélo en fin de Haut A et Haut B
+        if !data.cardioAjoute {
+            data.cardioAjoute = true
+            if var prog = data.program {
+                for i in prog.indices where ["lun", "jeu"].contains(prog[i].id) && !prog[i].plan.contains(where: { $0.kind == .cardio }) {
+                    prog[i].plan.append(P.cardio(fractionne: prog[i].id == "jeu"))
+                }
+                data.program = prog
+            }
+        }
         let p = (data.program ?? P.defaultDays).filter { d in P.defaultDays.contains { $0.id == d.id } }
         P.program = p.count == P.defaultDays.count ? p : P.defaultDays
     }

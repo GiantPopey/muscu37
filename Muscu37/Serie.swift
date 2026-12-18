@@ -73,11 +73,47 @@ enum Series {
         return max(notees, plan)
     }
 
-    /// Séance valide : au moins la moitié des étapes faites (une étape validée trop vite ne compte pas)
-    static func valide(_ l: LogItem, prevues: (LogItem) -> Int = Series.prevues) -> Bool {
-        let faites = Set(l.entries.filter { $0.extra != true && $0.fast != true && $0.result != "skip" }.compactMap(\.step)).count
+    /// Séance valide : au moins la moitié des étapes faites (une étape validée trop vite ne compte pas).
+    /// `cardioCompte` faux (avant le rang Régulier) : l'étape cardio est un bonus, elle ne compte ni dans les étapes
+    /// prévues ni dans les étapes faites.
+    static func valide(_ l: LogItem, prevues: (LogItem) -> Int = Series.prevues, cardioCompte: Bool = true) -> Bool {
+        let utiles = l.entries.filter { $0.extra != true && (cardioCompte || !P.cardioEx.contains($0.ex)) }
+        let faites = Set(utiles.filter { $0.fast != true && $0.result != "skip" }.compactMap(\.step)).count
         guard faites > 0 else { return false }
-        return faites * 2 >= prevues(l)
+        let cardio = cardioCompte ? 0 : max(Set(l.entries.filter { P.cardioEx.contains($0.ex) }.compactMap(\.step)).count,
+                                            P.days.first { $0.id == l.day }?.blocks(l.week, on: l.date).filter { $0.kind == .cardio }.count ?? 0)
+        return faites * 2 >= prevues(l) - cardio
+    }
+
+    /// Séances faites une fois le rang Régulier atteint (XP des étapes et des records, plafond de la semaine compris) :
+    /// à partir de là, l'étape cardio compte pour valider la séance
+    static func apresRegulier(_ logs: [LogItem], prevues: (LogItem) -> Int = Series.prevues, cal: Calendar = calendrier) -> Set<String> {
+        // Rang 3 : Régulier
+        guard let r = Ranks.list.first(where: { $0.id == 3 }) else { return [] }
+        let seuil = Rewards.xpAt(level: r.from)
+        let per = Rewards.compute(logs, prevues: prevues, bonus: false).perLog
+        func quand(_ l: LogItem) -> Date { l.start ?? D.date(l.date) }
+        var parSemaine: [String: Int] = [:], total = 0, out: Set<String> = []
+        for l in logs.sorted(by: { (quand($0), $0.id) < (quand($1), $1.id) }) {
+            if total >= seuil { out.insert(l.id) }
+            let k = cle(D.date(l.date), cal), avant = parSemaine[k] ?? 0
+            parSemaine[k] = avant + (per[l.id] ?? 0)
+            total += min(plafondSemaine, parSemaine[k]!) - min(plafondSemaine, avant)
+        }
+        return out
+    }
+
+    /// Minutes de cardio faites dans l'app depuis lundi : à allure tranquille, et en fractionné (comptées double, règle de l'OMS)
+    static func cardioApp(_ logs: [LogItem], now: Date = Date(), cal: Calendar = calendrier) -> (tranquille: Double, fractionne: Double) {
+        let k = cle(now, cal)
+        var t = 0.0, f = 0.0
+        for l in logs where cle(D.date(l.date), cal) == k {
+            for e in l.entries where P.cardioEx.contains(e.ex) && e.fast != true && e.result != "skip" && e.extra != true {
+                let m = e.result == "ok" ? 20.0 : 10.0
+                if e.fmt == "cardioF" { f += m } else { t += m }
+            }
+        }
+        return (t, f)
     }
 
     /// Séances valides par semaine (clé = lundi). Comme pour l'XP, au plus 2 séances comptent sur 24 h glissantes.
@@ -85,7 +121,8 @@ enum Series {
         var out: [String: [Date]] = [:]
         var comptees: [Date] = []
         func quand(_ l: LogItem) -> Date { l.start ?? D.date(l.date) }
-        for l in logs.sorted(by: { (quand($0), $0.id) < (quand($1), $1.id) }) where valide(l, prevues: prevues) {
+        let regulier = logs.contains { l in l.entries.contains { P.cardioEx.contains($0.ex) } } ? apresRegulier(logs, prevues: prevues, cal: cal) : []
+        for l in logs.sorted(by: { (quand($0), $0.id) < (quand($1), $1.id) }) where valide(l, prevues: prevues, cardioCompte: regulier.contains(l.id)) {
             let t = quand(l)
             guard comptees.filter({ t.timeIntervalSince($0) < 24 * 3600 }).count < Rewards.maxPaidPer24h else { continue }
             comptees.append(t)

@@ -11,6 +11,7 @@ enum Volume {
         case .k37: return 4
         case .heavy: return 4
         case .classic: return Double(b.sets)
+        case .cardio: return 0
         }
     }
 
@@ -28,7 +29,7 @@ enum Volume {
     static func weekly(_ days: [Day], week: String) -> [Line] {
         var sets: [String: Double] = [:], prim: [String: Set<String>] = [:], any: [String: Set<String>] = [:]
         for d in days {
-            for b in d.plan where (b.week == nil || b.week == week) && b.only == nil && !b.ex.isEmpty {
+            for b in d.plan where (b.week == nil || b.week == week) && b.only == nil && !b.ex.isEmpty && b.kind != .cardio {
                 let n = Volume.sets(b)
                 for x in b.ex {
                     guard let m = Anatomy.map[x] else { continue }
@@ -107,33 +108,48 @@ struct VolumeSection: View {
 
 /// Section « Cardio de la semaine » : minutes lues dans Santé (Strava, Forme…), objectif de l'OMS 150 min
 struct CardioSection: View {
+    @Environment(Store.self) private var store
     @State private var minutes: Double?
     struct Item: Identifiable { var id: String { name }; var name: String; var minutes: Double }
     @State private var byType: [Item] = []
 
     var body: some View {
+        let app = Series.cardioApp(store.data.logs)
         Section {
-            if let m = minutes {
+            if let sante = minutes {
+                // Vélo de l'app : le fractionné compte double (règle de l'OMS : 1 min intense = 2 min modérées)
+                let m = sante + app.tranquille + 2 * app.fractionne
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text("\(Int(m.rounded()))").font(.largeTitle.bold()).monospacedDigit()
                     Text("/ 150 min").font(.headline).foregroundStyle(T.sub)
                 }
                 ProgressView(value: min(m / 150, 1)).tint(m >= 150 ? T.ok : T.accent)
+                if app.tranquille > 0 {
+                    HStack { Text("Vélo · Muscu 3/7"); Spacer(); Text("\(Int(app.tranquille)) min").monospacedDigit().foregroundStyle(T.sub) }
+                        .font(.subheadline)
+                }
+                if app.fractionne > 0 {
+                    HStack {
+                        Text("Vélo fractionné · Muscu 3/7"); Spacer()
+                        Text("\(Int(app.fractionne)) min, comptées \(Int(2 * app.fractionne))").monospacedDigit().foregroundStyle(T.sub)
+                    }
+                    .font(.subheadline)
+                }
                 ForEach(byType) { t in
                     HStack { Text(t.name); Spacer(); Text("\(Int(t.minutes.rounded())) min").monospacedDigit().foregroundStyle(T.sub) }
                         .font(.subheadline)
                 }
-                if byType.isEmpty { Text("Aucune activité cardio dans Santé cette semaine.").foregroundStyle(T.sub) }
+                if byType.isEmpty && app.tranquille + app.fractionne == 0 { Text("Aucune activité cardio cette semaine.").foregroundStyle(T.sub) }
             } else {
                 Text("Lecture de Santé…").foregroundStyle(T.sub)
             }
         } header: {
-            Text("Cardio de la semaine · Santé")
+            Text("Cardio de la semaine")
         } footer: {
-            Text("Depuis lundi : course, vélo, rameur, marche, natation… enregistrés dans Santé (par Strava ou Forme). L'OMS conseille 150 à 300 minutes d'activité modérée par semaine.")
+            Text("Depuis lundi : le vélo des séances, puis course, vélo, rameur, marche, natation… enregistrés dans Santé (par Strava ou Forme). L'OMS conseille 150 à 300 minutes d'activité modérée par semaine ; une minute intense compte double.")
         }
         .task {
-            let r = await Sante.shared.cardioThisWeek()
+            let r = Sante.enabled ? await Sante.shared.cardioThisWeek() : (total: 0.0, byType: [(String, Double)]())
             minutes = r.total
             byType = r.byType.map { Item(name: $0.0, minutes: $0.1) }
         }

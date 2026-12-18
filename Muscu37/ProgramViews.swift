@@ -135,8 +135,11 @@ struct BlockEditorRow: View {
                 }
                 Spacer()
                 Menu {
-                    Picker("Type", selection: $block.kind) {
-                        ForEach(Kind.allCases) { k in Text(k.label).tag(k) }
+                    // Le cardio garde son type (minuteur, sans charge) ; on ne transforme pas une étape de musculation en cardio
+                    if block.kind != .cardio {
+                        Picker("Type", selection: $block.kind) {
+                            ForEach(Kind.allCases.filter { $0 != .cardio }) { k in Text(k.label).tag(k) }
+                        }
                     }
                     Picker("Semaines", selection: $block.week) {
                         Text("Toutes les semaines").tag(String?.none)

@@ -66,6 +66,7 @@ enum Anatomy {
         "tricepsSupination": (["triceps"], ["avantbras"]),
         "elevLatHalt": (["delt_lat"], ["traps", "delt_ant"]),
         "rotPoulieBasse": (["obliques"], ["abdos", "delt_ant"]),
+        "velo": (["quad"], ["fess_max", "ischios", "mollets"]),
         "shrugsBarre": (["traps"], ["avantbras", "lombaires"]),
         "superSquat": (["quad"], ["fess_max", "adducteurs"]),
         "fentesHack": (["quad"], ["fess_max", "adducteurs", "fess_moy"]),
