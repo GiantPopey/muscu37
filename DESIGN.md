@@ -39,7 +39,7 @@ Claire, énergique, sportive (esprit Nike Training / App Store). Un seul accent 
 ## Illustrations
 - Animations d'exercice : bonhomme noir façon sticker (contour blanc), muscle travaillé en framboise, poids gris, boucle sans son, rythme 2 s / 1 s.
 - Planches anatomiques : illustrations sous licence (homme, femme), portions coloriées sans déborder des traits.
-- Vélo (cardio), page du coach : une seule page par morceau minuté, animation (130 pt) au-dessus du titre et d'un anneau réduit à 220 pt ; pas de page finale « Fait ». Fin d'étape : champs chiffrés dans des cases blanches arrondies (rayon 12) ; ressenti décrit au souffle.
+- Vélo (cardio), page du coach : une seule page par morceau minuté ; l'animation (118 pt) est au centre de l'anneau de 290 pt, au-dessus du chrono (56 pt) ; pas de page finale « Fait ». Minute forte du fractionné : tout le fond en framboise, titre, « Ensuite », libellé d'étape, durée, anneau et barre en blanc ; l'intérieur de l'anneau devient un disque blanc (marge 12 pt) pour garder chrono et cuisse rouge lisibles ; boutons inchangés. Minute facile : fond clair habituel, titre et anneau à l'encre. Fin d'étape : champs chiffrés dans des cases blanches arrondies (rayon 12) ; ressenti décrit au souffle.
 - Vélo (cardio) : pédalage circulaire, cuisse proche en framboise, jambe éloignée en gris et sa cuisse en framboise terne (`#9E3A4C`) pour la profondeur.
 - Rangs : personnages façon JoJo, poses de culturisme du bébé à Mr. Olympia, trophée aux 3 derniers rangs ; immobiles, un toucher joue la pose (coupes franches, jamais de fondu).
 

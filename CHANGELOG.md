@@ -5,7 +5,8 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 
 ## [2.9.2] – 2026-12-18
 ### Corrections
-- Vélo sur une seule page : l'animation reste au-dessus du minuteur, et la fin du dernier minuteur (ou « Terminer le vélo ») valide l'étape. Plus de page « 20 min de vélo faites » ni de « 0 kg ».
+- Vélo sur une seule page : l'animation est au centre de l'anneau du minuteur, et la fin du dernier minuteur (ou « Terminer le vélo ») valide l'étape. Plus de page « 20 min de vélo faites » ni de « 0 kg ».
+- Fractionné : tout l'écran passe en framboise pendant les minutes fortes et reste clair pendant les minutes faciles.
 - Le bouton du bas dit « Passer » entre les morceaux du fractionné et « Terminer le vélo » au dernier, plus « Passer le repos ».
 - Fin du vélo : champs calories et résistance encadrés, toute la case se touche ; le ressenti se juge au souffle (« Je pouvais encore parler »…), plus en répétitions.
 

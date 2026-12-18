@@ -35,8 +35,8 @@ struct CardBackground: ViewModifier {
 
 extension View {
     func card() -> some View { modifier(CardBackground()) }
-    func sectionLabel() -> some View {
-        self.font(.caption.weight(.heavy)).tracking(1.2).textCase(.uppercase).foregroundStyle(T.sub)
+    func sectionLabel(_ color: Color = T.sub) -> some View {
+        self.font(.caption.weight(.heavy)).tracking(1.2).textCase(.uppercase).foregroundStyle(color)
     }
 }
 

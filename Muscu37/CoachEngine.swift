@@ -56,6 +56,8 @@ final class CoachEngine {
     }
     var isPaused: Bool { paused != nil }
     var inWarmup: Bool { step?.warm ?? false }
+    /// Minute forte du fractionné : le coach passe en framboise
+    var hot: Bool { !free && step?.isSegment == true && step?.hard == true }
 
     func remaining(_ now: Date = Date()) -> Double {
         if let p = paused { return p }
