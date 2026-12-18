@@ -319,6 +319,8 @@ enum Pose {
     static let hub = Color(hex: 0x3A3A40)
     /// Bras du fond, de profil (deux mains sur la même poignée)
     static let far = Color(hex: 0x5A5A62)
+    /// Muscle travaillé du côté du fond (de profil) : rouge terne
+    static let farHi = Color(hex: 0x9E3A4C)
     static let bench = Color(hex: 0xC9C9CF)
     static let g: CGFloat = 206
     static let pr: CGFloat = 16

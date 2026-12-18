@@ -276,7 +276,9 @@ enum AnimEngine {
             if let k2 = J["knee2"], let a2 = J["ankle2"] {
                 // Pédalage : jambe du fond en gris, pour lire les deux jambes
                 let fc = s.pedal != nil ? Pose.far : Pose.ink
-                line(hip, k2, 15, fc, outline: true); line(k2, a2, 12, fc, outline: true)
+                // Les deux cuisses travaillent : celle du fond en rouge terne (profondeur)
+                let tc = s.pedal != nil && hi.contains("thigh") ? Pose.farHi : fc
+                line(hip, k2, 15, tc, outline: true); line(k2, a2, 12, fc, outline: true)
                 if s.pedal != nil { line(a2, CGPoint(x: a2.x + 18, y: a2.y + 5), 9, fc) }
             }
             if let toe = J["toe"] { line(ank, toe, 9, Pose.ink) } else if s.view != .prone { line(ank, CGPoint(x: ank.x + 18, y: ank.y + 5), 9, Pose.ink) }

@@ -3,6 +3,7 @@ from PIL import Image
 from engine import *
 INK=(0x1E/255,0x1E/255,0x22/255); HIc=(0xD7/255,0x19/255,0x3F/255); PLATE=(0x8E/255,0x8E/255,0x96/255); HUB=(0x3A/255,0x3A/255,0x40/255)
 FAR=(0x5A/255,0x5A/255,0x62/255)   # bras du fond (de profil, deux mains)
+FARHI=(0x9E/255,0x3A/255,0x4C/255)   # muscle travaillé du côté du fond (rouge terne)
 def hx(c): c=c.lstrip('#'); return tuple(int(c[i:i+2],16)/255 for i in (0,2,4))
 def draw(ex,k,scale=2):
     s=S[ex]; J=joints(ex,k)
@@ -47,7 +48,9 @@ def draw(ex,k,scale=2):
         if "elbowL" in J: line(J["shL"],J["elbowL"],10,FAR,True); line(J["elbowL"],J["handL"],9,FAR,True)
         if "ankle2" in J:
             fc = FAR if "pedal" in s else INK   # pédalage : jambe du fond en gris, pour lire les deux jambes
-            line(J["hip"],J["knee2"],15,fc,True); line(J["knee2"],J["ankle2"],12,fc,True)
+            # les deux cuisses travaillent : celle du fond en rouge terne (profondeur)
+            tc = FARHI if ("pedal" in s and "thigh" in hi) else fc
+            line(J["hip"],J["knee2"],15,tc,True); line(J["knee2"],J["ankle2"],12,fc,True)
             if "pedal" in s: line(J["ankle2"],(J["ankle2"][0]+18,J["ankle2"][1]+5),9,fc)
         toe = J.get("toe", (J["ankle"][0]+18, J["ankle"][1]+5) if S[ex].get("view")!="prone" else None)
         if toe: line(J["ankle"],toe,9,INK)
