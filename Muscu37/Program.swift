@@ -103,7 +103,7 @@ enum P {
         "shrugsBarre": L("Haussements d'épaules à la barre"), "superSquat": L("Super squat (machine guidée)"),
         "fentesHack": L("Fentes alternées au hack squat"), "molletsSuperSquat": L("Mollets debout au super squat"),
         "abduct": L("Abducteurs (machine)"), "vLateral": L("Flexions latérales au banc à 45°"),
-        "velo": L("Vélo d'appartement")
+        "velo": L("Vélo")
     ]
     /// Exercices de cardio : pas de charge, pas de volume musculaire ; comptés pour valider une séance à partir du rang Régulier
     static let cardioEx: Set<String> = ["velo"]

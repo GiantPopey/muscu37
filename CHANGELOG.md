@@ -9,7 +9,8 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 - Fractionné : tout l'écran passe en framboise pendant les minutes fortes et reste clair pendant les minutes faciles.
 - Le fractionné ne demande plus de charge pour lancer le coach (le vélo tranquille passait seulement parce qu'une séance avait déjà été notée).
 - Le bouton du bas dit « Passer » entre les morceaux du fractionné et « Terminer le vélo » au dernier, plus « Passer le repos ».
-- Fin du vélo : champs calories et résistance encadrés, toute la case se touche ; le ressenti se juge au souffle (« Je pouvais encore parler »…), plus en répétitions.
+- L'exercice s'appelle « Vélo » (plus « Vélo d'appartement », qui n'a pas de sens à la salle).
+- Fin du vélo : calories et résistance dans une carte, avec les mêmes petites cases que les charges (unité à côté, la dernière fois en gris) ; le ressenti se juge au souffle (« Je pouvais encore parler »…), plus en répétitions.
 
 ## [2.9.1] – 2026-12-18
 ### Ajouts

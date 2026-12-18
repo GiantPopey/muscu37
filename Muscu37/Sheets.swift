@@ -346,9 +346,15 @@ struct StepFeelSheet: View {
                             if let b = block, b.kind == .cardio {
                                 let last = store.last(real, fmt)?.entry
                                 let fr = b.fractionne
-                                number(L("Calories (kcal)"), $kcal, last?.kcal, id: "kcal")
-                                number(fr ? L("Résistance minutes fortes") : L("Résistance"), $r1, last?.resist?.first, id: "resistance")
-                                if fr { number(L("Résistance minutes faciles"), $r2, last?.resist?.dropFirst().first, id: "resistance-facile") }
+                                // Même carte et mêmes cases que les charges : facultatif, la dernière fois en gris
+                                VStack(spacing: 0) {
+                                    number(L("Calories"), $kcal, last?.kcal, unit: "kcal", id: "kcal")
+                                    number(fr ? L("Résistance minutes fortes") : L("Résistance"), $r1, last?.resist?.first, unit: L("niv."), id: "resistance")
+                                    if fr { number(L("Résistance minutes faciles"), $r2, last?.resist?.dropFirst().first, unit: L("niv."), id: "resistance-facile") }
+                                    Text("Facultatif · en gris, la dernière fois").font(.caption).foregroundStyle(T.sub)
+                                        .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
+                                }
+                                .padding(.horizontal, 14).card()
                             }
                             Picker("Résultat", selection: Binding(get: { states[x] ?? "ok" }, set: { states[x] = $0 })) {
                                 Text("Tout réussi").tag("ok")
@@ -371,19 +377,22 @@ struct StepFeelSheet: View {
         }
     }
 
-    /// Champ chiffré facultatif ; la valeur de la dernière fois sert de repère
-    private func number(_ title: String, _ v: Binding<Int?>, _ last: Int?, id: String) -> some View {
+    /// Champ chiffré facultatif, au style des cases de charge ; la valeur de la dernière fois sert de repère
+    private func number(_ title: String, _ v: Binding<Int?>, _ last: Int?, unit: String, id: String) -> some View {
         HStack {
             Text(title).font(.subheadline)
             Spacer()
-            TextField(last.map { String(localized: "\($0) la dernière fois") } ?? L("Facultatif"), value: v, format: .number)
+            TextField(last.map(String.init) ?? "–", value: v, format: .number)
                 .keyboardType(.numberPad).multilineTextAlignment(.trailing)
-                .font(.body.monospacedDigit().weight(.semibold)).frame(maxWidth: .infinity)
+                .font(.body.monospacedDigit().weight(.semibold))
+                .frame(width: 58)
+                .padding(.vertical, 6).padding(.horizontal, 6)
+                .background(RoundedRectangle(cornerRadius: 8).fill(T.bg))
+                .accessibilityLabel(Text(title))
                 .accessibilityIdentifier(id)
+            Text(unit).font(.caption).foregroundStyle(T.sub).frame(width: 30, alignment: .leading)
         }
-        // Case encadrée, comme les autres cartes ; le champ occupe toute la largeur restante pour être facile à toucher
-        .padding(.horizontal, 14).padding(.vertical, 12)
-        .background(RoundedRectangle(cornerRadius: 12).fill(T.card))
+        .padding(.vertical, 8)
     }
 
     private func save(fmt: String) {
