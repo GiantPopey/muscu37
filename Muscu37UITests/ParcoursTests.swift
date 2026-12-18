@@ -105,6 +105,24 @@ final class ParcoursTests: XCTestCase {
         app.tabBars.buttons["Progrès"].tap()
         XCTAssertTrue(app.buttons["Mois"].waitForExistence(timeout: 5))
         shot("10-calendrier")
+        // Vue Année : toucher un mois ouvre la vue Mois sur ce mois
+        app.buttons["Année"].tap()
+        let mars = app.buttons["annee-mois-3"]
+        XCTAssertTrue(mars.waitForExistence(timeout: 5))
+        mars.tap()
+        XCTAssertTrue(app.buttons["Mois"].isSelected, "La vue Mois doit s'ouvrir")
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH[c] 'mars'")).firstMatch.waitForExistence(timeout: 3))
+        // Vue Mois : toucher un jour ouvre la vue Jour
+        let jour = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'jour-'")).element(boundBy: 9)
+        XCTAssertTrue(jour.waitForExistence(timeout: 3))
+        jour.tap()
+        XCTAssertTrue(app.buttons["Jour"].isSelected, "Toucher un jour du mois ouvre la vue Jour")
+        // Vue Semaine : toucher un jour ouvre aussi la vue Jour
+        app.buttons["Semaine"].tap()
+        let jourSemaine = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'semaine-'")).element(boundBy: 2)
+        XCTAssertTrue(jourSemaine.waitForExistence(timeout: 3))
+        jourSemaine.tap()
+        XCTAssertTrue(app.buttons["Jour"].isSelected, "Toucher un jour de la semaine ouvre la vue Jour")
         let poids = app.textFields["Poids en kg"]
         scrollTo(poids)
         poids.tap()

@@ -10,6 +10,7 @@ struct Progression: Equatable {
     var levelEnd = 100        // XP pour passer au niveau suivant
     var records = 0
     var perfect = 0
+    /// Meilleure série de semaines (renseignée par le Store, voir Series)
     var weeksStreak = 0
     var sessions = 0
     /// XP rapportée par chaque séance (étapes et records)
@@ -29,16 +30,24 @@ enum Rewards {
     static let stepXP = 20
     static let perfectStepXP = 20
     static let recordXP = 30
-    static let fullWeekXP = 100
     /// Séances qui rapportent des XP d'étape sur 24 h glissantes
     static let maxPaidPer24h = 2
     /// Étapes qui rapportent de l'XP dans une séance (les suivantes sont enregistrées sans XP)
     static let maxPaidSteps = 8
 
+    /// XP au début de chaque rang, calés sur le rythme maximal (1000 XP par semaine) :
+    /// Apprenti en 1 semaine, Régulier 3, Solide 6, Costaud 10, Athlète ~4 mois, Élite ~7 mois,
+    /// Champion 1 an, Légende 2 ans, Titan 3 ans au plus tôt. Le dernier nombre clôt le niveau 100.
+    static let rankXP = [0, 1_000, 3_000, 6_000, 10_000, 17_000, 30_000, 52_000, 104_000, 156_000, 208_000]
+    /// XP cumulés au début du niveau n : niveaux régulièrement espacés dans chaque rang
+    static func xpAt(level n: Int) -> Int {
+        guard n > 1 else { return 0 }
+        guard let r = Ranks.list.last(where: { $0.from <= n }) else { return 0 }
+        let a = rankXP[r.id - 1], b = rankXP[r.id], count = r.to - r.from + 1
+        return a + (b - a) * (n - r.from) / count
+    }
     /// XP nécessaires pour passer du niveau n au niveau n + 1
-    static func cost(_ n: Int) -> Int { 100 + 18 * (n - 1) }
-    /// XP cumulés au début du niveau n
-    static func xpAt(level n: Int) -> Int { n <= 1 ? 0 : (1..<n).reduce(0) { $0 + cost($1) } }
+    static func cost(_ n: Int) -> Int { xpAt(level: n + 1) - xpAt(level: n) }
 
     /// XP d'une étape : terminée (+20), et tout réussi (+20)
     static func stepXP(_ results: [String]) -> Int {
@@ -46,10 +55,11 @@ enum Rewards {
         return stepXP + (results.allSatisfy { $0 == "ok" } ? perfectStepXP : 0)
     }
 
-    static func compute(_ logs: [LogItem]) -> Progression {
+    static func compute(_ logs: [LogItem], glaconsAchetes: Int = 0, prevues: (LogItem) -> Int = Series.prevues) -> Progression {
         var p = Progression()
         var best: [String: Double] = [:]
         var weeks: [String: Int] = [:]
+        var weekXP: [String: Int] = [:]
         var cal = Calendar(identifier: .iso8601)
         cal.timeZone = .current
         // Ordre chronologique réel (deux séances peuvent avoir lieu le même jour)
@@ -91,21 +101,18 @@ enum Rewards {
             }
             if let c = l.xpCap { lx = min(lx, c) }
             p.perLog[l.id] = lx
-            p.xp += lx
             let d = D.date(l.date)
+            weekXP[Series.cle(d, cal), default: 0] += lx
             let w = "\(cal.component(.yearForWeekOfYear, from: d))-\(cal.component(.weekOfYear, from: d))"
             weeks[w, default: 0] += 1
         }
-        p.xp += weeks.values.filter { $0 >= 4 }.count * fullWeekXP
-        // Série de semaines avec au moins une séance, jusqu'à cette semaine ou la précédente
-        var streak = 0
-        var day = Date()
-        for i in 0..<260 {
-            let w = "\(cal.component(.yearForWeekOfYear, from: day))-\(cal.component(.weekOfYear, from: day))"
-            if weeks[w] != nil { streak += 1 } else if i > 0 { break }
-            day = cal.date(byAdding: .weekOfYear, value: -1, to: day) ?? day
+        // Bonus de semaine (3 ou 4 séances valides), puis plafond de 1000 XP par semaine, bonus compris
+        let valides = Series.parSemaine(logs, prevues: prevues, cal: cal)
+        for k in Set(weekXP.keys).union(valides.keys) {
+            p.xp += min(Series.plafondSemaine, (weekXP[k] ?? 0) + Series.bonus(valides[k]?.count ?? 0))
         }
-        p.weeksStreak = streak
+        // Glaçons achetés
+        p.xp = max(0, p.xp - glaconsAchetes * Series.prixGlacon)
         var lv = 1
         while lv < 100 && p.xp >= xpAt(level: lv + 1) { lv += 1 }
         p.level = lv

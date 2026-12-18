@@ -402,6 +402,10 @@ struct ProfileHeaderButton: View {
             .overlay(alignment: .bottomTrailing) {
                 LevelBadge(size: size) { ui.tab = 1 }.offset(x: size * 0.08, y: size * 0.06)
             }
+            // Série : badge blanc en haut à droite de la photo (bouton séparé, jamais imbriqué dans celui de la photo)
+            .overlay(alignment: .topTrailing) {
+                SeriePastille(size: size).offset(x: size * 0.18 + 6, y: -size * 0.1 - 6)
+            }
     }
 }
 
@@ -416,8 +420,9 @@ struct PageHeader: View {
     var body: some View {
         HStack(alignment: .center) {
             VStack(alignment: .leading, spacing: 2) {
-                if let over { Text(over).sectionLabel() }
+                if let over { Text(over).sectionLabel().lineLimit(1).minimumScaleFactor(0.7) }
                 Text(title).font(.largeTitle.weight(.heavy)).foregroundStyle(T.ink)
+                    .lineLimit(1).minimumScaleFactor(0.75)
             }
             Spacer()
             // Mémo de la méthode : un petit « ? » dans l'en-tête (ne cache plus rien de la page)

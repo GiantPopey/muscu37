@@ -22,6 +22,11 @@ final class UIState {
     var missingFocus: String?
     /// Lancement demandé alors qu'une autre séance est ouverte
     var conflict: CoachStart?
+    /// Feuille de la série (pastille de l'en-tête)
+    var showSerie = false
+    /// Écran de série à montrer, et celui qui attend la fin d'une autre récompense
+    var serieFete: SerieFete?
+    var serieFeteEnAttente: SerieFete?
 }
 
 struct RootView: View {
@@ -59,6 +64,12 @@ struct RootView: View {
                     .transition(.opacity)
                     .zIndex(2)
             }
+            if let f = ui.serieFete {
+                SerieFeteView(fete: f) { ui.serieFete = nil }
+                    .environment(store)
+                    .transition(.opacity)
+                    .zIndex(2.1)
+            }
             // Bandeau en haut : n'intercepte aucun toucher, la page reste utilisable dessous
             if let b = ui.banner {
                 VStack {
@@ -81,6 +92,14 @@ struct RootView: View {
         }
         .animation(.easeOut(duration: 0.3), value: splash)
         .animation(.easeOut(duration: 0.25), value: ui.reward)
+        .animation(.easeOut(duration: 0.25), value: ui.serieFete)
+        // La série passe après le nouveau niveau
+        .onChange(of: ui.reward) { _, r in
+            if r == nil, let f = ui.serieFeteEnAttente { ui.serieFeteEnAttente = nil; ui.serieFete = f }
+        }
+        .sheet(isPresented: Binding(get: { ui.showSerie }, set: { ui.showSerie = $0 })) {
+            SerieSheet().environment(store).presentationDetents([.large])
+        }
         .animation(.spring(duration: 0.35), value: ui.banner)
         .animation(.snappy, value: engine.minimized)
         // Une séance ne reste jamais ouverte plus de 6 h : enregistrée et fermée automatiquement
@@ -107,7 +126,10 @@ struct RootView: View {
             .presentationDetents([.large])
             .interactiveDismissDisabled()
         }
-        .sheet(item: $summary, onDismiss: { celebrateIfLevelUp(store, ui) }) { l in
+        .sheet(item: $summary, onDismiss: {
+            celebrateIfLevelUp(store, ui)
+            if ui.reward == nil, let f = ui.serieFeteEnAttente { ui.serieFeteEnAttente = nil; ui.serieFete = f }
+        }) { l in
             SessionSummarySheet(log: l).environment(store)
         }
         .onChange(of: engine.finished) { _, v in
@@ -120,12 +142,18 @@ struct RootView: View {
             engine.ended = nil
             Relances.reschedule(store)
             saveToHealth(l)
+            // Série avant et après cette séance : écran de série si elle garde la semaine, change de palier ou rallume la braise
+            let d = store.data
+            let avant = Series.compute(d.logs.filter { $0.id != l.id }, absences: d.absences, achats: d.achatsGlacons, decharges: d.decharges)
+            ui.serieFeteEnAttente = SerieFete.entre(avant, store.serie)
             summary = l
         }
         .task {
             RankArt.preload()
-            if store.data.seenLevel == 0 {
-                store.data.seenLevel = store.progression.level
+            // Premier lancement, ou niveau recalculé plus bas (nouvelles règles d'XP) : repart du niveau actuel
+            let lv = store.progression.level
+            if store.data.seenLevel == 0 || store.data.seenLevel > lv {
+                store.data.seenLevel = lv
                 store.save()
             }
             engine.cleanUpActivities()

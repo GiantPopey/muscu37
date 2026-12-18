@@ -3,13 +3,31 @@
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec son empreinte SHA-256.
 
+## [2.8.0] – 2026-12-17
+### Ajouts
+- Série de semaines avec sa flamme : un badge (flamme et nombre de semaines) en haut à droite de la photo de profil, sur Aujourd'hui, Rangs et Progrès ; le toucher ouvre la feuille de la série (grande flamme, séances de la semaine, glaçons, décharge, 12 dernières semaines, règles). Un écran de série en grand suit la séance qui garde la semaine, chaque nouvelle couleur, la braise rallumée et la flamme légendaire. 2 séances valides dans la semaine gardent la série (une séance est valide quand au moins la moitié des étapes sont faites). 3 séances : +100 XP ; 4 séances : +250 XP et une auréole dorée la semaine suivante.
+- La flamme grandit sur 3 semaines, puis change de couleur toutes les 3 semaines ; braises, étincelles puis rayons s'ajoutent jusqu'à la flamme légendaire à 52 semaines. Seules les pointes bougent ; elle reste fixe avec « Réduire les animations ».
+- Glaçons : un glaçon sauve tout seul une semaine manquée. Un gagné toutes les 2 semaines à 3 séances ou plus, ou acheté 300 XP (jamais au prix d'un niveau), 2 au plus.
+- Rattrapage : sans glaçon, une séance le lundi ou le mardi compte pour la semaine manquée et rallume la braise.
+- Décharge : toutes les 12 semaines, une semaine allégée est proposée ; acceptée, elle protège la série. Une absence (vacances, blessure) de 4 jours ou plus dans la semaine la protège aussi.
+- Rappels : samedi soir s'il manque des séances pour garder la série, mardi soir si la braise est encore à rallumer.
+### Changements
+- XP : au plus 1000 XP par semaine, bonus compris ; au plus 2 séances comptent sur 24 h, pour l'XP comme pour la série.
+- Rangs calés sur ce rythme maximal : Apprenti en 1 semaine, Régulier 3, Solide 6, Costaud 10, Athlète environ 4 mois, Élite environ 7 mois, Champion 1 an, Légende 2 ans, Titan 3 ans au plus tôt. Les niveaux sont régulièrement espacés dans chaque rang.
+- Tout l'historique est recalculé avec ces règles : le niveau affiché peut changer.
+- Profil : « semaines d'affilée » montre la série en cours ; les barres débloquées par une série comptent la meilleure série.
+### Corrections
+- Progrès, vue Année : toucher un mois ouvre la vue Mois sur ce mois.
+- Progrès, vues Semaine et Mois : toucher un jour ouvre la vue Jour, à coup sûr (chaque jour est un vrai bouton ; maintenir le jour d'une séance permet toujours de la modifier ou de la supprimer).
+- Progrès, vue Jour : les repas enregistrés dans Santé ce jour-là (calories, protéines, glucides, lipides) s'affichent sous la séance ; avant, seuls ceux d'aujourd'hui étaient lus, en haut de la page.
+
 ## [2.7.0] – 2026-12-17
 ### Ajouts
 - Nouveau programme de départ, en deux séances Haut et Bas : séance du haut le lundi et le jeudi, séance du bas le mardi et le samedi. Un seul bloc Force par séance (haut lourd en semaine A, bas lourd en semaine B), tout le reste en 3/7 pour la masse.
 - 14 exercices ajoutés à la bibliothèque, avec leur nom réel, leurs muscles principaux et de soutien, leur charge de départ et leur animation : tirage horizontal assis à la poulie, tirage vertical prise serrée, curl biceps à la barre, curl marteau aux haltères, triceps à la poulie paumes vers le bas et paumes vers le haut, élévations latérales aux haltères, rotation du buste à la poulie basse, haussements d'épaules à la barre, super squat (machine guidée), fentes alternées au hack squat, mollets debout au super squat, abducteurs (machine), flexions latérales au banc à 45°.
 - Noms précisés : « Écarté à la poulie haute » (ex-« Poulie pecs »), « Développé épaules assis aux haltères ».
 ### À savoir
-- Pour passer au nouveau programme si tu avais modifié le tien : Modifier › Revenir au programme de départ.
+- Pour passer au nouveau programme si tu avais modifié le tien : Aujourd'hui › Modifier › Rétablir le programme d'origine (tout en bas).
 - Les lombaires et le grand droit de l'abdomen sont travaillés en soutien (soulevé de terre roumain, haussements d'épaules, rotations et flexions latérales), sans exercice dédié.
 - Animations : adducteurs et abducteurs assis à la machine ; rotation du buste face à toi, deux mains sur la poignée, la carrure qui pivote ; super squat face à la machine et mollets dos au rail, la barre suit les épaules ; flexions latérales de profil, une main sur la hanche, l'autre bras tendu avec le poids ; haussements d'épaules sans que la tête monte.
 

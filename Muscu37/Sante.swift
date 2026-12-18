@@ -67,9 +67,14 @@ final class Sante {
         var isEmpty: Bool { kcal == 0 && protein == 0 && carbs == 0 && fat == 0 }
     }
 
-    func todayNutrition() async -> Nutrition? {
+    func todayNutrition() async -> Nutrition? { await nutrition(on: Date()) }
+
+    /// Repas enregistrés dans Santé pour un jour donné (journée entière, de minuit à minuit)
+    func nutrition(on day: Date) async -> Nutrition? {
         guard available else { return nil }
-        let pred = HKQuery.predicateForSamples(withStart: Calendar.current.startOfDay(for: Date()), end: Date())
+        let start = Calendar.current.startOfDay(for: day)
+        let end = Calendar.current.date(byAdding: .day, value: 1, to: start) ?? day
+        let pred = HKQuery.predicateForSamples(withStart: start, end: end)
         func sum(_ t: HKQuantityType, _ u: HKUnit) async -> Double {
             let q = HKStatisticsQueryDescriptor(predicate: .quantitySample(type: t, predicate: pred), options: .cumulativeSum)
             return (try? await q.result(for: store))?.sumQuantity()?.doubleValue(for: u) ?? 0
