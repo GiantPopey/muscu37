@@ -122,11 +122,11 @@ final class Sante {
         return Double(high) >= Double(samples.count) * 0.25
     }
 
-    /// Enregistre la séance comme entraînement « Musculation » dans Santé.
-    @discardableResult
     /// Clé de métadonnée qui relie un entraînement de Santé à sa séance (identifiant de la séance)
     nonisolated static let cleSeance = "MuscuLog"
 
+    /// Enregistre la séance comme entraînement « Musculation » dans Santé.
+    @discardableResult
     func saveWorkout(start: Date, end: Date, title: String, logId: String) async -> Bool {
         guard Sante.enabled, available, end > start else { return false }
         let cfg = HKWorkoutConfiguration()
