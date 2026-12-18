@@ -194,6 +194,10 @@ struct SettingsPage: View {
                 .tint(T.accent)
                 .accessibilityIdentifier("bouton-aide")
             }
+            Section("À propos") {
+                row(L("Version"), "info.circle.fill", AppVersion.texte)
+                    .accessibilityIdentifier("version-app")
+            }
         }
         .navigationTitle("Réglages")
         .navigationBarTitleDisplayMode(.inline)
@@ -427,4 +431,11 @@ struct SessionSettingsView: View {
         }
         .navigationTitle("Échauffement et séance")
     }
+}
+
+/// Version affichée dans les réglages : numéro de version et numéro de compilation (lancement de la livraison)
+enum AppVersion {
+    static var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?" }
+    static var build: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?" }
+    static var texte: String { String(localized: "\(version) (compilation \(build))") }
 }

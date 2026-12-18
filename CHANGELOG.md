@@ -3,6 +3,12 @@
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec son empreinte SHA-256.
 
+## [2.8.1] – 2026-12-18
+### Ajouts
+- Réglages, « À propos » : version de l'app et numéro de compilation.
+### Changements
+- Progrès : les repas de Santé ne sont plus dans la carte du calendrier. La section « Apports du jour · Santé » suit le jour ouvert en vue Jour et revient à aujourd'hui dans les autres vues.
+
 ## [2.8.0] – 2026-12-17
 ### Ajouts
 - Série de semaines avec sa flamme : un badge (flamme et nombre de semaines) en haut à droite de la photo de profil, sur Aujourd'hui, Rangs et Progrès ; le toucher ouvre la feuille de la série (grande flamme, séances de la semaine, glaçons, décharge, 12 dernières semaines, règles). Un écran de série en grand suit la séance qui garde la semaine, chaque nouvelle couleur, la braise rallumée et la flamme légendaire. 2 séances valides dans la semaine gardent la série (une séance est valide quand au moins la moitié des étapes sont faites). 3 séances : +100 XP ; 4 séances : +250 XP et une auréole dorée la semaine suivante.
