@@ -537,7 +537,11 @@ jobs:
     # Mise en production : seulement si tests, compilation et contrôles de sécurité sont passés,
     # puis après validation manuelle (règle à activer dans Settings › Environments › production)
     needs: [version, candidat, semgrep, gitleaks, mobsf, sbom]
-    if: needs.version.outputs.nouvelle == 'true'
+    # always() : sinon un ancêtre sauté (tests repris de la demande de fusion par deja-teste) fait sauter la publication
+    if: >-
+      always() && needs.version.outputs.nouvelle == 'true'
+      && needs.candidat.result == 'success' && needs.semgrep.result == 'success' && needs.gitleaks.result == 'success'
+      && needs.mobsf.result == 'success' && needs.sbom.result == 'success'
     runs-on: ubuntu-latest
     environment: production
     permissions:
