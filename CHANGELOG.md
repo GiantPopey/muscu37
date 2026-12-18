@@ -18,6 +18,8 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 - Profil : « semaines d'affilée » montre la série en cours ; les barres débloquées par une série comptent la meilleure série.
 ### Corrections
 - Progrès, vue Année : toucher un mois ouvre la vue Mois sur ce mois.
+- Progrès, vues Semaine et Mois : toucher un jour ouvre la vue Jour, à coup sûr (chaque jour est un vrai bouton ; maintenir le jour d'une séance permet toujours de la modifier ou de la supprimer).
+- Progrès, vue Jour : les repas enregistrés dans Santé ce jour-là (calories, protéines, glucides, lipides) s'affichent sous la séance ; avant, seuls ceux d'aujourd'hui étaient lus, en haut de la page.
 
 ## [2.7.0] – 2026-12-17
 ### Ajouts

@@ -257,6 +257,9 @@ struct CalendarCard: View {
     @State private var anchor = Date()
     @State private var pickDate = false
     @State private var scroller = false
+    /// Repas du jour affiché (vue Jour), repris de Santé
+    @State private var repas: Sante.Nutrition?
+    @State private var repasCharges = false
     private var cal: Calendar {
         var c = Calendar(identifier: .iso8601)
         c.locale = .current
@@ -354,11 +357,49 @@ struct CalendarCard: View {
         withAnimation(.snappy) { anchor = cal.date(byAdding: unit, value: n, to: anchor) ?? anchor }
     }
 
-    /// Un jour précis : la séance faite (exercices, charges, ressenti) ou ce qui était prévu
+    /// Un jour précis : la séance faite (exercices, charges, ressenti) ou ce qui était prévu, puis les repas de Santé
     private func dayDetail(_ byDate: [String: LogItem]) -> some View {
         let log = byDate[D.string(anchor)]
         let plan = planned(anchor)
         return VStack(alignment: .leading, spacing: 10) {
+            dayWorkout(log, plan)
+            if Sante.enabled { dayMeals }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .task(id: D.string(anchor)) {
+            guard Sante.enabled else { return }
+            repasCharges = false
+            repas = await Sante.shared.nutrition(on: anchor)
+            repasCharges = true
+        }
+    }
+
+    /// Repas du jour affiché, repris de Santé (CalAI ou autre app qui y écrit)
+    private var dayMeals: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Divider().padding(.vertical, 4)
+            Text("Repas · Santé").sectionLabel()
+            if let n = repas, !n.isEmpty {
+                Text("\(Int(n.kcal.rounded())) kcal").font(.title2.bold()).monospacedDigit()
+                HStack(spacing: 16) {
+                    ForEach([(L("Protéines"), n.protein), (L("Glucides"), n.carbs), (L("Lipides"), n.fat)], id: \.0) { l, g in
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text("\(Int(g.rounded())) g").font(.headline).monospacedDigit()
+                            Text(l).font(.caption).foregroundStyle(T.sub)
+                        }
+                    }
+                }
+            } else if repasCharges {
+                Text("Aucun repas enregistré dans Santé ce jour-là.").font(.subheadline).foregroundStyle(T.sub)
+            } else {
+                ProgressView()
+            }
+        }
+        .accessibilityIdentifier("repas-du-jour")
+    }
+
+    @ViewBuilder private func dayWorkout(_ log: LogItem?, _ plan: Day?) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
             if let log {
                 HStack {
                     Text(P.day(log.day).titleL).font(.headline)
@@ -392,7 +433,6 @@ struct CalendarCard: View {
                 Text("Repos").font(.headline).foregroundStyle(T.sub)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func planned(_ d: Date) -> Day? { store.plannedDay(on: D.string(d)) }
@@ -446,27 +486,33 @@ struct CalendarCard: View {
         let plan = planned(d)
         let away = store.absence(on: d) != nil
         let fill: Color = log.map { P.day($0.day).upper ? T.accent : T.ink } ?? (away ? T.line : .clear)
-        return Text("\(cal.component(.day, from: d))")
+        return Button {
+            Haptics.tap()
+            withAnimation(.snappy) { anchor = d; view = 0 }
+        } label: {
+          Text("\(cal.component(.day, from: d))")
             .font(.subheadline.weight(.bold))
             .foregroundStyle(log != nil ? .white : (today ? T.accent : (future ? T.ink : Color(hex: 0x8A8A8E))))
             .frame(width: 38, height: 38)
             .background(Circle().fill(fill))
             // Maintenir le jour d'une séance : la supprimer (après confirmation)
             .contentShape(.contextMenuPreview, Circle())
-            .contextMenu {
-                if let log {
-                    Button { editLog = log } label: { Label("Modifier la séance", systemImage: "square.and.pencil") }
-                    Button(role: .destructive) { toDelete = log } label: { Label("Supprimer la séance", systemImage: "trash") }
-                }
-            }
             .overlay(Circle().strokeBorder(today && log == nil ? T.accent : .clear, lineWidth: 2))
             .overlay(Circle().strokeBorder(Color(hex: 0xA8A8A3), style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
                 .opacity(future && plan != nil && log == nil ? 1 : 0))
             // Toute la case se touche (≥ 44 pt, norme Apple), pas seulement le rond du chiffre
             .frame(maxWidth: .infinity, minHeight: 46)
             .contentShape(Rectangle())
-            // Toucher un jour : son détail ; maintenir le jour d'une séance : la supprimer
-            .onTapGesture { withAnimation(.snappy) { anchor = d; view = 0 } }
+        }
+        // Toucher un jour : son détail ; maintenir le jour d'une séance : la modifier ou la supprimer
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("jour-" + key)
+        .contextMenu {
+            if let log {
+                Button { editLog = log } label: { Label("Modifier la séance", systemImage: "square.and.pencil") }
+                Button(role: .destructive) { toDelete = log } label: { Label("Supprimer la séance", systemImage: "trash") }
+            }
+        }
     }
 
     private func legend(_ c: Color, _ t: String, dashed: Bool) -> some View {
@@ -487,6 +533,10 @@ struct CalendarCard: View {
             ForEach(days, id: \.self) { d in
                 let log = byDate[D.string(d)]
                 let plan = planned(d)
+                Button {
+                    Haptics.tap()
+                    withAnimation(.snappy) { anchor = d; view = 0 }
+                } label: {
                 HStack(spacing: 12) {
                     VStack(spacing: 0) {
                         Text(d.formatted(.dateTime.weekday(.abbreviated))).font(.caption2.bold()).textCase(.uppercase).foregroundStyle(T.sub)
@@ -503,9 +553,13 @@ struct CalendarCard: View {
                     }
                     Spacer()
                     if log != nil { Image(systemName: "checkmark.circle.fill").foregroundStyle(T.ok) }
+                    Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(Color(hex: 0xC4C4C0))
                 }
                 .padding(.vertical, 8)
                 .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("semaine-" + D.string(d))
                 .contextMenu {
                     if let log {
                         Button { editLog = log } label: { Label("Modifier la séance", systemImage: "square.and.pencil") }
