@@ -197,10 +197,6 @@ struct SettingsPage: View {
             Section("À propos") {
                 row(L("Version"), "info.circle.fill", AppVersion.texte)
                     .accessibilityIdentifier("version-app")
-                // Installation par SideStore : la signature expire au bout de 7 jours
-                if let exp = Renouvellement.expiration() {
-                    row(L("Valable jusqu'au"), "clock.arrow.circlepath", exp.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).hour().minute()))
-                }
             }
         }
         .navigationTitle("Réglages")
