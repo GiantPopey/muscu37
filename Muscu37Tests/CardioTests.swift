@@ -17,9 +17,8 @@ final class CardioTests: XCTestCase {
 
     func testMinuteursDuCardio() {
         let t = P.steps(P.cardio(fractionne: false), fmt: "cardio")
-        XCTAssertEqual(t.filter { !$0.work }.map(\.secs), [1200])
-        XCTAssertEqual(t.filter(\.work).count, 1, "on valide l'étape à la fin")
-        XCTAssertEqual(t.last?.work, true)
+        XCTAssertEqual(t.map(\.secs), [1200], "une seule page : la fin du minuteur valide l'étape")
+        XCTAssertFalse(t.contains(where: \.work))
         let f = P.steps(P.cardio(fractionne: true), fmt: "cardioF")
         let timers = f.filter { !$0.work }.map(\.secs)
         XCTAssertEqual(timers, [240] + Array(repeating: 60, count: 12) + [240], "4 min, 6 × (1 fort, 1 facile), 4 min")
@@ -27,7 +26,17 @@ final class CardioTests: XCTestCase {
         XCTAssertEqual(P.fmt(P.cardio(fractionne: true), upper: true, week: "A"), "cardioF")
         // Chaque morceau a sa case dans la barre ; seules les minutes fortes sont marquées
         XCTAssertTrue(f.filter { !$0.work }.allSatisfy(\.isSegment))
-        XCTAssertEqual(f.map(\.hard), [false] + Array(repeating: [true, false], count: 6).flatMap { $0 } + [false, false])
+        XCTAssertEqual(f.map(\.hard), [false] + Array(repeating: [true, false], count: 6).flatMap { $0 } + [false])
+    }
+
+    func testDureeEtRepetitionsReglables() {
+        var b = P.cardio(fractionne: false); b.reps = "40"
+        XCTAssertEqual(P.steps(b, fmt: "cardio").map(\.secs), [2400])
+        var f = P.cardio(fractionne: true); f.sets = 8
+        let s = P.steps(f, fmt: "cardioF")
+        XCTAssertEqual(s.count, 2 + 16)
+        XCTAssertEqual(s.map(\.secs).reduce(0, +), Int(P.minutes(f)) * 60, "4 + 8 × 2 + 4 = 24 min")
+        XCTAssertEqual(P.cardio(fractionne: true).intervals, 6, "réglage d'origine : 6 répétitions")
     }
 
     func testDonneesDuVeloGardees() throws {

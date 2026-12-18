@@ -2,7 +2,7 @@
 
 Mis à jour le 18/12/2026. À relire au début de chaque session de travail, et à mettre à jour avant chaque « Build ».
 
-## Livré (dernière version : 2.9.1)
+## Livré (dernière version : 2.9.2)
 - 2.0 → 2.1 : nouvelle interface, programme modifiable, coach + Live Activity, rangs, calendrier, relances, FR/EN, file de séances.
 - 2.4 → 2.7 : rangs illustrés, Santé (SideStore HK), volume par muscle, cardio lu dans Santé, programme haut/bas A/B de Yen par défaut.
 - 2.8.0 : série de semaines (flamme 18 paliers, glaçons, rattrapage, décharge), XP plafonnés à 1000/semaine, rangs recalés.
@@ -10,6 +10,7 @@ Mis à jour le 18/12/2026. À relire au début de chaque session de travail, et 
 - 2.8.2 : séance supprimée dans l'app = supprimée dans Santé ; « Apports du jour · Santé ».
 - 2.9.0 : étape cardio au vélo (20 min en Haut A, fractionné en Haut B), bonus avant le rang Régulier, compte pour la validité ensuite.
 - 2.9.1 : vélo sans charge, fractionné segmenté (fort/facile), calories et résistance facultatives (calories dans Santé).
+- 2.9.2 : durée du vélo réglable (20/40/60 min, 6/8/10 répétitions), jackpot en fin de vélo, vélo sur une seule page (animation dans l'anneau du minuteur, écran framboise en minute forte, la fin du dernier minuteur valide l'étape), champs encadrés, ressenti au souffle.
 - Détail : CHANGELOG.md.
 
 ## Prochain lot (décidé le 18/12)

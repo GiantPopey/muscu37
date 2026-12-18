@@ -636,13 +636,17 @@ final class MissingKgTests: XCTestCase {
         // Séance construite pour le test (indépendante du programme de départ)
         let day = Day(id: "lun", name: "Lundi", short: "Lun", title: "Haut A", upper: true, plan: [
             Block(kind: .classic, ex: ["shrugs", "machAbdos"], sets: 3, reps: "12", rest: 60, sw: 15),
-            Block(kind: .classic, ex: ["releves"], sets: 3, reps: "12", rest: 60, sw: 15)])
+            Block(kind: .classic, ex: ["releves"], sets: 3, reps: "12", rest: 60, sw: 15),
+            P.cardio(fractionne: true), P.cardio(fractionne: false)])
         // Étape « shrugs + machine abdos » : pas de charge de départ pour les shrugs
         let i = day.blocks("A").firstIndex { $0.ex.contains("shrugs") }!
         XCTAssertEqual(s.missingKg(day: day, week: "A", block: i).map { $0.split(separator: "|").first.map(String.init) }, ["shrugs"])
         // Relevés de jambes : poids du corps, rien à demander
         let j = day.blocks("A").firstIndex { $0.ex.contains("releves") }!
         XCTAssertTrue(s.missingKg(day: day, week: "A", block: j).isEmpty)
+        // Vélo (tranquille ou fractionné) : jamais de charge, même sans historique
+        XCTAssertTrue(s.missingKg(day: day, week: "A", block: 2).isEmpty)
+        XCTAssertTrue(s.missingKg(day: day, week: "A", block: 3).isEmpty)
         // Une fois la charge notée, plus rien ne manque
         let b = day.blocks("A")[i], f = P.fmt(b, upper: day.upper, week: "A")
         var d = s.draft(day.id, "A"); d.kg["shrugs|" + f] = 30; s.setDraft(d, day.id, "A")

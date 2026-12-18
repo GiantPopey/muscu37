@@ -109,7 +109,9 @@ enum Series {
         var t = 0.0, f = 0.0
         for l in logs where cle(D.date(l.date), cal) == k {
             for e in l.entries where P.cardioEx.contains(e.ex) && e.fast != true && e.result != "skip" && e.extra != true {
-                let m = e.result == "ok" ? 20.0 : 10.0
+                // Durée de l'étape au programme de ce jour-là (20 min si on ne la retrouve pas)
+                let b = P.days.first { $0.id == l.day }?.blocks(l.week, on: l.date).first { $0.kind == .cardio && $0.fractionne == (e.fmt == "cardioF") }
+                let full = b.map(P.minutes) ?? 20, m = e.result == "ok" ? full : full / 2
                 if e.fmt == "cardioF" { f += m } else { t += m }
             }
         }

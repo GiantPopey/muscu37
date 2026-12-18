@@ -216,6 +216,7 @@ struct ResultSheet: View {
 /// Les 5 niveaux de ressenti
 struct FeelChooser: View {
     @Binding var feel: Int?
+    var hints = T.feelHints
     var body: some View {
         VStack(spacing: 6) {
             ForEach(0..<5, id: \.self) { i in
@@ -224,7 +225,7 @@ struct FeelChooser: View {
                         RoundedRectangle(cornerRadius: 5).fill(T.feelColors[i]).frame(width: 10, height: 28)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(T.feelLabels[i]).font(.subheadline.bold()).foregroundStyle(T.ink)
-                            Text(T.feelHints[i]).font(.caption).foregroundStyle(T.sub)
+                            Text(hints[i]).font(.caption).foregroundStyle(T.sub)
                         }
                         Spacer()
                         if feel == i { Image(systemName: "checkmark").font(.subheadline.bold()).foregroundStyle(T.accent) }
@@ -318,7 +319,8 @@ struct StepFeelSheet: View {
                 VStack(alignment: .leading, spacing: 18) {
                     Text("Étape \(target.block + 1) terminée").sectionLabel()
                     Text("Comment c'était ?").font(.largeTitle.weight(.heavy))
-                    Text("Pense à la dernière série, la plus dure.").font(.subheadline).foregroundStyle(T.sub)
+                    Text(block?.kind == .cardio ? L("Pense à ton souffle sur l'ensemble du vélo.") : L("Pense à la dernière série, la plus dure."))
+                        .font(.subheadline).foregroundStyle(T.sub)
                     if let b = block, Store.tooFast(d.times, block: target.block, b: b, fmt: fmt) {
                         Label("Étape validée trop vite : elle est enregistrée, mais sans XP.", systemImage: "hourglass")
                             .font(.footnote.weight(.semibold)).foregroundStyle(T.accent)
@@ -344,16 +346,22 @@ struct StepFeelSheet: View {
                             if let b = block, b.kind == .cardio {
                                 let last = store.last(real, fmt)?.entry
                                 let fr = b.fractionne
-                                number(L("Calories (kcal)"), $kcal, last?.kcal, id: "kcal")
-                                number(fr ? L("Résistance minutes fortes") : L("Résistance"), $r1, last?.resist?.first, id: "resistance")
-                                if fr { number(L("Résistance minutes faciles"), $r2, last?.resist?.dropFirst().first, id: "resistance-facile") }
+                                // Même carte et mêmes cases que les charges : facultatif, la dernière fois en gris
+                                VStack(spacing: 0) {
+                                    number(L("Calories"), $kcal, last?.kcal, unit: "kcal", id: "kcal")
+                                    number(fr ? L("Résistance minutes fortes") : L("Résistance"), $r1, last?.resist?.first, unit: L("niv."), id: "resistance")
+                                    if fr { number(L("Résistance minutes faciles"), $r2, last?.resist?.dropFirst().first, unit: L("niv."), id: "resistance-facile") }
+                                    Text("Facultatif · en gris, la dernière fois").font(.caption).foregroundStyle(T.sub)
+                                        .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
+                                }
+                                .padding(.horizontal, 14).card()
                             }
                             Picker("Résultat", selection: Binding(get: { states[x] ?? "ok" }, set: { states[x] = $0 })) {
                                 Text("Tout réussi").tag("ok")
                                 Text("En partie").tag("part")
                             }
                             .pickerStyle(.segmented)
-                            FeelChooser(feel: Binding(get: { feels[x] }, set: { feels[x] = $0 }))
+                            FeelChooser(feel: Binding(get: { feels[x] }, set: { feels[x] = $0 }), hints: block?.kind == .cardio ? T.cardioHints : T.feelHints)
                         }
                     }
                 }
@@ -369,17 +377,22 @@ struct StepFeelSheet: View {
         }
     }
 
-    /// Champ chiffré facultatif ; la valeur de la dernière fois sert de repère
-    private func number(_ title: String, _ v: Binding<Int?>, _ last: Int?, id: String) -> some View {
+    /// Champ chiffré facultatif, au style des cases de charge ; la valeur de la dernière fois sert de repère
+    private func number(_ title: String, _ v: Binding<Int?>, _ last: Int?, unit: String, id: String) -> some View {
         HStack {
             Text(title).font(.subheadline)
             Spacer()
-            TextField(last.map { String(localized: "\($0) la dernière fois") } ?? L("Facultatif"), value: v, format: .number)
+            TextField(last.map(String.init) ?? "–", value: v, format: .number)
                 .keyboardType(.numberPad).multilineTextAlignment(.trailing)
-                .font(.body.monospacedDigit().weight(.semibold)).frame(maxWidth: 170)
+                .font(.body.monospacedDigit().weight(.semibold))
+                .frame(width: 58)
+                .padding(.vertical, 6).padding(.horizontal, 6)
+                .background(RoundedRectangle(cornerRadius: 8).fill(T.bg))
+                .accessibilityLabel(Text(title))
                 .accessibilityIdentifier(id)
+            Text(unit).font(.caption).foregroundStyle(T.sub).frame(width: 30, alignment: .leading)
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 8)
     }
 
     private func save(fmt: String) {

@@ -712,7 +712,7 @@ final class Store {
         let b = blocks[i], f = P.fmt(b, upper: day.upper, week: week), d = draft(day.id, week)
         return b.ex.filter { x in
             let real = actual(x, d)
-            return !Store.bodyweight.contains(real) && d.kg[x + "|" + f] == nil && startKg(real, f) == nil
+            return !Store.bodyweight.contains(real) && !P.cardioEx.contains(real) && d.kg[x + "|" + f] == nil && startKg(real, f) == nil
         }.map { $0 + "|" + f }
     }
 

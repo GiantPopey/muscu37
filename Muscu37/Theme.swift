@@ -21,6 +21,9 @@ enum T {
     static let feelLabels = [L("Trop facile"), L("Facile"), L("Normal"), L("Difficile"), L("Très difficile")]
     static let feelHints = [L("J'aurais pu en faire 4 de plus"), L("2 ou 3 de plus"), L("1 ou 2 de plus, bonne technique"),
                             L("Plus rien dans le réservoir"), L("Technique dégradée ou série ratée")]
+    /// Cardio : l'effort se juge au souffle, pas aux répétitions
+    static let cardioHints = [L("Je pouvais parler sans peine"), L("Je pouvais encore parler"), L("Souffle court, rythme tenu"),
+                              L("Je parlais à peine"), L("À bout de souffle, rythme pas tenu")]
     static let feelColors = [Color(hex: 0x2F7DD1), Color(hex: 0x1E8E4A), Color(hex: 0x9AA0A6), Color(hex: 0xE08A00), Color(hex: 0xD7193F)]
 }
 
@@ -32,8 +35,8 @@ struct CardBackground: ViewModifier {
 
 extension View {
     func card() -> some View { modifier(CardBackground()) }
-    func sectionLabel() -> some View {
-        self.font(.caption.weight(.heavy)).tracking(1.2).textCase(.uppercase).foregroundStyle(T.sub)
+    func sectionLabel(_ color: Color = T.sub) -> some View {
+        self.font(.caption.weight(.heavy)).tracking(1.2).textCase(.uppercase).foregroundStyle(color)
     }
 }
 

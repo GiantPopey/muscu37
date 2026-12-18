@@ -41,6 +41,8 @@ final class CoachEngine {
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var activity: Activity<CoachAttributes>?
     @ObservationIgnored private var lastSecond = -1
+    /// Vélo tranquille : dernier quart annoncé (4 = rien encore)
+    @ObservationIgnored private var quarter = 4
     @ObservationIgnored private var pauseStart: Date?
     @ObservationIgnored private var quietNotif = false
     /// Décompte sonore déjà programmé pour ce repos
@@ -50,12 +52,16 @@ final class CoachEngine {
     var step: Step? { at < steps.count ? steps[at] : nil }
     var isRest: Bool { step.map { !$0.work } ?? false }
     var nextWork: Step? {
-        // Cardio : le morceau suivant (minute facile, retour au calme…), pas directement la fin de l'étape
-        if let s = step, s.isSegment, at + 1 < steps.count { return steps[at + 1] }
+        // Cardio : le morceau suivant (minute facile, retour au calme…) ; rien après le dernier
+        if let s = step, s.isSegment { return steps.dropFirst(at + 1).first }
         return steps.dropFirst(at + 1).first { $0.work }
     }
     var isPaused: Bool { paused != nil }
     var inWarmup: Bool { step?.warm ?? false }
+    /// Dernier minuteur du vélo : il finit sur le son de victoire
+    var bikeEnd: Bool { !free && step?.isSegment == true && nextWork == nil }
+    /// Minute forte du fractionné : le coach passe en framboise
+    var hot: Bool { !free && step?.isSegment == true && step?.hard == true }
 
     func remaining(_ now: Date = Date()) -> Double {
         if let p = paused { return p }
@@ -75,7 +81,7 @@ final class CoachEngine {
         let draft = store.draft(day, week)
         var list = P.steps(b, fmt: f).map { s in
             var s = s
-            if s.work { s.ex = store.actual(s.ex, draft) }
+            if s.work || s.isSegment { s.ex = store.actual(s.ex, draft) }
             return s
         }
         // Échauffement libre une fois par partie du corps : au début du haut, puis au début du bas s'il y en a
@@ -312,6 +318,7 @@ final class CoachEngine {
             scheduleNotif()
         }
         lastSecond = -1
+        quarter = 4
         resetCountdown()
         persist()
         updateActivity()
@@ -450,6 +457,14 @@ final class CoachEngine {
         guard isRest, paused == nil, let e = end else { return }
         let left = e.timeIntervalSinceNow
         let sec = Int(left.rounded(.up))
+        // Vélo tranquille (un seul minuteur) : la voix annonce chaque quart du temps, « encore 15 minutes »…
+        if let s = step, s.isSegment, steps.count == 1, left > 0 {
+            let q = Int((left / max(restTotal / 4, 1)).rounded(.up))
+            if q < quarter {
+                quarter = q
+                if (1...3).contains(q) { SoundKit.shared.announce(minutes: Int((restTotal / 4 * Double(q) / 60).rounded()), last: q == 1) }
+            }
+        }
         // L'app tourne encore en arrière-plan : elle joue le décompte elle-même, la notification devient muette
         if !quietNotif && left <= 6.5 && left > 0 {
             quietNotif = true
@@ -460,7 +475,7 @@ final class CoachEngine {
         // Un seul son pour tout le décompte, programmé à l'échantillon près
         if !countdownArmed && Prefs.countdown && left <= 6.2 && left > 0.4 {
             countdownArmed = true
-            SoundKit.shared.countdown(endingAt: e)
+            SoundKit.shared.countdown(endingAt: e, victory: bikeEnd)
         }
         if sec != lastSecond {
             lastSecond = sec
@@ -469,9 +484,13 @@ final class CoachEngine {
         if left <= 0 {
             // Revenu longtemps après la fin : la notification a déjà sonné.
             // Le son de fin fait partie du décompte, sauf pour la voix.
-            let played = countdownArmed && Prefs.choice != .voix
+            let bike = bikeEnd, played = countdownArmed && (bike || Prefs.choice != .voix)
             countdownArmed = false
-            if left > -3 { Haptics.alert(sound: !played) }
+            if left > -3 {
+                Haptics.alert(sound: !played && !bike)
+                // Fin du vélo sans décompte : le jackpot à la place du son de fin
+                if bike && !played && Prefs.sound { SoundKit.shared.jackpot(force: true) }
+            }
             advance()
         }
     }

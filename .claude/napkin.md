@@ -52,23 +52,29 @@
    Do instead: chercher les symboles encore référencés avant d'envoyer.
 
 ## Shell & Command Reliability
-1. **[2026-12-14] GraphQL bloqué (`gh release download`, `gh pr` : 403)**
+1. **[2026-12-18] Sons générés par ElevenLabs (connecteur)**
+   Do instead: `creative_list_voices` (languages fr) → `creative_generate_speech` (eleven_v4, generations_count 1, même flow_id) ; ~50-90 crédits par courte phrase ; télécharger le `preview_url` par curl (domaine elevenlabsusercontent.com autorisé) ; ffmpeg : couper les blancs, `loudnorm` −16 LUFS, vérifier chaque fichier (un clip court peut rester trop bas : corriger au volume + alimiter).
+2. **[2026-12-14] GraphQL bloqué (`gh release download`, `gh pr` : 403)**
    Do instead: REST seulement : `gh api …/releases/tags/<tag>` puis `-H "Accept: application/octet-stream" …/releases/assets/<id>` ; PR prête : `POST …/pulls/N/ccr/ready_for_review` ; fusion : `PUT …/pulls/N/merge -f merge_method=merge`.
-2. **[2026-12-15] Pas de Mac libre en 15 min ou panne réseau GitHub**
+3. **[2026-12-15] Pas de Mac libre en 15 min ou panne réseau GitHub**
    Do instead: capacité GitHub, pas une erreur de code ; relance.yml relance seul (2 fois) ; sinon `POST …/actions/runs/<id>/rerun-failed-jobs`.
-3. **[2026-12-18] Groupe de concurrence par branche**
+4. **[2026-12-18] Groupe de concurrence par branche**
    Do instead: `livraison-${{ github.event_name }}-${{ github.head_ref || github.ref }}` ; un groupe commun annulait les PR en parallèle.
-4. **[2026-12-14] Dépôts tiers inaccessibles par `gh api`**
+5. **[2026-12-14] Dépôts tiers inaccessibles par `gh api`**
    Do instead: `git clone --depth 1` ou WebFetch du fichier brut ; inspecter avant toute installation, rien sans accord.
 
 ## Domain Behavior Guardrails
-1. **[2026-12-15] SideStore Nightly : installer par « + › Fichier », jamais URL**
+1. **[2026-12-18] Cardio : durée rangée dans le bloc**
+   Do instead: vélo tranquille = `reps` en minutes (20/40/60) ; fractionné = `sets` répétitions (`intervals`, 1 → 6). Tout passe par `P.minutes(b)` (pas, barre, « Cardio de la semaine ») ; ne pas recoder 20 min ailleurs.
+2. **[2026-12-18] Cardio : une étape qui finit par un minuteur se valide à la fin du minuteur**
+   Do instead: pas de page « Fait » ajoutée après les morceaux minutés ; `enter()` sans étape suivante appelle `complete()` (feuille de ressenti). Garder `isSegment` pour barre, « Ensuite » et bouton du bas.
+3. **[2026-12-15] SideStore Nightly : installer par « + › Fichier », jamais URL**
    Do instead: garder le nom « SideStore » (iloader) ; Remote Pairing ; Device IP 10.7.0.1 ; extension gardée pour la Live Activity.
-2. **[2026-12-14] Compte Apple gratuit : 10 identifiants d'app par 7 jours**
+4. **[2026-12-14] Compte Apple gratuit : 10 identifiants d'app par 7 jours**
    Do instead: prévenir avant tout build qui ajoute une cible (widget, App Group).
-3. **[2026-12-17] Série et XP**
+5. **[2026-12-17] Série et XP**
    Do instead: règles dans Serie.swift (`Series`) et Rewards.rankXP ; 1000 XP/semaine max, 2 séances payées / 24 h glissantes ; historique entièrement recalculé.
-4. **[2026-12-18] Santé : retrouver une séance par l'identifiant en métadonnée**
+6. **[2026-12-18] Santé : retrouver une séance par l'identifiant en métadonnée**
    Do instead: `Sante.cleSeance` + chevauchement de 2 min ; la fenêtre stricte manquait les séances en direct.
-5. **[2026-12-16] Séance ouverte et échauffement**
+7. **[2026-12-16] Séance ouverte et échauffement**
    Do instead: séance ouverte 6 h max (closeStaleDrafts) ; échauffement libre une fois par partie du corps ; kgReady() refuse sans charge (vibration + champ rouge).

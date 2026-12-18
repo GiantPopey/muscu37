@@ -3,6 +3,19 @@
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec son empreinte SHA-256.
 
+## [2.9.2] – 2026-12-18
+### Ajouts
+- Durée du vélo réglable dans « Modifier le programme » (menu de l'étape) : 20, 40 ou 60 min à allure tranquille ; 6, 8 ou 10 répétitions en fractionné. « Cardio de la semaine » compte la durée choisie.
+- Vélo tranquille : une voix annonce chaque quart du temps (« Encore 15 minutes », « Encore 10 minutes », « Encore 5 minutes, dernier effort ! »), voix enregistrée en français, voix de l'iPhone en anglais ; muette si le son est coupé.
+- Fin du vélo : après les 5 tics du décompte, le son « jackpot » remplace le son de fin habituel (dans le même enregistrement, sans chevauchement).
+### Corrections
+- Vélo sur une seule page : l'animation est au centre de l'anneau du minuteur, et la fin du dernier minuteur (ou « Terminer le vélo ») valide l'étape. Plus de page « 20 min de vélo faites » ni de « 0 kg ».
+- Fractionné : tout l'écran passe en framboise pendant les minutes fortes et reste clair pendant les minutes faciles.
+- Le fractionné ne demande plus de charge pour lancer le coach (le vélo tranquille passait seulement parce qu'une séance avait déjà été notée).
+- Le bouton du bas dit « Passer » entre les morceaux du fractionné et « Terminer le vélo » au dernier, plus « Passer le repos ».
+- L'exercice s'appelle « Vélo » (plus « Vélo d'appartement », qui n'a pas de sens à la salle).
+- Fin du vélo : calories et résistance dans une carte, avec les mêmes petites cases que les charges (unité à côté, la dernière fois en gris) ; le ressenti se juge au souffle (« Je pouvais encore parler »…), plus en répétitions.
+
 ## [2.9.1] – 2026-12-18
 ### Ajouts
 - Fin de l'étape vélo : calories affichées par le vélo et résistance (forte et facile en fractionné), facultatives ; la valeur de la dernière fois sert de repère. Les calories partent dans Santé avec la séance (et en sont retirées si la séance est supprimée).

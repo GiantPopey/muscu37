@@ -140,6 +140,14 @@ struct BlockEditorRow: View {
                         Picker("Type", selection: $block.kind) {
                             ForEach(Kind.allCases.filter { $0 != .cardio }) { k in Text(k.label).tag(k) }
                         }
+                    } else if block.fractionne {
+                        Picker("Répétitions", selection: Binding(get: { block.intervals }, set: { block.sets = $0 })) {
+                            ForEach([6, 8, 10], id: \.self) { n in Text("\(n) × (1 min fort, 1 min facile)").tag(n) }
+                        }
+                    } else {
+                        Picker("Durée", selection: $block.reps) {
+                            ForEach(["20", "40", "60"], id: \.self) { m in Text("\(m) min").tag(m) }
+                        }
                     }
                     Picker("Semaines", selection: $block.week) {
                         Text("Toutes les semaines").tag(String?.none)

@@ -25,7 +25,8 @@ struct CoachView: View {
     var body: some View {
         let s = engine.step
         ZStack {
-            T.bg.ignoresSafeArea()
+            // Fractionné : tout l'écran en framboise pendant les minutes fortes
+            (engine.hot ? T.accent : T.bg).ignoresSafeArea().animation(.easeInOut(duration: 0.4), value: engine.hot)
             VStack(spacing: 0) {
                 HStack(spacing: 8) {
                     Button { engine.minimized = true } label: {
@@ -39,8 +40,8 @@ struct CoachView: View {
                     // Navigation entre les séries : barre en segments juste en dessous et glisser à gauche ou à droite
                     VStack(spacing: 2) {
                         Text(engine.free ? String(localized: "Minuteur") : (engine.inWarmup ? String(localized: "Échauffement") : String(localized: "Étape \(engine.blockIndex + 1) · \(min(engine.at + 1, engine.steps.count))/\(engine.steps.count)")))
-                            .sectionLabel()
-                        if !engine.free { SessionClock(dayId: engine.dayId, week: engine.week) }
+                            .sectionLabel(engine.hot ? .white : T.sub)
+                        if !engine.free { SessionClock(dayId: engine.dayId, week: engine.week, tint: engine.hot ? .white : T.sub) }
                     }
                     Spacer()
                     Button { showMemo = true } label: {
@@ -121,6 +122,7 @@ struct CoachView: View {
                     if engine.inWarmup { engine.skipWarmup() } else { engine.advance() }
                 } label: {
                     Text(engine.inWarmup ? String(localized: "Passer l'échauffement")
+                         : engine.step?.isSegment == true ? (engine.nextWork == nil ? String(localized: "Terminer le vélo") : String(localized: "Passer"))
                          : (engine.isRest ? String(localized: "Passer le repos") : String(localized: "Fait")))
                 }
                 .buttonStyle(PrimaryButton(color: engine.isRest ? T.ink : T.accent))
@@ -324,12 +326,13 @@ struct CoachView: View {
         VStack(spacing: 8) {
             // Ce qui se passe maintenant en gros (repos, échauffement) ; la suite en petit, pour ne pas croire que l'exercice dure
             // Fractionné : minute forte en framboise, minute facile en encre, reconnaissables sans lire
-            let tint = s.isSegment && !s.hard ? T.ink : T.accent
+            // Minute forte : fond framboise, donc titre et anneau en blanc
+            let tint = engine.hot ? Color.white : (s.isSegment && !s.hard ? T.ink : T.accent)
             Text(engine.free ? String(localized: "Minuteur") : s.label).font(T.display(s.isSegment ? 64 : 44)).textCase(.uppercase)
                 .foregroundStyle(tint).lineLimit(1).minimumScaleFactor(0.5).padding(.horizontal, 20)
             if let n = engine.nextWork {
                 Text(String(localized: "Ensuite : ") + (n.isSegment ? n.label + " · " + mmss(Double(n.secs)) : P.name(n.ex) + " · " + n.label))
-                    .font(.subheadline.weight(.bold)).foregroundStyle(T.ink)
+                    .font(.subheadline.weight(.bold)).foregroundStyle(engine.hot ? .white : T.ink)
                     .multilineTextAlignment(.center).lineLimit(2).padding(.horizontal, 24)
             }
             TimelineView(.animation(paused: engine.isPaused)) { tl in
@@ -339,12 +342,18 @@ struct CoachView: View {
                 let beat = left > 0 && left <= 5 ? 1 + 0.12 * max(0, (left - left.rounded(.down)) * 2 - 1) : 1
                 let ring: CGFloat = engine.inWarmup ? 220 : 290
                 ZStack {
-                    Circle().stroke(Color(hex: 0xE4E4E0), lineWidth: 9)
+                    // Disque blanc en minute forte : le chrono et la cuisse rouge du vélo restent lisibles
+                    if engine.hot { Circle().fill(.white).padding(12) }
+                    Circle().stroke(engine.hot ? Color.white.opacity(0.35) : Color(hex: 0xE4E4E0), lineWidth: 9)
                     Circle().trim(from: 0, to: CGFloat(min(max(frac, 0), 1)))
                         .stroke(tint, style: StrokeStyle(lineWidth: left <= 5 && left > 0 ? 12 : 9, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                     VStack(spacing: 6) {
-                        Text(mmss(left)).font(.system(size: engine.inWarmup ? 64 : 80, weight: left <= 5 && left > 0 ? .semibold : .thin).monospacedDigit())
+                        // Cardio : l'animation reste visible au centre de l'anneau (une seule page pour tout le vélo)
+                        if s.isSegment && ExerciseAnimation.available(s.ex) {
+                            ExerciseAnimation(ex: s.ex).frame(height: 118).onTapGesture { muscles = s.ex }
+                        }
+                        Text(mmss(left)).font(.system(size: engine.inWarmup ? 64 : (s.isSegment ? 56 : 80), weight: left <= 5 && left > 0 ? .semibold : .thin).monospacedDigit())
                             .foregroundStyle(left <= 5 && left > 0 ? T.accent : T.ink)
                             // Toujours tous les chiffres : jamais « 0:1… », quelle que soit la place proposée
                             .lineLimit(1).fixedSize()
@@ -427,11 +436,12 @@ struct SessionClock: View {
     @Environment(Store.self) private var store
     let dayId: String
     let week: String
+    var tint = T.sub
     var body: some View {
         if let start = store.draft(dayId, week).started {
             TimelineView(.periodic(from: .now, by: 1)) { tl in
                 Label(hms(tl.date.timeIntervalSince(start)), systemImage: "stopwatch")
-                    .font(.caption.weight(.semibold).monospacedDigit()).foregroundStyle(T.sub)
+                    .font(.caption.weight(.semibold).monospacedDigit()).foregroundStyle(tint)
             }
         }
     }
@@ -576,7 +586,7 @@ struct StepProgressBar: View {
     private func color(_ i: Int, _ current: Int) -> Color {
         let s = engine.steps[i]
         guard s.isSegment else { return i < current ? T.ink : (i == current ? T.accent : Color(hex: 0xE4E4E0)) }
-        return (s.hard ? T.accent : T.ink).opacity(i == current ? 1 : (i < current ? 0.25 : 0.45))
+        return (engine.hot && !compact ? .white : (s.hard ? T.accent : T.ink)).opacity(i == current ? 1 : (i < current ? 0.25 : 0.45))
     }
 }
 
