@@ -368,7 +368,7 @@ jobs:
           # Le commit exact de ce lancement (aussi celui d'une demande de fusion), pas seulement le dernier de main
           git -C src -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
             fetch --depth 1 origin "$GITHUB_SHA" && git -C src checkout -q FETCH_HEAD
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
       - name: Semgrep (OWASP Top 10, Swift, secrets, GitHub Actions)
@@ -425,7 +425,7 @@ jobs:
           git -C src -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
             fetch --depth 1 origin "$GITHUB_SHA" && git -C src checkout -q FETCH_HEAD
           gh release download "${{ needs.prepare-securite.outputs.source }}" --repo "$REPO" --pattern "Muscu37.ipa" --dir .
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
       - name: mobsfscan (règles OWASP MASVS sur le code)
