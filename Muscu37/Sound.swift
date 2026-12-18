@@ -195,6 +195,22 @@ final class SoundKit: NSObject, AVAudioPlayerDelegate {
         play(n, duck: false) { SoundKit.repeated(n, 1) }
     }
 
+    /// Vélo tranquille : « Encore N minutes » (voix enregistrée en français, voix de l'iPhone sinon) ; last : « Dernier effort ! » en plus
+    func announce(minutes m: Int, last: Bool) {
+        guard Prefs.sound else { return }
+        let name = "voix-\(m)" + (last ? "-fin" : "")
+        if Locale.current.language.languageCode?.identifier == "fr", Bundle.main.url(forResource: name, withExtension: "mp3") != nil {
+            play(name, duck: true) { Bundle.main.url(forResource: name, withExtension: "mp3").flatMap { try? Data(contentsOf: $0) } }
+            return
+        }
+        q.async {
+            self.activate(duck: Prefs.duck)
+            let u = AVSpeechUtterance(string: String(localized: "Encore \(m) minutes.") + (last ? " " + L("Dernier effort !") : ""))
+            self.voice.speak(u)
+            self.q.asyncAfter(deadline: .now() + 4) { if !self.voice.isSpeaking { self.relax() } }
+        }
+    }
+
     /// Son de réussite façon casino (bandeau d'exercice ou d'étape) ; suit le réglage « Son des récompenses »
     func jackpot(force: Bool = false) {
         guard force || Prefs.rewardSound else { return }

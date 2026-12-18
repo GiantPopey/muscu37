@@ -822,3 +822,5 @@
 "Répétitions" = "Repetitions";
 "%lld × (1 min fort, 1 min facile)" = "%lld × (1 min hard, 1 min easy)";
 "Durée" = "Duration";
+"Encore %lld minutes." = "%lld minutes to go.";
+"Dernier effort !" = "Final push!";

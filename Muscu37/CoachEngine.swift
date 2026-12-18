@@ -41,6 +41,8 @@ final class CoachEngine {
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var activity: Activity<CoachAttributes>?
     @ObservationIgnored private var lastSecond = -1
+    /// Vélo tranquille : dernier quart annoncé (4 = rien encore)
+    @ObservationIgnored private var quarter = 4
     @ObservationIgnored private var pauseStart: Date?
     @ObservationIgnored private var quietNotif = false
     /// Décompte sonore déjà programmé pour ce repos
@@ -316,6 +318,7 @@ final class CoachEngine {
             scheduleNotif()
         }
         lastSecond = -1
+        quarter = 4
         resetCountdown()
         persist()
         updateActivity()
@@ -454,6 +457,14 @@ final class CoachEngine {
         guard isRest, paused == nil, let e = end else { return }
         let left = e.timeIntervalSinceNow
         let sec = Int(left.rounded(.up))
+        // Vélo tranquille (un seul minuteur) : la voix annonce chaque quart du temps, « encore 15 minutes »…
+        if let s = step, s.isSegment, steps.count == 1, left > 0 {
+            let q = Int((left / max(restTotal / 4, 1)).rounded(.up))
+            if q < quarter {
+                quarter = q
+                if (1...3).contains(q) { SoundKit.shared.announce(minutes: Int((restTotal / 4 * Double(q) / 60).rounded()), last: q == 1) }
+            }
+        }
         // L'app tourne encore en arrière-plan : elle joue le décompte elle-même, la notification devient muette
         if !quietNotif && left <= 6.5 && left > 0 {
             quietNotif = true
