@@ -338,6 +338,20 @@ final class ProgramDataTests: XCTestCase {
         XCTAssertEqual(log.entries.first?.step, 1)
     }
 
+    /// Échauffement noté à partir de 3 min (morceaux additionnés, ex. coach fermé puis repris) ; avant, compté comme sauté
+    func testEchauffementNoteSeulementApresTroisMinutes() {
+        let s = Store()
+        s.data = DataFile()
+        let day = Day(id: "lun", name: "Lundi", short: "Lun", title: "Haut A", upper: true, plan: [Block(kind: .k37, ex: ["devMach"])])
+        let t = Date()
+        func warm(_ a: Double, _ b: Double) -> TimeMark { TimeMark(b: 0, x: "", l: "", w: false, warm: true, s: t.addingTimeInterval(a), e: t.addingTimeInterval(b)) }
+        var d = Draft()
+        d.times = [warm(0, 179)]
+        XCTAssertNil(s.buildLog(day: day, week: "A", d).warm, "Moins de 3 min : sauté")
+        d.times = [warm(0, 120), warm(200, 300)]
+        XCTAssertEqual(s.buildLog(day: day, week: "A", d).warm, 220)
+    }
+
     func testRelanceMessageHasGreetingAndNoPlaceholder() {
         let m = Relances.message(tone: "coach", name: "", seance: "Haut A", seed: 12345)
         XCTAssertNotNil(m)

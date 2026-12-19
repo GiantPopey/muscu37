@@ -84,5 +84,5 @@
    Do instead: règles dans Serie.swift (`Series`) et Rewards.rankXP ; 1000 XP/semaine max, 2 séances payées / 24 h glissantes ; historique entièrement recalculé.
 7. **[2026-12-18] Santé : retrouver une séance par l'identifiant en métadonnée**
    Do instead: `Sante.cleSeance` + chevauchement de 2 min ; la fenêtre stricte manquait les séances en direct.
-8. **[2026-12-16] Séance ouverte et échauffement**
-   Do instead: séance ouverte 6 h max (closeStaleDrafts) ; échauffement libre une fois par partie du corps ; kgReady() refuse sans charge (vibration + champ rouge).
+8. **[2026-12-19] Séance ouverte et échauffement**
+   Do instead: séance ouverte 6 h max (closeStaleDrafts) ; échauffement libre une fois par partie du corps, chrono qui monte = repos de 3600 s affiché `restTotal - remaining` (`inWarmup` : pas de notification, pas de +15 s, Live Activity `up`) ; temps noté par buildLog si ≥ `P.warmMin` ; kgReady() refuse sans charge.

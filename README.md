@@ -19,7 +19,7 @@ Carnet d'entraînement de musculation pour iPhone, construit autour de la métho
 ## Fonctions
 - **Langue** : français ou anglais, selon le téléphone.
 - **Aujourd'hui** : séance suivante dans la file (quel que soit le jour), en étapes (Force, supersets 3/7, classique), charges préremplies, résultat de chaque exercice (réussi, en partie, pas fait), remplacement ponctuel, reprise d'une séance commencée.
-- **Coach** : échauffement, guide série par série, chrono de séance, minuteur façon Horloge (Pause, +15 s, Passer) avec décompte des 5 dernières secondes même écran verrouillé, réduction en mini-barre, Live Activity sur l'écran verrouillé, la Dynamic Island et en StandBy. Chaque série et chaque repos sont chronométrés.
+- **Coach** : échauffement chronométré (« Fait » quand tu as fini), guide série par série, chrono de séance, minuteur façon Horloge (Pause, +15 s, Passer) avec décompte des 5 dernières secondes même écran verrouillé, réduction en mini-barre, Live Activity sur l'écran verrouillé, la Dynamic Island et en StandBy. Chaque série et chaque repos sont chronométrés.
 - **Muscles** : animation de l'exercice et planche anatomique (homme ou femme) avec les portions travaillées.
 - **Reprise** : après une pause, choix de la séance et conseil de baisse des charges selon la durée de l'arrêt.
 - **Charges** : ressenti après chaque exercice ; l'app propose de monter ou de baisser seulement après plusieurs séances, et rien ne change sans accord.

@@ -261,6 +261,10 @@ struct SessionSummarySheet: View {
                         Text("Tu n'avais pas terminé cette séance : ce qui était fait a été enregistré en partie. Tu peux corriger dans l'historique.")
                             .font(.subheadline).foregroundStyle(T.sub)
                     }
+                    if let w = log.warm {
+                        Label("Échauffement · \(w / 60) min", systemImage: "figure.walk").font(.subheadline.bold())
+                            .frame(maxWidth: .infinity, alignment: .leading).padding(12).card()
+                    }
                     ForEach(log.timing ?? [], id: \.step) { t in timingRow(t, day: day) }
                     ForEach(Array(log.entries.enumerated()), id: \.offset) { _, e in
                         HStack {

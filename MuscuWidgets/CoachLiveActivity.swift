@@ -18,7 +18,9 @@ private struct Countdown: View {
     let s: CoachAttributes.ContentState
     var body: some View {
         if let p = s.paused {
-            Text(clock(p))
+            Text(clock(s.up == true ? s.total - p : p))
+        } else if let e = s.end, s.up == true {
+            Text(timerInterval: e.addingTimeInterval(-s.total)...e, countsDown: false)
         } else if let e = s.end, e > Date() {
             Text(timerInterval: Date()...e, countsDown: true)
         } else if s.rest {
@@ -36,7 +38,7 @@ private struct Countdown: View {
 private struct Bar: View {
     let s: CoachAttributes.ContentState
     var body: some View {
-        if let e = s.end, e > Date() {
+        if let e = s.end, e > Date(), s.up != true {
             ProgressView(timerInterval: e.addingTimeInterval(-s.total)...e, countsDown: true) { EmptyView() } currentValueLabel: { EmptyView() }
                 .tint(framboiseClair)
         } else {

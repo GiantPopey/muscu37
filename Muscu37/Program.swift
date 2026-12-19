@@ -269,11 +269,14 @@ enum P {
         return low > up ? "bas" : "haut"
     }
 
-    /// Échauffement libre : un minuteur, et des conseils (pas de séries imposées)
-    static func warmup(region: String, minutes: Int) -> [Step] {
+    /// Échauffement libre : un chrono qui monte jusqu'à « Fait », et des conseils (pas de séries imposées)
+    static func warmup(region: String) -> [Step] {
+        // shortcut: le chrono s'arrête seul au bout d'une heure (téléphone oublié), à revoir si quelqu'un s'échauffe plus longtemps
         [Step(work: false, ex: "", label: region == "bas" ? String(localized: "Échauffement · bas du corps") : String(localized: "Échauffement · haut du corps"),
-              secs: minutes * 60, warm: true)]
+              secs: 3600, warm: true)]
     }
+    /// Durée conseillée (une vibration) et durée minimale pour que l'échauffement soit noté (en dessous : sauté)
+    static let warmAdvice = 300, warmMin = 180
 
     /// Conseils d'échauffement : 3 au plus, simples, pour les muscles travaillés dans cette partie de la séance.
     /// `exercises` : exercices de la partie (haut ou bas) ; `first` et `kg` : premier exercice et sa charge, pour les séries d'approche

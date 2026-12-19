@@ -91,7 +91,6 @@
 "Bras" = "Arms";
 "C'est l'heure de ta séance" = "Time for your workout";
 "C'est reparti." = "Back to it.";
-"Cardio léger : %lld min" = "Light cardio: %lld min";
 "Change de poste" = "Switch stations";
 "Changement d'exercice" = "Exercise change";
 "Changer la photo de profil" = "Change profile photo";
@@ -274,7 +273,6 @@
 "Pas encore de pesée." = "No weigh-ins yet.";
 "Pas fait aujourd'hui" = "Not done today";
 "Passer" = "Skip";
-"Passer l'échauffement" = "Skip warm-up";
 "Passer le repos" = "Skip rest";
 "Passer à %@" = "Switch to %@";
 "Pause vacances ou blessure" = "Holiday or injury break";
@@ -312,7 +310,9 @@
 "Prévue · ≈ %lld min" = "Planned · ≈ %lld min";
 "Pèse-toi 3 à 4 matins par semaine, à jeun." = "Weigh yourself 3 to 4 mornings a week, before eating.";
 "Période" = "Period";
-"Quelques minutes de cardio léger, puis 2 séries d'approche sur le premier exercice : 8 répétitions à ~50 % et 4 à ~70 % de ta charge. Il se passe d'un toucher." = "A few minutes of light cardio, then 2 warm-up sets on the first exercise: 8 reps at ~50% and 4 at ~70% of your load. Skip it with one tap.";
+"Un chrono libre : échauffe-toi, puis touche « Fait ». Au-delà de 3 minutes, le temps est noté dans la séance ; avant, l'échauffement compte comme sauté." = "A free stopwatch: warm up, then tap “Done”. Past 3 minutes, the time is saved with the session; before that, the warm-up counts as skipped.";
+"conseillé : %lld min" = "suggested: %lld min";
+"Échauffement · %lld min" = "Warm-up · %lld min";
 "Rang %@" = "Rank %@";
 "Rang %@, pas encore dévoilé" = "Rank %@, not revealed yet";
 "Rangs" = "Ranks";

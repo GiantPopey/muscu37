@@ -3,6 +3,14 @@
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec son empreinte SHA-256.
 
+## [2.9.4] – 2026-12-19
+### Modifications
+- Échauffement : un chrono qui monte (0:00, 0:01…) remplace le compte à rebours. « Fait » l'arrête et passe au premier exercice. Une vibration à 5 min, la durée conseillée ; le chrono continue ensuite. Pause et reprise comme les autres minuteurs ; l'écran verrouillé affiche aussi le chrono qui monte.
+- Le temps d'échauffement est noté dans la séance (« Échauffement · 6 min ») s'il dépasse 3 min ; avant, l'échauffement compte comme sauté. Il reste dans la durée de l'entraînement dans Santé, pas dans « Cardio de la semaine ».
+- Réglages : la durée de l'échauffement disparaît, et le texte qui annonçait encore des séries d'approche est corrigé.
+### Tests
+- Parcours du robot sur l'échauffement (chrono qui monte, pause, « Fait »), avec captures ; test du seuil de 3 min.
+
 ## [2.9.3] – 2026-12-19
 ### Ajouts
 - Progrès : courbe du vélo à la place des kg, au choix calories, résistance, durée ou distance.

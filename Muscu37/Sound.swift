@@ -36,7 +36,6 @@ enum Prefs {
     static var rewardAnim: Bool { bool("rewAnim", true) }
     /// Échauffement en début de séance
     static var warmup: Bool { bool("warmup", true) }
-    static var warmupMinutes: Int { min(max(d.object(forKey: "warmupMin") as? Int ?? 5, 2), 15) }
     /// « Tu es toujours là ? » après N minutes sans action sur une série
     static var idleMinutes: Int { min(max(d.object(forKey: "idleMin") as? Int ?? 5, 2), 20) }
 }
