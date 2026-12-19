@@ -6,7 +6,7 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 ## [2.9.4] – 2026-12-19
 ### Modifications
 - Échauffement : un chrono qui monte (0:00, 0:01…) remplace le compte à rebours. « Fait » l'arrête et passe au premier exercice. Une vibration à 5 min, la durée conseillée ; le chrono continue ensuite. Pause et reprise comme les autres minuteurs ; l'écran verrouillé affiche aussi le chrono qui monte.
-- Le temps d'échauffement est noté dans la séance (« Échauffement · 6 min ») s'il dépasse 3 min ; avant, l'échauffement compte comme sauté. Il reste dans la durée de l'entraînement dans Santé, pas dans « Cardio de la semaine ».
+- Le temps d'échauffement est noté dans la séance (« Échauffement · 6 min ») s'il dépasse 3 min, pauses exclues (c'est le temps du chrono) ; avant, l'échauffement compte comme sauté. Il reste dans la durée de l'entraînement dans Santé, pas dans « Cardio de la semaine ».
 - Réglages : la durée de l'échauffement disparaît, et le texte qui annonçait encore des séries d'approche est corrigé.
 - Fin du vélo : le ressenti d'abord ; calories, résistance, distance (et durée) repliées derrière « Ajouter mes chiffres (facultatif) ». La ligne du vélo sur Aujourd'hui ne demande plus rien.
 - Vélo = cœur et poumons, plus de muscles des jambes : pastille « Cœur et poumons » dans « Muscles à travailler » (Haut A et Haut B), fiche « Cardio : cœur et poumons » avec un dessin animé (le cœur bat, les poumons respirent ; immobile sous « Réduire les animations »), aussi pendant le vélo (nouveau bouton « Muscles travaillés ») et sous la planche des muscles du jour ; petit cœur framboise qui bat sur le croquis à la place de la cuisse ; le vélo ne compte plus dans le volume par muscle.

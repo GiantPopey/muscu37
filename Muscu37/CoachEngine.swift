@@ -150,6 +150,7 @@ final class CoachEngine {
     // MARK: Actions
 
     func advance() {
+        if inWarmup { warmMarkFromChrono() }
         if let p = pauseStart { addPaused(Date().timeIntervalSince(p)) }
         pauseStart = nil
         end = nil
@@ -388,6 +389,17 @@ final class CoachEngine {
         var d = store.draft(dayId, week)
         guard let i = d.times.lastIndex(where: { $0.e == nil }) else { return }
         if !done && d.times[i].w { d.times.remove(at: i) } else { d.times[i].e = Date() }
+        store.setDraft(d, dayId, week)
+    }
+
+    /// « Fait » à l'échauffement : le temps noté est celui du chrono (pauses exclues), en un seul morceau
+    private func warmMarkFromChrono() {
+        guard !free else { return }
+        let spent = max(0, restTotal - remaining())
+        var d = store.draft(dayId, week)
+        d.times.removeAll { $0.warm && $0.b == blockIndex && $0.e != nil }
+        guard let j = d.times.lastIndex(where: { $0.warm && $0.e == nil }) else { return }
+        d.times[j].s = Date().addingTimeInterval(-spent)
         store.setDraft(d, dayId, week)
     }
 
