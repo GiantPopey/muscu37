@@ -6,7 +6,7 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 ## [2.9.5] – 2026-12-19
 ### Nouveautés
 - « Nouveau record ! » dès la fin de l'étape dans le coach (charge réussie plus lourde que toutes les précédentes), au lieu d'attendre la fin de la séance.
-- Échauffement : une notification à la durée conseillée (5 min), utile écran verrouillé.
+- Échauffement libre : un simple chrono qui monte, sans anneau, avec « conseillé : 5 à 10 min » ; plus aucune vibration ni notification.
 ### Corrections
 - Santé : le vélo est placé à son heure réelle (fin de l'étape chronométrée), plus en fin de séance.
 ### Tests
