@@ -304,9 +304,14 @@ enum AnimEngine {
                 // Battement ≈ 72/min (double coup), comme la fiche cœur et poumons
                 let ph = (t * 1.2).truncatingRemainder(dividingBy: 1)
                 let b = 1 + 0.3 * max(exp(-pow((ph - 0.08) / 0.05, 2)), 0.6 * exp(-pow((ph - 0.25) / 0.05, 2)))
-                dot(CGPoint(x: c.x - 2.6 * b, y: c.y - 1.5 * b), 3 * b, Pose.hi); dot(CGPoint(x: c.x + 2.6 * b, y: c.y - 1.5 * b), 3 * b, Pose.hi)
+                // Cœur arrondi, contour blanc (style autocollant du bonhomme)
+                let r = 6.2 * b
                 var h = Path()
-                h.addLines([CGPoint(x: c.x - 5.4 * b, y: c.y - 0.6 * b), CGPoint(x: c.x + 5.4 * b, y: c.y - 0.6 * b), CGPoint(x: c.x, y: c.y + 5.6 * b)])
+                h.move(to: CGPoint(x: c.x, y: c.y + r * 0.95))
+                h.addCurve(to: CGPoint(x: c.x, y: c.y - r * 0.35), control1: CGPoint(x: c.x - r * 1.25, y: c.y + r * 0.15), control2: CGPoint(x: c.x - r * 1.05, y: c.y - r * 0.95))
+                h.addCurve(to: CGPoint(x: c.x, y: c.y + r * 0.95), control1: CGPoint(x: c.x + r * 1.05, y: c.y - r * 0.95), control2: CGPoint(x: c.x + r * 1.25, y: c.y + r * 0.15))
+                h.closeSubpath()
+                ctx.stroke(h, with: .color(.white), lineWidth: 3)
                 ctx.fill(h, with: .color(Pose.hi))
             }
             if hi.contains("shoulder") { dot(sh, 8, Pose.hi) }

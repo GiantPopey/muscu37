@@ -279,7 +279,7 @@ struct CardioCard: View {
         VStack(spacing: 10) {
             TimelineView(.animation(paused: still)) { tl in
                 let t = still ? 0 : tl.date.timeIntervalSinceReferenceDate
-                let br = 0.03 * (0.5 - 0.5 * cos(2 * .pi * t / 4))
+                let br = 0.06 * (0.5 - 0.5 * cos(2 * .pi * t / 4))
                 let ph = (t * 1.2).truncatingRemainder(dividingBy: 1)
                 let beat = 0.06 * max(exp(-pow((ph - 0.08) / 0.05, 2)), 0.6 * exp(-pow((ph - 0.25) / 0.05, 2)))
                 ZStack {
