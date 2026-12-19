@@ -41,11 +41,25 @@ final class CardioTests: XCTestCase {
 
     func testDonneesDuVeloGardees() throws {
         var e = entry("velo", step: 5, fmt: "cardioF")
-        e.kcal = 250; e.resist = [8, 4]
+        e.kcal = 250; e.resist = [8, 4]; e.mins = 22; e.km = 7.5
         let back = try JSONDecoder().decode(Entry.self, from: JSONEncoder().encode(e))
         XCTAssertEqual(back.kcal, 250)
         XCTAssertEqual(back.resist, [8, 4])
-        XCTAssertEqual(LogItem(id: "x", date: "2026-12-18", day: "jeu", week: "A", entries: [back]).kcal, 250)
+        XCTAssertEqual(back.mins, 22)
+        XCTAssertEqual(back.km, 7.5)
+    }
+
+    func testMinutesDuVeloComptees() {
+        let l = { (e: Entry) in LogItem(id: "x", date: "2026-12-14", day: "lun", week: "A", entries: [e]) }
+        var e = entry("velo", step: 5, fmt: "cardio")
+        XCTAssertEqual(Series.minutes(e, in: l(e)), 20, "fait avec le coach : la durée prévue")
+        e.fast = true
+        XCTAssertEqual(Series.minutes(e, in: l(e)), 0, "validé trop vite : ne compte pas")
+        e.mins = 25
+        XCTAssertEqual(Series.minutes(e, in: l(e)), 25, "minutes notées à la main : elles comptent")
+        e.res = "skip"
+        XCTAssertEqual(Series.minutes(e, in: l(e)), 0)
+        XCTAssertEqual(Series.minutes(entry("rowing", step: 0), in: l(e)), 0, "la musculation n'est pas du cardio")
     }
 
     func testCardioSansVolumeNiEchauffement() {

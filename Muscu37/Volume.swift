@@ -140,6 +140,10 @@ struct CardioSection: View {
                         .font(.subheadline)
                 }
                 if byType.isEmpty && app.tranquille + app.fractionne == 0 { Text("Aucune activité cardio cette semaine.").foregroundStyle(T.sub) }
+                let ignored = Series.cardioIgnored(store.data.logs)
+                if ignored > 0 {
+                    Text("\(ignored) vélo(s) non compté(s) : validé trop vite, sans minutes notées.").font(.footnote).foregroundStyle(T.accent)
+                }
             } else {
                 Text("Lecture de Santé…").foregroundStyle(T.sub)
             }

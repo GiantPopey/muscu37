@@ -176,10 +176,15 @@ struct RootView: View {
 
     private func saveToHealth(_ l: LogItem) {
         guard Sante.enabled, let s = l.start, let e = l.end else { return }
+        // Vélo compté : son propre entraînement « Vélo » (aussi après un entraînement en direct)
+        for x in l.entries {
+            let m = Series.minutes(x, in: l)
+            if m > 0 { Task { await Sante.shared.saveBike(end: e, minutes: m, kcal: x.kcal, km: x.km, logId: l.id) } }
+        }
         // L'entraînement en direct a déjà écrit la séance
         if l.live == true { return }
         let d = P.day(l.day)
-        Task { _ = await Sante.shared.saveWorkout(start: s, end: e, title: "\(d.nameL) · \(d.titleL)", logId: l.id, kcal: l.kcal) }
+        Task { _ = await Sante.shared.saveWorkout(start: s, end: e, title: "\(d.nameL) · \(d.titleL)", logId: l.id) }
     }
 }
 

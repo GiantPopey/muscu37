@@ -195,11 +195,11 @@ final class SoundKit: NSObject, AVAudioPlayerDelegate {
         play(n, duck: false) { SoundKit.repeated(n, 1) }
     }
 
-    /// Vélo tranquille : « Encore N minutes » (voix enregistrée en français, voix de l'iPhone sinon) ; last : « Dernier effort ! » en plus
+    /// Vélo tranquille : « Encore N minutes » (voix enregistrée en français et en anglais, voix de l'iPhone sinon) ; last : « Dernier effort ! » en plus
     func announce(minutes m: Int, last: Bool) {
         guard Prefs.sound else { return }
-        let name = "voix-\(m)" + (last ? "-fin" : "")
-        if Locale.current.language.languageCode?.identifier == "fr", Bundle.main.url(forResource: name, withExtension: "mp3") != nil {
+        let name = "voix-" + (Locale.current.language.languageCode?.identifier == "fr" ? "" : "en-") + "\(m)" + (last ? "-fin" : "")
+        if Bundle.main.url(forResource: name, withExtension: "mp3") != nil {
             play(name, duck: true) { Bundle.main.url(forResource: name, withExtension: "mp3").flatMap { try? Data(contentsOf: $0) } }
             return
         }

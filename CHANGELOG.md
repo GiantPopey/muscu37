@@ -3,6 +3,22 @@
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec son empreinte SHA-256.
 
+## [2.9.3] – 2026-12-19
+### Ajouts
+- Progrès : courbe du vélo à la place des kg, au choix calories, résistance, durée ou distance.
+- Fin du vélo : distance (km) facultative, envoyée à Santé.
+- Vélo coché sans le coach : la fiche demande la durée (celle prévue par défaut), les calories, la résistance et la distance ; ces minutes comptent dans « Cardio de la semaine ».
+- Santé : le vélo devient un entraînement « Vélo » à part (calories et distance), à côté de la musculation ; il n'est pas compté deux fois dans « Cardio de la semaine ».
+- Annonces du vélo tranquille en anglais avec la même voix (Koraly).
+### Corrections
+- Modifier une séance enregistrée : le vélo montre durée, calories, résistance et distance, avec le ressenti au souffle, plus « Charge ».
+- « Cardio de la semaine » dit quand un vélo n'est pas compté (validé trop vite, sans minutes notées).
+- « départ … kg » est traduit en anglais.
+- Fête proportionnée : un exercice validé donne un bandeau, un tic et une petite vibration ; une étape terminée a toujours les confettis et le jackpot, même sans XP (la raison reste affichée).
+- Vélo validé : sa ligne indique « Fait » et ses valeurs, plus « Toutes les séries réussies ».
+### Tests
+- Nouveau parcours du robot sur le vélo fractionné (lancement sans charge, minute forte, retour au calme, fin d'étape avec les champs du vélo), avec captures.
+
 ## [2.9.2] – 2026-12-18
 ### Ajouts
 - Durée du vélo réglable dans « Modifier le programme » (menu de l'étape) : 20, 40 ou 60 min à allure tranquille ; 6, 8 ou 10 répétitions en fractionné. « Cardio de la semaine » compte la durée choisie.

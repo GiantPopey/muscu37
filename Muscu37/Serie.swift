@@ -108,14 +108,34 @@ enum Series {
         let k = cle(now, cal)
         var t = 0.0, f = 0.0
         for l in logs where cle(D.date(l.date), cal) == k {
-            for e in l.entries where P.cardioEx.contains(e.ex) && e.fast != true && e.result != "skip" && e.extra != true {
-                // Durée de l'étape au programme de ce jour-là (20 min si on ne la retrouve pas)
-                let b = P.days.first { $0.id == l.day }?.blocks(l.week, on: l.date).first { $0.kind == .cardio && $0.fractionne == (e.fmt == "cardioF") }
-                let full = b.map(P.minutes) ?? 20, m = e.result == "ok" ? full : full / 2
+            for e in l.entries {
+                let m = minutes(e, in: l)
                 if e.fmt == "cardioF" { f += m } else { t += m }
             }
         }
         return (t, f)
+    }
+
+    /// Durée de l'étape de cardio au programme de ce jour-là (20 min si on ne la retrouve pas)
+    static func planned(_ e: Entry, in l: LogItem) -> Double {
+        let b = P.days.first { $0.id == l.day }?.blocks(l.week, on: l.date).first { $0.kind == .cardio && $0.fractionne == (e.fmt == "cardioF") }
+        return b.map(P.minutes) ?? 20
+    }
+
+    /// Minutes de cardio qui comptent : celles notées à la main, sinon la durée prévue si l'étape n'a pas été validée trop vite (moitié si en partie)
+    static func minutes(_ e: Entry, in l: LogItem) -> Double {
+        guard P.cardioEx.contains(e.ex), e.result != "skip", e.extra != true else { return 0 }
+        if let m = e.mins { return Double(m) }
+        guard e.fast != true else { return 0 }
+        return e.result == "ok" ? planned(e, in: l) : planned(e, in: l) / 2
+    }
+
+    /// Vélos de la semaine validés trop vite, sans minutes notées : ils ne comptent pas
+    static func cardioIgnored(_ logs: [LogItem], now: Date = Date(), cal: Calendar = calendrier) -> Int {
+        let k = cle(now, cal)
+        return logs.filter { cle(D.date($0.date), cal) == k }.flatMap { l in
+            l.entries.filter { P.cardioEx.contains($0.ex) && $0.result != "skip" && $0.extra != true && minutes($0, in: l) == 0 }
+        }.count
     }
 
     /// Séances valides par semaine (clé = lundi). Comme pour l'XP, au plus 2 séances comptent sur 24 h glissantes.

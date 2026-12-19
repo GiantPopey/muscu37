@@ -13,6 +13,8 @@ struct ProgressScreen: View {
     @State private var wDate = Date()
     @State private var wKg: Double?
     @State private var exKey = ""
+    /// Vélo : ce que montre la courbe (calories, résistance, durée ou distance)
+    @State private var cardioMetric = "kcal"
     @State private var importText = ""
     @State private var importMsg = ""
     @State private var nutrition: Sante.Nutrition?
@@ -174,9 +176,21 @@ struct ProgressScreen: View {
     private var loadSection: some View {
         let keys = store.exerciseKeys
         let parts = exKey.split(separator: "|").map(String.init)
+        let cardio = parts.count == 2 && parts[1].hasPrefix("cardio")
+        // Vélo : pas de charge, on suit la valeur choisie (séances sans cette valeur notée : absentes de la courbe)
+        let value = { (e: Entry, l: LogItem) -> Double? in
+            guard cardio else { return e.kg }
+            switch cardioMetric {
+            case "resist": return e.resist?.first.flatMap { $0 > 0 ? Double($0) : nil }
+            case "mins": return Double(e.mins ?? Int(Series.planned(e, in: l)))
+            case "km": return e.km
+            default: return e.kcal.map(Double.init)
+            }
+        }
+        let unit = cardio ? ["resist": L("niv."), "mins": "min", "km": "km"][cardioMetric] ?? "kcal" : "kg"
         let pts: [ChartPoint] = parts.count == 2
             ? store.data.logs.flatMap { l in
-                l.entries.filter { $0.ex == parts[0] && $0.fmt == parts[1] && $0.result != "skip" }.map { ChartPoint(date: D.date(l.date), kg: $0.kg) }
+                l.entries.filter { $0.ex == parts[0] && $0.fmt == parts[1] && $0.result != "skip" }.compactMap { e in value(e, l).map { ChartPoint(date: D.date(l.date), kg: $0) } }
             }.sorted { $0.date < $1.date }
             : []
         return Section("Charges") {
@@ -186,10 +200,19 @@ struct ProgressScreen: View {
                 Picker("Exercice", selection: $exKey) {
                     ForEach(keys, id: \.self) { k in Text(keyLabel(k)).tag(k) }
                 }
+                if cardio {
+                    Picker("Suivre", selection: $cardioMetric) {
+                        Text("Calories").tag("kcal"); Text("Résistance").tag("resist"); Text("Durée").tag("mins"); Text("Distance").tag("km")
+                    }
+                    .pickerStyle(.segmented)
+                }
+                if pts.isEmpty && cardio {
+                    Text("Note cette valeur en fin de vélo pour voir ta progression.").foregroundColor(.secondary)
+                }
                 if let f = pts.first, let l = pts.last {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text("\(nf(l.kg)) kg").font(.largeTitle.bold())
-                        Text("départ \(nf(f.kg)) kg" + (pts.count > 1 ? ", " + delta(l.kg - f.kg) + " kg" : ""))
+                        Text("\(nf(l.kg)) \(unit)").font(.largeTitle.bold())
+                        Text(String(localized: "départ \(nf(f.kg)) \(unit)") + (pts.count > 1 ? ", " + delta(l.kg - f.kg) + " " + unit : ""))
                             .font(.subheadline).foregroundColor(.secondary)
                     }
                     Chart(pts) { p in

@@ -9,6 +9,8 @@ struct Banner: Identifiable, Equatable {
     /// true : XP gagnée (vert) ; false : pas d'XP, avec la raison (gris)
     var earned: Bool
     var seconds: Double = 3
+    /// Grande fête (étape terminée) : confettis et jackpot ; sinon (exercice) un tic et une petite vibration
+    var party = false
 
     /// Exercice validé depuis l'écran Aujourd'hui
     static func exercise(_ name: String, state: String) -> Banner {
@@ -19,8 +21,9 @@ struct Banner: Identifiable, Equatable {
     /// Étape terminée : XP gagnée, ou la raison s'il n'y en a pas
     static func step(_ index: Int, xp: Int, reason: String?) -> Banner {
         let t = String(localized: "Étape \(index + 1) terminée")
-        if xp > 0 { return Banner(title: t, detail: xp >= Rewards.stepXP + Rewards.perfectStepXP ? String(localized: "+\(xp) XP · tout réussi") : String(localized: "+\(xp) XP"), earned: true) }
-        return Banner(title: t, detail: String(localized: "Pas d'XP : \(reason ?? L("étape faite trop vite"))"), earned: false)
+        // L'étape est le vrai jalon : toujours la grande fête, même sans XP (la raison reste affichée)
+        if xp > 0 { return Banner(title: t, detail: xp >= Rewards.stepXP + Rewards.perfectStepXP ? String(localized: "+\(xp) XP · tout réussi") : String(localized: "+\(xp) XP"), earned: true, party: true) }
+        return Banner(title: t, detail: String(localized: "Pas d'XP : \(reason ?? L("étape faite trop vite"))"), earned: false, party: true)
     }
 }
 
@@ -28,8 +31,7 @@ extension UIState {
     /// Montre le bandeau avec vibration, son façon casino et confettis (selon les réglages)
     @MainActor func celebrate(_ b: Banner) {
         banner = b
-        Haptics.success()
-        if b.earned { SoundKit.shared.jackpot() }
+        if b.party { Haptics.success(); SoundKit.shared.jackpot() } else { Haptics.tap(); if b.earned { SoundKit.shared.tick() } }
     }
 }
 
@@ -51,7 +53,7 @@ struct BannerView: View {
         .padding(.horizontal, 16).padding(.vertical, 12)
         .background(Capsule().fill(Color(hex: 0x1C1C1E)))
         .overlay {
-            if banner.earned && Prefs.rewardAnim { Confetti().allowsHitTesting(false) }
+            if banner.party && Prefs.rewardAnim { Confetti().allowsHitTesting(false) }
         }
         .padding(.horizontal, 16)
         .accessibilityElement(children: .combine)
