@@ -20,6 +20,8 @@ struct ResultSheet: View {
     @State private var feel: Int?
     @State private var pickSwap = false
     @State private var loaded = false
+    /// Vélo coché sans le coach : durée (prévue par défaut), calories, résistance, distance
+    @State private var cardio = ExRes(state: "ok")
 
     private var day: Day { P.day(target.day) }
     private var block: Block? {
@@ -28,6 +30,9 @@ struct ResultSheet: View {
     }
     private var fmt: String { block.map { P.fmt($0, upper: day.upper, week: target.week) } ?? "37" }
     private var key: String { target.ex + "|" + fmt }
+    private var isCardio: Bool { block?.kind == .cardio }
+    /// Minutes prévues (moitié si fait en partie) : comptées si on laisse la durée vide
+    private var plannedMinutes: Int { block.map { Int(P.minutes($0)) / (state == "part" ? 2 : 1) } ?? 20 }
 
     var body: some View {
         let d = store.draft(target.day, target.week)
@@ -37,15 +42,19 @@ struct ResultSheet: View {
                 VStack(alignment: .leading, spacing: 14) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(P.name(real)).font(.title2.weight(.heavy))
-                        Text("Étape \(target.block + 1) · \(P.fmtLabel(fmt)) · \(nf(d.kg[key] ?? store.startKg(real, fmt) ?? 0)) kg")
+                        Text(isCardio ? "Étape \(target.block + 1) · \(P.subtitle(block!, fmt: fmt))"
+                             : "Étape \(target.block + 1) · \(P.fmtLabel(fmt)) · \(nf(d.kg[key] ?? store.startKg(real, fmt) ?? 0)) kg")
                             .font(.subheadline).foregroundStyle(T.sub)
                     }
-                    option("ok", L("Toutes les séries réussies"), fmt == "37" ? L("3-4-5-6-7 sur les 2 cycles") : L("Toutes les séries prévues"))
-                    option("part", L("En partie"), L("Tu indiques où tu t'es arrêté"))
+                    option("ok", isCardio ? L("Fait") : L("Toutes les séries réussies"), isCardio ? L("Jusqu'au bout") : fmt == "37" ? L("3-4-5-6-7 sur les 2 cycles") : L("Toutes les séries prévues"))
+                    option("part", L("En partie"), isCardio ? L("Arrêté avant la fin : note tes minutes") : L("Tu indiques où tu t'es arrêté"))
                     option("skip", L("Pas fait aujourd'hui"), L("L'étape reste enregistrable, la charge ne change pas"))
 
-                    if state == "part" { partial }
+                    if state == "part" && !isCardio { partial }
                     if state == "skip" { reasons }
+                    if state != "skip", let b = block, isCardio {
+                        CardioFields(data: $cardio, fractionne: b.fractionne, last: store.last(real, fmt)?.entry, planned: plannedMinutes)
+                    }
                     if state != "skip" { feelPicker(real: real) }
 
                     Button { pickSwap = true } label: {
@@ -101,6 +110,7 @@ struct ResultSheet: View {
                 feel = r?.feel
                 why = r?.why
                 last = r?.last ?? defaultLast()
+                if let r { cardio = r }
             }
         }
     }
@@ -181,8 +191,8 @@ struct ResultSheet: View {
     private func feelPicker(real: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Comment c'était ?").font(.subheadline.bold()).padding(.top, 4)
-            FeelChooser(feel: $feel)
-            if let f = feel {
+            FeelChooser(feel: $feel, hints: isCardio ? T.cardioHints : T.feelHints)
+            if let f = feel, !isCardio {
                 AdvicePreview(ex: real, fmt: fmt, kg: store.draft(target.day, target.week).kg[key] ?? store.startKg(real, fmt) ?? 0,
                               result: state, feel: f)
             }
@@ -192,8 +202,13 @@ struct ResultSheet: View {
     private func save() {
         var dd = store.draft(target.day, target.week)
         if dd.started == nil { dd.started = Date() }
-        dd.res[key] = ExRes(state: state, last: state == "part" ? last : nil, why: state == "skip" ? why : nil,
+        dd.res[key] = ExRes(state: state, last: state == "part" && !isCardio ? last : nil, why: state == "skip" ? why : nil,
                             feel: state == "skip" ? nil : feel)
+        if isCardio && state != "skip" {
+            var c = cardio
+            c.mins = c.mins ?? plannedMinutes
+            c.copyCardio(to: &dd.res[key]!)
+        }
         store.setDraft(dd, target.day, target.week)
         Haptics.tap()
         dismiss()
@@ -300,10 +315,8 @@ struct StepFeelSheet: View {
     let onDone: (Int) -> Void
     @State private var feels: [String: Int] = [:]
     @State private var states: [String: String] = [:]
-    /// Cardio, facultatif : calories de l'appareil, résistance (forte puis facile en fractionné)
-    @State private var kcal: Int?
-    @State private var r1: Int?
-    @State private var r2: Int?
+    /// Cardio, facultatif : calories, résistance, distance affichées par l'appareil
+    @State private var cardio = ExRes(state: "ok")
 
     private var day: Day { P.day(target.day) }
     private var block: Block? {
@@ -344,17 +357,7 @@ struct StepFeelSheet: View {
                                 }
                             }
                             if let b = block, b.kind == .cardio {
-                                let last = store.last(real, fmt)?.entry
-                                let fr = b.fractionne
-                                // Même carte et mêmes cases que les charges : facultatif, la dernière fois en gris
-                                VStack(spacing: 0) {
-                                    number(L("Calories"), $kcal, last?.kcal, unit: "kcal", id: "kcal")
-                                    number(fr ? L("Résistance minutes fortes") : L("Résistance"), $r1, last?.resist?.first, unit: L("niv."), id: "resistance")
-                                    if fr { number(L("Résistance minutes faciles"), $r2, last?.resist?.dropFirst().first, unit: L("niv."), id: "resistance-facile") }
-                                    Text("Facultatif · en gris, la dernière fois").font(.caption).foregroundStyle(T.sub)
-                                        .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
-                                }
-                                .padding(.horizontal, 14).card()
+                                CardioFields(data: $cardio, fractionne: b.fractionne, last: store.last(real, fmt)?.entry)
                             }
                             Picker("Résultat", selection: Binding(get: { states[x] ?? "ok" }, set: { states[x] = $0 })) {
                                 Text("Tout réussi").tag("ok")
@@ -377,24 +380,6 @@ struct StepFeelSheet: View {
         }
     }
 
-    /// Champ chiffré facultatif, au style des cases de charge ; la valeur de la dernière fois sert de repère
-    private func number(_ title: String, _ v: Binding<Int?>, _ last: Int?, unit: String, id: String) -> some View {
-        HStack {
-            Text(title).font(.subheadline)
-            Spacer()
-            TextField(last.map(String.init) ?? "–", value: v, format: .number)
-                .keyboardType(.numberPad).multilineTextAlignment(.trailing)
-                .font(.body.monospacedDigit().weight(.semibold))
-                .frame(width: 58)
-                .padding(.vertical, 6).padding(.horizontal, 6)
-                .background(RoundedRectangle(cornerRadius: 8).fill(T.bg))
-                .accessibilityLabel(Text(title))
-                .accessibilityIdentifier(id)
-            Text(unit).font(.caption).foregroundStyle(T.sub).frame(width: 30, alignment: .leading)
-        }
-        .padding(.vertical, 8)
-    }
-
     private func save(fmt: String) {
         var dd = store.draft(target.day, target.week)
         var results: [String] = []
@@ -403,13 +388,7 @@ struct StepFeelSheet: View {
             let s = states[x] ?? "ok"
             let old = dd.res[k]
             dd.res[k] = ExRes(state: s, last: s == "part" ? (old?.last ?? [7, 6]) : nil, why: nil, feel: feels[x])
-            if block?.kind == .cardio {
-                dd.res[k]?.kcal = kcal.flatMap { (1...5000).contains($0) ? $0 : nil }
-                let r = [r1, r2].prefix(block?.fractionne == true ? 2 : 1)
-                dd.res[k]?.resist = r.allSatisfy { $0 == nil } ? nil : r.map { min(max($0 ?? 0, 0), 100) }
-                // Calories envoyées dans Santé avec la séance : iOS ne demande que l'autorisation qui manque
-                if kcal != nil && Sante.enabled { Task { _ = await Sante.shared.requestAccess() } }
-            }
+            if block?.kind == .cardio { cardio.copyCardio(to: &dd.res[k]!) }
             results.append(s)
         }
         var xp = 0
@@ -608,5 +587,75 @@ struct CatchUpSheet: View {
             dismiss()
             onSaved(log)
         }
+    }
+}
+
+// MARK: Données du vélo
+
+/// Valeurs facultatives du vélo, communes au résultat noté (ExRes) et à la séance enregistrée (Entry)
+protocol CardioData {
+    var kcal: Int? { get set }
+    var resist: [Int]? { get set }
+    var mins: Int? { get set }
+    var km: Double? { get set }
+}
+extension Entry: CardioData {}
+extension ExRes: CardioData {}
+
+extension CardioData {
+    /// Copie bornée (mêmes limites qu'à l'import) ; les calories ou la distance demandent l'accès à Santé s'il manque
+    func copyCardio<T: CardioData>(to t: inout T) {
+        t.kcal = kcal.flatMap { (1...5000).contains($0) ? $0 : nil }
+        t.resist = resist.flatMap { r in r.allSatisfy { $0 == 0 } ? nil : r.map { min(max($0, 0), 100) } }
+        t.mins = mins.flatMap { (1...300).contains($0) ? $0 : nil }
+        t.km = km.flatMap { $0 > 0 && $0 <= 500 ? $0 : nil }
+        if (t.kcal != nil || t.km != nil) && Sante.enabled { Task { _ = await Sante.shared.requestAccess() } }
+    }
+}
+
+/// Champs du vélo au style des cases de charge : la dernière valeur en gris ; durée seulement si on la demande
+struct CardioFields<D: CardioData>: View {
+    @Binding var data: D
+    let fractionne: Bool
+    let last: Entry?
+    /// Minutes prévues, proposées quand le vélo est noté sans le coach (nil : pas de durée à saisir)
+    var planned: Int? = nil
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if let p = planned { field(L("Durée"), $data.mins, p, unit: "min", id: "minutes", format: .number) }
+            field(L("Calories"), $data.kcal, last?.kcal, unit: "kcal", id: "kcal", format: .number)
+            field(fractionne ? L("Résistance minutes fortes") : L("Résistance"), resist(0), last?.resist?.first, unit: L("niv."), id: "resistance", format: .number)
+            if fractionne { field(L("Résistance minutes faciles"), resist(1), last?.resist?.dropFirst().first, unit: L("niv."), id: "resistance-facile", format: .number) }
+            field(L("Distance"), $data.km, last?.km, unit: "km", id: "km", format: .number.precision(.fractionLength(0...1)), pad: .decimalPad)
+            Text(planned == nil ? L("Facultatif · en gris, la dernière fois") : L("Durée : celle prévue si tu la laisses vide · le reste est facultatif"))
+                .font(.caption).foregroundStyle(T.sub)
+                .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
+        }
+        .padding(.horizontal, 14).card()
+    }
+
+    /// Résistance forte (0) ou facile (1), rangée dans un seul tableau
+    private func resist(_ i: Int) -> Binding<Int?> {
+        Binding(get: { data.resist.flatMap { i < $0.count && $0[i] > 0 ? $0[i] : nil } },
+                set: { v in var r = data.resist ?? []; while r.count <= i { r.append(0) }; r[i] = v ?? 0; data.resist = r })
+    }
+
+    private func field<F: ParseableFormatStyle>(_ title: String, _ v: Binding<F.FormatInput?>, _ last: F.FormatInput?, unit: String, id: String,
+                                                format: F, pad: UIKeyboardType = .numberPad) -> some View where F.FormatOutput == String {
+        HStack {
+            Text(title).font(.subheadline)
+            Spacer()
+            TextField(last.map { format.format($0) } ?? "–", value: v, format: format)
+                .keyboardType(pad).multilineTextAlignment(.trailing)
+                .font(.body.monospacedDigit().weight(.semibold))
+                .frame(width: 58)
+                .padding(.vertical, 6).padding(.horizontal, 6)
+                .background(RoundedRectangle(cornerRadius: 8).fill(T.bg))
+                .accessibilityLabel(Text(title))
+                .accessibilityIdentifier(id)
+            Text(unit).font(.caption).foregroundStyle(T.sub).frame(width: 30, alignment: .leading)
+        }
+        .padding(.vertical, 8)
     }
 }

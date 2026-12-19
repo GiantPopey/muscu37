@@ -642,9 +642,10 @@ struct ExerciseLine: View {
 }
 
 extension ExerciseLine {
-    /// « Résistance 8 / 4 · 250 kcal », ou « 20 min » si rien n'a été noté
+    /// « 25 min · 7,5 km · Résistance 8 / 4 · 250 kcal », ou « 20 min » si rien n'a été noté
     static func cardioNote(_ e: Entry) -> String {
-        var p: [String] = []
+        var p: [String] = e.mins.map { ["\($0) min"] } ?? []
+        if let k = e.km { p.append(nf(k) + " km") }
         if let r = e.resist, !r.isEmpty { p.append(String(localized: "Résistance \(r.map(String.init).joined(separator: " / "))")) }
         if let k = e.kcal { p.append("\(k) kcal") }
         return p.isEmpty ? L("20 min") : p.joined(separator: " · ")

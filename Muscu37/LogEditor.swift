@@ -115,7 +115,8 @@ struct LogEditor: View {
                     if e.extra == true { Text("En plus · sans XP").font(.caption).foregroundStyle(T.sub) }
                 }
                 Spacer()
-                if e.kg > 0 { Text("\(nf(e.kg)) kg").monospacedDigit().foregroundStyle(T.sub) }
+                if e.fmt.hasPrefix("cardio") { Text(ExerciseLine.cardioNote(e)).font(.caption).foregroundStyle(T.sub) }
+                else if e.kg > 0 { Text("\(nf(e.kg)) kg").monospacedDigit().foregroundStyle(T.sub) }
             }
         }
         .buttonStyle(.plain)
@@ -143,7 +144,12 @@ struct EntryEditor: View {
                     Text("Pas fait").tag("skip")
                 }
                 .pickerStyle(.segmented)
-                if entry.result != "skip" {
+                if entry.result != "skip", entry.fmt.hasPrefix("cardio") {
+                    // Vélo : durée, calories, résistance, distance (pas de charge)
+                    Section { CardioFields(data: $entry, fractionne: entry.fmt == "cardioF", last: nil) }
+                        .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
+                    Section("Comment c'était ?") { FeelChooser(feel: $entry.feel, hints: T.cardioHints) }
+                } else if entry.result != "skip" {
                     HStack {
                         Text("Charge")
                         Spacer()

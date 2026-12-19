@@ -66,17 +66,19 @@
    Do instead: `git clone --depth 1` ou WebFetch du fichier brut ; inspecter avant toute installation, rien sans accord.
 
 ## Domain Behavior Guardrails
-1. **[2026-12-18] Cardio : durée rangée dans le bloc**
+1. **[2026-12-19] Données du vélo : un seul bloc de champs, un seul calcul de minutes**
+   Do instead: champs = `CardioFields` + protocole `CardioData` (Entry et ExRes) ; minutes comptées = `Series.minutes(e, in:)` (minutes notées, sinon prévues si pas trop vite). Ne jamais nommer une propriété `min` dans Entry/ExRes : elle masque `min()` (d'où `mins`).
+2. **[2026-12-18] Cardio : durée rangée dans le bloc**
    Do instead: vélo tranquille = `reps` en minutes (20/40/60) ; fractionné = `sets` répétitions (`intervals`, 1 → 6). Tout passe par `P.minutes(b)` (pas, barre, « Cardio de la semaine ») ; ne pas recoder 20 min ailleurs.
-2. **[2026-12-18] Cardio : une étape qui finit par un minuteur se valide à la fin du minuteur**
+3. **[2026-12-18] Cardio : une étape qui finit par un minuteur se valide à la fin du minuteur**
    Do instead: pas de page « Fait » ajoutée après les morceaux minutés ; `enter()` sans étape suivante appelle `complete()` (feuille de ressenti). Garder `isSegment` pour barre, « Ensuite » et bouton du bas.
-3. **[2026-12-15] SideStore Nightly : installer par « + › Fichier », jamais URL**
+4. **[2026-12-15] SideStore Nightly : installer par « + › Fichier », jamais URL**
    Do instead: garder le nom « SideStore » (iloader) ; Remote Pairing ; Device IP 10.7.0.1 ; extension gardée pour la Live Activity.
-4. **[2026-12-14] Compte Apple gratuit : 10 identifiants d'app par 7 jours**
+5. **[2026-12-14] Compte Apple gratuit : 10 identifiants d'app par 7 jours**
    Do instead: prévenir avant tout build qui ajoute une cible (widget, App Group).
-5. **[2026-12-17] Série et XP**
+6. **[2026-12-17] Série et XP**
    Do instead: règles dans Serie.swift (`Series`) et Rewards.rankXP ; 1000 XP/semaine max, 2 séances payées / 24 h glissantes ; historique entièrement recalculé.
-6. **[2026-12-18] Santé : retrouver une séance par l'identifiant en métadonnée**
+7. **[2026-12-18] Santé : retrouver une séance par l'identifiant en métadonnée**
    Do instead: `Sante.cleSeance` + chevauchement de 2 min ; la fenêtre stricte manquait les séances en direct.
-7. **[2026-12-16] Séance ouverte et échauffement**
+8. **[2026-12-16] Séance ouverte et échauffement**
    Do instead: séance ouverte 6 h max (closeStaleDrafts) ; échauffement libre une fois par partie du corps ; kgReady() refuse sans charge (vibration + champ rouge).
