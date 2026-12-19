@@ -21,7 +21,6 @@
 "%lld rép. · côté gauche" = "%lld reps · left side";
 "%lld répétitions" = "%lld reps";
 "%lld semaines d'affilée" = "%lld weeks in a row";
-"%lld séance%@" = "%lld workout%@";
 "%lld séances" = "%lld workouts";
 "%lld séances importées." = "%lld workouts imported.";
 "%lld séances parfaites" = "%lld perfect workouts";
@@ -61,7 +60,8 @@
 "Apprenti" = "Apprentice";
 "Approche · 4 rép. à ~70 %" = "Warm-up set · 4 reps at ~70%";
 "Approche · 8 rép. à ~50 %" = "Warm-up set · 8 reps at ~50%";
-"Après %lld semaines d'arrêt, la force baisse un peu. On te conseille de reprendre %lld %% plus léger, puis de remonter en %lld séance(s)." = "After %lld weeks off, strength drops a little. We suggest restarting %lld%% lighter, then building back up over %lld workout(s).";
+"Après %lld semaines d'arrêt, la force baisse un peu. On te conseille de reprendre %lld %% plus léger, puis de remonter en %lld séances." = "After %lld weeks off, strength drops a little. We suggest restarting %lld%% lighter, then building back up over %lld workouts.";
+"Après %lld semaines d'arrêt, la force baisse un peu. On te conseille de reprendre %lld %% plus léger, puis de remonter en une séance." = "After %lld weeks off, strength drops a little. We suggest restarting %lld%% lighter, then building back up over one workout.";
 "Après une très longue pause, ajuste le pourcentage avant de l'appliquer." = "After a very long break, adjust the percentage before applying it.";
 "Athlète" = "Athlete";
 "Atteindre le niveau %lld" = "Reach level %lld";
@@ -91,7 +91,6 @@
 "Bras" = "Arms";
 "C'est l'heure de ta séance" = "Time for your workout";
 "C'est reparti." = "Back to it.";
-"Cardio léger : %lld min" = "Light cardio: %lld min";
 "Change de poste" = "Switch stations";
 "Changement d'exercice" = "Exercise change";
 "Changer la photo de profil" = "Change profile photo";
@@ -187,7 +186,7 @@
 "Heure" = "Time";
 "Homme" = "Man";
 "Il rejoindra ta bibliothèque, avec une icône d'haltère." = "It will join your library, with a dumbbell icon.";
-"Importe tes pesées (ex. Feelfit), affiche tes apports du jour (ex. CalAI) et enregistre chaque séance comme entraînement « Musculation », visible dans Forme et dans Strava si Strava est relié à Santé. Rien ne quitte ton téléphone." = "Imports your weigh-ins (e.g. Feelfit), shows today's intake (e.g. CalAI) and saves each workout as a “Strength Training” workout, visible in Fitness and in Strava if Strava is linked to Health. Nothing leaves your phone.";
+"Importe tes pesées (ex. Feelfit), affiche tes apports du jour (ex. CalAI) et enregistre chaque séance comme entraînement « Musculation » (le vélo comme « Vélo »), visible dans Forme et dans Strava si Strava est relié à Santé. Rien ne quitte ton téléphone." = "Imports your weigh-ins (e.g. Feelfit), shows today's intake (e.g. CalAI) and saves each workout as a “Strength Training” workout (cycling as “Cycling”), visible in Fitness and in Strava if Strava is linked to Health. Nothing leaves your phone.";
 "Importer la sauvegarde" = "Import the backup";
 "Importée de Santé" = "Imported from Health";
 "Indépendant du son du minuteur" = "Separate from the timer sound";
@@ -274,14 +273,13 @@
 "Pas encore de pesée." = "No weigh-ins yet.";
 "Pas fait aujourd'hui" = "Not done today";
 "Passer" = "Skip";
-"Passer l'échauffement" = "Skip warm-up";
 "Passer le repos" = "Skip rest";
 "Passer à %@" = "Switch to %@";
 "Pause vacances ou blessure" = "Holiday or injury break";
 "Pecs" = "Chest";
-"Pectoral, faisceau bas (abdominal)" = "Chest, lower head (abdominal)";
-"Pectoral, faisceau haut (claviculaire)" = "Chest, upper head (clavicular)";
-"Pectoral, faisceau milieu (sternal)" = "Chest, middle head (sternal)";
+"Bas des pectoraux" = "Lower chest";
+"Haut des pectoraux" = "Upper chest";
+"Milieu des pectoraux" = "Mid chest";
 "Pendant la pause, aucun message de relance." = "No nudge messages during the break.";
 "Pendant un repos, l'app joue le décompte même écran verrouillé. Si iOS la met en veille, la notification de fin de repos joue le même décompte (la voix est remplacée par un long bip)." = "During a rest, the app plays the countdown even with the screen locked. If iOS suspends it, the end-of-rest notification plays the same countdown (the voice is replaced by a long beep).";
 "Pense à la dernière série, la plus dure." = "Think of the last, hardest set.";
@@ -312,7 +310,9 @@
 "Prévue · ≈ %lld min" = "Planned · ≈ %lld min";
 "Pèse-toi 3 à 4 matins par semaine, à jeun." = "Weigh yourself 3 to 4 mornings a week, before eating.";
 "Période" = "Period";
-"Quelques minutes de cardio léger, puis 2 séries d'approche sur le premier exercice : 8 répétitions à ~50 % et 4 à ~70 % de ta charge. Il se passe d'un toucher." = "A few minutes of light cardio, then 2 warm-up sets on the first exercise: 8 reps at ~50% and 4 at ~70% of your load. Skip it with one tap.";
+"Un chrono libre : échauffe-toi, puis touche « Fait ». Au-delà de 3 minutes, le temps est noté dans la séance ; avant, l'échauffement compte comme sauté." = "A free stopwatch: warm up, then tap “Done”. Past 3 minutes, the time is saved with the session; before that, the warm-up counts as skipped.";
+"conseillé : %lld min" = "suggested: %lld min";
+"Échauffement · %lld min" = "Warm-up · %lld min";
 "Rang %@" = "Rank %@";
 "Rang %@, pas encore dévoilé" = "Rank %@, not revealed yet";
 "Rangs" = "Ranks";
@@ -704,7 +704,8 @@
 "Volume par muscle · séries par semaine" = "Volume per muscle · sets per week";
 "Prévu par ton programme. Une série compte 1 pour un muscle principal et 0,5 pour un muscle en soutien ; un cycle 3/7 vaut 2 séries. Repère des études : 10 à 20 séries par muscle et par semaine, réparties sur au moins 2 séances." = "Planned by your program. A set counts 1 for a main muscle and 0.5 for a supporting muscle; a 3/7 cycle counts as 2 sets. Research guide: 10 to 20 sets per muscle per week, spread over at least 2 workouts.";
 "Jamais travaillé" = "Never trained";
-"Seulement en soutien, %lld séance(s)" = "Supporting only, %lld workout(s)";
+"Seulement en soutien, %lld séances" = "Supporting only, %lld workouts";
+"Seulement en soutien, 1 séance" = "Supporting only, 1 workout";
 "Principal %lld fois par semaine" = "Main muscle %lld times a week";
 "/ 150 min" = "/ 150 min";
 "%lld min" = "%lld min";
@@ -805,7 +806,6 @@
 "Résistance minutes fortes" = "Resistance, hard minutes";
 "Résistance" = "Resistance";
 "Résistance minutes faciles" = "Resistance, easy minutes";
-"Calories et résistance : à noter en fin d'étape, si tu veux" = "Calories and resistance: log them at the end of the step, if you like";
 "Résistance %@" = "Resistance %@";
 "Terminer le vélo" = "Finish cycling";
 "Pense à ton souffle sur l'ensemble du vélo." = "Think of your breathing over the whole ride.";
@@ -831,3 +831,11 @@
 "Jusqu'au bout" = "All the way";
 "Arrêté avant la fin : note tes minutes" = "Stopped early: log your minutes";
 "Durée : celle prévue si tu la laisses vide · le reste est facultatif" = "Duration: the planned one if left empty · the rest is optional";
+"Mise en route" = "Easy start";
+"Ajouter mes chiffres (facultatif)" = "Add my numbers (optional)";
+"1 séance" = "1 workout";
+"0 séance" = "0 workouts";
+"Cœur et poumons" = "Heart and lungs";
+"Cardio : cœur et poumons" = "Cardio: heart and lungs";
+"Le vélo entretient l'endurance ; il ne fait pas prendre de muscle aux jambes." = "Cycling builds endurance; it doesn't build leg muscle.";
+"arrêté à %@" = "stopped at %@";

@@ -103,12 +103,14 @@ struct CoachView: View {
                         }
                         .accessibilityIdentifier("annuler")
                         Spacer()
-                        Button("+15 s") { engine.addTime(15) }
-                            .font(.headline.bold())
-                            .padding(.horizontal, 18).frame(height: 44)
-                            .background(Capsule().fill(T.card))
-                            .foregroundStyle(T.ink)
-                        Spacer()
+                        if !engine.inWarmup {
+                            Button("+15 s") { engine.addTime(15) }
+                                .font(.headline.bold())
+                                .padding(.horizontal, 18).frame(height: 44)
+                                .background(Capsule().fill(T.card))
+                                .foregroundStyle(T.ink)
+                            Spacer()
+                        }
                         circleButton(engine.isPaused ? String(localized: "Reprendre") : String(localized: "Pause"), fg: T.accent, bg: T.accentSoft) { engine.togglePause() }
                             .accessibilityIdentifier("pause")
                     }
@@ -116,19 +118,19 @@ struct CoachView: View {
                     .padding(.bottom, 16)
                 }
 
-                // Pendant l'échauffement, le grand bouton devient « Passer l'échauffement »
+                // Pendant l'échauffement, « Fait » arrête le chrono et mène à la première vraie série
                 Button {
                     Haptics.tap()
-                    if engine.inWarmup { engine.skipWarmup() } else { engine.advance() }
+                    engine.advance()
                 } label: {
-                    Text(engine.inWarmup ? String(localized: "Passer l'échauffement")
+                    Text(engine.inWarmup ? String(localized: "Fait")
                          : engine.step?.isSegment == true ? (engine.nextWork == nil ? String(localized: "Terminer le vélo") : String(localized: "Passer"))
                          : (engine.isRest ? String(localized: "Passer le repos") : String(localized: "Fait")))
                 }
                 .buttonStyle(PrimaryButton(color: engine.isRest ? T.ink : T.accent))
                 .padding(.horizontal, 20)
                 .padding(.bottom, 12)
-                .accessibilityIdentifier(engine.inWarmup ? "passer-echauffement" : (engine.isRest ? "passer" : "fait"))
+                .accessibilityIdentifier(engine.inWarmup ? "echauffement-fait" : (engine.isRest ? "passer" : "fait"))
             }
         }
         .offset(y: drag)
@@ -163,7 +165,6 @@ struct CoachView: View {
     /// Page d'arrivée : en avant, comme « Fait » / « Passer » (les repos ne sont jamais sautés en silence) ; en arrière, la page précédente
     private func target(forward: Bool) -> Int? {
         if forward {
-            if engine.inWarmup { return engine.steps.firstIndex { !$0.warm } }
             return engine.at + 1 < engine.steps.count ? engine.at + 1 : nil
         }
         return engine.at > 0 ? engine.at - 1 : nil
@@ -178,7 +179,7 @@ struct CoachView: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) {
             var t = Transaction(); t.disablesAnimations = true
             withTransaction(t) {
-                if forward { if engine.inWarmup { engine.skipWarmup() } else { engine.advance() } }
+                if forward { engine.advance() }
                 else if let i = target(forward: false) { engine.jump(to: i) }
                 dx = 0
                 enter = 0.92
@@ -337,28 +338,34 @@ struct CoachView: View {
             }
             TimelineView(.animation(paused: engine.isPaused)) { tl in
                 let left = engine.remaining(tl.date)
-                let frac = left / max(engine.restTotal, 1)
+                // Échauffement : chrono qui monte, l'anneau se remplit jusqu'à la durée conseillée
+                let up = engine.inWarmup, shown = up ? (engine.restTotal - left).rounded(.down) : left
+                let frac = up ? shown / Double(P.warmAdvice) : left / max(engine.restTotal, 1)
                 // Décompte des 5 dernières secondes : le chiffre bat à chaque seconde
-                let beat = left > 0 && left <= 5 ? 1 + 0.12 * max(0, (left - left.rounded(.down)) * 2 - 1) : 1
-                let ring: CGFloat = engine.inWarmup ? 220 : 290
+                let last = !up && left > 0 && left <= 5
+                let beat = last ? 1 + 0.12 * max(0, (left - left.rounded(.down)) * 2 - 1) : 1
+                let ring: CGFloat = engine.inWarmup ? 220 : (s.isSegment ? 270 : 290)
                 ZStack {
                     // Disque blanc en minute forte : le chrono et la cuisse rouge du vélo restent lisibles
                     if engine.hot { Circle().fill(.white).padding(12) }
                     Circle().stroke(engine.hot ? Color.white.opacity(0.35) : Color(hex: 0xE4E4E0), lineWidth: 9)
                     Circle().trim(from: 0, to: CGFloat(min(max(frac, 0), 1)))
-                        .stroke(tint, style: StrokeStyle(lineWidth: left <= 5 && left > 0 ? 12 : 9, lineCap: .round))
+                        .stroke(tint, style: StrokeStyle(lineWidth: last ? 12 : 9, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                     VStack(spacing: 6) {
                         // Cardio : l'animation reste visible au centre de l'anneau (une seule page pour tout le vélo)
                         if s.isSegment && ExerciseAnimation.available(s.ex) {
                             ExerciseAnimation(ex: s.ex).frame(height: 118).onTapGesture { muscles = s.ex }
                         }
-                        Text(mmss(left)).font(.system(size: engine.inWarmup ? 64 : (s.isSegment ? 56 : 80), weight: left <= 5 && left > 0 ? .semibold : .thin).monospacedDigit())
-                            .foregroundStyle(left <= 5 && left > 0 ? T.accent : T.ink)
+                        Text(mmss(shown)).font(.system(size: up ? 64 : (s.isSegment ? 56 : 80), weight: last ? .semibold : .thin).monospacedDigit())
+                            .foregroundStyle(last ? T.accent : T.ink)
+                            .accessibilityIdentifier("chrono")
                             // Toujours tous les chiffres : jamais « 0:1… », quelle que soit la place proposée
                             .lineLimit(1).fixedSize()
                             .scaleEffect(beat)
-                        if let e = engine.end {
+                        if up && !engine.isPaused {
+                            Text("conseillé : \(P.warmAdvice / 60) min").font(.subheadline).foregroundStyle(T.sub)
+                        } else if let e = engine.end {
                             Label(e.formatted(date: .omitted, time: .shortened), systemImage: "bell.fill")
                                 .font(.subheadline).foregroundStyle(T.sub)
                         } else if engine.isPaused {
@@ -369,6 +376,14 @@ struct CoachView: View {
                 .frame(width: ring, height: ring)
             }
             .padding(.top, 10)
+            // Vélo : « Muscles travaillés » comme pour les autres exercices (fiche cœur et poumons)
+            if s.isSegment && Anatomy.known(s.ex) {
+                Button { muscles = s.ex } label: {
+                    Label("Muscles travaillés", systemImage: "heart.fill").font(.subheadline.weight(.bold))
+                }
+                .foregroundStyle(engine.hot ? .white : T.accent)
+                .accessibilityIdentifier("muscles-velo")
+            }
             // Échauffement libre : des idées, pas un programme imposé
             if engine.inWarmup && !engine.warmTips.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {

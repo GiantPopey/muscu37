@@ -19,6 +19,7 @@ struct LogEditor: View {
     var body: some View {
         NavigationStack {
             List {
+                if let w = log.warm { Label("Échauffement · \(w / 60) min", systemImage: "figure.walk") }
                 ForEach(Array(blocks.enumerated()), id: \.offset) { i, b in
                     let f = P.fmt(b, upper: day.upper, week: log.week)
                     Section(P.stepTitle(b, index: i)) {

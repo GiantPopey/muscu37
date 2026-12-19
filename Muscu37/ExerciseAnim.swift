@@ -298,6 +298,22 @@ enum AnimEngine {
             if hi.contains("torsoBack") { mark(0.2, 0.9, -1) }
             if hi.contains("traps") { mark(0.85, 1.05, -1) }
             if hi.contains("glute") { dot(CGPoint(x: hip.x - fwd.x * 6, y: hip.y - fwd.y * 6), 10, Pose.hi) }
+            // Cardio (vélo) : un cœur sur la poitrine, en retrait du bras ; même tracé que scripts/animations/render.py
+            if hi.contains("heart") {
+                let c = CGPoint(x: hip.x + d.x * 0.6 - fwd.x * 2.5, y: hip.y + d.y * 0.6 - fwd.y * 2.5)
+                // Battement ≈ 72/min (double coup), comme la fiche cœur et poumons
+                let ph = (t * 1.2).truncatingRemainder(dividingBy: 1)
+                let b = 1 + 0.3 * max(exp(-pow((ph - 0.08) / 0.05, 2)), 0.6 * exp(-pow((ph - 0.25) / 0.05, 2)))
+                // Cœur arrondi, contour blanc (style autocollant du bonhomme)
+                let r = 6.2 * b
+                var h = Path()
+                h.move(to: CGPoint(x: c.x, y: c.y + r * 0.95))
+                h.addCurve(to: CGPoint(x: c.x, y: c.y - r * 0.35), control1: CGPoint(x: c.x - r * 1.25, y: c.y + r * 0.15), control2: CGPoint(x: c.x - r * 1.05, y: c.y - r * 0.95))
+                h.addCurve(to: CGPoint(x: c.x, y: c.y + r * 0.95), control1: CGPoint(x: c.x + r * 1.05, y: c.y - r * 0.95), control2: CGPoint(x: c.x + r * 1.25, y: c.y + r * 0.15))
+                h.closeSubpath()
+                ctx.stroke(h, with: .color(.white), lineWidth: 3)
+                ctx.fill(h, with: .color(Pose.hi))
+            }
             if hi.contains("shoulder") { dot(sh, 8, Pose.hi) }
             if hi.contains("shoulderBack") { dot(CGPoint(x: sh.x - fwd.x * 4, y: sh.y - fwd.y * 4), 8, Pose.hi) }
             dot(J["head"]!, Pose.head, Pose.ink)

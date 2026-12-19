@@ -97,7 +97,7 @@ struct VolumeSection: View {
             .frame(height: 8)
             .accessibilityHidden(true)
             Text(l.primaryDays == 0
-                 ? (l.anyDays == 0 ? L("Jamais travaillé") : String(localized: "Seulement en soutien, \(l.anyDays) séance(s)"))
+                 ? (l.anyDays == 0 ? L("Jamais travaillé") : (l.anyDays == 1 ? L("Seulement en soutien, 1 séance") : String(localized: "Seulement en soutien, \(l.anyDays) séances")))
                  : String(localized: "Principal \(l.primaryDays) fois par semaine"))
                 .font(.caption).foregroundStyle(l.primaryDays >= 2 ? T.sub : Color(hex: 0x8A5A00))
         }

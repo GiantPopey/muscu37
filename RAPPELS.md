@@ -7,6 +7,7 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 
 ## À faire maintenant
 - Au prochain lot : bilan des envois et des tests (annulés, minutes de Mac perdues) depuis la règle « un seul envoi par lot ».
+- SideStore « -22410 » à la connexion : choisir le serveur Anisette n° 5 « SideStore (New) » (fonctionne le 19/12), puis se reconnecter.
 - [ ] **Ne pas réinstaller une version antérieure à 2.9.0** tant que le lot « retour arrière sûr » n'est pas livré : elle ne lit pas l'étape cardio et repartirait de données vides.
 - [x] **LocalDevVPN installé** (AltStore PAL, source https://localdevvpn-repo.surge.sh/repo.json) — ne jamais le supprimer, déchargement des apps désactivé.
 - [x] **Santé fonctionne** (15/12/2026) avec SideStore HK (Nightly cd260851) + Muscu 3/7 v2.1.0.
@@ -18,6 +19,7 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 - [ ] **Envoyer les planches anatomiques sans filigrane** (homme et femme, licences achetées). Claude relancera alors le coloriage et `scripts/muscles/check.py`, puis contrôlera les 25 exercices zoomés.
 
 ## Régulièrement
+- [ ] **Tous les mois (3e samedi, rappel sur l'iPhone) : revue d'amélioration de l'app.** Claude ne la lance qu'après ton « revue Muscu ». Prochaine : 16/01/2027.
 - [ ] **Laisser LocalDevVPN activé et ouvrir SideStore de temps en temps** : il renouvelle l'app tous les 7 jours. À partir de la v2.2, l'app te prévient elle-même 48 h, 24 h et 3 h avant l'expiration.
 - [ ] **Exporter ses données de temps en temps** : si l'app est supprimée, elles sont perdues.
 - [ ] **Compte Apple gratuit** : 3 apps installées au maximum de cette façon, SideStore compris. 10 identifiants d'app par 7 jours : chaque nouvelle cible, comme un widget, en consomme un.
@@ -61,6 +63,7 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 - [x] Nouveaux rangs dans l'esprit JoJo (bébé → M. Olympia, poses de compétition, trophée aux 3 derniers) : 10 personnages + animation de pose au toucher (rangs 4 à 10), intégrés le 15/12, à vérifier sur l'iPhone après le prochain build.
 
 ## Erreurs ouvertes (à vérifier sur l'iPhone après installation)
+- **À vérifier après la 2.9.4 — Échauffement chronométré.** Le chrono monte-t-il, la vibration arrive-t-elle à 5 min, « Échauffement · N min » apparaît-il dans la séance enregistrée (plus de 3 min) ? Écran verrouillé : chrono qui monte.
 - **18/12, v2.9.0 — Vélo : champ kg inutile, fractionné illisible (barre non segmentée, fort/facile pas distingués, « Next » faux).** Corrigé en 2.9.1 (+ calories et résistance facultatives). 2.9.2 : une seule page (animation dans l'anneau), écran framboise en minute forte, cases au style des charges, « Vélo », le fractionné ne demande plus de charge, durée réglable, annonces vocales et jackpot. 2.9.3 : vélo coché à la main avec ses minutes, entraînement « Vélo » dans Santé, courbe du vélo. À revérifier sur l'iPhone : fractionné complet, annonces (son, écran verrouillé, musique), jackpot sans chevauchement.
 - ~~15/12, v2.2.0 — Page Rangs, à-coups au défilement.~~ Fermée le 16/12 : « Fluide » sur l'iPhone de Yen.
 - ~~**16/12, v2.3.0 — Repos absents dans les supersets de force.**~~ Fermée le 16/12 : Yen confirme que les repos étaient là avec « Fait » ; c'était bien le glissement qui les sautait. Corrigé (glisser = avancer comme « Fait »). À revérifier au prochain essai sur l'iPhone.

@@ -15,6 +15,8 @@ struct CoachAttributes: ActivityAttributes {
         var total: Double
         var step: Int
         var steps: Int
+        /// Échauffement : le chrono monte (depuis end - total)
+        var up: Bool? = nil
     }
     var name: String
 }

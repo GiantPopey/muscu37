@@ -1,10 +1,37 @@
 import cairocffi as cairo, math, io
 from PIL import Image
 from engine import *
-INK=(0x1E/255,0x1E/255,0x22/255); HIc=(0xD7/255,0x19/255,0x3F/255); PLATE=(0x8E/255,0x8E/255,0x96/255); HUB=(0x3A/255,0x3A/255,0x40/255)
+INK=(0x1E/255,0x1E/255,0x22/255); HIc=(0xD7/255,0x19/255,0x3F/255); HEART=(0.6,-2.5); PLATE=(0x8E/255,0x8E/255,0x96/255); HUB=(0x3A/255,0x3A/255,0x40/255)
 FAR=(0x5A/255,0x5A/255,0x62/255)   # bras du fond (de profil, deux mains)
 FARHI=(0x9E/255,0x3A/255,0x4C/255)   # muscle travaillé du côté du fond (rouge terne)
 def hx(c): c=c.lstrip('#'); return tuple(int(c[i:i+2],16)/255 for i in (0,2,4))
+HEART_STYLE="C"; BEAT=1.0; HALO=0.0; ANAT=None
+def bez_heart(c,x,y,r):
+    c.move_to(x,y+r*0.95)
+    c.curve_to(x-r*1.25,y+r*0.15, x-r*1.05,y-r*0.95, x,y-r*0.35)
+    c.curve_to(x+r*1.05,y-r*0.95, x+r*1.25,y+r*0.15, x,y+r*0.95); c.close_path()
+def heart_shape(c,hc,dot):
+    b=BEAT; x,y=hc
+    if HEART_STYLE=="A":
+        dot((x-2.6*b,y-1.5*b),3*b,HIc); dot((x+2.6*b,y-1.5*b),3*b,HIc)
+        c.set_source_rgb(*HIc); c.move_to(x-5.4*b,y-0.6*b); c.line_to(x+5.4*b,y-0.6*b); c.line_to(x,y+5.6*b); c.close_path(); c.fill()
+    elif HEART_STYLE=="B":
+        c.set_source_rgb(*HIc); bez_heart(c,x,y,6.2*b); c.fill()
+    elif HEART_STYLE=="C":
+        c.set_source_rgb(1,1,1); bez_heart(c,x,y,6.2*b); c.set_line_width(3); c.stroke()
+        c.set_source_rgb(*HIc); bez_heart(c,x,y,6.2*b); c.fill()
+    elif HEART_STYLE=="D":
+        if HALO>0:
+            c.set_source_rgba(*HIc,0.55*(1-HALO)); bez_heart(c,x,y,6.2*(1+1.1*HALO)); c.set_line_width(1.6); c.stroke()
+        c.set_source_rgb(*HIc); bez_heart(c,x,y,6.2*b); c.fill()
+    elif HEART_STYLE=="E" and ANAT is not None:
+        c.set_source_rgb(1,1,1); c.set_line_width(2.4)
+        for path in (0,1):
+            c.move_to(x+ANAT[0][0]*b,y+ANAT[0][1]*b)
+            for px,py in ANAT[1:]: c.line_to(x+px*b,y+py*b)
+            c.close_path()
+            if path==0: c.stroke()
+            else: c.set_source_rgb(*HIc); c.fill()
 def draw(ex,k,scale=2):
     s=S[ex]; J=joints(ex,k)
     surf=cairo.ImageSurface(cairo.FORMAT_RGB24,240*scale,(220+TOP)*scale); c=cairo.Context(surf); c.scale(scale,scale); c.translate(0,TOP)
@@ -69,6 +96,9 @@ def draw(ex,k,scale=2):
         if "torsoBack" in hi: mark(0.2,0.9,-1)
         if "traps" in hi: mark(0.85,1.05,-1)
         if "glute" in hi: dot((J["hip"][0]-fwd[0]*6,J["hip"][1]-fwd[1]*6),10,HIc)
+        if "heart" in hi:
+            hc=(J["hip"][0]+d[0]*HEART[0]+fwd[0]*HEART[1], J["hip"][1]+d[1]*HEART[0]+fwd[1]*HEART[1])
+            heart_shape(c,hc,dot)
         if "shoulder" in hi: dot(J["sh"],8,HIc)
         if "shoulderBack" in hi: dot((J["sh"][0]-fwd[0]*4,J["sh"][1]-fwd[1]*4),8,HIc)
         dot(J["head"],13,INK)

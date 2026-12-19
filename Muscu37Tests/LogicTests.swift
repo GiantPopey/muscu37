@@ -338,6 +338,28 @@ final class ProgramDataTests: XCTestCase {
         XCTAssertEqual(log.entries.first?.step, 1)
     }
 
+    /// Durée estimée : l'échauffement conseillé (5 min) seulement si la séance en aura un (pas pour un vélo seul)
+    func testDureeEstimeeAvecEchauffementConseille() {
+        let force = Day(id: "lun", name: "Lundi", short: "Lun", title: "Haut A", upper: true, plan: [Block(kind: .heavy, ex: ["devInc"])])
+        let velo = Day(id: "mar", name: "Mardi", short: "Mar", title: "Haut A", upper: true, plan: [Block(kind: .cardio, ex: ["velo"])])
+        XCTAssertEqual(P.dayMinutes(velo, week: "A"), Int((P.minutes(velo.plan[0]) + 1).rounded()))
+        XCTAssertEqual(P.dayMinutes(force, week: "A"), Int((P.minutes(force.plan[0]) + 1 + (Prefs.warmup ? 5 : 0)).rounded()))
+    }
+
+    /// Échauffement noté à partir de 3 min (morceaux additionnés, ex. coach fermé puis repris) ; avant, compté comme sauté
+    func testEchauffementNoteSeulementApresTroisMinutes() {
+        let s = Store()
+        s.data = DataFile()
+        let day = Day(id: "lun", name: "Lundi", short: "Lun", title: "Haut A", upper: true, plan: [Block(kind: .k37, ex: ["devMach"])])
+        let t = Date()
+        func warm(_ a: Double, _ b: Double) -> TimeMark { TimeMark(b: 0, x: "", l: "", w: false, warm: true, s: t.addingTimeInterval(a), e: t.addingTimeInterval(b)) }
+        var d = Draft()
+        d.times = [warm(0, 179)]
+        XCTAssertNil(s.buildLog(day: day, week: "A", d).warm, "Moins de 3 min : sauté")
+        d.times = [warm(0, 120), warm(200, 300)]
+        XCTAssertEqual(s.buildLog(day: day, week: "A", d).warm, 220)
+    }
+
     func testRelanceMessageHasGreetingAndNoPlaceholder() {
         let m = Relances.message(tone: "coach", name: "", seance: "Haut A", seed: 12345)
         XCTAssertNotNil(m)
@@ -393,10 +415,10 @@ final class ProgramDataTests: XCTestCase {
     }
 
     func testWarmupIsAFreeTimerWithTips() {
-        let s = P.warmup(region: "bas", minutes: 5)
-        XCTAssertEqual(s.count, 1, "Un seul minuteur, pas de séries imposées")
+        let s = P.warmup(region: "bas")
+        XCTAssertEqual(s.count, 1, "Un seul chrono, pas de séries imposées")
         XCTAssertTrue(s[0].warm && !s[0].work)
-        XCTAssertEqual(s[0].secs, 300)
+        XCTAssertEqual(s[0].secs, 3600, "Chrono qui monte, arrêté seul au bout d'une heure")
         let tips = P.warmupTips(region: "bas", exercises: ["squat", "legCurl", "presse"], first: "squat", kg: 100)
         XCTAssertLessThanOrEqual(tips.count, 3, "3 conseils au plus")
         XCTAssertTrue(tips.last?.contains("50") == true && tips.last?.contains("70") == true, "Charges d'approche conseillées (~50 % et ~70 %)")
@@ -544,6 +566,7 @@ final class AnimTests: XCTestCase {
 
     func testHighlightMatchesMainMuscle() {
         for (ex, s) in AnimSpec.all {
+            if Anatomy.cardio([ex]) { XCTAssertEqual(s.hi, ["heart"], "\(ex) : le cardio colore le cœur, pas les jambes"); continue }
             let want = (Anatomy.map[ex]?.0 ?? []).reduce(into: Set<String>()) { $0.formUnion(hiFor[$1] ?? []) }
             XCTAssertFalse(want.isDisjoint(with: s.hi), "\(ex) : la partie colorée ne correspond pas au muscle principal")
         }

@@ -241,4 +241,4 @@ S["velo"] = dict(tempo="up", root="hip", pos=[100, G-104],
     props=[["line",[90,G],[182,G],8,B],["line",[100,G-96],[110,G],7,B],["line",[108,G-42],[138,G-30],7,B],
            ["line",[138,G-30],[162,G-22],7,B],["line",[160,G],[166,G-114],7,B],["line",[158,G-118],[174,G-118],7,B],
            ["line",[138,G-30],[138,G-30],50,"#E4E4E8"],["line",[84,G-98],[114,G-98],9,B],["cable",[138,G-30],"ankle"],["cable",[138,G-30],"ankle2"]],
-    hi=["thigh"], fixed=["hip","hand","crank"], arm="mixed")
+    hi=["heart"], fixed=["hip","hand","crank"], arm="mixed")   # cardio : le cœur, pas les jambes

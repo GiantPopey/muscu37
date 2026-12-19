@@ -93,7 +93,7 @@ final class CoachEngine {
         if useWarm, let region {
             let x = b.ex.first.map { store.actual($0, draft) }
             let kg = b.ex.first.flatMap { draft.kg[$0 + "|" + f] } ?? x.flatMap { store.startKg($0, f) }
-            list = P.warmup(region: region, minutes: Prefs.warmupMinutes) + list
+            list = P.warmup(region: region) + list
             // Exercices de cette partie du corps dans la séance du jour : les conseils chauffent ces muscles-là
             let part = blocks.filter { P.region($0, dayUpper: d.upper) == region }.flatMap(\.ex).map { store.actual($0, draft) }
             warmTips = P.warmupTips(region: region, exercises: part, first: x, kg: kg)
@@ -150,6 +150,7 @@ final class CoachEngine {
     // MARK: Actions
 
     func advance() {
+        if inWarmup { warmMarkFromChrono() }
         if let p = pauseStart { addPaused(Date().timeIntervalSince(p)) }
         pauseStart = nil
         end = nil
@@ -213,15 +214,6 @@ final class CoachEngine {
         enter(keepEnd: false)
     }
 
-    /// Passe directement à la première vraie série
-    func skipWarmup() {
-        guard let i = steps.firstIndex(where: { !$0.warm }) else { return }
-        end = nil
-        paused = nil
-        at = i
-        enter(keepEnd: false)
-    }
-
     func togglePause() {
         guard isRest else { return }
         if let p = paused {
@@ -243,7 +235,7 @@ final class CoachEngine {
     }
 
     func addTime(_ s: Double) {
-        guard isRest else { return }
+        guard isRest, !inWarmup else { return }
         if let p = paused { paused = p + s } else if let e = end { end = e.addingTimeInterval(s) }
         restTotal += s
         lastSecond = -1
@@ -334,7 +326,7 @@ final class CoachEngine {
     /// Notification de fin de repos : 5 s avant la fin, avec tout le décompte dans le son
     private func scheduleNotif() {
         Notif.cancel("coach")
-        guard paused == nil, let e = end else { return }
+        guard paused == nil, !inWarmup, let e = end else { return }
         let body = free ? String(localized: "C'est reparti.") : (nextWork.map { "\(P.name($0.ex)) · \($0.label)" } ?? String(localized: "Fin de l'étape"))
         let countdown = Prefs.countdown && e.timeIntervalSinceNow > 6
         Notif.schedule(id: "coach", at: countdown ? e.addingTimeInterval(-5) : e, title: String(localized: "Repos terminé"), body: body,
@@ -400,6 +392,17 @@ final class CoachEngine {
         store.setDraft(d, dayId, week)
     }
 
+    /// « Fait » à l'échauffement : le temps noté est celui du chrono (pauses exclues), en un seul morceau
+    private func warmMarkFromChrono() {
+        guard !free else { return }
+        let spent = max(0, restTotal - remaining())
+        var d = store.draft(dayId, week)
+        d.times.removeAll { $0.warm && $0.b == blockIndex && $0.e != nil }
+        guard let j = d.times.lastIndex(where: { $0.warm && $0.e == nil }) else { return }
+        d.times[j].s = Date().addingTimeInterval(-spent)
+        store.setDraft(d, dayId, week)
+    }
+
     private func forgetMarks(_ a: Int, _ b: Int) {
         guard !free, a <= b, b < steps.count else { return }
         var d = store.draft(dayId, week)
@@ -456,6 +459,12 @@ final class CoachEngine {
         }
         guard isRest, paused == nil, let e = end else { return }
         let left = e.timeIntervalSinceNow
+        // Échauffement : chrono qui monte, une vibration à la durée conseillée, pas de décompte
+        if inWarmup {
+            if quarter == 4 && (P.warmAdvice...P.warmAdvice + 5).contains(Int(restTotal - left)) { quarter = 0; Haptics.alert(sound: false) }
+            if left <= 0 { advance() }
+            return
+        }
         let sec = Int(left.rounded(.up))
         // Vélo tranquille (un seul minuteur) : la voix annonce chaque quart du temps, « encore 15 minutes »…
         if let s = step, s.isSegment, steps.count == 1, left > 0 {
@@ -508,7 +517,8 @@ final class CoachEngine {
             paused: paused,
             total: max(restTotal, 1),
             step: min(at + 1, steps.count),
-            steps: steps.count)
+            steps: steps.count,
+            up: inWarmup ? true : nil)
     }
 
     private func adoptActivity() {

@@ -196,7 +196,7 @@ final class RangsPerformanceTests: XCTestCase {
     }
 }
 
-/// Échauffement : seul « Passer l'échauffement » est proposé ; il mène à la 1re vraie série
+/// Échauffement : un chrono qui monte, sans « +15 s » ni « Passer le repos » ; « Fait » mène à la 1re vraie série
 final class EchauffementTests: XCTestCase {
     private func lancer() -> XCUIApplication {
         let app = XCUIApplication()
@@ -204,29 +204,39 @@ final class EchauffementTests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["demarrer"].waitForExistence(timeout: 8))
         app.buttons["demarrer"].tap()
-        XCTAssertTrue(app.buttons["passer-echauffement"].waitForExistence(timeout: 6))
+        XCTAssertTrue(app.buttons["echauffement-fait"].waitForExistence(timeout: 6))
         XCTAssertFalse(app.buttons["passer"].exists, "Pas de « Passer le repos » pendant l'échauffement")
         return app
     }
     private func texte(_ app: XCUIApplication, _ s: String) -> XCUIElement {
         app.staticTexts.containing(NSPredicate(format: "label CONTAINS[c] %@", s)).firstMatch
     }
-
-    func testEchauffementLibreAvecConseils() {
-        let app = lancer()
-        XCTAssertTrue(texte(app, "haut du corps").exists, "Échauffement du haut du corps en début de séance du haut")
-        XCTAssertTrue(app.descendants(matching: .any)["conseils-echauffement"].exists, "Conseils affichés (exercices ciblés, charges d'approche)")
-        app.buttons["passer-echauffement"].tap()
-        XCTAssertTrue(app.buttons["fait"].waitForExistence(timeout: 5))
-        XCTAssertFalse(texte(app, "Approche ·").exists, "Plus de séries d'approche imposées")
-        XCTAssertTrue(texte(app, "Développé incliné").exists, "Après l'échauffement vient la première vraie série")
+    private func shot(_ name: String) {
+        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        a.name = name
+        a.lifetime = .keepAlways
+        add(a)
     }
 
-    func testPasserLEchauffementMeneALaPremiereVraieSerie() {
+    func testChronoQuiMonteEtFait() {
         let app = lancer()
-        app.buttons["passer-echauffement"].tap()
+        XCTAssertTrue(texte(app, "haut du corps").exists, "Échauffement du haut du corps en début de séance du haut")
+        XCTAssertTrue(app.descendants(matching: .any)["conseils-echauffement"].exists, "Conseils affichés")
+        XCTAssertTrue(texte(app, "conseillé : 5 min").exists, "Durée conseillée affichée")
+        XCTAssertFalse(app.buttons["+15 s"].exists, "Pas de « +15 s » sur un chrono qui monte")
+        let chrono = app.staticTexts["chrono"]
+        XCTAssertTrue(chrono.label.hasPrefix("0:0"), "Le chrono part de 0:00 : \(chrono.label)")
+        sleep(3)
+        XCTAssertTrue(chrono.label.hasPrefix("0:0") && chrono.label != "0:00", "Le chrono monte : \(chrono.label)")
+        shot("echauffement-01-chrono")
+        app.buttons["pause"].tap()
+        XCTAssertTrue(texte(app, "En pause").waitForExistence(timeout: 3))
+        shot("echauffement-02-pause")
+        app.buttons["pause"].tap()
+        app.buttons["echauffement-fait"].tap()
         XCTAssertTrue(app.buttons["fait"].waitForExistence(timeout: 5))
         XCTAssertFalse(texte(app, "Échauffement").exists, "L'échauffement est terminé")
-        XCTAssertTrue(texte(app, "Développé incliné").exists, "On reste sur le premier exercice")
+        XCTAssertTrue(texte(app, "Développé incliné").exists, "Après l'échauffement vient la première vraie série")
+        shot("echauffement-03-premiere-serie")
     }
 }

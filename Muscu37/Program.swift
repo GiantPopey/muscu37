@@ -250,7 +250,9 @@ enum P {
     }
 
     static func dayMinutes(_ d: Day, week: String) -> Int {
-        Int((d.blocks(week).reduce(0.0) { $0 + minutes($1) + 1 } + (d.upper ? 10 : 15)).rounded())
+        let blocks = d.blocks(week)
+        let warm = Prefs.warmup && blocks.contains { region($0, dayUpper: d.upper) != nil } ? Double(warmAdvice / 60) : 0
+        return Int((blocks.reduce(0.0) { $0 + minutes($1) + 1 } + warm).rounded())
     }
 
     /// Partie du corps d'une étape : « haut » ou « bas » (nil pour une étape d'abdos seule, qui ne déclenche pas d'échauffement)
@@ -269,11 +271,14 @@ enum P {
         return low > up ? "bas" : "haut"
     }
 
-    /// Échauffement libre : un minuteur, et des conseils (pas de séries imposées)
-    static func warmup(region: String, minutes: Int) -> [Step] {
+    /// Échauffement libre : un chrono qui monte jusqu'à « Fait », et des conseils (pas de séries imposées)
+    static func warmup(region: String) -> [Step] {
+        // shortcut: le chrono s'arrête seul au bout d'une heure (téléphone oublié), à revoir si quelqu'un s'échauffe plus longtemps
         [Step(work: false, ex: "", label: region == "bas" ? String(localized: "Échauffement · bas du corps") : String(localized: "Échauffement · haut du corps"),
-              secs: minutes * 60, warm: true)]
+              secs: 3600, warm: true)]
     }
+    /// Durée conseillée (une vibration) et durée minimale pour que l'échauffement soit noté (en dessous : sauté)
+    static let warmAdvice = 300, warmMin = 180
 
     /// Conseils d'échauffement : 3 au plus, simples, pour les muscles travaillés dans cette partie de la séance.
     /// `exercises` : exercices de la partie (haut ou bas) ; `first` et `kg` : premier exercice et sa charge, pour les séries d'approche
@@ -332,7 +337,7 @@ enum P {
             func seg(_ sec: Int, _ l: String, hard: Bool = false) { s.append(Step(work: false, ex: first, label: l, secs: sec, hard: hard)) }
             if b.fractionne {
                 let n = b.intervals
-                seg(4 * 60, L("Échauffement"))
+                seg(4 * 60, L("Mise en route"))
                 for i in 1...n {
                     seg(60, String(localized: "Fort \(i)/\(n)"), hard: true)
                     seg(60, String(localized: "Facile \(i)/\(n)"))

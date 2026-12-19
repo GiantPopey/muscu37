@@ -204,5 +204,6 @@ def check(ex):
     return sorted(set(err))
 
 def hi_ok(ex, primary):
+    if not primary: return "heart" in S[ex]["hi"]   # cardio : pas de muscle principal, le cœur
     want = set().union(*(HI_FOR.get(m, set()) for m in primary)) if primary else set()
     return bool(want & set(S[ex]["hi"]))

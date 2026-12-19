@@ -286,7 +286,7 @@ struct SanteSection: View {
         } header: {
             Text("Santé (Apple)")
         } footer: {
-            Text("Importe tes pesées (ex. Feelfit), affiche tes apports du jour (ex. CalAI) et enregistre chaque séance comme entraînement « Musculation », visible dans Forme et dans Strava si Strava est relié à Santé. Rien ne quitte ton téléphone.")
+            Text("Importe tes pesées (ex. Feelfit), affiche tes apports du jour (ex. CalAI) et enregistre chaque séance comme entraînement « Musculation » (le vélo comme « Vélo »), visible dans Forme et dans Strava si Strava est relié à Santé. Rien ne quitte ton téléphone.")
         }
     }
 
@@ -409,18 +409,14 @@ struct MotivationView: View {
 
 struct SessionSettingsView: View {
     @AppStorage("warmup") private var warmup = true
-    @AppStorage("warmupMin") private var warmupMin = 5
     @AppStorage("idleMin") private var idleMin = 5
 
     var body: some View {
         List {
             Section {
                 Toggle("Échauffement en début de séance", isOn: $warmup)
-                if warmup {
-                    Stepper("Cardio léger : \(warmupMin) min", value: $warmupMin, in: 2...15)
-                }
             } footer: {
-                Text("Quelques minutes de cardio léger, puis 2 séries d'approche sur le premier exercice : 8 répétitions à ~50 % et 4 à ~70 % de ta charge. Il se passe d'un toucher.")
+                Text("Un chrono libre : échauffe-toi, puis touche « Fait ». Au-delà de 3 minutes, le temps est noté dans la séance ; avant, l'échauffement compte comme sauté.")
             }
             Section {
                 Stepper("« Toujours là ? » après \(idleMin) min", value: $idleMin, in: 2...20)

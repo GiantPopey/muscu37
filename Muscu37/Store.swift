@@ -86,6 +86,8 @@ struct LogItem: Codable, Identifiable, Hashable {
     var order: [Int]? = nil
     /// Écrite dans Santé par l'entraînement en direct (pas besoin de l'écrire une 2e fois)
     var live: Bool? = nil
+    /// Temps d'échauffement (secondes) ; absent s'il a duré moins de 3 min (compté comme sauté)
+    var warm: Int? = nil
 }
 
 struct BlockTiming: Codable, Hashable {
@@ -828,6 +830,8 @@ final class Store {
         log.end = live ? Date() : (d.lastActivity ?? log.start)
         if let s = log.start, let e = log.end, e > s { log.active = max(0, e.timeIntervalSince(s) - d.pausedSecs) }
         if !real.isEmpty { log.timing = Store.timing(d.times) }
+        let warm = d.times.filter(\.warm).reduce(0.0) { $0 + max(0, ($1.e ?? $1.s).timeIntervalSince($1.s)) }
+        if warm >= Double(P.warmMin) { log.warm = Int(warm) }
         return log
     }
 

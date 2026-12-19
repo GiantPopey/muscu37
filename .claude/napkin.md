@@ -38,23 +38,25 @@
    Do instead: `python3 scripts/rangs/make_assets.py <sources>` (cadre commun) ; personnage dans un `.overlay` du cercle ; coupes franches, jamais de fondu.
 
 ## Execution & Validation
-1. **[2026-12-19] Le vérificateur local ne voit pas l'isolement des acteurs**
+1. **[2026-12-19] Revue des captures du robot avant chaque « Build »**
+   Do instead: télécharger toutes les captures (noms dans `result-manifest.json`, champ `suggestedHumanReadableName`), planches de 3, comparer textes, chiffres et libellés d'un écran à l'autre (FR et EN) ; 9 incohérences trouvées ainsi le 19/12.
+2. **[2026-12-19] Le vérificateur local ne voit pas l'isolement des acteurs**
    Do instead: une fonction de protocole/extension qui lit un réglage `@MainActor` (ex. `Sante.enabled`) doit être marquée `@MainActor` ; préférer les types de format explicites (`IntegerFormatStyle<Int>()`) dans les fonctions génériques.
-2. **[2026-12-19] Tout nouvel écran a son parcours robot, avec captures**
+3. **[2026-12-19] Tout nouvel écran a son parcours robot, avec captures**
    Do instead: ajouter un test UI (argument de lancement `-uitest` + réglage dédié, ex. `-velo`) qui ouvre l'écran, l'assert et prend des captures ; les vérifier en zoom avant le « Build ». Le vélo est resté 3 versions sans test : ses bugs ne sont apparus que sur l'iPhone.
-3. **[2026-12-14] Pas de compilateur Swift ici : la CI compile**
-   Do instead: `verifier_syntaxe.py` avant chaque envoi, mais il ne voit ni les types ni le placement des attributs (`@discardableResult` au-dessus d'un `static let` est passé, 18/12) ; relire les attributs à la main ; erreurs dans `tests.txt` du release `tests`.
-4. **[2026-12-18] Données : un ancien build ne lit pas un nouveau fichier**
+4. **[2026-12-14] Pas de compilateur Swift ici : la CI compile**
+   Do instead: après tout changement de signature, `grep -rn "nom(" Muscu37 Muscu37Tests Muscu37UITests` (tests compris : `warmup(region:minutes:)` oublié dans LogicTests a cassé la CI le 19/12) ; `verifier_syntaxe.py` avant chaque envoi, mais il ne voit ni les types ni le placement des attributs (`@discardableResult` au-dessus d'un `static let` est passé, 18/12) ; relire les attributs à la main ; erreurs dans `tests.txt` du release `tests`.
+5. **[2026-12-18] Données : un ancien build ne lit pas un nouveau fichier**
    Do instead: une valeur d'enum inconnue fait échouer tout `DataFile` et `load()` repart à vide puis `save()` écrase. Tout ajout de cas d'enum stocké = décodage tolérant + jamais d'écrasement d'un fichier illisible.
-5. **[2026-12-15] Test UI en échec : lire les rapports avant de corriger**
+6. **[2026-12-15] Test UI en échec : lire les rapports avant de corriger**
    Do instead: tests.txt, plantages.txt, crash-*.txt, vidéo .mp4 et capture d'échec du release `tests` ; corriger une cause vue, jamais à l'aveugle.
-6. **[2026-12-14] Deux CFBundleShortVersionString dans project.yml (app + widget)**
+7. **[2026-12-14] Deux CFBundleShortVersionString dans project.yml (app + widget)**
    Do instead: lire avec `grep -m1`, changer les deux.
-7. **[2026-12-14] L'IPA doit contenir le widget signé**
+8. **[2026-12-14] L'IPA doit contenir le widget signé**
    Do instead: après publication, télécharger par l'API REST, `sha256sum -c`, vérifier 2 `_CodeSignature/CodeResources`.
-8. **[2026-12-15] SwiftUI : pièges vus**
+9. **[2026-12-15] SwiftUI : pièges vus**
    Do instead: pas de LazyVGrid dans une List (plantage iOS 26) ; pas de gestes imbriqués (deux vrais Button) ; pas de `repeatForever` en test UI ; pas de `.drawingGroup()` sur une page entière ; pas de variable locale du nom d'une propriété.
-9. **[2026-12-16] Après une grosse suppression**
+10. **[2026-12-16] Après une grosse suppression**
    Do instead: chercher les symboles encore référencés avant d'envoyer.
 
 ## Shell & Command Reliability
@@ -70,19 +72,21 @@
    Do instead: `git clone --depth 1` ou WebFetch du fichier brut ; inspecter avant toute installation, rien sans accord.
 
 ## Domain Behavior Guardrails
-1. **[2026-12-19] Données du vélo : un seul bloc de champs, un seul calcul de minutes**
+1. **[2026-12-19] Vélo = cœur et poumons, jamais des muscles**
+   Do instead: `Anatomy.map["velo"]` reste vide ; `Anatomy.cardio(exs)` ajoute la pastille / la fiche `CardioCard` ; croquis `hi=["heart"]` (même tracé dans render.py et ExerciseAnim.swift, HEART=(0.6,-2.5), battement double coup à 1,2 Hz). Fiche : calques `cardio_base` + `cardio_coeur` (masque du cœur ; ne jamais réduire le cœur sous 1, sinon trou).
+2. **[2026-12-19] Données du vélo : un seul bloc de champs, un seul calcul de minutes**
    Do instead: champs = `CardioFields` + protocole `CardioData` (Entry et ExRes) ; minutes comptées = `Series.minutes(e, in:)` (minutes notées, sinon prévues si pas trop vite). Ne jamais nommer une propriété `min` dans Entry/ExRes : elle masque `min()` (d'où `mins`).
-2. **[2026-12-18] Cardio : durée rangée dans le bloc**
+3. **[2026-12-18] Cardio : durée rangée dans le bloc**
    Do instead: vélo tranquille = `reps` en minutes (20/40/60) ; fractionné = `sets` répétitions (`intervals`, 1 → 6). Tout passe par `P.minutes(b)` (pas, barre, « Cardio de la semaine ») ; ne pas recoder 20 min ailleurs.
-3. **[2026-12-18] Cardio : une étape qui finit par un minuteur se valide à la fin du minuteur**
+4. **[2026-12-18] Cardio : une étape qui finit par un minuteur se valide à la fin du minuteur**
    Do instead: pas de page « Fait » ajoutée après les morceaux minutés ; `enter()` sans étape suivante appelle `complete()` (feuille de ressenti). Garder `isSegment` pour barre, « Ensuite » et bouton du bas.
-4. **[2026-12-15] SideStore Nightly : installer par « + › Fichier », jamais URL**
+5. **[2026-12-15] SideStore Nightly : installer par « + › Fichier », jamais URL**
    Do instead: garder le nom « SideStore » (iloader) ; Remote Pairing ; Device IP 10.7.0.1 ; extension gardée pour la Live Activity.
-5. **[2026-12-14] Compte Apple gratuit : 10 identifiants d'app par 7 jours**
+6. **[2026-12-14] Compte Apple gratuit : 10 identifiants d'app par 7 jours**
    Do instead: prévenir avant tout build qui ajoute une cible (widget, App Group).
-6. **[2026-12-17] Série et XP**
+7. **[2026-12-17] Série et XP**
    Do instead: règles dans Serie.swift (`Series`) et Rewards.rankXP ; 1000 XP/semaine max, 2 séances payées / 24 h glissantes ; historique entièrement recalculé.
-7. **[2026-12-18] Santé : retrouver une séance par l'identifiant en métadonnée**
+8. **[2026-12-18] Santé : retrouver une séance par l'identifiant en métadonnée**
    Do instead: `Sante.cleSeance` + chevauchement de 2 min ; la fenêtre stricte manquait les séances en direct.
-8. **[2026-12-16] Séance ouverte et échauffement**
-   Do instead: séance ouverte 6 h max (closeStaleDrafts) ; échauffement libre une fois par partie du corps ; kgReady() refuse sans charge (vibration + champ rouge).
+9. **[2026-12-19] Séance ouverte et échauffement**
+   Do instead: séance ouverte 6 h max (closeStaleDrafts) ; échauffement libre une fois par partie du corps, chrono qui monte = repos de 3600 s affiché `restTotal - remaining` (`inWarmup` : pas de notification, pas de +15 s, Live Activity `up`) ; temps noté par buildLog si ≥ `P.warmMin` (marque recalée sur le chrono à « Fait » par `warmMarkFromChrono`, pauses exclues) ; kgReady() refuse sans charge.
