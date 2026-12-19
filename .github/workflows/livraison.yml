@@ -86,6 +86,8 @@ jobs:
       reutiliser: ${{ steps.r.outputs.reutiliser }}
     steps:
       - id: r
+        env:
+          TETE_PR: ${{ github.event.pull_request.head.sha }}
         run: |
           R=false
           if [ "$GITHUB_EVENT_NAME" = push ]; then
@@ -94,14 +96,23 @@ jobs:
               TETE=$(gh api "repos/$REPO/pulls/$PR" --jq .head.sha)
               ARBRE_PR=$(gh api "repos/$REPO/git/commits/$TETE" --jq .tree.sha)
               if [ "$ARBRE" != "$ARBRE_PR" ]; then echo "Contenu fusionné différent de la demande n° $PR : tests relancés."; continue; fi
-              for id in $(gh api "repos/$REPO/actions/runs?head_sha=$TETE&event=pull_request" --jq '.workflow_runs[]|select(.name=="Livraison")|.id'); do
-                n=$(gh api "repos/$REPO/actions/runs/$id/jobs" --jq '[.jobs[]|select(.name=="tests" and .conclusion=="success")]|length')
-                if [ "$n" -gt 0 ]; then R=true; echo "Demande n° $PR : tests réussis sur le même contenu ($TETE, lancement $id)."; fi
-              done
+              # Lancement réussi de la demande : tests passés, ou repris d'un commit testé (documents seulement)
+              n=$(gh api "repos/$REPO/actions/runs?head_sha=$TETE&event=pull_request" --jq '[.workflow_runs[]|select(.name=="Livraison" and .conclusion=="success")]|length')
+              if [ "$n" -gt 0 ]; then R=true; echo "Demande n° $PR : tests réussis sur le même contenu ($TETE)."; fi
             done
           fi
+          # Demande de fusion : seulement des documents changés depuis le dernier commit testé avec succès → on reprend son résultat
+          # shortcut: compare les têtes de branche, pas main ; si main a bougé entre-temps, la publication retestera (arbres différents)
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            AVANT=$(gh api "repos/$REPO/actions/runs?branch=$GITHUB_HEAD_REF&event=pull_request&per_page=30" \
+              --jq '[.workflow_runs[]|select(.name=="Livraison" and .conclusion=="success" and .head_sha!="'"$TETE_PR"'")][0].head_sha // empty')
+            if [ -n "$AVANT" ]; then
+              C=$(gh api "repos/$REPO/compare/$AVANT...$TETE_PR" --jq '.status + " " + ([.files[].filename|select(test("\\.md$|^docs/|^\\.claude/")|not)]|length|tostring)')
+              if [ "$C" = "ahead 0" ]; then R=true; echo "Seulement des documents changés depuis $AVANT, déjà testé avec succès."; fi
+            fi
+          fi
           echo "reutiliser=$R" >> "$GITHUB_OUTPUT"
-          if [ $R = true ]; then M="réutilisés : contenu identique à la demande de fusion déjà testée"; else M="lancés"; fi
+          if [ $R = true ]; then M="réutilisés : contenu déjà testé, ou seulement des documents changés depuis"; else M="lancés"; fi
           echo "### Tests : $M" >> "$GITHUB_STEP_SUMMARY"
 
   tests:
