@@ -625,7 +625,7 @@ struct ExerciseLine: View {
     private func note(_ r: ExRes?, last: (entry: Entry, date: String)?, swapped: Bool) -> String {
         var s: String
         switch r?.state {
-        case "ok": s = L("Toutes les séries réussies")
+        case "ok": s = cardio ? r.map { Self.cardioNote($0) } ?? L("Fait") : L("Toutes les séries réussies")
         case "part": s = L("En partie") + (r?.last.map { " · " + $0.map(String.init).joined(separator: " / ") } ?? "")
         case "skip": s = L("Non fait") + (r?.why.map { " · " + L($0).lowercased() } ?? "")
         default:
@@ -643,12 +643,12 @@ struct ExerciseLine: View {
 
 extension ExerciseLine {
     /// « 25 min · 7,5 km · Résistance 8 / 4 · 250 kcal », ou « 20 min » si rien n'a été noté
-    static func cardioNote(_ e: Entry) -> String {
+    static func cardioNote(_ e: some CardioData) -> String {
         var p: [String] = e.mins.map { ["\($0) min"] } ?? []
         if let k = e.km { p.append(nf(k) + " km") }
         if let r = e.resist, !r.isEmpty { p.append(String(localized: "Résistance \(r.map(String.init).joined(separator: " / "))")) }
         if let k = e.kcal { p.append("\(k) kcal") }
-        return p.isEmpty ? L("20 min") : p.joined(separator: " · ")
+        return p.isEmpty ? L("Fait") : p.joined(separator: " · ")
     }
 }
 
