@@ -250,7 +250,9 @@ enum P {
     }
 
     static func dayMinutes(_ d: Day, week: String) -> Int {
-        Int((d.blocks(week).reduce(0.0) { $0 + minutes($1) + 1 } + (d.upper ? 10 : 15)).rounded())
+        let blocks = d.blocks(week)
+        let warm = Prefs.warmup && blocks.contains { region($0, dayUpper: d.upper) != nil } ? Double(warmAdvice / 60) : 0
+        return Int((blocks.reduce(0.0) { $0 + minutes($1) + 1 } + warm).rounded())
     }
 
     /// Partie du corps d'une étape : « haut » ou « bas » (nil pour une étape d'abdos seule, qui ne déclenche pas d'échauffement)
@@ -335,7 +337,7 @@ enum P {
             func seg(_ sec: Int, _ l: String, hard: Bool = false) { s.append(Step(work: false, ex: first, label: l, secs: sec, hard: hard)) }
             if b.fractionne {
                 let n = b.intervals
-                seg(4 * 60, L("Échauffement"))
+                seg(4 * 60, L("Mise en route"))
                 for i in 1...n {
                     seg(60, String(localized: "Fort \(i)/\(n)"), hard: true)
                     seg(60, String(localized: "Facile \(i)/\(n)"))

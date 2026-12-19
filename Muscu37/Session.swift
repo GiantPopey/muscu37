@@ -39,7 +39,8 @@ struct MiniCoachBar: View {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(engine.isRest ? (engine.step?.label ?? "") : P.name(engine.step?.ex ?? ""))
                             .font(.subheadline.weight(.heavy)).foregroundStyle(T.ink).lineLimit(1)
-                        Text(engine.free ? String(localized: "Minuteur") : (engine.step?.work == true ? (engine.step?.label ?? "") : String(localized: "Repos")))
+                        Text(engine.free ? String(localized: "Minuteur") : (engine.step?.work == true ? (engine.step?.label ?? "")
+                             : engine.nextWork.map { String(localized: "Ensuite : ") + ($0.isSegment ? $0.label : P.name($0.ex)) } ?? String(localized: "Fin de l'étape")))
                             .font(.caption).foregroundStyle(T.sub).lineLimit(1)
                     }
                     Spacer(minLength: 6)

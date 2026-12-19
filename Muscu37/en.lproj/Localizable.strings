@@ -21,7 +21,6 @@
 "%lld rép. · côté gauche" = "%lld reps · left side";
 "%lld répétitions" = "%lld reps";
 "%lld semaines d'affilée" = "%lld weeks in a row";
-"%lld séance%@" = "%lld workout%@";
 "%lld séances" = "%lld workouts";
 "%lld séances importées." = "%lld workouts imported.";
 "%lld séances parfaites" = "%lld perfect workouts";
@@ -186,7 +185,7 @@
 "Heure" = "Time";
 "Homme" = "Man";
 "Il rejoindra ta bibliothèque, avec une icône d'haltère." = "It will join your library, with a dumbbell icon.";
-"Importe tes pesées (ex. Feelfit), affiche tes apports du jour (ex. CalAI) et enregistre chaque séance comme entraînement « Musculation », visible dans Forme et dans Strava si Strava est relié à Santé. Rien ne quitte ton téléphone." = "Imports your weigh-ins (e.g. Feelfit), shows today's intake (e.g. CalAI) and saves each workout as a “Strength Training” workout, visible in Fitness and in Strava if Strava is linked to Health. Nothing leaves your phone.";
+"Importe tes pesées (ex. Feelfit), affiche tes apports du jour (ex. CalAI) et enregistre chaque séance comme entraînement « Musculation » (le vélo comme « Vélo »), visible dans Forme et dans Strava si Strava est relié à Santé. Rien ne quitte ton téléphone." = "Imports your weigh-ins (e.g. Feelfit), shows today's intake (e.g. CalAI) and saves each workout as a “Strength Training” workout (cycling as “Cycling”), visible in Fitness and in Strava if Strava is linked to Health. Nothing leaves your phone.";
 "Importer la sauvegarde" = "Import the backup";
 "Importée de Santé" = "Imported from Health";
 "Indépendant du son du minuteur" = "Separate from the timer sound";
@@ -805,7 +804,6 @@
 "Résistance minutes fortes" = "Resistance, hard minutes";
 "Résistance" = "Resistance";
 "Résistance minutes faciles" = "Resistance, easy minutes";
-"Calories et résistance : à noter en fin d'étape, si tu veux" = "Calories and resistance: log them at the end of the step, if you like";
 "Résistance %@" = "Resistance %@";
 "Terminer le vélo" = "Finish cycling";
 "Pense à ton souffle sur l'ensemble du vélo." = "Think of your breathing over the whole ride.";
@@ -831,3 +829,7 @@
 "Jusqu'au bout" = "All the way";
 "Arrêté avant la fin : note tes minutes" = "Stopped early: log your minutes";
 "Durée : celle prévue si tu la laisses vide · le reste est facultatif" = "Duration: the planned one if left empty · the rest is optional";
+"Mise en route" = "Easy start";
+"Ajouter mes chiffres (facultatif)" = "Add my numbers (optional)";
+"1 séance" = "1 workout";
+"0 séance" = "0 workouts";

@@ -172,8 +172,12 @@ struct TodayView: View {
     private func ongoing(_ o: (day: String, week: String, draft: Draft)) -> some View {
         let d = P.day(o.day)
         // Les paliers 3-4-5-6-7 comptent chacun : on montre un pourcentage plutôt qu'un nombre de « séries » trompeur
-        let total = d.blocks(o.week).reduce(0) { n, b in n + P.steps(b, fmt: P.fmt(b, upper: d.upper, week: o.week)).filter { $0.work && !$0.warm }.count }
-        let pct = total > 0 ? Int((Double(o.draft.doneSets) / Double(total) * 100).rounded()) : 0
+        // Le vélo n'a pas de séries : il compte pour une unité, faite quand l'étape est validée
+        let blocks = d.blocks(o.week)
+        func f(_ b: Block) -> String { P.fmt(b, upper: d.upper, week: o.week) }
+        let total = blocks.reduce(0) { n, b in n + (b.kind == .cardio ? 1 : P.steps(b, fmt: f(b)).filter { $0.work && !$0.warm }.count) }
+        let bikes = blocks.filter { $0.kind == .cardio && store.stepDone($0, fmt: f($0), o.draft) }.count
+        let pct = total > 0 ? Int((Double(o.draft.doneSets + bikes) / Double(total) * 100).rounded()) : 0
         return HStack(spacing: 12) {
             Image(systemName: "timer").font(.title3.bold()).foregroundStyle(T.accent)
                 .frame(width: 44, height: 44).background(Circle().fill(T.accentSoft))
@@ -230,10 +234,10 @@ struct TodayView: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
                     Spacer()
-                    Text("Force \(heavyFmt)")
+                    if blocks.contains(where: { $0.kind == .heavy }) { Text("Force \(heavyFmt)")
                         .font(.caption.weight(.heavy)).textCase(.uppercase)
                         .padding(.horizontal, 10).padding(.vertical, 5)
-                        .background(Capsule().fill(T.accent)).foregroundStyle(.white)
+                        .background(Capsule().fill(T.accent)).foregroundStyle(.white) }
                 }
                 Spacer(minLength: 0)
                 Text(day.titleL.uppercased()).font(T.display(64)).foregroundStyle(T.ink).lineLimit(1).minimumScaleFactor(0.6)
@@ -593,8 +597,10 @@ struct ExerciseLine: View {
             Image(systemName: P.icon(real)).font(.title3).foregroundStyle(T.accent).frame(width: 28)
             VStack(alignment: .leading, spacing: 2) {
                 Text(P.name(real)).font(.subheadline.weight(.bold)).foregroundStyle(r?.state == "skip" ? T.sub : T.ink)
-                Text(note(r, last: last, swapped: real != x)).font(.caption).foregroundStyle(r?.state == "part" ? T.part : T.sub)
-                    .lineLimit(2)
+                let n = note(r, last: last, swapped: real != x)
+                if !n.isEmpty {
+                    Text(n).font(.caption).foregroundStyle(r?.state == "part" ? T.part : T.sub).lineLimit(2)
+                }
             }
             Spacer(minLength: 4)
             // Cardio : pas de charge ; calories et résistance se notent en fin d'étape
@@ -629,7 +635,7 @@ struct ExerciseLine: View {
         case "part": s = L("En partie") + (r?.last.map { " · " + $0.map(String.init).joined(separator: " / ") } ?? "")
         case "skip": s = L("Non fait") + (r?.why.map { " · " + L($0).lowercased() } ?? "")
         default:
-            if cardio { s = last.map { Self.cardioNote($0.entry) + " · " + D.label($0.date) } ?? L("Calories et résistance : à noter en fin d'étape, si tu veux") }
+            if cardio { s = last.map { Self.cardioNote($0.entry) + " · " + D.label($0.date) } ?? "" }
             else if let l = last { s = String(localized: "Dernière fois (\(D.label(l.date))) : \(nf(l.entry.kg)) kg") }
             else if P.defaults[x] != nil { s = L("Charge de départ, à ajuster") }
             else { s = L("Pas encore de charge notée") }

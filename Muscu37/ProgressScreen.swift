@@ -426,7 +426,7 @@ struct CalendarCard: View {
                     .font(.headline).foregroundStyle(T.sub)
             } else if let plan {
                 Text(plan.titleL).font(.headline)
-                Text(anchor > Date() ? L("Prévue") : L("Pas faite")).font(.subheadline).foregroundStyle(T.sub)
+                Text(anchor >= Calendar.current.startOfDay(for: Date()) ? L("Prévue") : L("Pas faite")).font(.subheadline).foregroundStyle(T.sub)
             } else {
                 Text("Repos").font(.headline).foregroundStyle(T.sub)
             }
@@ -445,7 +445,7 @@ struct CalendarCard: View {
         return VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Spacer()
-                Text("\(count) séance\(count > 1 ? "s" : "")").font(.subheadline).foregroundStyle(T.sub)
+                Text(count > 1 ? String(localized: "\(count) séances") : count == 1 ? L("1 séance") : L("0 séance")).font(.subheadline).foregroundStyle(T.sub)
             }
             // Grille simple (pas de LazyVGrid dans une List : boucle de mise en page puis plantage sous iOS 26)
             let rows = stride(from: 0, to: cells.count, by: 7).map { Array(cells[$0..<min($0 + 7, cells.count)]) }

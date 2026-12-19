@@ -8,8 +8,18 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 - Échauffement : un chrono qui monte (0:00, 0:01…) remplace le compte à rebours. « Fait » l'arrête et passe au premier exercice. Une vibration à 5 min, la durée conseillée ; le chrono continue ensuite. Pause et reprise comme les autres minuteurs ; l'écran verrouillé affiche aussi le chrono qui monte.
 - Le temps d'échauffement est noté dans la séance (« Échauffement · 6 min ») s'il dépasse 3 min ; avant, l'échauffement compte comme sauté. Il reste dans la durée de l'entraînement dans Santé, pas dans « Cardio de la semaine ».
 - Réglages : la durée de l'échauffement disparaît, et le texte qui annonçait encore des séries d'approche est corrigé.
+- Fin du vélo : le ressenti d'abord ; calories, résistance, distance (et durée) repliées derrière « Ajouter mes chiffres (facultatif) ». La ligne du vélo sur Aujourd'hui ne demande plus rien.
+- Le début du vélo fractionné s'appelle « Mise en route » (« Échauffement » est réservé au chrono de début de séance).
+### Corrections
+- Durée estimée d'une séance : 5 min d'échauffement conseillé (au lieu de 10 ou 15), et rien quand la séance n'a pas d'échauffement (vélo seul).
+- « Séance en cours · N % fait » compte le vélo validé.
+- Badge « Force » seulement sur une séance qui a une étape de force.
+- Mini-barre pendant un repos : la suite (« Ensuite : … ») au lieu de « Repos » deux fois.
+- Calendrier : la séance du jour est « Prévue » (plus « Pas faite » avant la fin de la journée) ; en anglais, « 0 workouts ».
+- Profil › Santé : le texte dit que le vélo est enregistré comme « Vélo ».
 ### Tests
 - Parcours du robot sur l'échauffement (chrono qui monte, pause, « Fait »), avec captures ; test du seuil de 3 min.
+- Parcours du vélo : « Mise en route », champs repliés, « 100 % fait », pas de badge « Force » ; test de la durée estimée.
 
 ## [2.9.3] – 2026-12-19
 ### Ajouts

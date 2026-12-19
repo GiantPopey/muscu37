@@ -338,6 +338,14 @@ final class ProgramDataTests: XCTestCase {
         XCTAssertEqual(log.entries.first?.step, 1)
     }
 
+    /// Durée estimée : l'échauffement conseillé (5 min) seulement si la séance en aura un (pas pour un vélo seul)
+    func testDureeEstimeeAvecEchauffementConseille() {
+        let force = Day(id: "lun", name: "Lundi", short: "Lun", title: "Haut A", upper: true, plan: [Block(kind: .heavy, ex: ["devInc"])])
+        let velo = Day(id: "mar", name: "Mardi", short: "Mar", title: "Haut A", upper: true, plan: [Block(kind: .cardio, ex: ["velo"])])
+        XCTAssertEqual(P.dayMinutes(velo, week: "A"), Int((P.minutes(velo.plan[0]) + 1).rounded()))
+        XCTAssertEqual(P.dayMinutes(force, week: "A"), Int((P.minutes(force.plan[0]) + 1 + (Prefs.warmup ? 5 : 0)).rounded()))
+    }
+
     /// Échauffement noté à partir de 3 min (morceaux additionnés, ex. coach fermé puis repris) ; avant, compté comme sauté
     func testEchauffementNoteSeulementApresTroisMinutes() {
         let s = Store()

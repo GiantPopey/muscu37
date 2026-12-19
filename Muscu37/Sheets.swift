@@ -53,7 +53,7 @@ struct ResultSheet: View {
                     if state == "part" && !isCardio { partial }
                     if state == "skip" { reasons }
                     if state != "skip", let b = block, isCardio {
-                        CardioFields(data: $cardio, fractionne: b.fractionne, last: store.last(real, fmt)?.entry, planned: plannedMinutes)
+                        CardioFields(data: $cardio, fractionne: b.fractionne, last: store.last(real, fmt)?.entry, planned: plannedMinutes, foldable: state != "part")
                     }
                     if state != "skip" { feelPicker(real: real) }
 
@@ -356,15 +356,15 @@ struct StepFeelSheet: View {
                                     Text("\(nf(d.kg[x + "|" + fmt] ?? store.startKg(real, fmt) ?? 0)) kg").font(.subheadline.monospacedDigit()).foregroundStyle(T.sub)
                                 }
                             }
-                            if let b = block, b.kind == .cardio {
-                                CardioFields(data: $cardio, fractionne: b.fractionne, last: store.last(real, fmt)?.entry)
-                            }
                             Picker("Résultat", selection: Binding(get: { states[x] ?? "ok" }, set: { states[x] = $0 })) {
                                 Text("Tout réussi").tag("ok")
                                 Text("En partie").tag("part")
                             }
                             .pickerStyle(.segmented)
                             FeelChooser(feel: Binding(get: { feels[x] }, set: { feels[x] = $0 }), hints: block?.kind == .cardio ? T.cardioHints : T.feelHints)
+                            if let b = block, b.kind == .cardio {
+                                CardioFields(data: $cardio, fractionne: b.fractionne, last: store.last(real, fmt)?.entry, foldable: true)
+                            }
                         }
                     }
                 }
@@ -620,8 +620,22 @@ struct CardioFields<D: CardioData>: View {
     let last: Entry?
     /// Minutes prévues, proposées quand le vélo est noté sans le coach (nil : pas de durée à saisir)
     var planned: Int? = nil
+    /// Fin d'étape : repliés derrière une ligne, pour ne pas faire un questionnaire
+    var foldable = false
+    @State private var open = false
 
     var body: some View {
+        if foldable && !open {
+            Button { withAnimation(.snappy) { open = true } } label: {
+                Label("Ajouter mes chiffres (facultatif)", systemImage: "plus.circle")
+                    .font(.subheadline.bold()).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            }
+            .foregroundStyle(T.accent)
+            .accessibilityIdentifier("ajouter-chiffres")
+        } else { fields }
+    }
+
+    private var fields: some View {
         VStack(spacing: 0) {
             if let p = planned { field(L("Durée"), $data.mins, p, unit: "min", id: "minutes", format: IntegerFormatStyle<Int>()) }
             field(L("Calories"), $data.kcal, last?.kcal, unit: "kcal", id: "kcal", format: IntegerFormatStyle<Int>())
