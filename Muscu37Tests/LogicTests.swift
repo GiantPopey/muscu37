@@ -566,6 +566,7 @@ final class AnimTests: XCTestCase {
 
     func testHighlightMatchesMainMuscle() {
         for (ex, s) in AnimSpec.all {
+            if Anatomy.cardio([ex]) { XCTAssertEqual(s.hi, ["heart"], "\(ex) : le cardio colore le cœur, pas les jambes"); continue }
             let want = (Anatomy.map[ex]?.0 ?? []).reduce(into: Set<String>()) { $0.formUnion(hiFor[$1] ?? []) }
             XCTAssertFalse(want.isDisjoint(with: s.hi), "\(ex) : la partie colorée ne correspond pas au muscle principal")
         }

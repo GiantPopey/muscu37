@@ -252,11 +252,12 @@ struct SessionSummarySheet: View {
                         stat("\(log.entries.filter { $0.result != "skip" }.count)", String(localized: "exercices"))
                     }
                     // Muscles réellement travaillés, et ceux prévus mais pas faits
-                    let done = Anatomy.muscles(log.entries.filter { $0.result != "skip" }.map(\.ex))
+                    let doneEx = log.entries.filter { $0.result != "skip" }.map(\.ex)
+                    let done = Anatomy.muscles(doneEx)
                     let planned = Anatomy.muscles(day.blocks(log.week, on: log.date).flatMap(\.ex)).primary
                     let missed = planned.filter { !done.primary.contains($0) && !done.support.contains($0) }
-                    if !done.primary.isEmpty {
-                        MusclesRow(title: L("Muscles travaillés"), primary: done.primary, support: done.support, missed: missed)
+                    if !done.primary.isEmpty || Anatomy.cardio(doneEx) {
+                        MusclesRow(title: L("Muscles travaillés"), primary: done.primary, support: done.support, missed: missed, cardio: Anatomy.cardio(doneEx))
                     }
                     if log.auto == true {
                         Text("Tu n'avais pas terminé cette séance : ce qui était fait a été enregistré en partie. Tu peux corriger dans l'historique.")
@@ -272,7 +273,7 @@ struct SessionSummarySheet: View {
                             ResultDot(state: e.result).frame(width: 44)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(P.name(e.ex)).font(.subheadline.bold())
-                                Text("\(P.fmtLabel(e.fmt)) · \(nf(e.kg)) kg").font(.caption).foregroundStyle(T.sub)
+                                Text(line(e, day: day)).font(.caption).foregroundStyle(T.sub)
                             }
                             Spacer()
                         }
@@ -283,6 +284,19 @@ struct SessionSummarySheet: View {
             .background(T.bg)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Terminé") { dismiss() } } }
         }
+    }
+
+    /// Format et charge ; « En partie » dit où on s'est arrêté (comme la fiche Résultat) ; le vélo montre ses chiffres
+    private func line(_ e: Entry, day: Day) -> String {
+        if P.cardioEx.contains(e.ex) { return ExerciseLine.cardioNote(e) }
+        var s = "\(P.fmtLabel(e.fmt)) · \(nf(e.kg)) kg"
+        guard e.result == "part", let l = e.last else { return s }
+        let blocks = day.blocks(log.week, on: log.date)
+        if e.fmt == "37" { s += " · " + String(localized: "arrêté à \(l.map(String.init).joined(separator: " / "))") }
+        else if let i = e.step, i < blocks.count {
+            s += " · " + String(localized: "Séries réussies : \(l.first ?? 0) sur \(blocks[i].kind == .heavy ? 4 : blocks[i].sets)")
+        }
+        return s
     }
 
     private func stat(_ v: String, _ l: String) -> some View {
@@ -381,7 +395,9 @@ struct ReturnSheet: View {
         let advices = store.detrainAdvices(day: day, week: week, pct: pct)
         VStack(alignment: .leading, spacing: 10) {
             Text("Conseil pour tes charges").sectionLabel()
-            Text("Après \(days / 7) semaines d'arrêt, la force baisse un peu. On te conseille de reprendre \(pct) % plus léger, puis de remonter en \(max(1, days / 14)) séance(s).")
+            let n = max(1, days / 14)
+            Text(n > 1 ? String(localized: "Après \(days / 7) semaines d'arrêt, la force baisse un peu. On te conseille de reprendre \(pct) % plus léger, puis de remonter en \(n) séances.")
+                       : String(localized: "Après \(days / 7) semaines d'arrêt, la force baisse un peu. On te conseille de reprendre \(pct) % plus léger, puis de remonter en une séance."))
                 .font(.subheadline)
             if days >= 140 {
                 Stepper(value: $pct, in: 5...60, step: 5) {

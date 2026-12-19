@@ -917,7 +917,7 @@ extension AnimSpec {
             pedal: (c: CGPoint(x: 138, y: 176), r: 16, tours: 3),
             railThrough: nil,
             props: [.line(CGPoint(x: 90, y: 206), CGPoint(x: 182, y: 206), 8, 0xC9C9CF), .line(CGPoint(x: 100, y: 110), CGPoint(x: 110, y: 206), 7, 0xC9C9CF), .line(CGPoint(x: 108, y: 164), CGPoint(x: 138, y: 176), 7, 0xC9C9CF), .line(CGPoint(x: 138, y: 176), CGPoint(x: 162, y: 184), 7, 0xC9C9CF), .line(CGPoint(x: 160, y: 206), CGPoint(x: 166, y: 92), 7, 0xC9C9CF), .line(CGPoint(x: 158, y: 88), CGPoint(x: 174, y: 88), 7, 0xC9C9CF), .line(CGPoint(x: 138, y: 176), CGPoint(x: 138, y: 176), 50, 0xE4E4E8), .line(CGPoint(x: 84, y: 108), CGPoint(x: 114, y: 108), 9, 0xC9C9CF), .cable(CGPoint(x: 138, y: 176), "ankle"), .cable(CGPoint(x: 138, y: 176), "ankle2")],
-            hi: ["thigh"],
+            hi: ["heart"],
             fixed: ["hip", "hand", "crank"],
             rail: nil,
             vertical: nil,

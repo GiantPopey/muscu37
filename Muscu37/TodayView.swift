@@ -162,9 +162,11 @@ struct TodayView: View {
 
     /// Muscles du jour : une ligne repliée ; l'image s'ouvre au toucher
     private func musclesRow(day: Day, week: String, draft: Draft, done: Bool) -> some View {
-        let m = Anatomy.muscles(day.blocks(week).flatMap(\.ex).map { store.actual($0, draft) })
+        let exs = day.blocks(week).flatMap(\.ex).map { store.actual($0, draft) }
+        let m = Anatomy.muscles(exs)
         // Séance faite : muscles travaillés ; sinon muscles à travailler
-        return MusclesRow(title: done ? L("Muscles travaillés aujourd'hui") : L("Muscles à travailler aujourd'hui"), primary: m.primary, support: m.support)
+        return MusclesRow(title: done ? L("Muscles travaillés aujourd'hui") : L("Muscles à travailler aujourd'hui"), primary: m.primary, support: m.support,
+                          cardio: Anatomy.cardio(exs))
             .accessibilityIdentifier("muscles-du-jour")
     }
 
@@ -599,7 +601,7 @@ struct ExerciseLine: View {
                 Text(P.name(real)).font(.subheadline.weight(.bold)).foregroundStyle(r?.state == "skip" ? T.sub : T.ink)
                 let n = note(r, last: last, swapped: real != x)
                 if !n.isEmpty {
-                    Text(n).font(.caption).foregroundStyle(r?.state == "part" ? T.part : T.sub).lineLimit(2)
+                    Text(n).font(.caption).foregroundStyle(r?.state == "part" ? T.part : T.sub).lineLimit(3)
                 }
             }
             Spacer(minLength: 4)

@@ -298,6 +298,14 @@ enum AnimEngine {
             if hi.contains("torsoBack") { mark(0.2, 0.9, -1) }
             if hi.contains("traps") { mark(0.85, 1.05, -1) }
             if hi.contains("glute") { dot(CGPoint(x: hip.x - fwd.x * 6, y: hip.y - fwd.y * 6), 10, Pose.hi) }
+            // Cardio (vélo) : un cœur sur la poitrine, en retrait du bras ; même tracé que scripts/animations/render.py
+            if hi.contains("heart") {
+                let c = CGPoint(x: hip.x + d.x * 0.6 - fwd.x * 2.5, y: hip.y + d.y * 0.6 - fwd.y * 2.5)
+                dot(CGPoint(x: c.x - 2.6, y: c.y - 1.5), 3, Pose.hi); dot(CGPoint(x: c.x + 2.6, y: c.y - 1.5), 3, Pose.hi)
+                var h = Path()
+                h.addLines([CGPoint(x: c.x - 5.4, y: c.y - 0.6), CGPoint(x: c.x + 5.4, y: c.y - 0.6), CGPoint(x: c.x, y: c.y + 5.6)])
+                ctx.fill(h, with: .color(Pose.hi))
+            }
             if hi.contains("shoulder") { dot(sh, 8, Pose.hi) }
             if hi.contains("shoulderBack") { dot(CGPoint(x: sh.x - fwd.x * 4, y: sh.y - fwd.y * 4), 8, Pose.hi) }
             dot(J["head"]!, Pose.head, Pose.ink)

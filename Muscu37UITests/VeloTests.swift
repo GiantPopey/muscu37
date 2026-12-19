@@ -29,6 +29,8 @@ final class VeloTests: XCTestCase {
         XCTAssertFalse(texte("Indique la charge").exists, "le vélo ne demande pas de charge")
         XCTAssertFalse(texte("Force 4").exists, "Pas de badge « Force » sur une séance sans étape de force")
         XCTAssertFalse(texte("Calories et résistance").exists, "Pas de consigne de saisie sur la ligne du vélo")
+        XCTAssertTrue(texte("Cœur et poumons").exists, "Le vélo compte pour le cœur et les poumons")
+        XCTAssertFalse(texte("Quadriceps").exists, "Plus de muscles des jambes pour le vélo")
 
         // Le coach se lance directement sur l'échauffement, sans charge à renseigner
         demarrer.tap()
@@ -42,6 +44,12 @@ final class VeloTests: XCTestCase {
         XCTAssertTrue(texte("Fort 1/6").waitForExistence(timeout: 4))
         sleep(1)
         shot("velo-03-minute-forte")
+        // « Muscles travaillés » pendant le vélo : la fiche cœur et poumons, sans planche des jambes
+        app.buttons["muscles-velo"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["cardio-coeur-poumons"].waitForExistence(timeout: 4))
+        shot("velo-03b-coeur-poumons")
+        app.buttons["Fermer"].tap()
+        XCTAssertTrue(passer.waitForExistence(timeout: 4))
 
         passer.tap()
         XCTAssertTrue(texte("Facile 1/6").waitForExistence(timeout: 4))

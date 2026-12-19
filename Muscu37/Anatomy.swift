@@ -3,9 +3,9 @@ import SwiftUI
 /// Muscles travaillés par exercice : planche anatomique (homme ou femme) avec les portions colorées.
 enum Anatomy {
     static let portions: [String: String] = [
-        "pec_haut": String(localized: "Pectoral, faisceau haut (claviculaire)"),
-        "pec_mil": String(localized: "Pectoral, faisceau milieu (sternal)"),
-        "pec_bas": String(localized: "Pectoral, faisceau bas (abdominal)"),
+        "pec_haut": String(localized: "Haut des pectoraux"),
+        "pec_mil": String(localized: "Milieu des pectoraux"),
+        "pec_bas": String(localized: "Bas des pectoraux"),
         "delt_ant": String(localized: "Deltoïde avant"),
         "delt_lat": String(localized: "Deltoïde côté"),
         "delt_post": String(localized: "Deltoïde arrière"),
@@ -66,7 +66,7 @@ enum Anatomy {
         "tricepsSupination": (["triceps"], ["avantbras"]),
         "elevLatHalt": (["delt_lat"], ["traps", "delt_ant"]),
         "rotPoulieBasse": (["obliques"], ["abdos", "delt_ant"]),
-        "velo": (["quad"], ["fess_max", "ischios", "mollets"]),
+        "velo": ([], []),   // cardio : cœur et poumons, pas de masse musculaire (voir `cardio`)
         "shrugsBarre": (["traps"], ["avantbras", "lombaires"]),
         "superSquat": (["quad"], ["fess_max", "adducteurs"]),
         "fentesHack": (["quad"], ["fess_max", "adducteurs", "fess_moy"]),
@@ -76,6 +76,8 @@ enum Anatomy {
     ]
 
     static func known(_ ex: String) -> Bool { map[ex] != nil }
+    /// Le vélo travaille le cœur et les poumons : une pastille à part, jamais des muscles des jambes
+    static func cardio(_ exs: [String]) -> Bool { exs.contains(where: P.cardioEx.contains) }
 
     /// Groupes musculaires, dans l'ordre d'affichage (haut du corps puis bas)
     static let order = ["pec_haut", "pec_mil", "pec_bas", "delt_ant", "delt_lat", "delt_post", "traps", "dorsaux", "infra",
@@ -200,8 +202,9 @@ struct DayMusclesSheet: View {
     var body: some View {
         let day = P.day(dayId)
         let d = store.draft(dayId, week)
-        let m = Anatomy.muscles(day.blocks(week).flatMap(\.ex).map { store.actual($0, d) })
-        MusclesDetailSheet(title: L("Muscles du jour"), subtitle: day.titleL + " · " + L("Semaine \(week)"), primary: m.primary, support: m.support)
+        let exs = day.blocks(week).flatMap(\.ex).map { store.actual($0, d) }
+        let m = Anatomy.muscles(exs)
+        MusclesDetailSheet(title: L("Muscles du jour"), subtitle: day.titleL + " · " + L("Semaine \(week)"), primary: m.primary, support: m.support, cardio: Anatomy.cardio(exs))
     }
 }
 
@@ -212,6 +215,7 @@ struct MusclesRow: View {
     let primary: [String]
     let support: [String]
     var missed: [String] = []
+    var cardio = false
     @State private var open = false
     var body: some View {
         Button { open = true } label: {
@@ -220,7 +224,7 @@ struct MusclesRow: View {
                     .frame(width: 40, height: 40).background(Circle().fill(T.accentSoft))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(.headline).foregroundStyle(T.ink)
-                    Text(Anatomy.families(primary).joined(separator: ", ")).font(.caption).foregroundStyle(T.sub).lineLimit(2)
+                    Text((Anatomy.families(primary) + (cardio ? [L("Cœur et poumons")] : [])).joined(separator: ", ")).font(.caption).foregroundStyle(T.sub).lineLimit(2)
                 }
                 Spacer()
                 Image(systemName: "chevron.right").foregroundStyle(T.sub)
@@ -230,7 +234,7 @@ struct MusclesRow: View {
         .buttonStyle(.plain)
         .accessibilityHint("Affiche les muscles de face et de dos")
         .sheet(isPresented: $open) {
-            MusclesDetailSheet(title: title, primary: primary, support: support, missed: missed)
+            MusclesDetailSheet(title: title, primary: primary, support: support, missed: missed, cardio: cardio)
                 .environment(store).presentationDetents([.large])
         }
     }
@@ -245,13 +249,17 @@ struct MusclesDetailSheet: View {
     let primary: [String]
     let support: [String]
     var missed: [String] = []
+    var cardio = false
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     if let subtitle { Text(subtitle).sectionLabel() }
-                    MuscleBoard(primary: primary, support: support).frame(maxHeight: 420).frame(maxWidth: .infinity)
-                    MuscleChips(primary: primary, support: support, missed: missed)
+                    if cardio { CardioCard() }
+                    if !primary.isEmpty || !support.isEmpty {
+                        MuscleBoard(primary: primary, support: support).frame(maxHeight: 420).frame(maxWidth: .infinity)
+                        MuscleChips(primary: primary, support: support, missed: missed)
+                    }
                 }
                 .padding(16)
             }
@@ -260,6 +268,22 @@ struct MusclesDetailSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fermer") { dismiss() } } }
         }
+    }
+}
+
+/// Le vélo : du cardio, pas de prise de muscle
+struct CardioCard: View {
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "heart.fill").font(.title2).foregroundStyle(T.accent)
+                .frame(width: 48, height: 48).background(Circle().fill(T.accentSoft))
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Cardio : cœur et poumons").font(.headline).foregroundStyle(T.ink)
+                Text("Le vélo entretient l'endurance ; il ne fait pas prendre de muscle aux jambes.").font(.caption).foregroundStyle(T.sub)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading).padding(14).card()
+        .accessibilityIdentifier("cardio-coeur-poumons")
     }
 }
 
@@ -276,8 +300,10 @@ struct MuscleSheet: View {
                     if ExerciseAnimation.available(ex) {
                         ExerciseAnimation(ex: ex).frame(height: 200).frame(maxWidth: .infinity)
                     }
-                    MuscleBoard(primary: m.primary, support: m.support).frame(maxHeight: 420).frame(maxWidth: .infinity)
-                    MuscleChips(primary: m.primary, support: m.support)
+                    if Anatomy.cardio([ex]) { CardioCard() } else {
+                        MuscleBoard(primary: m.primary, support: m.support).frame(maxHeight: 420).frame(maxWidth: .infinity)
+                        MuscleChips(primary: m.primary, support: m.support)
+                    }
                 }
                 .padding(16)
             }

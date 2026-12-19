@@ -341,9 +341,10 @@ struct StepFeelSheet: View {
                             .background(RoundedRectangle(cornerRadius: 12).fill(T.accentSoft))
                     }
                     // Muscles travaillés pendant cette étape
-                    let mm = Anatomy.muscles((block?.ex ?? []).map { store.actual($0, d) })
-                    if !mm.primary.isEmpty {
-                        MusclesRow(title: L("Muscles travaillés"), primary: mm.primary, support: mm.support)
+                    let exs = (block?.ex ?? []).map { store.actual($0, d) }
+                    let mm = Anatomy.muscles(exs)
+                    if !mm.primary.isEmpty || Anatomy.cardio(exs) {
+                        MusclesRow(title: L("Muscles travaillés"), primary: mm.primary, support: mm.support, cardio: Anatomy.cardio(exs))
                     }
                     ForEach(block?.ex ?? [], id: \.self) { x in
                         let real = store.actual(x, d)

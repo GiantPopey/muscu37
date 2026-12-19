@@ -9,6 +9,8 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 - Le temps d'échauffement est noté dans la séance (« Échauffement · 6 min ») s'il dépasse 3 min ; avant, l'échauffement compte comme sauté. Il reste dans la durée de l'entraînement dans Santé, pas dans « Cardio de la semaine ».
 - Réglages : la durée de l'échauffement disparaît, et le texte qui annonçait encore des séries d'approche est corrigé.
 - Fin du vélo : le ressenti d'abord ; calories, résistance, distance (et durée) repliées derrière « Ajouter mes chiffres (facultatif) ». La ligne du vélo sur Aujourd'hui ne demande plus rien.
+- Vélo = cœur et poumons, plus de muscles des jambes : pastille « Cœur et poumons » dans « Muscles à travailler » (Haut A et Haut B), fiche « Cardio : cœur et poumons » (aussi pendant le vélo, nouveau bouton « Muscles travaillés »), petit cœur framboise sur le croquis à la place de la cuisse ; le vélo ne compte plus dans le volume par muscle.
+- Noms simples des pectoraux : haut, milieu, bas des pectoraux.
 - Le début du vélo fractionné s'appelle « Mise en route » (« Échauffement » est réservé au chrono de début de séance).
 ### Corrections
 - Durée estimée d'une séance : 5 min d'échauffement conseillé (au lieu de 10 ou 15), et rien quand la séance n'a pas d'échauffement (vélo seul).
@@ -17,6 +19,8 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 - Mini-barre pendant un repos : la suite (« Ensuite : … ») au lieu de « Repos » deux fois.
 - Calendrier : la séance du jour est « Prévue » (plus « Pas faite » avant la fin de la journée) ; en anglais, « 0 workouts ».
 - Profil › Santé : le texte dit que le vélo est enregistré comme « Vélo ».
+- Séance enregistrée : un exercice fait en partie dit où on s'est arrêté ; le vélo montre ses chiffres au lieu de « 0 kg ».
+- Pluriels accordés (« 1 séance », « 4 séances ») au lieu de « séance(s) » ; la note sous un exercice tient sur 3 lignes.
 ### Tests
 - Parcours du robot sur l'échauffement (chrono qui monte, pause, « Fait »), avec captures ; test du seuil de 3 min.
 - Parcours du vélo : « Mise en route », champs repliés, « 100 % fait », pas de badge « Force » ; test de la durée estimée.
