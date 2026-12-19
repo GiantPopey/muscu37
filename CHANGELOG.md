@@ -14,6 +14,8 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 - Modifier une séance enregistrée : le vélo montre durée, calories, résistance et distance, avec le ressenti au souffle, plus « Charge ».
 - « Cardio de la semaine » dit quand un vélo n'est pas compté (validé trop vite, sans minutes notées).
 - « départ … kg » est traduit en anglais.
+### Tests
+- Nouveau parcours du robot sur le vélo fractionné (lancement sans charge, minute forte, retour au calme, fin d'étape avec les champs du vélo), avec captures.
 
 ## [2.9.2] – 2026-12-18
 ### Ajouts

@@ -371,6 +371,11 @@ final class Store {
             data.profile.name = "Yen"
             // Test de fluidité des Rangs avec tous les rangs débloqués (images en couleur, animation du rang en cours)
             if ProcessInfo.processInfo.arguments.contains("-rangs-debloques") { data.logs = Store.seancesDeTest(jours: 1150) }
+            // Parcours du vélo : chaque jour = seulement le vélo fractionné
+            if ProcessInfo.processInfo.arguments.contains("-velo") {
+                data.program = P.defaultDays.map { var d = $0; d.plan = [P.cardio(fractionne: true)]; return d }
+                data.cardioAjoute = true
+            }
             save()
         } else {
             load()

@@ -1,0 +1,68 @@
+import XCTest
+
+/// Parcours du vélo fractionné : lancement sans charge, minute forte, fin d'étape avec les champs du vélo
+final class VeloTests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUpWithError() throws {
+        continueAfterFailure = true
+        app = XCUIApplication()
+        app.launchArguments = ["-uitest", "-velo", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
+        app.launch()
+    }
+
+    private func shot(_ name: String) {
+        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        a.name = name
+        a.lifetime = .keepAlways
+        add(a)
+    }
+
+    private func texte(_ s: String) -> XCUIElement {
+        app.staticTexts.containing(NSPredicate(format: "label CONTAINS[c] %@", s)).firstMatch
+    }
+
+    func testVeloFractionne() {
+        let demarrer = app.buttons["demarrer"]
+        XCTAssertTrue(demarrer.waitForExistence(timeout: 8))
+        shot("velo-01-aujourdhui")
+        XCTAssertFalse(texte("Indique la charge").exists, "le vélo ne demande pas de charge")
+
+        // Le coach se lance directement sur l'échauffement, sans charge à renseigner
+        demarrer.tap()
+        let passer = app.buttons["passer"]
+        XCTAssertTrue(passer.waitForExistence(timeout: 6))
+        XCTAssertTrue(texte("Échauffement").exists)
+        XCTAssertTrue(texte("Fort 1/6").exists, "« Ensuite » annonce la première minute forte")
+        shot("velo-02-echauffement")
+
+        passer.tap()
+        XCTAssertTrue(texte("Fort 1/6").waitForExistence(timeout: 4))
+        sleep(1)
+        shot("velo-03-minute-forte")
+
+        passer.tap()
+        XCTAssertTrue(texte("Facile 1/6").waitForExistence(timeout: 4))
+        shot("velo-04-minute-facile")
+
+        // Jusqu'au retour au calme : le bouton du bas devient « Terminer le vélo »
+        for _ in 0..<11 { passer.tap() }
+        XCTAssertTrue(texte("Retour au calme").waitForExistence(timeout: 4))
+        XCTAssertTrue(app.buttons["Terminer le vélo"].exists)
+        shot("velo-05-retour-au-calme")
+
+        // Fin du dernier minuteur : fiche de fin d'étape avec les champs du vélo, sans kg
+        passer.tap()
+        let kcal = app.textFields["kcal"]
+        XCTAssertTrue(kcal.waitForExistence(timeout: 6))
+        XCTAssertTrue(app.textFields["resistance-facile"].exists)
+        XCTAssertTrue(app.textFields["km"].exists)
+        XCTAssertFalse(texte(" kg").exists)
+        shot("velo-06-fin-etape")
+        kcal.tap()
+        kcal.typeText("250")
+        app.buttons["continuer-ressenti"].tap()
+        sleep(2)
+        shot("velo-07-apres")
+    }
+}

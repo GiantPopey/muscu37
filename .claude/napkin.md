@@ -38,19 +38,21 @@
    Do instead: `python3 scripts/rangs/make_assets.py <sources>` (cadre commun) ; personnage dans un `.overlay` du cercle ; coupes franches, jamais de fondu.
 
 ## Execution & Validation
-1. **[2026-12-14] Pas de compilateur Swift ici : la CI compile**
+1. **[2026-12-19] Tout nouvel écran a son parcours robot, avec captures**
+   Do instead: ajouter un test UI (argument de lancement `-uitest` + réglage dédié, ex. `-velo`) qui ouvre l'écran, l'assert et prend des captures ; les vérifier en zoom avant le « Build ». Le vélo est resté 3 versions sans test : ses bugs ne sont apparus que sur l'iPhone.
+2. **[2026-12-14] Pas de compilateur Swift ici : la CI compile**
    Do instead: `verifier_syntaxe.py` avant chaque envoi, mais il ne voit ni les types ni le placement des attributs (`@discardableResult` au-dessus d'un `static let` est passé, 18/12) ; relire les attributs à la main ; erreurs dans `tests.txt` du release `tests`.
-2. **[2026-12-18] Données : un ancien build ne lit pas un nouveau fichier**
+3. **[2026-12-18] Données : un ancien build ne lit pas un nouveau fichier**
    Do instead: une valeur d'enum inconnue fait échouer tout `DataFile` et `load()` repart à vide puis `save()` écrase. Tout ajout de cas d'enum stocké = décodage tolérant + jamais d'écrasement d'un fichier illisible.
-3. **[2026-12-15] Test UI en échec : lire les rapports avant de corriger**
+4. **[2026-12-15] Test UI en échec : lire les rapports avant de corriger**
    Do instead: tests.txt, plantages.txt, crash-*.txt, vidéo .mp4 et capture d'échec du release `tests` ; corriger une cause vue, jamais à l'aveugle.
-4. **[2026-12-14] Deux CFBundleShortVersionString dans project.yml (app + widget)**
+5. **[2026-12-14] Deux CFBundleShortVersionString dans project.yml (app + widget)**
    Do instead: lire avec `grep -m1`, changer les deux.
-5. **[2026-12-14] L'IPA doit contenir le widget signé**
+6. **[2026-12-14] L'IPA doit contenir le widget signé**
    Do instead: après publication, télécharger par l'API REST, `sha256sum -c`, vérifier 2 `_CodeSignature/CodeResources`.
-6. **[2026-12-15] SwiftUI : pièges vus**
+7. **[2026-12-15] SwiftUI : pièges vus**
    Do instead: pas de LazyVGrid dans une List (plantage iOS 26) ; pas de gestes imbriqués (deux vrais Button) ; pas de `repeatForever` en test UI ; pas de `.drawingGroup()` sur une page entière ; pas de variable locale du nom d'une propriété.
-7. **[2026-12-16] Après une grosse suppression**
+8. **[2026-12-16] Après une grosse suppression**
    Do instead: chercher les symboles encore référencés avant d'envoyer.
 
 ## Shell & Command Reliability
