@@ -872,6 +872,8 @@ final class BannerTests: XCTestCase {
         XCTAssertTrue(ok.detail.contains("XP"))
         let none = Banner.step(1, xp: 0, reason: "étape faite trop vite")
         XCTAssertFalse(none.earned)
+        XCTAssertTrue(ok.party && none.party, "une étape terminée a toujours la grande fête")
+        XCTAssertFalse(Banner.exercise("Développé", state: "ok").party, "un exercice : petite fête")
         XCTAssertTrue(none.detail.contains("trop vite"))
     }
 }
