@@ -604,7 +604,7 @@ extension ExRes: CardioData {}
 
 extension CardioData {
     /// Copie bornée (mêmes limites qu'à l'import) ; les calories ou la distance demandent l'accès à Santé s'il manque
-    func copyCardio<T: CardioData>(to t: inout T) {
+    @MainActor func copyCardio<T: CardioData>(to t: inout T) {
         t.kcal = kcal.flatMap { (1...5000).contains($0) ? $0 : nil }
         t.resist = resist.flatMap { r in r.allSatisfy { $0 == 0 } ? nil : r.map { min(max($0, 0), 100) } }
         t.mins = mins.flatMap { (1...300).contains($0) ? $0 : nil }
@@ -623,11 +623,11 @@ struct CardioFields<D: CardioData>: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if let p = planned { field(L("Durée"), $data.mins, p, unit: "min", id: "minutes", format: .number) }
-            field(L("Calories"), $data.kcal, last?.kcal, unit: "kcal", id: "kcal", format: .number)
-            field(fractionne ? L("Résistance minutes fortes") : L("Résistance"), resist(0), last?.resist?.first, unit: L("niv."), id: "resistance", format: .number)
-            if fractionne { field(L("Résistance minutes faciles"), resist(1), last?.resist?.dropFirst().first, unit: L("niv."), id: "resistance-facile", format: .number) }
-            field(L("Distance"), $data.km, last?.km, unit: "km", id: "km", format: .number.precision(.fractionLength(0...1)), pad: .decimalPad)
+            if let p = planned { field(L("Durée"), $data.mins, p, unit: "min", id: "minutes", format: IntegerFormatStyle<Int>()) }
+            field(L("Calories"), $data.kcal, last?.kcal, unit: "kcal", id: "kcal", format: IntegerFormatStyle<Int>())
+            field(fractionne ? L("Résistance minutes fortes") : L("Résistance"), resist(0), last?.resist?.first, unit: L("niv."), id: "resistance", format: IntegerFormatStyle<Int>())
+            if fractionne { field(L("Résistance minutes faciles"), resist(1), last?.resist?.dropFirst().first, unit: L("niv."), id: "resistance-facile", format: IntegerFormatStyle<Int>()) }
+            field(L("Distance"), $data.km, last?.km, unit: "km", id: "km", format: FloatingPointFormatStyle<Double>().precision(.fractionLength(0...1)), pad: .decimalPad)
             Text(planned == nil ? L("Facultatif · en gris, la dernière fois") : L("Durée : celle prévue si tu la laisses vide · le reste est facultatif"))
                 .font(.caption).foregroundStyle(T.sub)
                 .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
