@@ -326,7 +326,14 @@ final class CoachEngine {
     /// Notification de fin de repos : 5 s avant la fin, avec tout le décompte dans le son
     private func scheduleNotif() {
         Notif.cancel("coach")
-        guard paused == nil, !inWarmup, let e = end else { return }
+        // Échauffement : un rappel à la durée conseillée, utile écran verrouillé (la vibration du chrono demande l'app ouverte)
+        if inWarmup, paused == nil, let e = end {
+            let at = e.addingTimeInterval(Double(P.warmAdvice) - restTotal)
+            if at > Date() { Notif.schedule(id: "coach", at: at, title: String(localized: "Échauffement : \(P.warmAdvice / 60) min"),
+                                            body: String(localized: "Touche « Fait » quand tu es prêt."), sound: .default, urgent: false) }
+            return
+        }
+        guard paused == nil, let e = end else { return }
         let body = free ? String(localized: "C'est reparti.") : (nextWork.map { "\(P.name($0.ex)) · \($0.label)" } ?? String(localized: "Fin de l'étape"))
         let countdown = Prefs.countdown && e.timeIntervalSinceNow > 6
         Notif.schedule(id: "coach", at: countdown ? e.addingTimeInterval(-5) : e, title: String(localized: "Repos terminé"), body: body,

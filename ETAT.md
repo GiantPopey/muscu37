@@ -2,7 +2,7 @@
 
 Mis à jour le 19/12/2026. À relire au début de chaque session de travail, et à mettre à jour avant chaque « Build ».
 
-## Livré (dernière version : 2.9.4)
+## Livré (dernière version : 2.9.5)
 - 2.0 → 2.1 : nouvelle interface, programme modifiable, coach + Live Activity, rangs, calendrier, relances, FR/EN, file de séances.
 - 2.4 → 2.7 : rangs illustrés, Santé (SideStore HK), volume par muscle, cardio lu dans Santé, programme haut/bas A/B de Yen par défaut.
 - 2.8.0 : série de semaines (flamme 18 paliers, glaçons, rattrapage, décharge), XP plafonnés à 1000/semaine, rangs recalés.
@@ -13,6 +13,7 @@ Mis à jour le 19/12/2026. À relire au début de chaque session de travail, et 
 - 2.9.2 : durée du vélo réglable (20/40/60 min, 6/8/10 répétitions), jackpot en fin de vélo, vélo sur une seule page (animation dans l'anneau du minuteur, écran framboise en minute forte, la fin du dernier minuteur valide l'étape), champs encadrés, ressenti au souffle.
 - 2.9.3 : suivi du vélo (courbe calories/résistance/durée/distance), distance, vélo coché à la main avec ses minutes, entraînement « Vélo » à part dans Santé, édition d'une séance adaptée au vélo, voix anglaise.
 - 2.9.4 : échauffement en chrono qui monte avec « Fait » (vibration à 5 min conseillées), temps noté dans la séance au-delà de 3 min ; réglage de durée retiré ; fin du vélo allégée (chiffres repliés), « Mise en route », cohérences relevées sur les captures (durée estimée, % fait, badge Force, mini-barre, calendrier, texte Santé, pluriels, détail « En partie ») ; vélo = cœur et poumons (pastille, fiche, cœur sur le croquis), noms simples des pectoraux.
+- 2.9.5 : « Nouveau record ! » en fin d'étape dans le coach, notification à 5 min d'échauffement, vélo à son heure réelle dans Santé.
 - Détail : CHANGELOG.md.
 
 ## Prochain lot (décidé le 18/12)
@@ -23,7 +24,6 @@ Mis à jour le 19/12/2026. À relire au début de chaque session de travail, et 
 
 ## Validé, pas encore fait
 - Revue du 19/12 (tout validé), par lots :
-  - 2.9.5 (petit) : vélo à sa vraie heure dans Santé (marques du chrono), notification à 5 min d'échauffement écran verrouillé, « Nouveau record ! » dans le coach.
   - Chaîne : une seule compilation Mac par version (IPA des tests réutilisée), captures du robot nommées par la CI.
   - 2.10 (grill me d'abord) : sauvegarde automatique hebdomadaire et avant mise à jour, hors de l'app (dossier choisi une fois dans Fichiers).
   - Moins de code : découper Store.swift (1 200 lignes).

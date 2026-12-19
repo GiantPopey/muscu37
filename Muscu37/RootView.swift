@@ -171,7 +171,10 @@ struct RootView: View {
     /// Étape terminée avec le coach : bandeau avec l'XP gagnée, ou la raison s'il n'y en a pas
     private func showStepReward(_ f: FeelTarget, xp: Int) {
         let reason: String? = xp > 0 ? nil : (store.xpCapped() ? L("déjà 2 séances récompensées en 24 h") : L("étape faite trop vite"))
-        ui.celebrate(.step(f.block, xp: xp, reason: reason))
+        let day = P.day(f.day), blocks = day.blocks(f.week)
+        let records = f.block < blocks.count
+            ? store.newRecords(blocks[f.block], fmt: P.fmt(blocks[f.block], upper: day.upper, week: f.week), store.draft(f.day, f.week)) : []
+        ui.celebrate(.step(f.block, xp: xp, reason: reason, records: records))
     }
 
     private func saveToHealth(_ l: LogItem) {
@@ -179,7 +182,9 @@ struct RootView: View {
         // Vélo compté : son propre entraînement « Vélo » (aussi après un entraînement en direct)
         for x in l.entries {
             let m = Series.minutes(x, in: l)
-            if m > 0 { Task { await Sante.shared.saveBike(end: e, minutes: m, kcal: x.kcal, km: x.km, logId: l.id) } }
+            // À son heure réelle (fin de l'étape chronométrée) ; sinon, en fin de séance
+            let end = l.timing?.first { $0.step == x.step }?.end ?? e
+            if m > 0 { Task { await Sante.shared.saveBike(end: end, minutes: m, kcal: x.kcal, km: x.km, logId: l.id) } }
         }
         // L'entraînement en direct a déjà écrit la séance
         if l.live == true { return }

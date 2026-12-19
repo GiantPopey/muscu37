@@ -839,3 +839,6 @@
 "Cardio : cœur et poumons" = "Cardio: heart and lungs";
 "Le vélo entretient l'endurance ; il ne fait pas prendre de muscle aux jambes." = "Cycling builds endurance; it doesn't build leg muscle.";
 "arrêté à %@" = "stopped at %@";
+"Échauffement : %lld min" = "Warm-up: %lld min";
+"Touche « Fait » quand tu es prêt." = "Tap “Done” when you're ready.";
+"Nouveau record !" = "New record!";

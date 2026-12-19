@@ -95,6 +95,8 @@ struct BlockTiming: Codable, Hashable {
     var total: Int
     var work: [Int]
     var rest: [Int]
+    /// Fin réelle de l'étape (pour placer le vélo à sa vraie heure dans Santé)
+    var end: Date? = nil
 }
 
 /// Chronométrage d'une série ou d'un repos pendant la séance
@@ -731,6 +733,24 @@ final class Store {
     /// Exercice réellement fait (prévu ou remplaçant)
     func actual(_ x: String, _ d: Draft) -> String { d.swap[x] ?? x }
 
+    /// Records battus dans une étape (même règle que Rewards : charge réussie plus lourde que toutes les précédentes) : « Nom · 22,5 kg »
+    func newRecords(_ b: Block, fmt: String, _ d: Draft) -> [String] {
+        var out: [String] = []
+        for x in b.ex {
+            let k = x + "|" + fmt
+            guard (d.res[k]?.state ?? "ok") == "ok", let kg = d.kg[k] else { continue }
+            let real = actual(x, d)
+            var best: Double? = nil
+            for l in data.logs {
+                for e in l.entries where e.ex == real && e.fmt == fmt && e.result == "ok" && e.fast != true && e.decl != true {
+                    best = max(best ?? 0, e.recordKg)
+                }
+            }
+            if let best, kg > best { out.append(P.name(real) + " · " + nf(kg) + " kg") }
+        }
+        return out
+    }
+
     func stepDone(_ b: Block, fmt: String, _ d: Draft) -> Bool {
         !b.ex.isEmpty && b.ex.allSatisfy { d.res[$0 + "|" + fmt] != nil }
     }
@@ -783,7 +803,7 @@ final class Store {
             let start = m.map(\.s).min() ?? Date(), end = m.compactMap(\.e).max() ?? start
             func secs(_ t: TimeMark) -> Int { Int(((t.e ?? t.s).timeIntervalSince(t.s)).rounded()) }
             return BlockTiming(step: b, total: Int(end.timeIntervalSince(start).rounded()),
-                               work: m.filter(\.w).map(secs), rest: m.filter { !$0.w }.map(secs))
+                               work: m.filter(\.w).map(secs), rest: m.filter { !$0.w }.map(secs), end: end)
         }
     }
 

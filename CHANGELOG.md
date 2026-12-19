@@ -3,6 +3,15 @@
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec son empreinte SHA-256.
 
+## [2.9.5] – 2026-12-19
+### Nouveautés
+- « Nouveau record ! » dès la fin de l'étape dans le coach (charge réussie plus lourde que toutes les précédentes), au lieu d'attendre la fin de la séance.
+- Échauffement : une notification à la durée conseillée (5 min), utile écran verrouillé.
+### Corrections
+- Santé : le vélo est placé à son heure réelle (fin de l'étape chronométrée), plus en fin de séance.
+### Tests
+- Records d'étape (battre, égaler, en partie), heure de fin réelle d'une étape.
+
 ## [2.9.4] – 2026-12-19
 ### Modifications
 - Échauffement : un chrono qui monte (0:00, 0:01…) remplace le compte à rebours. « Fait » l'arrête et passe au premier exercice. Une vibration à 5 min, la durée conseillée ; le chrono continue ensuite. Pause et reprise comme les autres minuteurs ; l'écran verrouillé affiche aussi le chrono qui monte.
