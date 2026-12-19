@@ -9,7 +9,7 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 - Le temps d'échauffement est noté dans la séance (« Échauffement · 6 min ») s'il dépasse 3 min ; avant, l'échauffement compte comme sauté. Il reste dans la durée de l'entraînement dans Santé, pas dans « Cardio de la semaine ».
 - Réglages : la durée de l'échauffement disparaît, et le texte qui annonçait encore des séries d'approche est corrigé.
 - Fin du vélo : le ressenti d'abord ; calories, résistance, distance (et durée) repliées derrière « Ajouter mes chiffres (facultatif) ». La ligne du vélo sur Aujourd'hui ne demande plus rien.
-- Vélo = cœur et poumons, plus de muscles des jambes : pastille « Cœur et poumons » dans « Muscles à travailler » (Haut A et Haut B), fiche « Cardio : cœur et poumons » (aussi pendant le vélo, nouveau bouton « Muscles travaillés »), petit cœur framboise sur le croquis à la place de la cuisse ; le vélo ne compte plus dans le volume par muscle.
+- Vélo = cœur et poumons, plus de muscles des jambes : pastille « Cœur et poumons » dans « Muscles à travailler » (Haut A et Haut B), fiche « Cardio : cœur et poumons » avec un dessin animé (le cœur bat, les poumons respirent ; immobile sous « Réduire les animations »), aussi pendant le vélo (nouveau bouton « Muscles travaillés ») et sous la planche des muscles du jour ; petit cœur framboise qui bat sur le croquis à la place de la cuisse ; le vélo ne compte plus dans le volume par muscle.
 - Noms simples des pectoraux : haut, milieu, bas des pectoraux.
 - Le début du vélo fractionné s'appelle « Mise en route » (« Échauffement » est réservé au chrono de début de séance).
 ### Corrections

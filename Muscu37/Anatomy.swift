@@ -255,11 +255,11 @@ struct MusclesDetailSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     if let subtitle { Text(subtitle).sectionLabel() }
-                    if cardio { CardioCard() }
                     if !primary.isEmpty || !support.isEmpty {
                         MuscleBoard(primary: primary, support: support).frame(maxHeight: 420).frame(maxWidth: .infinity)
                         MuscleChips(primary: primary, support: support, missed: missed)
                     }
+                    if cardio { CardioCard() }
                 }
                 .padding(16)
             }
@@ -271,18 +271,37 @@ struct MusclesDetailSheet: View {
     }
 }
 
-/// Le vélo : du cardio, pas de prise de muscle
+/// Le vélo : du cardio, pas de prise de muscle. Cœur qui bat (≈ 72/min), poumons qui respirent (4 s) ;
+/// immobile sous « Réduire les animations ». Deux calques : `cardio_base` (tout) et `cardio_coeur` (le cœur seul).
 struct CardioCard: View {
+    @Environment(\.accessibilityReduceMotion) private var still
     var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "heart.fill").font(.title2).foregroundStyle(T.accent)
-                .frame(width: 48, height: 48).background(Circle().fill(T.accentSoft))
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Cardio : cœur et poumons").font(.headline).foregroundStyle(T.ink)
-                Text("Le vélo entretient l'endurance ; il ne fait pas prendre de muscle aux jambes.").font(.caption).foregroundStyle(T.sub)
+        VStack(spacing: 10) {
+            TimelineView(.animation(paused: still)) { tl in
+                let t = still ? 0 : tl.date.timeIntervalSinceReferenceDate
+                let br = 0.03 * (0.5 - 0.5 * cos(2 * .pi * t / 4))
+                let ph = (t * 1.2).truncatingRemainder(dividingBy: 1)
+                let beat = 0.06 * max(exp(-pow((ph - 0.08) / 0.05, 2)), 0.6 * exp(-pow((ph - 0.25) / 0.05, 2)))
+                ZStack {
+                    Image("cardio_base").resizable().scaledToFit()
+                    Image("cardio_coeur").resizable().scaledToFit().scaleEffect(1 + beat, anchor: UnitPoint(x: 0.6, y: 0.484))
+                }
+                .scaleEffect(x: 1 + br * 0.6, y: 1 + br, anchor: .bottom)
             }
+            .frame(maxHeight: 260)
+            .accessibilityHidden(true)
+            HStack(spacing: 12) {
+                Image(systemName: "heart.fill").font(.title2).foregroundStyle(T.accent)
+                    .frame(width: 48, height: 48).background(Circle().fill(T.accentSoft))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Cardio : cœur et poumons").font(.headline).foregroundStyle(T.ink)
+                    Text("Le vélo entretient l'endurance ; il ne fait pas prendre de muscle aux jambes.").font(.caption).foregroundStyle(T.sub)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(maxWidth: .infinity, alignment: .leading).padding(14).card()
+        .padding(14).card()
+        .accessibilityElement(children: .combine)
         .accessibilityIdentifier("cardio-coeur-poumons")
     }
 }

@@ -73,7 +73,7 @@
 
 ## Domain Behavior Guardrails
 1. **[2026-12-19] Vélo = cœur et poumons, jamais des muscles**
-   Do instead: `Anatomy.map["velo"]` reste vide ; `Anatomy.cardio(exs)` ajoute la pastille / la fiche `CardioCard` ; croquis `hi=["heart"]` (même tracé dans render.py et ExerciseAnim.swift, HEART=(0.6,-2.5)).
+   Do instead: `Anatomy.map["velo"]` reste vide ; `Anatomy.cardio(exs)` ajoute la pastille / la fiche `CardioCard` ; croquis `hi=["heart"]` (même tracé dans render.py et ExerciseAnim.swift, HEART=(0.6,-2.5), battement double coup à 1,2 Hz). Fiche : calques `cardio_base` + `cardio_coeur` (masque du cœur ; ne jamais réduire le cœur sous 1, sinon trou).
 2. **[2026-12-19] Données du vélo : un seul bloc de champs, un seul calcul de minutes**
    Do instead: champs = `CardioFields` + protocole `CardioData` (Entry et ExRes) ; minutes comptées = `Series.minutes(e, in:)` (minutes notées, sinon prévues si pas trop vite). Ne jamais nommer une propriété `min` dans Entry/ExRes : elle masque `min()` (d'où `mins`).
 3. **[2026-12-18] Cardio : durée rangée dans le bloc**

@@ -301,9 +301,12 @@ enum AnimEngine {
             // Cardio (vélo) : un cœur sur la poitrine, en retrait du bras ; même tracé que scripts/animations/render.py
             if hi.contains("heart") {
                 let c = CGPoint(x: hip.x + d.x * 0.6 - fwd.x * 2.5, y: hip.y + d.y * 0.6 - fwd.y * 2.5)
-                dot(CGPoint(x: c.x - 2.6, y: c.y - 1.5), 3, Pose.hi); dot(CGPoint(x: c.x + 2.6, y: c.y - 1.5), 3, Pose.hi)
+                // Battement ≈ 72/min (double coup), comme la fiche cœur et poumons
+                let ph = (t * 1.2).truncatingRemainder(dividingBy: 1)
+                let b = 1 + 0.3 * max(exp(-pow((ph - 0.08) / 0.05, 2)), 0.6 * exp(-pow((ph - 0.25) / 0.05, 2)))
+                dot(CGPoint(x: c.x - 2.6 * b, y: c.y - 1.5 * b), 3 * b, Pose.hi); dot(CGPoint(x: c.x + 2.6 * b, y: c.y - 1.5 * b), 3 * b, Pose.hi)
                 var h = Path()
-                h.addLines([CGPoint(x: c.x - 5.4, y: c.y - 0.6), CGPoint(x: c.x + 5.4, y: c.y - 0.6), CGPoint(x: c.x, y: c.y + 5.6)])
+                h.addLines([CGPoint(x: c.x - 5.4 * b, y: c.y - 0.6 * b), CGPoint(x: c.x + 5.4 * b, y: c.y - 0.6 * b), CGPoint(x: c.x, y: c.y + 5.6 * b)])
                 ctx.fill(h, with: .color(Pose.hi))
             }
             if hi.contains("shoulder") { dot(sh, 8, Pose.hi) }
