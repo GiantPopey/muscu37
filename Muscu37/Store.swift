@@ -735,15 +735,20 @@ final class Store {
 
     /// Records battus dans une étape (même règle que Rewards : charge réussie plus lourde que toutes les précédentes) : « Nom · 22,5 kg »
     func newRecords(_ b: Block, fmt: String, _ d: Draft) -> [String] {
-        b.ex.compactMap { x in
+        var out: [String] = []
+        for x in b.ex {
             let k = x + "|" + fmt
-            guard (d.res[k]?.state ?? "ok") == "ok", let kg = d.kg[k] else { return nil }
+            guard (d.res[k]?.state ?? "ok") == "ok", let kg = d.kg[k] else { continue }
             let real = actual(x, d)
-            let best = data.logs.flatMap(\.entries)
-                .filter { $0.ex == real && $0.fmt == fmt && $0.result == "ok" && $0.fast != true && $0.decl != true }.map(\.recordKg).max()
-            guard let best, kg > best else { return nil }
-            return "\(P.name(real)) · \(nf(kg)) kg"
+            var best: Double? = nil
+            for l in data.logs {
+                for e in l.entries where e.ex == real && e.fmt == fmt && e.result == "ok" && e.fast != true && e.decl != true {
+                    best = max(best ?? 0, e.recordKg)
+                }
+            }
+            if let best, kg > best { out.append(P.name(real) + " · " + nf(kg) + " kg") }
         }
+        return out
     }
 
     func stepDone(_ b: Block, fmt: String, _ d: Draft) -> Bool {
