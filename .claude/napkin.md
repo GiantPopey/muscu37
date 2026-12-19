@@ -43,7 +43,7 @@
 2. **[2026-12-19] Tout nouvel écran a son parcours robot, avec captures**
    Do instead: ajouter un test UI (argument de lancement `-uitest` + réglage dédié, ex. `-velo`) qui ouvre l'écran, l'assert et prend des captures ; les vérifier en zoom avant le « Build ». Le vélo est resté 3 versions sans test : ses bugs ne sont apparus que sur l'iPhone.
 3. **[2026-12-14] Pas de compilateur Swift ici : la CI compile**
-   Do instead: `verifier_syntaxe.py` avant chaque envoi, mais il ne voit ni les types ni le placement des attributs (`@discardableResult` au-dessus d'un `static let` est passé, 18/12) ; relire les attributs à la main ; erreurs dans `tests.txt` du release `tests`.
+   Do instead: après tout changement de signature, `grep -rn "nom(" Muscu37 Muscu37Tests Muscu37UITests` (tests compris : `warmup(region:minutes:)` oublié dans LogicTests a cassé la CI le 19/12) ; `verifier_syntaxe.py` avant chaque envoi, mais il ne voit ni les types ni le placement des attributs (`@discardableResult` au-dessus d'un `static let` est passé, 18/12) ; relire les attributs à la main ; erreurs dans `tests.txt` du release `tests`.
 4. **[2026-12-18] Données : un ancien build ne lit pas un nouveau fichier**
    Do instead: une valeur d'enum inconnue fait échouer tout `DataFile` et `load()` repart à vide puis `save()` écrase. Tout ajout de cas d'enum stocké = décodage tolérant + jamais d'écrasement d'un fichier illisible.
 5. **[2026-12-15] Test UI en échec : lire les rapports avant de corriger**

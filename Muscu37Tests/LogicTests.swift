@@ -407,10 +407,10 @@ final class ProgramDataTests: XCTestCase {
     }
 
     func testWarmupIsAFreeTimerWithTips() {
-        let s = P.warmup(region: "bas", minutes: 5)
-        XCTAssertEqual(s.count, 1, "Un seul minuteur, pas de séries imposées")
+        let s = P.warmup(region: "bas")
+        XCTAssertEqual(s.count, 1, "Un seul chrono, pas de séries imposées")
         XCTAssertTrue(s[0].warm && !s[0].work)
-        XCTAssertEqual(s[0].secs, 300)
+        XCTAssertEqual(s[0].secs, 3600, "Chrono qui monte, arrêté seul au bout d'une heure")
         let tips = P.warmupTips(region: "bas", exercises: ["squat", "legCurl", "presse"], first: "squat", kg: 100)
         XCTAssertLessThanOrEqual(tips.count, 3, "3 conseils au plus")
         XCTAssertTrue(tips.last?.contains("50") == true && tips.last?.contains("70") == true, "Charges d'approche conseillées (~50 % et ~70 %)")
