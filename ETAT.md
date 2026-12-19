@@ -16,7 +16,7 @@ Mis à jour le 18/12/2026. À relire au début de chaque session de travail, et 
 ## Prochain lot (décidé le 18/12)
 1. Moins de code : code mort, doublons, `Store.swift` découpé ; bilan de lignes avant/après. Règle « ponytail » à chaque lot.
 2. Retour arrière sûr : l'app ne réécrit jamais un fichier de données illisible, ignore les valeurs inconnues, sauvegarde avant migration ; action GitHub « Retour arrière » qui republie une ancienne version sous un numéro plus haut.
-3. Chaîne plus rapide : un seul passage sur Mac (l'IPA des tests de la PR est reprise à la publication), appels réseau réessayés.
+3. Chaîne plus rapide : un seul passage sur Mac (l'IPA des tests de la PR est reprise à la publication), appels réseau réessayés ; fait le 19/12 : dans une demande de fusion, un commit qui ne touche que des documents (.md, docs/, .claude/) reprend le résultat du dernier commit testé avec succès. Règle d'envoi : un seul envoi par lot (bilan des tests annulés à faire au prochain lot).
 - **Jusque-là : ne pas réinstaller une version antérieure à 2.9.0** (elle ne lit pas l'étape cardio et repartirait de données vides).
 
 ## Validé, pas encore fait
