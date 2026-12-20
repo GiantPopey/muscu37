@@ -14,6 +14,7 @@ Mis à jour le 19/12/2026. À relire au début de chaque session de travail, et 
 - 2.9.3 : suivi du vélo (courbe calories/résistance/durée/distance), distance, vélo coché à la main avec ses minutes, entraînement « Vélo » à part dans Santé, édition d'une séance adaptée au vélo, voix anglaise.
 - 2.9.4 : échauffement en chrono qui monte avec « Fait » (vibration à 5 min conseillées), temps noté dans la séance au-delà de 3 min ; réglage de durée retiré ; fin du vélo allégée (chiffres repliés), « Mise en route », cohérences relevées sur les captures (durée estimée, % fait, badge Force, mini-barre, calendrier, texte Santé, pluriels, détail « En partie ») ; vélo = cœur et poumons (pastille, fiche, cœur sur le croquis), noms simples des pectoraux.
 - 2.9.5 : muscles principaux sous le titre de chaque étape, « Nouveau record ! » en fin d'étape dans le coach, échauffement libre (chrono sans anneau, conseillé 5 à 10 min, aucun signal), vélo à son heure réelle dans Santé.
+- Chaîne de livraison (20/12) : compilation candidate sans CodeQL (CodeQL Swift le lundi seulement), captures du robot nommées par la CI (`scripts/outils/nommer_captures.py`), 3 essais pour récupérer le code, Dependabot pip chaque semaine pour les outils de la CI.
 - Détail : CHANGELOG.md.
 
 ## Prochain lot (décidé le 18/12)
@@ -24,7 +25,6 @@ Mis à jour le 19/12/2026. À relire au début de chaque session de travail, et 
 
 ## Validé, pas encore fait
 - Revue du 19/12 (tout validé), par lots :
-  - Chaîne : une seule compilation Mac par version (IPA des tests réutilisée), captures du robot nommées par la CI.
   - 2.10 (grill me d'abord) : sauvegarde automatique hebdomadaire et avant mise à jour, hors de l'app (dossier choisi une fois dans Fichiers).
   - Moins de code : découper Store.swift (1 200 lignes).
   - Plus tard (grill me) : récap du dimanche soir ; widget de série (déjà validé).

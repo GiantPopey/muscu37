@@ -39,7 +39,7 @@
 
 ## Execution & Validation
 1. **[2026-12-19] Revue des captures du robot avant chaque « Build »**
-   Do instead: télécharger toutes les captures (noms dans `result-manifest.json`, champ `suggestedHumanReadableName`), planches de 3, comparer textes, chiffres et libellés d'un écran à l'autre (FR et EN) ; 9 incohérences trouvées ainsi le 19/12.
+   Do instead: télécharger toutes les captures (nommées par la CI depuis le 20/12 : `result-velo-01-aujourdhui.png`), planches de 3, comparer textes, chiffres et libellés d'un écran à l'autre (FR et EN) ; 9 incohérences trouvées ainsi le 19/12.
 2. **[2026-12-19] Le vérificateur local ne voit pas l'isolement des acteurs**
    Do instead: une fonction de protocole/extension qui lit un réglage `@MainActor` (ex. `Sante.enabled`) doit être marquée `@MainActor` ; préférer les types de format explicites (`IntegerFormatStyle<Int>()`) dans les fonctions génériques.
 3. **[2026-12-19] Tout nouvel écran a son parcours robot, avec captures**

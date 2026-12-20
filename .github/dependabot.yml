@@ -20,3 +20,13 @@ updates:
         patterns: ["*"]
     commit-message:
       prefix: "chore(tests)"
+  # Outils de contrôle de la CI (Semgrep, mobsfscan), versions verrouillées : une demande par semaine au plus
+  - package-ecosystem: pip
+    directory: /.github/requirements
+    schedule:
+      interval: weekly
+    groups:
+      outils-ci:
+        patterns: ["*"]
+    commit-message:
+      prefix: "chore(ci)"
