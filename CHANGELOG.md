@@ -3,6 +3,13 @@
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec son empreinte SHA-256.
 
+## [2.10.2] – 2026-12-20
+### Corrections
+- Coach : des touchers rapides alternés sur les bords (droite, gauche, droite…) ne sont plus perdus. Ils étaient comptés au lieu d'être mis en file : droite puis gauche s'annulaient, et un toucher sur la première ou la dernière page effaçait les suivants.
+### Tests
+- Touchers alternés rapides sur les bords ; la barre réduite rouvre le coach.
+- Audit des boutons : badge de niveau, bulle d'aide, calendrier (précédent, suivant, retour), absence, nouvelle étape, interrupteur de la bulle — chacun touché, son effet vérifié.
+
 ## [2.10.1] – 2026-12-20
 ### Corrections
 - « Dossier des copies » ouvre bien le sélecteur de dossier (l'écran Profil avait déjà un sélecteur pour la photo, et un seul peut s'ouvrir par écran).

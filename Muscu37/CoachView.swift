@@ -18,7 +18,8 @@ struct CoachView: View {
     @State private var turning = false
     /// Début de la page qui tourne : si l'animation ne s'est jamais terminée, on débloque au lieu de mettre les touchers en attente pour toujours
     @State private var turnStart = Date.distantPast
-    @State private var queued = 0
+    /// Touchers faits pendant qu'une page tourne, dans l'ordre (true = vers l'avant)
+    @State private var queued: [Bool] = []
     @State private var horizontal: Bool?
     @State private var enter: CGFloat = 1
 
@@ -187,10 +188,10 @@ struct CoachView: View {
             withAnimation(.spring(response: 0.38, dampingFraction: 0.82)) { enter = 1 }
             turning = false
             // Touchers faits pendant l'animation : on les rejoue un par un
-            if queued != 0 {
-                let f = queued > 0
-                queued += f ? -1 : 1
-                if target(forward: f) != nil { turn(forward: f) } else { queued = 0 }
+            // Une file et non un compteur : droite puis gauche ne s'annulent plus ; un toucher sans page possible est sauté, pas toute la file
+            while let f = queued.first {
+                queued.removeFirst()
+                if target(forward: f) != nil { turn(forward: f); break }
             }
         }
     }
@@ -229,8 +230,8 @@ struct CoachView: View {
     /// Toucher un bord : tourne la page. Pendant qu'une page tourne, le toucher suivant attend son tour au lieu d'être perdu.
     private func edgeTap(forward: Bool) {
         // Une page tourne en 0,16 s : au-delà d'une demi-seconde, l'état est considéré comme bloqué et remis à zéro
-        if turning && Date().timeIntervalSince(turnStart) > 0.5 { turning = false; queued = 0 }
-        if turning { queued += forward ? 1 : -1; return }
+        if turning && Date().timeIntervalSince(turnStart) > 0.5 { turning = false; queued = [] }
+        if turning { queued.append(forward); return }
         guard target(forward: forward) != nil else { return }
         turn(forward: forward)
     }
