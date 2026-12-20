@@ -487,6 +487,8 @@ struct MotivationView: View {
 struct SessionSettingsView: View {
     @AppStorage("warmup") private var warmup = true
     @AppStorage("idleMin") private var idleMin = 5
+    @AppStorage("auto37") private var auto37 = false
+    @AppStorage("tempoAdj") private var tempoAdj = 0.0
 
     var body: some View {
         List {
@@ -499,6 +501,16 @@ struct SessionSettingsView: View {
                 Stepper("« Toujours là ? » après \(idleMin) min", value: $idleMin, in: 2...20)
             } footer: {
                 Text("Si une série reste ouverte sans action, l'app te demande si tu es toujours là, dans le ton choisi pour les relances. Sans réponse 20 minutes plus tard, le coach se ferme et la séance reste en cours : tu la reprends d’un toucher.")
+            }
+            Section {
+                Toggle("Séries automatiques en 3/7", isOn: $auto37)
+                    .onChange(of: auto37) { CoachEngine.shared.autoChanged() }
+                    .accessibilityIdentifier("reglage-auto37")
+                Stepper(value: $tempoAdj, in: -2...2, step: 0.5) {
+                    LabeledContent("Tempo", value: String(localized: "\(nf(Tempo.global(ajuste: tempoAdj))) s/rép."))
+                }
+            } footer: {
+                Text("Chaque série 3/7 dure ses répétitions × ton tempo (+5 % par série) : la voix compte, le repos s'enchaîne. Le tempo s'ajuste seul d'après tes séries ; « − » et « + » le décalent de 0,5 s. L'interrupteur « Auto » du coach est la même option.")
             }
 
         }

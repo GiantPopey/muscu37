@@ -3,6 +3,17 @@
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec son empreinte SHA-256.
 
+## [2.11.0] – 2026-12-21
+### Nouveautés
+- Séries automatiques en 3/7 (option, désactivée par défaut) : chaque série dure ses répétitions × ton tempo (+5 % par série), la voix compte, l'animation suit le tempo, le repos s'enchaîne. Interrupteur « Auto » dans l'en-tête du coach (étapes 3/7), même option que Réglages › Échauffement et séance.
+- Tempo appris seul, exercice par exercice (30 dernières séries), d'après tes « Fait », fins plus tôt, « +5 s » et pauses ; départ à 4 s par répétition ; « − / + » le décale de 0,5 s.
+- Série d'étalonnage facultative pour un exercice jamais chronométré : rien ne tourne avant « Démarrer » (ton rythme, puis « Fait ») ou « Passer (auto 4 s) ».
+- Décompte de 3 s avant la première série d'une étape et à la reprise après une pause (« Pose ton téléphone »), toucher l'écran pour partir tout de suite.
+- En mode Auto : toucher l'animation met en pause (grande icône, la toucher relance) ; « Série finie » (fin plus tôt) ; « Je n'y arrive plus » arrête l'étape (« En partie », la charge ne monte pas) ; « +5 s ».
+- Santé : calories actives estimées pour la musculation (sans montre), selon le format (3/7 5,8 MET, force 6,0, classique 3,5) et ta dernière pesée ; le vélo garde ses calories notées.
+### Tests
+- Tempo appris, séries 3/7 avec répétitions, calories estimées ; parcours robot des séries automatiques et du réglage.
+
 ## [2.10.3] – 2026-12-20
 ### Corrections
 - Santé : l'entraînement « Musculation » ne compte plus le temps du vélo (déjà compté dans son entraînement « Vélo »). Vélo au début ou à la fin : la musculation est raccourcie ; vélo au milieu : pause.

@@ -72,23 +72,23 @@
    Do instead: `git clone --depth 1` ou WebFetch du fichier brut ; inspecter avant toute installation, rien sans accord.
 
 ## Domain Behavior Guardrails
-1. **[2026-12-20] Un geste sur une vue qui bouge avec le doigt se mesure dans le repère de l'écran**
+1. **[2026-12-21] Maquettes : partir d'une vraie capture, pas de mémoire**
+   Do instead: reconstituer l'écran à partir d'une capture du robot (mêmes éléments : ronds 3-7, « Muscles travaillés », « Puis »), le dessin de l'exercice produit par scripts/animations/render.py, et comparer côte à côte avant d'envoyer.
+2. **[2026-12-20] Un geste sur une vue qui bouge avec le doigt se mesure dans le repère de l'écran**
    Do instead: `DragGesture(coordinateSpace: .global)` dès que la vue a un `.offset` lié au glissement ; un test robot qui échoue « parfois » sur un geste est un bug à chercher, pas un test instable.
-2. **[2026-12-20] Un seul `.fileImporter` / `.fileExporter` par écran**
+3. **[2026-12-20] Un seul `.fileImporter` / `.fileExporter` par écran**
    Do instead: SwiftUI ignore un second sélecteur dans la même hiérarchie (ex. dans une Section sous un parent qui en a déjà un) : réutiliser celui du parent avec un mode (`pickFolder`) et les types qui changent ; tester son ouverture au robot (bouton « Annuler »).
-3. **[2026-12-19] Vélo = cœur et poumons, jamais des muscles**
+4. **[2026-12-19] Vélo = cœur et poumons, jamais des muscles**
    Do instead: `Anatomy.map["velo"]` reste vide ; `Anatomy.cardio(exs)` ajoute la pastille / la fiche `CardioCard` ; croquis `hi=["heart"]` (même tracé dans render.py et ExerciseAnim.swift, HEART=(0.6,-2.5), battement double coup à 1,2 Hz). Fiche : calques `cardio_base` + `cardio_coeur` (masque du cœur ; ne jamais réduire le cœur sous 1, sinon trou).
-4. **[2026-12-19] Données du vélo : un seul bloc de champs, un seul calcul de minutes**
+5. **[2026-12-19] Données du vélo : un seul bloc de champs, un seul calcul de minutes**
    Do instead: champs = `CardioFields` + protocole `CardioData` (Entry et ExRes) ; minutes comptées = `Series.minutes(e, in:)` (minutes notées, sinon prévues si pas trop vite). Ne jamais nommer une propriété `min` dans Entry/ExRes : elle masque `min()` (d'où `mins`).
-5. **[2026-12-18] Cardio : durée rangée dans le bloc**
+6. **[2026-12-18] Cardio : durée rangée dans le bloc**
    Do instead: vélo tranquille = `reps` en minutes (20/40/60) ; fractionné = `sets` répétitions (`intervals`, 1 → 6). Tout passe par `P.minutes(b)` (pas, barre, « Cardio de la semaine ») ; ne pas recoder 20 min ailleurs.
-6. **[2026-12-18] Cardio : une étape qui finit par un minuteur se valide à la fin du minuteur**
+7. **[2026-12-18] Cardio : une étape qui finit par un minuteur se valide à la fin du minuteur**
    Do instead: pas de page « Fait » ajoutée après les morceaux minutés ; `enter()` sans étape suivante appelle `complete()` (feuille de ressenti). Garder `isSegment` pour barre, « Ensuite » et bouton du bas.
-7. **[2026-12-15] SideStore Nightly : installer par « + › Fichier », jamais URL**
+8. **[2026-12-15] SideStore Nightly : installer par « + › Fichier », jamais URL**
    Do instead: garder le nom « SideStore » (iloader) ; Remote Pairing ; Device IP 10.7.0.1 ; extension gardée pour la Live Activity.
-8. **[2026-12-14] Compte Apple gratuit : 10 identifiants d'app par 7 jours**
+9. **[2026-12-14] Compte Apple gratuit : 10 identifiants d'app par 7 jours**
    Do instead: prévenir avant tout build qui ajoute une cible (widget, App Group).
-9. **[2026-12-17] Série et XP**
+10. **[2026-12-17] Série et XP**
    Do instead: règles dans Serie.swift (`Series`) et Rewards.rankXP ; 1000 XP/semaine max, 2 séances payées / 24 h glissantes ; historique entièrement recalculé.
-10. **[2026-12-18] Santé : retrouver une séance par l'identifiant en métadonnée**
-   Do instead: `Sante.cleSeance` + chevauchement de 2 min ; la fenêtre stricte manquait les séances en direct.

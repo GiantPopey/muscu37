@@ -191,7 +191,7 @@ struct RootView: View {
         // L'entraînement en direct a déjà écrit la séance
         if l.live == true { return }
         let d = P.day(l.day)
-        Task { _ = await Sante.shared.saveWorkout(start: s, end: e, bikes: bikes, title: "\(d.nameL) · \(d.titleL)", logId: l.id) }
+        Task { _ = await Sante.shared.saveWorkout(start: s, end: e, bikes: bikes, title: "\(d.nameL) · \(d.titleL)", logId: l.id, fmts: l.entries.map(\.fmt), kg: store.latestKg) }
     }
 }
 

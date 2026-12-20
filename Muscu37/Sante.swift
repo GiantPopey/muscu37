@@ -155,6 +155,29 @@ final class Sante {
         return (s, max(e, s), pauses)
     }
 
+    /// Calories actives estimées (sans montre) : MET du Compendium 2024 selon le format, moins 1 MET de repos.
+    /// 3/7 ≈ supersets en circuit (5,8), force ≈ musculation intense (6,0), classique ≈ 8-15 rép. (3,5) ; le vélo a son entraînement.
+    nonisolated static func kcalEstimees(fmts: [String], kg: Double?, secondes: Double) -> Double? {
+        let m = fmts.compactMap { f -> Double? in
+            switch f {
+            case "cardio", "cardioF": return nil
+            case "37": return 5.8
+            case "cl": return 3.5
+            default: return 6.0
+            }
+        }
+        guard let kg, kg > 30, secondes > 60, !m.isEmpty else { return nil }
+        let met = m.reduce(0, +) / Double(m.count)
+        return ((met - 1) * kg * secondes / 3600).rounded()
+    }
+
+    /// Échantillon de calories actives de la séance (relié à la séance pour partir avec elle)
+    func kcalSample(_ kcal: Double?, start: Date, end: Date, logId: String) -> [HKSample] {
+        guard let kcal, kcal > 0, end > start else { return [] }
+        return [HKQuantitySample(type: brule, quantity: HKQuantity(unit: .kilocalorie(), doubleValue: kcal), start: start, end: end,
+                                 metadata: [Sante.cleSeance: logId, "MuscuEstimation": true])]
+    }
+
     nonisolated static func pauseEvents(_ pauses: [DateInterval]) -> [HKWorkoutEvent] {
         pauses.flatMap { p in [HKWorkoutEvent(type: .pause, dateInterval: DateInterval(start: p.start, duration: 0), metadata: nil),
                                HKWorkoutEvent(type: .resume, dateInterval: DateInterval(start: p.end, duration: 0), metadata: nil)] }
@@ -162,7 +185,7 @@ final class Sante {
 
     /// Enregistre la séance comme entraînement « Musculation » dans Santé, sans le temps du vélo.
     @discardableResult
-    func saveWorkout(start: Date, end: Date, bikes: [DateInterval] = [], title: String, logId: String) async -> Bool {
+    func saveWorkout(start: Date, end: Date, bikes: [DateInterval] = [], title: String, logId: String, fmts: [String] = [], kg: Double? = nil) async -> Bool {
         let span = Sante.strengthSpan(start: start, end: end, bikes: bikes)
         guard Sante.enabled, available, span.end > span.start else { return false }
         let cfg = HKWorkoutConfiguration()
@@ -173,6 +196,9 @@ final class Sante {
             try await b.beginCollection(at: span.start)
             try await b.addMetadata([HKMetadataKeyWorkoutBrandName: L("Muscu 3/7"), "MuscuSeance": title, Sante.cleSeance: logId])
             if !span.pauses.isEmpty { try await b.addWorkoutEvents(Sante.pauseEvents(span.pauses)) }
+            let actif = span.end.timeIntervalSince(span.start) - span.pauses.reduce(0) { $0 + $1.duration }
+            let k = kcalSample(Sante.kcalEstimees(fmts: fmts, kg: kg, secondes: actif), start: span.start, end: span.end, logId: logId)
+            if !k.isEmpty { try? await b.addSamples(k) }
             try await b.endCollection(at: span.end)
             _ = try await b.finishWorkout()
             return true
@@ -306,7 +332,7 @@ extension Sante {
     /// Arrête l'entraînement tout de suite (une nouvelle séance peut en relancer un aussitôt).
     /// save = false : séance effacée, rien n'est écrit dans Santé. Renvoie true si la séance va être écrite dans Santé.
     @discardableResult
-    func stopLive(save: Bool, title: String = "", logId: String = "", at end: Date = Date(), bikes: [DateInterval] = []) -> Bool {
+    func stopLive(save: Bool, title: String = "", logId: String = "", at end: Date = Date(), bikes: [DateInterval] = [], fmts: [String] = [], kg: Double? = nil) -> Bool {
         guard let l = live else { return false }
         live = nil
         guard #available(iOS 26.0, *), let session = l.session as? HKWorkoutSession,
@@ -321,6 +347,13 @@ extension Sante {
                     let span = Sante.strengthSpan(start: s, end: max(end, s), bikes: bikes)
                     let pauses = span.pauses + (span.start > s ? [DateInterval(start: s, end: span.start)] : [])
                     if !pauses.isEmpty { try await builder.addWorkoutEvents(Sante.pauseEvents(pauses.sorted { $0.start < $1.start })) }
+                    // Pas de calories mesurées (pas de montre) : estimation
+                    if (builder.statistics(for: HKQuantityType(.activeEnergyBurned))?.sumQuantity()?.doubleValue(for: .kilocalorie()) ?? 0) <= 0 {
+                        let fin = max(span.end, s)
+                        let actif = fin.timeIntervalSince(s) - pauses.reduce(0) { $0 + $1.duration }
+                        let k = self.kcalSample(Sante.kcalEstimees(fmts: fmts, kg: kg, secondes: actif), start: s, end: fin, logId: logId)
+                        if !k.isEmpty { try? await builder.addSamples(k) }
+                    }
                     try await builder.endCollection(at: max(span.end, s))
                     _ = try await builder.finishWorkout()
                 } else {
