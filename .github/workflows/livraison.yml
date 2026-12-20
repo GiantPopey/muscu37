@@ -125,11 +125,15 @@ jobs:
     steps:
       - name: Récupérer le code
         run: |
-          git -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64)" \
-            clone --depth 1 "https://github.com/$REPO.git" src
-          # Le commit exact de ce lancement (aussi celui d'une demande de fusion), pas seulement le dernier de main
-          git -C src -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
-            fetch --depth 1 origin "$GITHUB_SHA" && git -C src checkout -q FETCH_HEAD
+          # 3 essais : une coupure réseau passagère ne fait plus échouer la livraison
+          A="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+          for t in 1 2 3; do
+            rm -rf src
+            # Le commit exact de ce lancement (aussi celui d'une demande de fusion), pas seulement le dernier de main
+            git -c http.extraHeader="$A" clone --depth 1 "https://github.com/$REPO.git" src \
+              && git -C src -c http.extraHeader="$A" fetch --depth 1 origin "$GITHUB_SHA" && git -C src checkout -q FETCH_HEAD && break
+            [ $t = 3 ] && exit 1; sleep 15
+          done
           shopt -s dotglob && mv src/* . && rmdir src
       - name: Choisir Xcode 26
         # macos-15 : bien plus de machines disponibles que macos-26 (attentes de 15 min puis abandon), avec Xcode 26 installé
@@ -227,6 +231,8 @@ jobs:
         run: |
           mkdir -p out
           for r in result-logique result perf; do [ -d "$r.xcresult" ] && xcrun xcresulttool export attachments --path "$r.xcresult" --output-path "out/$r" || true; done
+          # Captures renommées comme dans les tests (« velo-01-aujourdhui.png ») au lieu d'identifiants illisibles
+          python3 scripts/outils/nommer_captures.py out || true
           # Une release n'accepte que des fichiers : on aplatit les dossiers d'export (préfixe = étape)
           for d in out/*/; do [ -d "$d" ] || continue; for f in "$d"*; do mv "$f" "out/$(basename "$d")-$(basename "$f")"; done; rmdir "$d"; done
           for e in logique parcours fluidite; do [ -f "$e.txt" ] && cp "$e.txt" "out/$e.txt"; done
@@ -247,11 +253,9 @@ jobs:
         run: exit "${STATUS:-1}"
 
   candidat:
-    # Compilation de la version candidate ET analyse CodeQL Swift sur le même Mac, à partir de la même compilation :
-    # une seule attente de machine et une seule compilation au lieu de deux
+    # Compilation de la version candidate seule : CodeQL Swift (qui ralentit fortement la compilation) passe le lundi, tâche « codeql »
     permissions:
-      contents: write          # .ipa candidat, rapport dans la release « securite »
-      security-events: write   # résultats CodeQL dans l'onglet Security
+      contents: write          # .ipa candidat
       actions: read
     needs: [version, deja-teste, tests, semgrep, gitleaks]
     if: >-
@@ -262,11 +266,15 @@ jobs:
     steps:
       - name: Récupérer le code
         run: |
-          git -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64)" \
-            clone --depth 1 "https://github.com/$REPO.git" src
-          # Le commit exact de ce lancement (aussi celui d'une demande de fusion), pas seulement le dernier de main
-          git -C src -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
-            fetch --depth 1 origin "$GITHUB_SHA" && git -C src checkout -q FETCH_HEAD
+          # 3 essais : une coupure réseau passagère ne fait plus échouer la livraison
+          A="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+          for t in 1 2 3; do
+            rm -rf src
+            # Le commit exact de ce lancement (aussi celui d'une demande de fusion), pas seulement le dernier de main
+            git -c http.extraHeader="$A" clone --depth 1 "https://github.com/$REPO.git" src \
+              && git -C src -c http.extraHeader="$A" fetch --depth 1 origin "$GITHUB_SHA" && git -C src checkout -q FETCH_HEAD && break
+            [ $t = 3 ] && exit 1; sleep 15
+          done
           shopt -s dotglob && mv src/* . && rmdir src
       - name: Choisir Xcode 26
         # macos-15 : bien plus de machines disponibles que macos-26 (attentes de 15 min puis abandon), avec Xcode 26 installé
@@ -275,22 +283,12 @@ jobs:
           sudo xcode-select -s "$X" && xcodebuild -version
       - name: Générer le projet
         run: brew install xcodegen && xcodegen generate
-      - uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
-        with:
-          languages: swift
-          build-mode: manual
-          queries: security-extended
-      - name: Compiler la version candidate (suivie par CodeQL)
+      - name: Compiler la version candidate
         run: |
           xcodebuild -project Muscu37.xcodeproj -target Muscu37 -configuration Release \
             -sdk iphoneos SYMROOT="$PWD/build" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             CURRENT_PROJECT_VERSION=${{ github.run_number }} build
-      - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
-        continue-on-error: true
-        with:
-          output: codeql-results
-          upload: always
       - name: Empaqueter l'app
         run: |
           mkdir Payload && cp -R build/Release-iphoneos/Muscu37.app Payload/
@@ -303,11 +301,6 @@ jobs:
       - name: Déposer le candidat
         run: |
           ok=0; for t in 1 2 3; do gh release upload candidat Muscu37.ipa Muscu37.ipa.sha256 --repo "$REPO" --clobber && { ok=1; break; }; sleep 15; done; [ $ok = 1 ]  # l'IPA est indispensable : échec si GitHub refuse 3 fois
-      - name: Contrôle CodeQL et rapport
-        run: |
-          f=$(ls codeql-results/*.sarif | head -1) && cp "$f" codeql-swift.sarif
-          for t in 1 2 3; do gh release upload securite codeql-swift.sarif --repo "$REPO" --clobber && break; [ $t = 3 ] && echo "::warning::Envoi du rapport impossible (GitHub) — le build continue"; sleep 15; done
-          python3 -c "import json,sys;r=json.load(open('codeql-swift.sarif'))['runs'][0]['results'];print(len(r),'résultat(s)');sys.exit(1 if any(x.get('level')=='error' for x in r) else 0)"
 
   prepare-securite:
     permissions:
@@ -336,11 +329,15 @@ jobs:
     steps:
       - name: Récupérer le code
         run: |
-          git -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64)" \
-            clone --depth 1 "https://github.com/$REPO.git" src
-          # Le commit exact de ce lancement (aussi celui d'une demande de fusion), pas seulement le dernier de main
-          git -C src -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
-            fetch --depth 1 origin "$GITHUB_SHA" && git -C src checkout -q FETCH_HEAD
+          # 3 essais : une coupure réseau passagère ne fait plus échouer la livraison
+          A="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+          for t in 1 2 3; do
+            rm -rf src
+            # Le commit exact de ce lancement (aussi celui d'une demande de fusion), pas seulement le dernier de main
+            git -c http.extraHeader="$A" clone --depth 1 "https://github.com/$REPO.git" src \
+              && git -C src -c http.extraHeader="$A" fetch --depth 1 origin "$GITHUB_SHA" && git -C src checkout -q FETCH_HEAD && break
+            [ $t = 3 ] && exit 1; sleep 15
+          done
           shopt -s dotglob && mv src/* . && rmdir src
       - name: Choisir Xcode 26
         run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)" && xcodebuild -version
