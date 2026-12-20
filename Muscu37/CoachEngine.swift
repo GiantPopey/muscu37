@@ -459,9 +459,8 @@ final class CoachEngine {
         }
         guard isRest, paused == nil, let e = end else { return }
         let left = e.timeIntervalSinceNow
-        // Échauffement : chrono qui monte, une vibration à la durée conseillée, pas de décompte
+        // Échauffement : chrono libre qui monte, sans signal ni décompte
         if inWarmup {
-            if quarter == 4 && (P.warmAdvice...P.warmAdvice + 5).contains(Int(restTotal - left)) { quarter = 0; Haptics.alert(sound: false) }
             if left <= 0 { advance() }
             return
         }

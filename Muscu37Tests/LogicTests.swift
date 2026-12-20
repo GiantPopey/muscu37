@@ -360,6 +360,30 @@ final class ProgramDataTests: XCTestCase {
         XCTAssertEqual(s.buildLog(day: day, week: "A", d).warm, 220)
     }
 
+    /// « Nouveau record ! » en fin d'étape : charge réussie plus lourde que toutes les précédentes (même règle que Rewards)
+    func testNouveauRecordDansLEtape() {
+        let s = Store()
+        s.data = DataFile()
+        s.data.logs = [LogItem(id: "a", date: "2026-12-01", day: "lun", week: "A", entries: [Entry(ex: "devMach", fmt: "37", kg: 40, ok: true, res: "ok")])]
+        let b = Block(kind: .k37, ex: ["devMach"])
+        var d = Draft()
+        d.kg["devMach|37"] = 42.5
+        XCTAssertEqual(s.newRecords(b, fmt: "37", d).count, 1)
+        d.kg["devMach|37"] = 40
+        XCTAssertTrue(s.newRecords(b, fmt: "37", d).isEmpty, "Égaler n'est pas battre")
+        d.kg["devMach|37"] = 50
+        d.res["devMach|37"] = ExRes(state: "part")
+        XCTAssertTrue(s.newRecords(b, fmt: "37", d).isEmpty, "En partie : pas de record")
+        XCTAssertEqual(Banner.step(0, xp: 50, reason: nil, records: ["Développé"]).title, L("Nouveau record !"))
+    }
+
+    /// Le vélo garde l'heure de fin réelle de son étape (pour Santé)
+    func testTimingGardeLaFinReelle() {
+        let t = Date()
+        let m = TimeMark(b: 2, x: "velo", l: "", w: true, warm: false, s: t, e: t.addingTimeInterval(600))
+        XCTAssertEqual(Store.timing([m]).first?.end, t.addingTimeInterval(600))
+    }
+
     func testRelanceMessageHasGreetingAndNoPlaceholder() {
         let m = Relances.message(tone: "coach", name: "", seance: "Haut A", seed: 12345)
         XCTAssertNotNil(m)

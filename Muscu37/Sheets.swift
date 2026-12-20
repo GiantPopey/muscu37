@@ -223,7 +223,7 @@ struct ResultSheet: View {
             let results = b.ex.map { snap.res[$0 + "|" + f]?.state ?? "ok" }
             let xp = fast || sto.xpCapped() ? 0 : Rewards.stepXP(results)
             let why = sto.xpCapped() ? L("déjà 2 séances récompensées en 24 h") : (started ? L("étape faite trop vite") : L("étape cochée sans le coach"))
-            u.celebrate(.step(i, xp: xp, reason: xp > 0 ? nil : why))
+            u.celebrate(.step(i, xp: xp, reason: xp > 0 ? nil : why, records: sto.newRecords(b, fmt: f, snap)))
         }
     }
 }

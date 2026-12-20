@@ -19,10 +19,15 @@ struct Banner: Identifiable, Equatable {
     }
 
     /// Étape terminée : XP gagnée, ou la raison s'il n'y en a pas
-    static func step(_ index: Int, xp: Int, reason: String?) -> Banner {
+    static func step(_ index: Int, xp: Int, reason: String?, records: [String] = []) -> Banner {
         let t = String(localized: "Étape \(index + 1) terminée")
         // L'étape est le vrai jalon : toujours la grande fête, même sans XP (la raison reste affichée)
-        if xp > 0 { return Banner(title: t, detail: xp >= Rewards.stepXP + Rewards.perfectStepXP ? String(localized: "+\(xp) XP · tout réussi") : String(localized: "+\(xp) XP"), earned: true, party: true) }
+        if xp > 0 {
+            let gain = xp >= Rewards.stepXP + Rewards.perfectStepXP ? String(localized: "+\(xp) XP · tout réussi") : String(localized: "+\(xp) XP")
+            // Record battu : il passe en titre, tout de suite, sans attendre la fin de la séance
+            if !records.isEmpty { return Banner(title: L("Nouveau record !"), detail: (records + [gain]).joined(separator: " · "), earned: true, party: true) }
+            return Banner(title: t, detail: gain, earned: true, party: true)
+        }
         return Banner(title: t, detail: String(localized: "Pas d'XP : \(reason ?? L("étape faite trop vite"))"), earned: false, party: true)
     }
 }

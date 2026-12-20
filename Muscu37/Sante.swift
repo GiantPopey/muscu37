@@ -150,7 +150,7 @@ final class Sante {
     }
 
     /// Vélo de la séance : entraînement « Vélo » à part (calories et distance notées), qui finit avec la séance.
-    /// shortcut: le vélo est placé sur ses dernières minutes (il est en fin de séance au programme) ; à revoir s'il peut être ailleurs.
+    /// Le vélo finit à `end` : fin réelle de l'étape chronométrée, ou fin de séance s'il a été coché sans le coach.
     func saveBike(end: Date, minutes: Double, kcal: Int?, km: Double?, logId: String) async {
         guard Sante.enabled, available, minutes > 0 else { return }
         let start = end.addingTimeInterval(-minutes * 60)

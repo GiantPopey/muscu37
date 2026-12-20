@@ -338,9 +338,9 @@ struct CoachView: View {
             }
             TimelineView(.animation(paused: engine.isPaused)) { tl in
                 let left = engine.remaining(tl.date)
-                // Échauffement : chrono qui monte, l'anneau se remplit jusqu'à la durée conseillée
+                // Échauffement : un simple chrono qui monte, sans anneau ni objectif
                 let up = engine.inWarmup, shown = up ? (engine.restTotal - left).rounded(.down) : left
-                let frac = up ? shown / Double(P.warmAdvice) : left / max(engine.restTotal, 1)
+                let frac = left / max(engine.restTotal, 1)
                 // Décompte des 5 dernières secondes : le chiffre bat à chaque seconde
                 let last = !up && left > 0 && left <= 5
                 let beat = last ? 1 + 0.12 * max(0, (left - left.rounded(.down)) * 2 - 1) : 1
@@ -348,23 +348,25 @@ struct CoachView: View {
                 ZStack {
                     // Disque blanc en minute forte : le chrono et la cuisse rouge du vélo restent lisibles
                     if engine.hot { Circle().fill(.white).padding(12) }
-                    Circle().stroke(engine.hot ? Color.white.opacity(0.35) : Color(hex: 0xE4E4E0), lineWidth: 9)
-                    Circle().trim(from: 0, to: CGFloat(min(max(frac, 0), 1)))
-                        .stroke(tint, style: StrokeStyle(lineWidth: last ? 12 : 9, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
+                    if !up {
+                        Circle().stroke(engine.hot ? Color.white.opacity(0.35) : Color(hex: 0xE4E4E0), lineWidth: 9)
+                        Circle().trim(from: 0, to: CGFloat(min(max(frac, 0), 1)))
+                            .stroke(tint, style: StrokeStyle(lineWidth: last ? 12 : 9, lineCap: .round))
+                            .rotationEffect(.degrees(-90))
+                    }
                     VStack(spacing: 6) {
                         // Cardio : l'animation reste visible au centre de l'anneau (une seule page pour tout le vélo)
                         if s.isSegment && ExerciseAnimation.available(s.ex) {
                             ExerciseAnimation(ex: s.ex).frame(height: 118).onTapGesture { muscles = s.ex }
                         }
-                        Text(mmss(shown)).font(.system(size: up ? 64 : (s.isSegment ? 56 : 80), weight: last ? .semibold : .thin).monospacedDigit())
+                        Text(mmss(shown)).font(.system(size: s.isSegment ? 56 : 80, weight: last ? .semibold : .thin).monospacedDigit())
                             .foregroundStyle(last ? T.accent : T.ink)
                             .accessibilityIdentifier("chrono")
                             // Toujours tous les chiffres : jamais « 0:1… », quelle que soit la place proposée
                             .lineLimit(1).fixedSize()
                             .scaleEffect(beat)
                         if up && !engine.isPaused {
-                            Text("conseillé : \(P.warmAdvice / 60) min").font(.subheadline).foregroundStyle(T.sub)
+                            Text("conseillé : 5 à 10 min").font(.subheadline).foregroundStyle(T.sub)
                         } else if let e = engine.end {
                             Label(e.formatted(date: .omitted, time: .shortened), systemImage: "bell.fill")
                                 .font(.subheadline).foregroundStyle(T.sub)

@@ -31,6 +31,8 @@ final class VeloTests: XCTestCase {
         XCTAssertFalse(texte("Calories et résistance").exists, "Pas de consigne de saisie sur la ligne du vélo")
         XCTAssertTrue(texte("Cœur et poumons").exists, "Le vélo compte pour le cœur et les poumons")
         XCTAssertFalse(texte("Quadriceps").exists, "Plus de muscles des jambes pour le vélo")
+        // Chaque étape dit ses muscles principaux avant le coach
+        XCTAssertTrue(app.buttons["muscles-etape-0"].exists, "Ligne des muscles sous le titre de l'étape")
 
         // Le coach se lance directement sur l'échauffement, sans charge à renseigner
         demarrer.tap()

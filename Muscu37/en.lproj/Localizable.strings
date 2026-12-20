@@ -311,7 +311,6 @@
 "Pèse-toi 3 à 4 matins par semaine, à jeun." = "Weigh yourself 3 to 4 mornings a week, before eating.";
 "Période" = "Period";
 "Un chrono libre : échauffe-toi, puis touche « Fait ». Au-delà de 3 minutes, le temps est noté dans la séance ; avant, l'échauffement compte comme sauté." = "A free stopwatch: warm up, then tap “Done”. Past 3 minutes, the time is saved with the session; before that, the warm-up counts as skipped.";
-"conseillé : %lld min" = "suggested: %lld min";
 "Échauffement · %lld min" = "Warm-up · %lld min";
 "Rang %@" = "Rank %@";
 "Rang %@, pas encore dévoilé" = "Rank %@, not revealed yet";
@@ -839,3 +838,6 @@
 "Cardio : cœur et poumons" = "Cardio: heart and lungs";
 "Le vélo entretient l'endurance ; il ne fait pas prendre de muscle aux jambes." = "Cycling builds endurance; it doesn't build leg muscle.";
 "arrêté à %@" = "stopped at %@";
+"Nouveau record !" = "New record!";
+"conseillé : 5 à 10 min" = "suggested: 5 to 10 min";
+"Muscles de l'étape" = "Muscles for this step";

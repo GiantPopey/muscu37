@@ -63,6 +63,7 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 - [x] Nouveaux rangs dans l'esprit JoJo (bébé → M. Olympia, poses de compétition, trophée aux 3 derniers) : 10 personnages + animation de pose au toucher (rangs 4 à 10), intégrés le 15/12, à vérifier sur l'iPhone après le prochain build.
 
 ## Erreurs ouvertes (à vérifier sur l'iPhone après installation)
+- **À vérifier après la 2.9.5 — Record et notification.** Bandeau « Nouveau record ! » à la fin d'une étape où tu bats ta charge ; échauffement : chrono seul, sans anneau ni vibration ; vélo à la bonne heure dans Santé.
 - **À vérifier après la 2.9.4 — Échauffement chronométré.** Le chrono monte-t-il, la vibration arrive-t-elle à 5 min, « Échauffement · N min » apparaît-il dans la séance enregistrée (plus de 3 min) ? Écran verrouillé : chrono qui monte.
 - **18/12, v2.9.0 — Vélo : champ kg inutile, fractionné illisible (barre non segmentée, fort/facile pas distingués, « Next » faux).** Corrigé en 2.9.1 (+ calories et résistance facultatives). 2.9.2 : une seule page (animation dans l'anneau), écran framboise en minute forte, cases au style des charges, « Vélo », le fractionné ne demande plus de charge, durée réglable, annonces vocales et jackpot. 2.9.3 : vélo coché à la main avec ses minutes, entraînement « Vélo » dans Santé, courbe du vélo. À revérifier sur l'iPhone : fractionné complet, annonces (son, écran verrouillé, musique), jackpot sans chevauchement.
 - ~~15/12, v2.2.0 — Page Rangs, à-coups au défilement.~~ Fermée le 16/12 : « Fluide » sur l'iPhone de Yen.

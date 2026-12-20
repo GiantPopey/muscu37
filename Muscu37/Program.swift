@@ -277,7 +277,7 @@ enum P {
         [Step(work: false, ex: "", label: region == "bas" ? String(localized: "Échauffement · bas du corps") : String(localized: "Échauffement · haut du corps"),
               secs: 3600, warm: true)]
     }
-    /// Durée conseillée (une vibration) et durée minimale pour que l'échauffement soit noté (en dessous : sauté)
+    /// Durée comptée dans l'estimation de la séance (5 min, bas de la fourchette conseillée 5 à 10 min) et durée minimale pour que l'échauffement soit noté
     static let warmAdvice = 300, warmMin = 180
 
     /// Conseils d'échauffement : 3 au plus, simples, pour les muscles travaillés dans cette partie de la séance.
