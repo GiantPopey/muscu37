@@ -22,7 +22,7 @@
 - SideStore installé par iloader : **Nightly** (jamais « Stable » = 0.6.4, connexion cassée). Jumelage placé par iloader (Gérer le fichier de jumelage › Placer).
 - Settings › Pairing File Management : appui long sur « Remote Pairing File » › **Set as Preferred** (Lockdown échoue en « Broken pipe »).
 - Settings › Connection Config : Use Local VPN activé, **Device IP = 10.7.0.1**.
-- Connexion Apple : User Customizations › On-Device Anisette **désactivé**, serveur mac-ani.jkcoxson.com, Anisette Client Configuration › Remote Server Sync › **Fetch** puis **Save as Overrides**, Reset adi.pb, fermer et rouvrir SideStore.
+- Connexion Apple : User Customizations › On-Device Anisette **désactivé**, serveur **n° 5 « SideStore (New) »** (depuis le 19/12/2026 ; mac-ani.jkcoxson.com donnait « -22410 »), Anisette Client Configuration › Remote Server Sync › **Fetch** puis **Save as Overrides**, Reset adi.pb, fermer et rouvrir SideStore.
 - Installer les IPA par My Apps › « + » › **Fichier** (pas URL : cette version prend alors le nom du fichier pour identifiant et refuse l'installation).
 - Extensions : SideStore HK → « Remove App Extensions » ; Muscu 3/7 → « Keep App Extensions (Register App ID for Each Extension) » pour garder le widget et la Live Activity.
 - Après le remplacement par SideStore HK, il faut se reconnecter avec l'identifiant Apple.

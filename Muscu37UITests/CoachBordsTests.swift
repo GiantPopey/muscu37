@@ -90,6 +90,15 @@ final class CoachBordsTests: XCTestCase {
         attendre(3, "Trois touchers à la suite")
     }
 
+    /// Touchers rapides alternés droite / gauche (signalé le 20/12) : aucun n'est perdu, même celui sur la 1re page
+    func testTouchersAlternesRapides() {
+        let suite: [Bool] = [false, true, false, true, true, false, true]  // gauche sur la 1re page : sauté ; puis +1 −1 +1 +1 −1 +1
+        for f in suite { point(f ? suivant : precedent, x: 0.5, y: 0.5).tap() }
+        attendre(2, "Droite, gauche, droite… très vite")
+        for f in [false, true, false, false] { point(f ? suivant : precedent, x: 0.5, y: 0.5).tap() }
+        attendre(0, "Gauche, droite, gauche, gauche")
+    }
+
     /// Longue série de touchers rapides, puis un toucher à deux doigts (geste interrompu) : les bords répondent toujours
     func testLongueSerieRapidePuisDeuxDoigts() {
         // Étape 2 (superset 3/7) : 23 pages
@@ -158,8 +167,13 @@ final class CoachBordsTests: XCTestCase {
     /// Glisser vers le bas depuis un bord réduit le coach, comme ailleurs sur la page
     func testGlisserVersLeBasDepuisUnBord() {
         let p = point(suivant, x: 0.5, y: 0.2)
-        p.press(forDuration: 0.05, thenDragTo: p.withOffset(CGVector(dx: 0, dy: 320)))
+        // 220 pt suffisent (seuil 140) : avant la 2.10.2, la page qui suit le doigt divisait le glissement par deux et l'échec était aléatoire
+        p.press(forDuration: 0.05, thenDragTo: p.withOffset(CGVector(dx: 0, dy: 220)))
         XCTAssertTrue(app.buttons["mini-coach"].waitForExistence(timeout: 5), "Le coach est réduit")
+        // Toucher la barre réduite rouvre le coach sur la même page
+        app.buttons["mini-coach"].tap()
+        XCTAssertTrue(suivant.waitForExistence(timeout: 5), "Le coach se rouvre")
+        attendre(0, "Même page après réouverture")
     }
 
     /// Le bouton « Fait » au milieu reste indépendant des bords

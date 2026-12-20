@@ -861,3 +861,14 @@
 "Remplacer toutes tes données par cette copie ?" = "Replace all your data with this copy?";
 "Copie illisible." = "Unreadable copy.";
 "Les séances faites depuis cette copie seront perdues." = "Workouts done since this copy will be lost.";
+"Vélo fractionné" = "Interval cycling";
+"Vélo tranquille" = "Easy cycling";
+" · allure tranquille" = " · easy pace";
+"%lld × (1 min fort, 1 min facile) · " = "%lld × (1 min hard, 1 min easy) · ";
+"%lld × (1 min fort, 1 min facile) · %lld min" = "%lld × (1 min hard, 1 min easy) · %lld min";
+"Dernière : " = "Last: ";
+"aujourd'hui" = "today";
+"hier" = "yesterday";
+"il y a %lld jours" = "%lld days ago";
+" · %@ · " = " · %@ · ";
+"%lld étapes sur %lld" = "%lld of %lld steps";

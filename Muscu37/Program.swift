@@ -141,6 +141,13 @@ enum P {
     }
     static func known(_ x: String) -> Bool { names[x] != nil || custom[x] != nil }
     static func name(_ x: String) -> String { names[x] ?? custom[x] ?? x }
+    /// Choix « Vélo fractionné » de la bibliothèque (pas un exercice : il crée une étape de vélo fractionné)
+    static let veloF = "veloFractionne"
+    /// Nom affiché selon le format : le vélo dit son type
+    static func name(_ x: String, fmt: String) -> String {
+        guard cardioEx.contains(x) || x == veloF else { return name(x) }
+        return fmt == "cardioF" || x == veloF ? L("Vélo fractionné") : L("Vélo tranquille")
+    }
     static func step(_ x: String) -> Double { bigSteps.contains(x) ? 5 : 2.5 }
 
     /// Icône SF Symbols propre à chaque famille d'exercices.
@@ -154,7 +161,7 @@ enum P {
         case "biceps", "curlBarre", "curlMarteau", "triceps", "tricepsPronation", "tricepsSupination", "avantBras": return "figure.strengthtraining.functional"
         case "squat", "superSquat", "fentesHack", "presse", "legExt", "legCurl", "mollets", "molletsSuperSquat", "adduct", "abduct", "relevesPointes": return "figure.strengthtraining.traditional"
         case "poulAbdos", "releves", "machAbdos", "rotPoulie", "rotPoulieBasse", "vLateral": return "figure.core.training"
-        case "velo": return "figure.indoor.cycle"
+        case "velo", veloF: return "figure.indoor.cycle"
         default: return "dumbbell"
         }
     }
@@ -173,6 +180,12 @@ enum P {
         Block(kind: .classic, ex: ["facePull", "rotPoulieBasse"], sets: 3, reps: "12-15", rest: 60, sw: 15),
         cardio(fractionne: fractionne)
     ] }
+    /// Étape ajoutée depuis la bibliothèque : un vélo devient une étape de cardio (minuteur, sans charge), jamais une étape 3/7
+    static func newStep(_ x: String, only: String?) -> Block {
+        var b = cardioEx.contains(x) || x == veloF ? cardio(fractionne: x == veloF) : Block(kind: .k37, ex: [x])
+        b.only = only
+        return b
+    }
     static func cardio(fractionne: Bool) -> Block {
         Block(kind: .cardio, ex: ["velo"], sets: 1, reps: fractionne ? "fractionne" : "20", rest: 60, sw: 15)
     }
@@ -241,7 +254,7 @@ enum P {
             let r = b.rest >= 120 ? "2:00" : (b.rest >= 90 ? "1:30" : "1:00")
             return String(localized: "\(b.sets) × \(b.reps) · repos \(r) · ") + m
         case .cardio:
-            return name(b.ex.first ?? "velo") + " · " + m + " · " + (b.fractionne ? L("fractionné") : L("allure tranquille"))
+            return b.fractionne ? String(localized: "\(b.intervals) × (1 min fort, 1 min facile) · ") + m : m + L(" · allure tranquille")
         }
     }
 

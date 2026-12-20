@@ -11,6 +11,9 @@ struct ProfileView: View {
     @State private var library = false
     @State private var camera = false
     @State private var files = false
+    /// Un seul sélecteur de fichiers par écran (SwiftUI ignore un second) : il sert à la photo et au dossier des copies
+    @State private var pickFolder = false
+    @State private var backupFolder = Sauvegarde.folder
     @State private var resetSheet = false
     @State private var viewer = false
     @State private var cropping: CropSource?
@@ -44,7 +47,7 @@ struct ProfileView: View {
                                     Button { camera = true } label: { Label("Prendre une photo", systemImage: "camera") }
                                 }
                                 Button { library = true } label: { Label("Choisir dans Photos", systemImage: "photo.on.rectangle") }
-                                Button { files = true } label: { Label("Choisir un fichier", systemImage: "folder") }
+                                Button { pickFolder = false; files = true } label: { Label("Choisir un fichier", systemImage: "folder") }
                                 if store.data.profile.hasPhoto {
                                     Divider()
                                     Button(role: .destructive) {
@@ -97,7 +100,7 @@ struct ProfileView: View {
                     .accessibilityIdentifier("reglages")
                 }
                 SanteSection()
-                BackupSection()
+                BackupSection(folder: backupFolder) { pickFolder = true; files = true }
                 Section {
                     Button("Réinitialiser des données…", role: .destructive) { resetSheet = true }
                         .accessibilityIdentifier("reinitialiser")
@@ -114,8 +117,12 @@ struct ProfileView: View {
             .onAppear { name = store.data.profile.name }
             .photosPicker(isPresented: $library, selection: $photo, matching: .images)
             .fullScreenCover(isPresented: $camera) { CameraPicker { setPhoto($0) }.ignoresSafeArea() }
-            .fileImporter(isPresented: $files, allowedContentTypes: [.image]) { r in
+            .fileImporter(isPresented: $files, allowedContentTypes: pickFolder ? [.folder] : [.image]) { r in
                 guard case let .success(url) = r else { return }
+                if pickFolder {
+                    if Sauvegarde.remember(url) { backupFolder = Sauvegarde.folder }
+                    return
+                }
                 let ok = url.startAccessingSecurityScopedResource()
                 defer { if ok { url.stopAccessingSecurityScopedResource() } }
                 if let d = try? Data(contentsOf: url), let img = UIImage(data: d) { setPhoto(img) }
@@ -223,6 +230,8 @@ struct SettingsPage: View {
 
 /// Exporter et importer une sauvegarde
 struct BackupSection: View {
+    let folder: URL?
+    let pickFolder: () -> Void
     @Environment(Store.self) private var store
     @State private var exportSheet = false
     @State private var importText = ""
@@ -250,28 +259,26 @@ struct BackupSection: View {
         } footer: {
             Text("Pour envoyer tes données vers l'app web ou un autre téléphone. Pour ne rien perdre, active plutôt la sauvegarde automatique.")
         }
-        AutoBackupSection()
+        AutoBackupSection(folder: folder, pick: pickFolder)
     }
 }
 
 /// Copie automatique après chaque séance, dans un dossier choisi une fois (ex. iCloud Drive › Muscu37)
 struct AutoBackupSection: View {
-    @State private var pick = false
-    @State private var folder = Sauvegarde.folder
+    let folder: URL?
+    let pick: () -> Void
 
     var body: some View {
         Section {
-            Button { pick = true } label: {
+            Button(action: pick) {
                 LabeledContent {
                     Text(folder?.lastPathComponent ?? L("Aucun")).foregroundStyle(T.sub)
                 } label: {
                     Label("Dossier des copies", systemImage: "folder.fill")
                 }
+                .contentShape(Rectangle())
             }
             .accessibilityIdentifier("sauvegarde-dossier")
-            .fileImporter(isPresented: $pick, allowedContentTypes: [.folder]) { r in
-                if case .success(let u) = r, Sauvegarde.remember(u) { folder = Sauvegarde.folder }
-            }
             NavigationLink { RestoreView() } label: { Label("Restaurer une sauvegarde", systemImage: "clock.arrow.circlepath") }
                 .accessibilityIdentifier("sauvegarde-restaurer")
         } header: {

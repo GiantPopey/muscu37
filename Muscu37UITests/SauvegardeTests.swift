@@ -37,6 +37,13 @@ final class SauvegardeTests: XCTestCase {
         XCTAssertTrue(restaurer.exists)
         XCTAssertTrue(app.buttons["sauvegarde-dossier"].exists)
         shot("sauvegarde-01-profil")
+        // Le sélecteur de dossier s'ouvre bien (il ne s'ouvrait pas en 2.10.0)
+        app.buttons["sauvegarde-dossier"].tap()
+        let annuler = app.buttons.matching(NSPredicate(format: "label IN {'Annuler', 'Cancel'}")).firstMatch
+        XCTAssertTrue(annuler.waitForExistence(timeout: 8), "Le sélecteur de dossier s'ouvre")
+        shot("sauvegarde-01b-selecteur")
+        annuler.tap()
+        XCTAssertTrue(restaurer.waitForExistence(timeout: 5))
         restaurer.tap()
         XCTAssertTrue(app.staticTexts["Choisis d'abord le dossier des copies."].waitForExistence(timeout: 5))
         shot("sauvegarde-02-restaurer")
