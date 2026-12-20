@@ -89,3 +89,5 @@
    Do instead: `Sante.cleSeance` + chevauchement de 2 min ; la fenêtre stricte manquait les séances en direct.
 9. **[2026-12-19] Séance ouverte et échauffement**
    Do instead: séance ouverte 6 h max (closeStaleDrafts) ; échauffement libre une fois par partie du corps, chrono qui monte = repos de 3600 s affiché `restTotal - remaining` (`inWarmup` : pas d'anneau, aucun signal ni notification — l'utilisateur est libre —, pas de +15 s, Live Activity `up`) ; temps noté par buildLog si ≥ `P.warmMin` (marque recalée sur le chrono à « Fait » par `warmMarkFromChrono`, pauses exclues) ; kgReady() refuse sans charge.
+10. **[2026-12-20] Store découpé en extensions (Store, StoreSeance, StoreJournal, StoreSauvegarde)**
+   Do instead: un membre `private` de Store n'est visible que dans son fichier ; avant de déplacer du code, vérifier qu'il n'appelle aucun `private` d'un autre fichier (sinon le passer en interne). Pas de propriété stockée dans une extension.

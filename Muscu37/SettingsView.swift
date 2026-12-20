@@ -248,7 +248,68 @@ struct BackupSection: View {
         } header: {
             Text("Mes données")
         } footer: {
-            Text("Tes données restent sur ce téléphone. Exporte-les de temps en temps : si l'app est supprimée, elles sont perdues.")
+            Text("Pour envoyer tes données vers l'app web ou un autre téléphone. Pour ne rien perdre, active plutôt la sauvegarde automatique.")
+        }
+        AutoBackupSection()
+    }
+}
+
+/// Copie automatique après chaque séance, dans un dossier choisi une fois (ex. iCloud Drive › Muscu37)
+struct AutoBackupSection: View {
+    @State private var pick = false
+    @State private var folder = Sauvegarde.folder
+
+    var body: some View {
+        Section {
+            Button { pick = true } label: {
+                LabeledContent {
+                    Text(folder?.lastPathComponent ?? L("Aucun")).foregroundStyle(T.sub)
+                } label: {
+                    Label("Dossier des copies", systemImage: "folder.fill")
+                }
+            }
+            .accessibilityIdentifier("sauvegarde-dossier")
+            .fileImporter(isPresented: $pick, allowedContentTypes: [.folder]) { r in
+                if case .success(let u) = r, Sauvegarde.remember(u) { folder = Sauvegarde.folder }
+            }
+            NavigationLink { RestoreView() } label: { Label("Restaurer une sauvegarde", systemImage: "clock.arrow.circlepath") }
+                .accessibilityIdentifier("sauvegarde-restaurer")
+        } header: {
+            Text("Sauvegarde automatique")
+        } footer: {
+            Text("Après chaque séance, une copie silencieuse va dans ce dossier. Les 10 dernières sont gardées. Choisis un dossier iCloud Drive pour les retrouver même si l'app est supprimée.")
+        }
+    }
+}
+
+struct RestoreView: View {
+    @Environment(Store.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    @State private var copies: [URL] = []
+    @State private var pending: URL?
+    @State private var msg = ""
+
+    var body: some View {
+        List {
+            if copies.isEmpty {
+                Text(Sauvegarde.folder == nil ? L("Choisis d'abord le dossier des copies.") : L("Aucune copie pour l'instant."))
+                    .foregroundStyle(T.sub)
+            }
+            ForEach(copies, id: \.self) { u in
+                Button { pending = u } label: {
+                    Text(Sauvegarde.date(u).map { $0.formatted(date: .complete, time: .shortened) } ?? u.lastPathComponent)
+                }
+            }
+            if !msg.isEmpty { Text(msg).font(.footnote).foregroundStyle(T.sub) }
+        }
+        .navigationTitle("Restaurer")
+        .onAppear { copies = Sauvegarde.list() }
+        .confirmationDialog("Remplacer toutes tes données par cette copie ?", isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } }), titleVisibility: .visible) {
+            Button("Restaurer", role: .destructive) {
+                if let u = pending, let f = Sauvegarde.read(u) { store.restore(f); dismiss() } else { msg = L("Copie illisible.") }
+            }
+        } message: {
+            Text("Les séances faites depuis cette copie seront perdues.")
         }
     }
 }
@@ -373,6 +434,7 @@ struct MotivationView: View {
     @AppStorage("relName") private var relName = true
     @AppStorage("relTone") private var tone = "taquin"
     @AppStorage("relDays") private var days = 3
+    @AppStorage("recapDimanche") private var recap = true
 
     var body: some View {
         List {
@@ -385,6 +447,14 @@ struct MotivationView: View {
                 }
                 Toggle("Animations et confettis", isOn: $rewAnim)
                 Button("Écouter le son de récompense") { SoundKit.shared.reward(force: true) }
+            }
+            Section {
+                Toggle("Récap du dimanche soir", isOn: $recap)
+                    .onChange(of: recap) { Relances.reschedule(store) }
+            } header: {
+                Text("Chaque semaine")
+            } footer: {
+                Text("À 19 h : séances faites, minutes de cardio, série et records de la semaine.")
             }
             Section {
                 Toggle("Messages pour me faire revenir", isOn: $relOn)

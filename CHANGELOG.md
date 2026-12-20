@@ -3,6 +3,18 @@
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec son empreinte SHA-256.
 
+## [2.10.0] – 2026-12-20
+### Nouveautés
+- Sauvegarde automatique : après chaque séance enregistrée, une copie silencieuse de toutes les données va dans un dossier choisi une fois dans Fichiers (iCloud Drive › Muscu37 conseillé). Les 10 dernières copies sont gardées. Profil › « Restaurer une sauvegarde » liste les copies par date, avec confirmation avant de remplacer les données.
+- Records du vélo : calories et distance, comparées aux vélos du même type (tranquille ou fractionné) et de même durée prévue, seulement quand les chiffres sont notés. +30 XP et « Nouveau record ! · Vélo · 312 kcal ».
+- Récap du dimanche soir à 19 h : séances faites sur prévues, minutes de cardio, série de semaines et records de la semaine. Désactivable dans Réglages › Motivation (actif par défaut).
+### Corrections
+- L'import d'une sauvegarde garde les séances de vélo (elles étaient écartées).
+### Interne
+- Store.swift découpé en quatre fichiers (séance, journal, sauvegarde), sans changement de logique.
+### Tests
+- Records du vélo, récap du dimanche, nom des copies ; parcours robot « Sauvegarde et récap » avec captures.
+
 ## [2.9.5] – 2026-12-19
 ### Nouveautés
 - « Nouveau record ! » dès la fin de l'étape dans le coach (charge réussie plus lourde que toutes les précédentes), au lieu d'attendre la fin de la séance.

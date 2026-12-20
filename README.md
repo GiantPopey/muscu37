@@ -31,12 +31,12 @@ Carnet d'entraînement de musculation pour iPhone, construit autour de la métho
 - **Reprise** : après une pause, choix de la séance et conseil de baisse des charges selon la durée de l'arrêt.
 - **Charges** : ressenti après chaque exercice ; l'app propose de monter ou de baisser seulement après plusieurs séances, et rien ne change sans accord.
 - **Programme** : modifiable (ordre, type d'étape, exercices), bibliothèque avec icônes et exercices personnels.
-- **Rangs** : XP, niveaux, 10 rangs illustrés dévoilés progressivement, barres d'haltérophilie à débloquer.
+- **Rangs** : XP, records de charge et du vélo, niveaux, 10 rangs illustrés dévoilés progressivement, barres d'haltérophilie à débloquer.
 - **Progrès** : calendrier (semaine, mois, année), courbes des charges, pesées, historique.
-- **Motivation** : relances après quelques jours sans séance (3 tons), son de récompense désactivable, pause vacances.
+- **Motivation** : récap du dimanche soir (séances, cardio, série, records), relances après quelques jours sans séance (3 tons), son de récompense désactivable, pause vacances.
 - **Santé** : pesées importées (Feelfit…), apports du jour (CalAI…), séances enregistrées comme entraînements.
 - **Rappels** : notifications de séance et de pesée (jours, heure, fréquence, date de fin ou sans fin).
-- **Sauvegarde** : export / import JSON (programme et exercices personnels compris).
+- **Sauvegarde** : copie automatique après chaque séance dans un dossier choisi (iCloud Drive conseillé, 10 copies gardées) et restauration ; export / import JSON (programme et exercices personnels compris).
 
 ## Installation
 Sans Mac, avec un identifiant Apple gratuit : voir **[INSTALL.md](INSTALL.md)**.
@@ -45,7 +45,9 @@ Sans Mac, avec un identifiant Apple gratuit : voir **[INSTALL.md](INSTALL.md)**.
 | Fichier | Rôle |
 |---|---|
 | `Muscu37/Program.swift` | Programme par défaut, exercices, icônes, formats et étapes du coach |
-| `Muscu37/Store.swift` | Données, programme modifiable, suggestions de charge, sauvegarde chiffrée, validation des imports |
+| `Muscu37/Store.swift` | Données, programme modifiable, file des séances, suggestions de charge, rangs |
+| `Muscu37/StoreSeance.swift`, `StoreJournal.swift`, `StoreSauvegarde.swift` | Rattrapage et records d'étape ; journal, absences, pesées ; export, import validé, restauration |
+| `Muscu37/Sauvegarde.swift`, `Recap.swift` | Copies automatiques dans un dossier choisi ; récap du dimanche soir |
 | `Muscu37/Rewards.swift` | XP, niveaux, rangs et barres à débloquer |
 | `Muscu37/RootView.swift`, `TodayView.swift`, `Sheets.swift` | Ouverture, onglets, séance du jour, résultats, ressenti, reprise |
 | `Muscu37/CoachEngine.swift`, `CoachView.swift` | Moteur du coach (indépendant de l'écran) et écran du coach, mémo |

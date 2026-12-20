@@ -141,6 +141,7 @@ struct RootView: View {
             guard let l = v else { return }
             engine.ended = nil
             Relances.reschedule(store)
+            Sauvegarde.write(store.data)
             saveToHealth(l)
             // Série avant et après cette séance : écran de série si elle garde la semaine, change de palier ou rallume la braise
             let d = store.data
