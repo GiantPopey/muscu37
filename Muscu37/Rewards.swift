@@ -50,6 +50,11 @@ enum Rewards {
     static func cost(_ n: Int) -> Int { xpAt(level: n + 1) - xpAt(level: n) }
 
     /// XP d'une étape : terminée (+20), et tout réussi (+20)
+    /// Clé de comparaison d'un vélo : exercice, type (tranquille / fractionné) et durée prévue
+    static func bikeKey(_ e: Entry, in l: LogItem) -> String { e.ex + "|" + e.fmt + "|" + String(Int(Series.planned(e, in: l))) }
+    /// Ce qui fait un record de vélo : calories et distance, seulement si elles ont été notées
+    static func bikeMetrics(_ e: some CardioData) -> [(String, Double?)] { [("kcal", e.kcal.map(Double.init)), ("km", e.km)] }
+
     static func stepXP(_ results: [String]) -> Int {
         guard !results.isEmpty, results.contains(where: { $0 != "skip" }) else { return 0 }
         return stepXP + (results.allSatisfy { $0 == "ok" } ? perfectStepXP : 0)
@@ -96,9 +101,15 @@ enum Rewards {
             // Records : charge réussie plus lourde que toutes les précédentes du même exercice et format
             // (un exercice ajouté en plus compte comme référence, mais ne rapporte pas de record)
             for e in l.entries where e.result == "ok" && e.fast != true && e.decl != true {
-                let k = e.ex + "|" + e.fmt
-                if e.extra != true, e.late != true, let b = best[k], e.recordKg > b { lx += recordXP; p.records += 1 }
-                best[k] = max(best[k] ?? 0, e.recordKg)
+                // Vélo : records de calories et de distance, contre les vélos de même type et même durée prévue
+                let keys: [(String, Double?)] = P.cardioEx.contains(e.ex)
+                    ? Rewards.bikeMetrics(e).map { (Rewards.bikeKey(e, in: l) + "|" + $0.0, $0.1) }
+                    : [(e.ex + "|" + e.fmt, e.recordKg)]
+                for (k, v) in keys {
+                    guard let v else { continue }
+                    if e.extra != true, e.late != true, let b = best[k], v > b { lx += recordXP; p.records += 1 }
+                    best[k] = max(best[k] ?? 0, v)
+                }
             }
             if let c = l.xpCap { lx = min(lx, c) }
             p.perLog[l.id] = lx

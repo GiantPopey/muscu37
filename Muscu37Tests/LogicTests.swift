@@ -377,6 +377,47 @@ final class ProgramDataTests: XCTestCase {
         XCTAssertEqual(Banner.step(0, xp: 50, reason: nil, records: ["Développé"]).title, L("Nouveau record !"))
     }
 
+    /// Records du vélo : calories et distance, contre les vélos de même type et même durée prévue
+    func testRecordsDuVelo() {
+        let s = Store()
+        s.data = DataFile()
+        var e = Entry(ex: "velo", fmt: "cardio", kg: 0, ok: true, res: "ok")
+        e.kcal = 250
+        e.km = 8
+        s.data.logs = [LogItem(id: "a", date: "2026-12-01", day: "x", week: "A", entries: [e])]
+        let b = Block(kind: .cardio, ex: ["velo"])
+        var d = Draft()
+        d.res["velo|cardio"] = ExRes(state: "ok", kcal: 300, km: 8)
+        XCTAssertEqual(s.newRecords(b, fmt: "cardio", d), [P.name("velo") + " · 300 kcal"], "Calories battues, distance seulement égalée")
+        d.res["velo|cardioF"] = ExRes(state: "ok", kcal: 999)
+        XCTAssertTrue(s.newRecords(b, fmt: "cardioF", d).isEmpty, "Fractionné : pas comparé au tranquille")
+        // XP : le 2e vélo plus long en distance rapporte un record
+        var e2 = e
+        e2.km = 9
+        s.data.logs.append(LogItem(id: "b", date: "2026-12-03", day: "x", week: "A", entries: [e2]))
+        XCTAssertEqual(Rewards.compute(s.data.logs).records, 1)
+    }
+
+    /// Copies automatiques : la date se relit depuis le nom, et un autre fichier du dossier est ignoré
+    func testNomDesCopies() {
+        let d = Sauvegarde.date(URL(fileURLWithPath: "/x/Muscu37-sauvegarde-2026-12-20-101500.json"))
+        XCTAssertEqual(d.map { Calendar(identifier: .gregorian).component(.minute, from: $0) }, 15)
+        XCTAssertNil(Sauvegarde.date(URL(fileURLWithPath: "/x/notes.json")))
+    }
+
+    /// Récap du dimanche : prochain dimanche 19 h, texte de la semaine sans les parties vides
+    func testRecapDuDimanche() {
+        let cal = Series.calendrier
+        let samedi = cal.date(from: DateComponents(year: 2026, month: 12, day: 19, hour: 10))!
+        let fire = RecapDimanche.next(samedi)!
+        XCTAssertEqual(cal.component(.weekday, from: fire), 1)
+        XCTAssertEqual(cal.component(.hour, from: fire), 19)
+        let l = LogItem(id: "a", date: "2026-12-16", day: "x", week: "A", entries: [Entry(ex: "devMach", fmt: "37", kg: 40, ok: true, res: "ok")])
+        let t = RecapDimanche.body(logs: [l], prevues: 4, serie: 3, day: fire)
+        let (a, b, n) = (1, 4, 3)
+        XCTAssertEqual(t, String(localized: "\(a)/\(b) séances") + " · " + String(localized: "série de \(n) semaines"))
+    }
+
     /// Le vélo garde l'heure de fin réelle de son étape (pour Santé)
     func testTimingGardeLaFinReelle() {
         let t = Date()

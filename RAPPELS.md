@@ -7,6 +7,7 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 
 ## À faire maintenant
 - Au prochain lot : bilan des envois et des tests (annulés, minutes de Mac perdues) depuis la règle « un seul envoi par lot ».
+- [ ] **Après l'installation de la 2.10** : Profil › Sauvegarde automatique › « Dossier des copies » › iCloud Drive › créer « Muscu37 » › Ouvrir. Puis faire une séance et vérifier qu'une copie apparaît dans « Restaurer une sauvegarde ».
 - SideStore « -22410 » à la connexion : choisir le serveur Anisette n° 5 « SideStore (New) » (fonctionne le 19/12), puis se reconnecter.
 - [ ] **Ne pas réinstaller une version antérieure à 2.9.0** tant que le lot « retour arrière sûr » n'est pas livré : elle ne lit pas l'étape cardio et repartirait de données vides.
 - [x] **LocalDevVPN installé** (AltStore PAL, source https://localdevvpn-repo.surge.sh/repo.json) — ne jamais le supprimer, déchargement des apps désactivé.
@@ -21,7 +22,7 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 ## Régulièrement
 - [ ] **Tous les mois (3e samedi, rappel sur l'iPhone) : revue d'amélioration de l'app.** Claude ne la lance qu'après ton « revue Muscu ». Prochaine : 16/01/2027.
 - [ ] **Laisser LocalDevVPN activé et ouvrir SideStore de temps en temps** : il renouvelle l'app tous les 7 jours. À partir de la v2.2, l'app te prévient elle-même 48 h, 24 h et 3 h avant l'expiration.
-- [ ] **Exporter ses données de temps en temps** : si l'app est supprimée, elles sont perdues.
+- [ ] **Exporter ses données de temps en temps** : si l'app est supprimée, elles sont perdues. À partir de la 2.10 : une copie automatique après chaque séance, une fois le dossier choisi.
 - [ ] **Compte Apple gratuit** : 3 apps installées au maximum de cette façon, SideStore compris. 10 identifiants d'app par 7 jours : chaque nouvelle cible, comme un widget, en consomme un.
 
 ## Fait en 2.5.0 (décidé le 16/12)
