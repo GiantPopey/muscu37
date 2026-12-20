@@ -62,14 +62,19 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 - « Build » = autorisation complète : envoyer la branche, ouvrir la demande de fusion, la fusionner dès que les tests passent, sans attendre Yen. La publication suit automatiquement (pas de validation manuelle : Yen ne la souhaite pas pour l'instant, il est seul sur le projet).
 
 ## Plus tard (en attente de ton feu vert)
+- Abandonné le 20/12 : roue dentée des réglages en haut du profil (ne plus la proposer).
 - [x] Nouveaux rangs dans l'esprit JoJo (bébé → M. Olympia, poses de compétition, trophée aux 3 derniers) : 10 personnages + animation de pose au toucher (rangs 4 à 10), intégrés le 15/12, à vérifier sur l'iPhone après le prochain build.
+
+## À rappeler à Yen à chaque livraison, tant que ce n'est pas réglé (décidé le 20/12)
+- [ ] Bandeau « Nouveau record ! » (et sa notification) : pas encore vu fonctionner sur l'iPhone.
+- [ ] « Au programme » plus épuré : choisir A (muscles dans le titre, recommandée), B (pastille) ou C (une ligne de pied). Maquette : « Au programme - avant et 3 pistes ».
 
 ## Erreurs ouvertes (à vérifier sur l'iPhone après installation)
 - ~~20/12, v2.10.0 — « Dossier des copies » ne s'ouvre pas (se clique mal, rien ne se passe).~~ Fermée le 20/12 : vérifiée sur l'iPhone en 2.10.2 (avec le glisser vers le bas, les deux vélos et la ligne « Dernière »).
 - ~~20/12, v2.10.0 — Bords du coach : touchers rapides droite/gauche/droite parfois ignorés.~~ Fermée le 20/12 : vérifiée sur l'iPhone en 2.10.2 (avec le glisser vers le bas, les deux vélos et la ligne « Dernière »).
 - **À vérifier après la 2.9.5 — Record et notification.** Bandeau « Nouveau record ! » à la fin d'une étape où tu bats ta charge ; échauffement : chrono seul, sans anneau ni vibration ; vélo à la bonne heure dans Santé.
-- **À vérifier après la 2.9.4 — Échauffement chronométré.** Le chrono monte-t-il, la vibration arrive-t-elle à 5 min, « Échauffement · N min » apparaît-il dans la séance enregistrée (plus de 3 min) ? Écran verrouillé : chrono qui monte.
-- **18/12, v2.9.0 — Vélo : champ kg inutile, fractionné illisible (barre non segmentée, fort/facile pas distingués, « Next » faux).** Corrigé en 2.9.1 (+ calories et résistance facultatives). 2.9.2 : une seule page (animation dans l'anneau), écran framboise en minute forte, cases au style des charges, « Vélo », le fractionné ne demande plus de charge, durée réglable, annonces vocales et jackpot. 2.9.3 : vélo coché à la main avec ses minutes, entraînement « Vélo » dans Santé, courbe du vélo. À revérifier sur l'iPhone : fractionné complet, annonces (son, écran verrouillé, musique), jackpot sans chevauchement.
+- ~~À vérifier après la 2.9.4 — Échauffement chronométré.~~ Fermée le 20/12 : vérifiée sur l'iPhone.
+- ~~18/12, v2.9.0 — Vélo : champ kg inutile, fractionné illisible (barre non segmentée, fort/facile pas distingués, « Next » faux).~~ Fermée le 20/12 : vérifiée sur l'iPhone.
 - ~~15/12, v2.2.0 — Page Rangs, à-coups au défilement.~~ Fermée le 16/12 : « Fluide » sur l'iPhone de Yen.
 - ~~**16/12, v2.3.0 — Repos absents dans les supersets de force.**~~ Fermée le 16/12 : Yen confirme que les repos étaient là avec « Fait » ; c'était bien le glissement qui les sautait. Corrigé (glisser = avancer comme « Fait »). À revérifier au prochain essai sur l'iPhone.
 - ~~**16/12, v2.3.0 — Décocher un exercice ne retirait pas l'XP.**~~ Fermée 16/12 (Yen : OK).
