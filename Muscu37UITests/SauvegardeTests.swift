@@ -29,9 +29,12 @@ final class SauvegardeTests: XCTestCase {
         profil.tap()
 
         // Profil : section « Sauvegarde automatique », puis la liste des copies (vide en test)
+        // Liste paresseuse : la section n'existe qu'une fois affichée
         let restaurer = app.buttons["sauvegarde-restaurer"]
-        XCTAssertTrue(restaurer.waitForExistence(timeout: 5))
-        scrollTo(restaurer)
+        _ = app.buttons["reglages"].waitForExistence(timeout: 5)
+        var k = 0
+        while !(restaurer.exists && restaurer.isHittable) && k < 12 { app.swipeUp(); k += 1 }
+        XCTAssertTrue(restaurer.exists)
         XCTAssertTrue(app.buttons["sauvegarde-dossier"].exists)
         shot("sauvegarde-01-profil")
         restaurer.tap()
