@@ -601,7 +601,8 @@ final class Store {
             log.auto = true
             // Séance fermée au bout de 6 h : l'entraînement s'arrête à la dernière action notée
             let title = "\(P.day(day).nameL) · \(P.day(day).titleL)", end = log.end ?? Date(), id = log.id
-            if Store.onMain(false, { Sante.shared.stopLive(save: true, title: title, logId: id, at: end) }) { log.live = true }
+            let bikes = Sante.bikeIntervals(log)
+            if Store.onMain(false, { Sante.shared.stopLive(save: true, title: title, logId: id, at: end, bikes: bikes) }) { log.live = true }
             data.logs.append(log)
             data.summary = log.id
             advanceCycle(after: log)
@@ -630,7 +631,8 @@ final class Store {
         log.id = uniqueLogId(log.id)
         // Entraînement en direct : arrêté et écrit dans Santé avec l'identifiant de la séance (la fin de séance ne l'écrit pas une 2e fois)
         let title = "\(day.nameL) · \(day.titleL)", end = log.end ?? Date(), id = log.id
-        if Store.onMain(false, { Sante.shared.stopLive(save: true, title: title, logId: id, at: end) }) { log.live = true }
+        let bikes = Sante.bikeIntervals(log)
+        if Store.onMain(false, { Sante.shared.stopLive(save: true, title: title, logId: id, at: end, bikes: bikes) }) { log.live = true }
         data.logs.append(log)
         advanceCycle(after: log)
         if data.coach?.day == day.id { data.coach = nil }

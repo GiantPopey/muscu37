@@ -3,6 +3,14 @@
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec son empreinte SHA-256.
 
+## [2.10.3] – 2026-12-20
+### Corrections
+- Santé : l'entraînement « Musculation » ne compte plus le temps du vélo (déjà compté dans son entraînement « Vélo »). Vélo au début ou à la fin : la musculation est raccourcie ; vélo au milieu : pause.
+- Santé : une séance supprimée retire son entraînement même s'il était encore en cours d'écriture, ou si la séance n'avait pas d'horaires ; la suppression est retentée à chaque ouverture de l'app pendant 7 jours.
+- Réglages › Santé : le texte ne promet plus que Strava reprend les séances (Strava n'importe que celles de l'app Exercice d'Apple).
+### Tests
+- Plage de la musculation sans le vélo (début, fin, milieu).
+
 ## [2.10.2] – 2026-12-20
 ### Nouveautés
 - Bibliothèque › Cardio : « Vélo tranquille » et « Vélo fractionné ». Chacun crée une étape de cardio (minuteur, sans charge) ; le bouton « Cardio » de l'étape règle la durée (20, 40, 60 min) ou les répétitions (6, 8, 10, durée totale affichée) et les semaines.

@@ -186,7 +186,7 @@
 "Heure" = "Time";
 "Homme" = "Man";
 "Il rejoindra ta bibliothèque, avec une icône d'haltère." = "It will join your library, with a dumbbell icon.";
-"Importe tes pesées (ex. Feelfit), affiche tes apports du jour (ex. CalAI) et enregistre chaque séance comme entraînement « Musculation » (le vélo comme « Vélo »), visible dans Forme et dans Strava si Strava est relié à Santé. Rien ne quitte ton téléphone." = "Imports your weigh-ins (e.g. Feelfit), shows today's intake (e.g. CalAI) and saves each workout as a “Strength Training” workout (cycling as “Cycling”), visible in Fitness and in Strava if Strava is linked to Health. Nothing leaves your phone.";
+"Importe tes pesées (ex. Feelfit), affiche tes apports du jour (ex. CalAI) et enregistre chaque séance comme entraînement « Musculation » (le vélo à part, comme « Vélo »), visible dans Forme. Strava ne reprend pas ces séances : il faut une app passerelle. Rien ne quitte ton téléphone." = "Imports your weigh-ins (e.g. Feelfit), shows today's intake (e.g. CalAI) and saves each workout as a “Strength Training” workout (cycling separately, as “Cycling”), visible in Fitness. Strava doesn't pick these up: you need a bridge app. Nothing leaves your phone.";
 "Importer la sauvegarde" = "Import the backup";
 "Importée de Santé" = "Imported from Health";
 "Indépendant du son du minuteur" = "Separate from the timer sound";

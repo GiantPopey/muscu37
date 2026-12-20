@@ -1,4 +1,5 @@
 import XCTest
+import HealthKit
 import UIKit
 @testable import Muscu37
 
@@ -1133,4 +1134,20 @@ final class RangsDeTestTests: XCTestCase {
         XCTAssertFalse(Sante.chevauche(s.addingTimeInterval(-2 * 3600), s.addingTimeInterval(-3 * 60), s, e), "séance du matin : intacte")
     }
 
+
+    /// Santé : la musculation ne compte pas le temps du vélo (vélo au début ou à la fin retranché, au milieu en pause)
+    func testMusculationSansLeVelo() {
+        let t0 = Date(timeIntervalSince1970: 1_800_000_000), m = 60.0
+        let fin = Sante.strengthSpan(start: t0, end: t0 + 112 * m, bikes: [DateInterval(start: t0 + 92 * m, end: t0 + 112 * m)])
+        XCTAssertEqual(fin.end.timeIntervalSince(fin.start), 92 * m)
+        XCTAssertTrue(fin.pauses.isEmpty)
+        let debut = Sante.strengthSpan(start: t0, end: t0 + 100 * m, bikes: [DateInterval(start: t0 + 1 * m, end: t0 + 21 * m)])
+        XCTAssertEqual(debut.start, t0 + 21 * m)
+        let milieu = Sante.strengthSpan(start: t0, end: t0 + 100 * m, bikes: [DateInterval(start: t0 + 40 * m, end: t0 + 60 * m)])
+        XCTAssertEqual(milieu.start, t0); XCTAssertEqual(milieu.end, t0 + 100 * m)
+        XCTAssertEqual(milieu.pauses, [DateInterval(start: t0 + 40 * m, end: t0 + 60 * m)])
+        XCTAssertEqual(Sante.pauseEvents(milieu.pauses).count, 2)
+        let rien = Sante.strengthSpan(start: t0, end: t0 + 60 * m, bikes: [])
+        XCTAssertEqual(rien.end, t0 + 60 * m)
+    }
 }

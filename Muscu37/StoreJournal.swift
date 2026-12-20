@@ -123,8 +123,9 @@ extension Store {
     }
 
     func deleteLog(_ id: String) {
-        // L'entraînement écrit dans Santé (et Strava, s'il est relié) part avec la séance
-        if let l = log(id), let s = l.start, let e = l.end, !Store.isUITest {
+        // L'entraînement écrit dans Santé part avec la séance, même sans horaires notés
+        if let l = log(id), !Store.isUITest {
+            let s = l.start, e = l.end
             Task { @MainActor in Sante.shared.deleteWorkout(logId: id, start: s, end: e) }
         }
         data.logs.removeAll { $0.id == id }

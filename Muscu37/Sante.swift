@@ -3,7 +3,7 @@ import HealthKit
 
 /// Connexion à l'app Santé d'Apple (facultative, activée dans Réglages).
 /// - lit : pesées (ex. Feelfit), apports du jour (ex. CalAI), entraînements ;
-/// - écrit : les séances de musculation, comme entraînements (visibles dans Forme, et Strava s'il est relié à Santé).
+/// - écrit : les séances de musculation, comme entraînements (visibles dans Forme ; Strava ne reprend pas les séances des autres apps).
 /// Principe du moindre privilège : seuls ces types sont demandés ; rien ne quitte le téléphone.
 @MainActor
 final class Sante {
@@ -130,18 +130,50 @@ final class Sante {
     /// Clé de métadonnée qui relie un entraînement de Santé à sa séance (identifiant de la séance)
     nonisolated static let cleSeance = "MuscuLog"
 
-    /// Enregistre la séance comme entraînement « Musculation » dans Santé.
+    /// Plages du vélo dans une séance (son propre entraînement « Vélo » dans Santé)
+    nonisolated static func bikeIntervals(_ l: LogItem) -> [DateInterval] {
+        guard let e = l.end else { return [] }
+        var r: [DateInterval] = []
+        for x in l.entries {
+            let m = Series.minutes(x, in: l)
+            guard m > 0 else { continue }
+            let end = l.timing?.first { $0.step == x.step }?.end ?? e
+            r.append(DateInterval(start: end.addingTimeInterval(-m * 60), end: end))
+        }
+        return r
+    }
+
+    /// Plage de la musculation sans le vélo : un vélo au début ou à la fin raccourcit la séance (à 2 min près),
+    /// un vélo au milieu devient une pause. Sinon Santé comptait le vélo deux fois.
+    nonisolated static func strengthSpan(start: Date, end: Date, bikes: [DateInterval]) -> (start: Date, end: Date, pauses: [DateInterval]) {
+        var s = start, e = end, pauses: [DateInterval] = []
+        for b in bikes.sorted(by: { $0.start < $1.start }) {
+            if b.start <= s.addingTimeInterval(120) { s = max(s, b.end) }
+            else if b.end >= e.addingTimeInterval(-120) { e = min(e, b.start) }
+            else if b.start < e { pauses.append(DateInterval(start: max(b.start, s), end: min(b.end, e))) }
+        }
+        return (s, max(e, s), pauses)
+    }
+
+    nonisolated static func pauseEvents(_ pauses: [DateInterval]) -> [HKWorkoutEvent] {
+        pauses.flatMap { p in [HKWorkoutEvent(type: .pause, dateInterval: DateInterval(start: p.start, duration: 0), metadata: nil),
+                               HKWorkoutEvent(type: .resume, dateInterval: DateInterval(start: p.end, duration: 0), metadata: nil)] }
+    }
+
+    /// Enregistre la séance comme entraînement « Musculation » dans Santé, sans le temps du vélo.
     @discardableResult
-    func saveWorkout(start: Date, end: Date, title: String, logId: String) async -> Bool {
-        guard Sante.enabled, available, end > start else { return false }
+    func saveWorkout(start: Date, end: Date, bikes: [DateInterval] = [], title: String, logId: String) async -> Bool {
+        let span = Sante.strengthSpan(start: start, end: end, bikes: bikes)
+        guard Sante.enabled, available, span.end > span.start else { return false }
         let cfg = HKWorkoutConfiguration()
         cfg.activityType = .traditionalStrengthTraining
         cfg.locationType = .indoor
         let b = HKWorkoutBuilder(healthStore: store, configuration: cfg, device: .local())
         do {
-            try await b.beginCollection(at: start)
+            try await b.beginCollection(at: span.start)
             try await b.addMetadata([HKMetadataKeyWorkoutBrandName: L("Muscu 3/7"), "MuscuSeance": title, Sante.cleSeance: logId])
-            try await b.endCollection(at: end)
+            if !span.pauses.isEmpty { try await b.addWorkoutEvents(Sante.pauseEvents(span.pauses)) }
+            try await b.endCollection(at: span.end)
             _ = try await b.finishWorkout()
             return true
         } catch {
@@ -175,21 +207,47 @@ final class Sante {
     /// celui qui porte l'identifiant de la séance, ou, pour les séances d'avant la 2.8.2 (sans identifiant),
     /// celui qui chevauche ses horaires. L'entraînement en direct commence et finit à quelques secondes près
     /// de la séance : un intervalle strict le manquait.
-    func deleteWorkout(logId: String, start: Date, end: Date) {
+    /// La séance est aussi notée « à retirer » 7 jours : un entraînement encore en cours d'écriture quand la séance
+    /// est supprimée (séance effacée juste après l'avoir terminée) est retiré à la prochaine ouverture de l'app.
+    func deleteWorkout(logId: String, start: Date?, end: Date?) {
         guard available else { return }
-        let pred = NSCompoundPredicate(andPredicateWithSubpredicates: [
-            HKQuery.predicateForSamples(withStart: start.addingTimeInterval(-15 * 60), end: end.addingTimeInterval(15 * 60), options: []),
+        var r = UserDefaults.standard.dictionary(forKey: Sante.cleRetraits) as? [String: Date] ?? [:]
+        r[logId] = Date()
+        UserDefaults.standard.set(r, forKey: Sante.cleRetraits)
+        remove(logId: logId, start: start, end: end)
+    }
+
+    nonisolated static let cleRetraits = "santeARetirer"
+
+    /// À l'ouverture de l'app : retire de nouveau les séances supprimées depuis moins de 7 jours
+    func retirerEnAttente(now: Date = Date()) {
+        guard Sante.enabled, available else { return }
+        var r = UserDefaults.standard.dictionary(forKey: Sante.cleRetraits) as? [String: Date] ?? [:]
+        r = r.filter { now.timeIntervalSince($0.value) < 7 * 86400 }
+        UserDefaults.standard.set(r, forKey: Sante.cleRetraits)
+        for id in r.keys { remove(logId: id, start: nil, end: nil) }
+    }
+
+    private func remove(logId: String, start: Date?, end: Date?) {
+        // Par l'identifiant de la séance, sans fenêtre horaire (un entraînement en direct peut commencer bien avant la séance)
+        let parId = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            HKQuery.predicateForObjects(withMetadataKey: Sante.cleSeance, allowedValues: [logId]),
             HKQuery.predicateForObjects(from: HKSource.default())
         ])
-        let q = HKSampleQuery(sampleType: HKObjectType.workoutType(), predicate: pred, limit: 20, sortDescriptors: nil) { [store] _, res, _ in
-            let w = (res ?? []).filter { x in
-                if let id = x.metadata?[Sante.cleSeance] as? String { return id == logId }
-                return Sante.chevauche(x.startDate, x.endDate, start, end)
-            }
-            guard !w.isEmpty else { return }
-            store.delete(w) { _, _ in }
+        store.execute(HKSampleQuery(sampleType: HKObjectType.workoutType(), predicate: parId, limit: 20, sortDescriptors: nil) { [store] _, res, _ in
+            if let w = res, !w.isEmpty { store.delete(w) { _, _ in } }
+        })
+        // Séances d'avant la 2.8.2 (sans identifiant) : celui qui chevauche ses horaires
+        if let start, let end {
+            let pred = NSCompoundPredicate(andPredicateWithSubpredicates: [
+                HKQuery.predicateForSamples(withStart: start.addingTimeInterval(-15 * 60), end: end.addingTimeInterval(15 * 60), options: []),
+                HKQuery.predicateForObjects(from: HKSource.default())
+            ])
+            store.execute(HKSampleQuery(sampleType: HKObjectType.workoutType(), predicate: pred, limit: 20, sortDescriptors: nil) { [store] _, res, _ in
+                let w = (res ?? []).filter { $0.metadata?[Sante.cleSeance] == nil && Sante.chevauche($0.startDate, $0.endDate, start, end) }
+                if !w.isEmpty { store.delete(w) { _, _ in } }
+            })
         }
-        store.execute(q)
         for t in [brule, distance] {
             let kq = HKSampleQuery(sampleType: t, predicate: HKQuery.predicateForObjects(withMetadataKey: Sante.cleSeance, allowedValues: [logId]),
                                    limit: 20, sortDescriptors: nil) { [store] _, res, _ in
@@ -248,7 +306,7 @@ extension Sante {
     /// Arrête l'entraînement tout de suite (une nouvelle séance peut en relancer un aussitôt).
     /// save = false : séance effacée, rien n'est écrit dans Santé. Renvoie true si la séance va être écrite dans Santé.
     @discardableResult
-    func stopLive(save: Bool, title: String = "", logId: String = "", at end: Date = Date()) -> Bool {
+    func stopLive(save: Bool, title: String = "", logId: String = "", at end: Date = Date(), bikes: [DateInterval] = []) -> Bool {
         guard let l = live else { return false }
         live = nil
         guard #available(iOS 26.0, *), let session = l.session as? HKWorkoutSession,
@@ -258,7 +316,12 @@ extension Sante {
             do {
                 if save {
                     try await builder.addMetadata([HKMetadataKeyWorkoutBrandName: L("Muscu 3/7"), "MuscuSeance": title, Sante.cleSeance: logId])
-                    try await builder.endCollection(at: max(end, builder.startDate ?? end))
+                    // Sans le vélo (il a son propre entraînement) : vélo final retranché, les autres en pause
+                    let s = builder.startDate ?? end
+                    let span = Sante.strengthSpan(start: s, end: max(end, s), bikes: bikes)
+                    let pauses = span.pauses + (span.start > s ? [DateInterval(start: s, end: span.start)] : [])
+                    if !pauses.isEmpty { try await builder.addWorkoutEvents(Sante.pauseEvents(pauses.sorted { $0.start < $1.start })) }
+                    try await builder.endCollection(at: max(span.end, s))
                     _ = try await builder.finishWorkout()
                 } else {
                     builder.discardWorkout()

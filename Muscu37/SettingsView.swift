@@ -354,7 +354,7 @@ struct SanteSection: View {
         } header: {
             Text("Santé (Apple)")
         } footer: {
-            Text("Importe tes pesées (ex. Feelfit), affiche tes apports du jour (ex. CalAI) et enregistre chaque séance comme entraînement « Musculation » (le vélo comme « Vélo »), visible dans Forme et dans Strava si Strava est relié à Santé. Rien ne quitte ton téléphone.")
+            Text("Importe tes pesées (ex. Feelfit), affiche tes apports du jour (ex. CalAI) et enregistre chaque séance comme entraînement « Musculation » (le vélo à part, comme « Vélo »), visible dans Forme. Strava ne reprend pas ces séances : il faut une app passerelle. Rien ne quitte ton téléphone.")
         }
     }
 
