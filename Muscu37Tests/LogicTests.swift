@@ -385,7 +385,8 @@ final class ProgramDataTests: XCTestCase {
         e.kcal = 250
         e.km = 8
         s.data.logs = [LogItem(id: "a", date: "2026-12-01", day: "x", week: "A", entries: [e])]
-        let b = Block(kind: .cardio, ex: ["velo"])
+        var b = Block(kind: .cardio, ex: ["velo"])
+        b.reps = "20"  // même durée prévue que le vélo du journal (20 min par défaut)
         var d = Draft()
         d.res["velo|cardio"] = ExRes(state: "ok", kcal: 300, km: 8)
         XCTAssertEqual(s.newRecords(b, fmt: "cardio", d), [P.name("velo") + " · 300 kcal"], "Calories battues, distance seulement égalée")
