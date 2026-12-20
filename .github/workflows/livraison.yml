@@ -19,10 +19,11 @@ on:
   push:
     branches: [main]
     paths-ignore: ["**.md", "web/**", "docs/**", ".github/dependabot.yml", ".github/ISSUE_TEMPLATE/**", ".github/workflows/scorecard.yml", ".githooks/**"]
-  # Demande de fusion vers main : tests seulement (rien n'est compilé pour publication)
+  # Demande de fusion vers main : tests seulement (rien n'est compilé pour publication).
+  # Pas de filtre de chemins ici : la vérification « tests » exigée par la protection de main doit toujours exister ;
+  # une demande qui ne change que des documents est reconnue par « deja-teste » et passe en quelques secondes.
   pull_request:
     branches: [main]
-    paths-ignore: ["**.md", "web/**", "docs/**", ".github/dependabot.yml", ".github/ISSUE_TEMPLATE/**", ".github/workflows/scorecard.yml", ".githooks/**"]
   schedule:
     - cron: "17 5 * * 1"
   workflow_dispatch:
@@ -104,6 +105,10 @@ jobs:
           # Demande de fusion : seulement des documents changés depuis le dernier commit testé avec succès → on reprend son résultat
           # shortcut: compare les têtes de branche, pas main ; si main a bougé entre-temps, la publication retestera (arbres différents)
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            DOCS='\\.md$|^docs/|^\\.claude/|^web/|^\\.github/ISSUE_TEMPLATE/|^\\.github/dependabot\\.yml$|^\\.github/workflows/scorecard\\.yml$|^\\.githooks/'
+            # Demande qui ne change que des documents (par rapport à main) : rien à tester
+            n=$(gh api "repos/$REPO/compare/${{ github.event.pull_request.base.sha }}...$TETE_PR" --jq "[.files[].filename|select(test(\"$DOCS\")|not)]|length")
+            if [ "$n" = 0 ]; then R=true; echo "Seulement des documents changés par rapport à main : tests inutiles."; fi
             AVANT=$(gh api "repos/$REPO/actions/runs?branch=$GITHUB_HEAD_REF&event=pull_request&per_page=30" \
               --jq '[.workflow_runs[]|select(.name=="Livraison" and .conclusion=="success" and .head_sha!="'"$TETE_PR"'")][0].head_sha // empty')
             if [ -n "$AVANT" ]; then
