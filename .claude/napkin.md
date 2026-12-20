@@ -38,26 +38,27 @@
    Do instead: `python3 scripts/rangs/make_assets.py <sources>` (cadre commun) ; personnage dans un `.overlay` du cercle ; coupes franches, jamais de fondu.
 
 ## Execution & Validation
-1. **[2026-12-20] main exige la vérification « tests » : une PR de documents seule restait bloquée**
+1. **[2026-12-20] Un bouton testé seulement « il existe » a laissé passer « Dossier des copies » qui n'ouvrait rien**
+   Do instead: dans le parcours robot, toucher chaque nouveau bouton et vérifier son effet (écran, sélecteur, valeur changée), capture comprise ; avant d'ajouter un `.fileImporter`, `.sheet`, `.photosPicker`, `.confirmationDialog` ou `.alert`, chercher ceux déjà posés sur l'écran parent et ses ancêtres.
+2. **[2026-12-20] main exige la vérification « tests » : une PR de documents seule restait bloquée**
    Do instead: pas de filtre de chemins sur pull_request ; `deja-teste` reconnaît les PR « documents seulement » (comparées à main) et saute les tests en quelques secondes.
-2. **[2026-12-19] Revue des captures du robot avant chaque « Build »**
+3. **[2026-12-19] Revue des captures du robot avant chaque « Build »**
    Do instead: télécharger toutes les captures (nommées par la CI depuis le 20/12 : `result-velo-01-aujourdhui.png`), planches de 3, comparer textes, chiffres et libellés d'un écran à l'autre (FR et EN) ; 9 incohérences trouvées ainsi le 19/12.
-3. **[2026-12-19] Le vérificateur local ne voit pas l'isolement des acteurs**
+4. **[2026-12-19] Le vérificateur local ne voit pas l'isolement des acteurs**
    Do instead: une fonction de protocole/extension qui lit un réglage `@MainActor` (ex. `Sante.enabled`) doit être marquée `@MainActor` ; préférer les types de format explicites (`IntegerFormatStyle<Int>()`) dans les fonctions génériques.
-4. **[2026-12-19] Tout nouvel écran a son parcours robot, avec captures**
+5. **[2026-12-19] Tout nouvel écran a son parcours robot, avec captures**
    Do instead: ajouter un test UI (argument de lancement `-uitest` + réglage dédié, ex. `-velo`) qui ouvre l'écran, l'assert et prend des captures ; les vérifier en zoom avant le « Build ». Le vélo est resté 3 versions sans test : ses bugs ne sont apparus que sur l'iPhone.
-5. **[2026-12-14] Pas de compilateur Swift ici : la CI compile**
+6. **[2026-12-14] Pas de compilateur Swift ici : la CI compile**
    Do instead: après tout changement de signature, `grep -rn "nom(" Muscu37 Muscu37Tests Muscu37UITests` (tests compris : `warmup(region:minutes:)` oublié dans LogicTests a cassé la CI le 19/12) ; `verifier_syntaxe.py` avant chaque envoi ; pas de longues chaînes filter/map avec 5 conditions et interpolation (« unable to type-check in reasonable time », 19/12) : boucles simples, mais il ne voit ni les types ni le placement des attributs (`@discardableResult` au-dessus d'un `static let` est passé, 18/12) ; relire les attributs à la main ; erreurs dans `tests.txt` du release `tests`.
-6. **[2026-12-18] Données : un ancien build ne lit pas un nouveau fichier**
+7. **[2026-12-18] Données : un ancien build ne lit pas un nouveau fichier**
    Do instead: une valeur d'enum inconnue fait échouer tout `DataFile` et `load()` repart à vide puis `save()` écrase. Tout ajout de cas d'enum stocké = décodage tolérant + jamais d'écrasement d'un fichier illisible.
-7. **[2026-12-15] Test UI en échec : lire les rapports avant de corriger**
+8. **[2026-12-15] Test UI en échec : lire les rapports avant de corriger**
    Do instead: tests.txt, plantages.txt, crash-*.txt, vidéo .mp4 et capture d'échec du release `tests` ; corriger une cause vue, jamais à l'aveugle.
-8. **[2026-12-14] Deux CFBundleShortVersionString dans project.yml (app + widget)**
+9. **[2026-12-14] Deux CFBundleShortVersionString dans project.yml (app + widget)**
    Do instead: lire avec `grep -m1`, changer les deux.
-9. **[2026-12-14] L'IPA doit contenir le widget signé**
+10. **[2026-12-14] L'IPA doit contenir le widget signé**
    Do instead: après publication, télécharger par l'API REST, `sha256sum -c`, vérifier 2 `_CodeSignature/CodeResources`.
-10. **[2026-12-15] SwiftUI : pièges vus**
-   Do instead: pas de LazyVGrid dans une List (plantage iOS 26) ; pas de gestes imbriqués (deux vrais Button) ; pas de `repeatForever` en test UI ; pas de `.drawingGroup()` sur une page entière ; pas de variable locale du nom d'une propriété.
+
 ## Shell & Command Reliability
 1. **[2026-12-18] Sons générés par ElevenLabs (connecteur)**
    Do instead: `creative_list_voices` (languages fr) → `creative_generate_speech` (eleven_v4, generations_count 1, même flow_id) ; ~50-90 crédits par courte phrase ; télécharger le `preview_url` par curl (domaine elevenlabsusercontent.com autorisé) ; ffmpeg : couper les blancs, `loudnorm` −16 LUFS, vérifier chaque fichier (un clip court peut rester trop bas : corriger au volume + alimiter).
