@@ -67,7 +67,7 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 
 ## À rappeler à Yen à chaque livraison, tant que ce n'est pas réglé (décidé le 20/12)
 - [ ] Bandeau « Nouveau record ! » (et sa notification) : pas encore vu fonctionner sur l'iPhone.
-- [ ] « Au programme » plus épuré : choisir A (muscles dans le titre, recommandée), B (pastille) ou C (une ligne de pied). Maquette : « Au programme - avant et 3 pistes ».
+- [ ] « Au programme » plus épuré (trop touffu depuis les muscles à chaque étape) : les pistes A, B et C du 20/12 n'ont pas convaincu Yen. Proposer de nouvelles pistes, en maquettes.
 
 ## Erreurs ouvertes (à vérifier sur l'iPhone après installation)
 - ~~20/12, v2.10.0 — « Dossier des copies » ne s'ouvre pas (se clique mal, rien ne se passe).~~ Fermée le 20/12 : vérifiée sur l'iPhone en 2.10.2 (avec le glisser vers le bas, les deux vélos et la ligne « Dernière »).
