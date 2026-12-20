@@ -402,7 +402,7 @@
 "Terminer la séance ?" = "Finish the workout?";
 "Terminé" = "Done";
 "Terminé · %lld non fait" = "Done · %lld not done";
-"Tes données restent sur ce téléphone. Exporte-les de temps en temps : si l'app est supprimée, elles sont perdues." = "Your data stays on this phone. Export it now and then: if the app is deleted, it's lost.";
+"Pour envoyer tes données vers l'app web ou un autre téléphone. Pour ne rien perdre, active plutôt la sauvegarde automatique." = "To send your data to the web app or another phone. To lose nothing, turn on automatic backup instead.";
 "Texte non reconnu." = "Text not recognised.";
 "Titane" = "Titanium";
 "Toi" = "You";

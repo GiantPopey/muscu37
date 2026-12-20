@@ -248,7 +248,7 @@ struct BackupSection: View {
         } header: {
             Text("Mes données")
         } footer: {
-            Text("Tes données restent sur ce téléphone. Exporte-les de temps en temps : si l'app est supprimée, elles sont perdues.")
+            Text("Pour envoyer tes données vers l'app web ou un autre téléphone. Pour ne rien perdre, active plutôt la sauvegarde automatique.")
         }
         AutoBackupSection()
     }
@@ -451,6 +451,8 @@ struct MotivationView: View {
             Section {
                 Toggle("Récap du dimanche soir", isOn: $recap)
                     .onChange(of: recap) { Relances.reschedule(store) }
+            } header: {
+                Text("Chaque semaine")
             } footer: {
                 Text("À 19 h : séances faites, minutes de cardio, série et records de la semaine.")
             }
