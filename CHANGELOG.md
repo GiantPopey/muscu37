@@ -6,6 +6,7 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 ## [2.10.2] – 2026-12-20
 ### Corrections
 - Coach : des touchers rapides alternés sur les bords (droite, gauche, droite…) ne sont plus perdus. Ils étaient comptés au lieu d'être mis en file : droite puis gauche s'annulaient, et un toucher sur la première ou la dernière page effaçait les suivants.
+- Coach : glisser vers le bas pour réduire le coach marche du premier coup. Le glissement était mesuré sur la page qui descend avec le doigt, donc compté à moitié : il fallait parfois glisser deux fois plus loin.
 ### Tests
 - Touchers alternés rapides sur les bords ; la barre réduite rouvre le coach.
 ### Documentation

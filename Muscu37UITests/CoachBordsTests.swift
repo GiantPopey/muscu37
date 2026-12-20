@@ -167,7 +167,8 @@ final class CoachBordsTests: XCTestCase {
     /// Glisser vers le bas depuis un bord réduit le coach, comme ailleurs sur la page
     func testGlisserVersLeBasDepuisUnBord() {
         let p = point(suivant, x: 0.5, y: 0.2)
-        p.press(forDuration: 0.05, thenDragTo: p.withOffset(CGVector(dx: 0, dy: 320)))
+        // 220 pt suffisent (seuil 140) : avant la 2.10.2, la page qui suit le doigt divisait le glissement par deux et l'échec était aléatoire
+        p.press(forDuration: 0.05, thenDragTo: p.withOffset(CGVector(dx: 0, dy: 220)))
         XCTAssertTrue(app.buttons["mini-coach"].waitForExistence(timeout: 5), "Le coach est réduit")
         // Toucher la barre réduite rouvre le coach sur la même page
         app.buttons["mini-coach"].tap()

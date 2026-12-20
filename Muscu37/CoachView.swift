@@ -135,7 +135,8 @@ struct CoachView: View {
             }
         }
         .offset(y: drag)
-        .gesture(DragGesture(minimumDistance: 16).onChanged(dragChanged).onEnded(dragEnded))
+        // Repère de l'écran : la page suit le doigt vers le bas (offset), mesurer dans son propre repère divisait le glissement par deux
+        .gesture(DragGesture(minimumDistance: 16, coordinateSpace: .global).onChanged(dragChanged).onEnded(dragEnded))
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         .sheet(isPresented: $showMemo) { MemoView() }
@@ -244,7 +245,7 @@ struct CoachView: View {
             .frame(width: 56)
             .contentShape(Rectangle())
             .highPriorityGesture(
-                DragGesture(minimumDistance: 0)
+                DragGesture(minimumDistance: 0, coordinateSpace: .global)
                     .onChanged { v in
                         // Nouveau geste : on oublie le sens d'un geste précédent interrompu (sinon les touchers suivants passaient pour des glissements)
                         if v.translation == .zero { horizontal = nil }
