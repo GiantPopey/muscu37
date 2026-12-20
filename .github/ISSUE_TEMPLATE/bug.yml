@@ -1,0 +1,47 @@
+name: Signaler un bug
+description: Quelque chose ne marche pas comme prévu dans l'app.
+title: "Bug : "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Merci ! Ne mets ici ni identifiant Apple, ni mot de passe, ni donnée de santé personnelle."
+  - type: input
+    id: version
+    attributes:
+      label: Version de l'app
+      description: Profil › en bas de l'écran (ex. 2.9.5).
+      placeholder: "2.9.5"
+    validations:
+      required: true
+  - type: input
+    id: iphone
+    attributes:
+      label: iPhone et version d'iOS
+      placeholder: "iPhone 16, iOS 26.1"
+  - type: dropdown
+    id: ecran
+    attributes:
+      label: Où ?
+      options: [Aujourd'hui, Coach, Échauffement, Vélo, Progrès, Rangs, Profil ou réglages, Santé, Écran verrouillé, Autre]
+    validations:
+      required: true
+  - type: textarea
+    id: etapes
+    attributes:
+      label: Ce que tu as fait
+      description: Les gestes, dans l'ordre.
+      placeholder: "1. Démarrer Haut A\n2. Toucher « Fait » à l'échauffement\n3. …"
+    validations:
+      required: true
+  - type: textarea
+    id: attendu
+    attributes:
+      label: Ce que tu attendais, et ce qui s'est passé
+    validations:
+      required: true
+  - type: textarea
+    id: captures
+    attributes:
+      label: Captures d'écran
+      description: Glisse-les ici si tu en as.

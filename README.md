@@ -10,16 +10,23 @@ Carnet d'entraînement de musculation pour iPhone, construit autour de la métho
 [Installer](INSTALL.md) · [Fonctions](#fonctions) · [Nouveautés](CHANGELOG.md) · [Sécurité](SECURITY.md) · [Publier une version](RELEASING.md) · [Contribuer](#contribuer)
 
 <p align="center">
-  <img src="docs/captures/aujourdhui.jpg" width="190" alt="Aujourd'hui">
-  <img src="docs/captures/coach.jpg" width="190" alt="Coach">
-  <img src="docs/captures/progres.jpg" width="190" alt="Progrès">
-  <img src="docs/captures/rangs.jpg" width="190" alt="Rangs">
+  <img src="docs/captures/aujourdhui.jpg" width="160" alt="Aujourd'hui : la séance du jour, étape par étape, avec les muscles travaillés">
+  <img src="docs/captures/echauffement.jpg" width="160" alt="Échauffement libre : un chrono et des conseils">
+  <img src="docs/captures/coach.jpg" width="160" alt="Coach : série par série, avec l'animation de l'exercice">
 </p>
+<p align="center">
+  <img src="docs/captures/velo.jpg" width="160" alt="Vélo fractionné : minute forte, cœur qui bat">
+  <img src="docs/captures/calendrier.jpg" width="160" alt="Progrès : calendrier des séances et cardio de la semaine">
+  <img src="docs/captures/rangs.jpg" width="160" alt="Rangs : XP, niveaux et rangs illustrés">
+</p>
+
+<p align="center"><sub>Captures prises par le robot de test à chaque version (données fictives).</sub></p>
 
 ## Fonctions
 - **Langue** : français ou anglais, selon le téléphone.
-- **Aujourd'hui** : séance suivante dans la file (quel que soit le jour), en étapes (Force, supersets 3/7, classique), charges préremplies, résultat de chaque exercice (réussi, en partie, pas fait), remplacement ponctuel, reprise d'une séance commencée.
-- **Coach** : échauffement chronométré (« Fait » quand tu as fini), guide série par série, chrono de séance, minuteur façon Horloge (Pause, +15 s, Passer) avec décompte des 5 dernières secondes même écran verrouillé, réduction en mini-barre, Live Activity sur l'écran verrouillé, la Dynamic Island et en StandBy. Chaque série et chaque repos sont chronométrés.
+- **Aujourd'hui** : séance suivante dans la file (quel que soit le jour), en étapes (Force, supersets 3/7, classique, vélo) avec les muscles principaux de chacune, charges préremplies, résultat de chaque exercice (réussi, en partie, pas fait), remplacement ponctuel, reprise d'une séance commencée.
+- **Coach** : échauffement libre (chrono, conseillé 5 à 10 min, « Fait » quand tu as fini), « Nouveau record ! » dès la fin de l'étape, guide série par série, chrono de séance, minuteur façon Horloge (Pause, +15 s, Passer) avec décompte des 5 dernières secondes même écran verrouillé, réduction en mini-barre, Live Activity sur l'écran verrouillé, la Dynamic Island et en StandBy. Chaque série et chaque repos sont chronométrés.
+- **Vélo** : tranquille ou fractionné sur une seule page (minutes fortes en framboise), annonces vocales, cœur et poumons plutôt que muscles, entraînement « Vélo » à part dans Santé, calories, résistance et distance facultatives.
 - **Muscles** : animation de l'exercice et planche anatomique (homme ou femme) avec les portions travaillées.
 - **Reprise** : après une pause, choix de la séance et conseil de baisse des charges selon la durée de l'arrêt.
 - **Charges** : ressenti après chaque exercice ; l'app propose de monter ou de baisser seulement après plusieurs séances, et rien ne change sans accord.

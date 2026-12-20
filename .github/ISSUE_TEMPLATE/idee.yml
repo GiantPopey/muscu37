@@ -1,0 +1,17 @@
+name: Proposer une idée
+description: Une amélioration ou une nouvelle fonction.
+title: "Idée : "
+labels: [idée]
+body:
+  - type: textarea
+    id: besoin
+    attributes:
+      label: Le besoin
+      description: Ce que tu veux pouvoir faire, et pourquoi.
+    validations:
+      required: true
+  - type: textarea
+    id: idee
+    attributes:
+      label: Ton idée (facultatif)
+      description: Comment tu l'imagines à l'écran.
