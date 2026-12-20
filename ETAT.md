@@ -13,7 +13,7 @@ Mis à jour le 19/12/2026. À relire au début de chaque session de travail, et 
 - 2.9.2 : durée du vélo réglable (20/40/60 min, 6/8/10 répétitions), jackpot en fin de vélo, vélo sur une seule page (animation dans l'anneau du minuteur, écran framboise en minute forte, la fin du dernier minuteur valide l'étape), champs encadrés, ressenti au souffle.
 - 2.9.3 : suivi du vélo (courbe calories/résistance/durée/distance), distance, vélo coché à la main avec ses minutes, entraînement « Vélo » à part dans Santé, édition d'une séance adaptée au vélo, voix anglaise.
 - 2.9.4 : échauffement en chrono qui monte avec « Fait » (vibration à 5 min conseillées), temps noté dans la séance au-delà de 3 min ; réglage de durée retiré ; fin du vélo allégée (chiffres repliés), « Mise en route », cohérences relevées sur les captures (durée estimée, % fait, badge Force, mini-barre, calendrier, texte Santé, pluriels, détail « En partie ») ; vélo = cœur et poumons (pastille, fiche, cœur sur le croquis), noms simples des pectoraux.
-- 2.9.5 : « Nouveau record ! » en fin d'étape dans le coach, échauffement libre (chrono sans anneau, conseillé 5 à 10 min, aucun signal), vélo à son heure réelle dans Santé.
+- 2.9.5 : muscles principaux sous le titre de chaque étape, « Nouveau record ! » en fin d'étape dans le coach, échauffement libre (chrono sans anneau, conseillé 5 à 10 min, aucun signal), vélo à son heure réelle dans Santé.
 - Détail : CHANGELOG.md.
 
 ## Prochain lot (décidé le 18/12)

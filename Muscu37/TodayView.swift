@@ -518,6 +518,7 @@ struct StepCard: View {
     let day: Day
     let week: String
     let onResult: (String) -> Void
+    @State private var muscles = false
 
     var body: some View {
         let fmt = P.fmt(block, upper: day.upper, week: week)
@@ -530,6 +531,25 @@ struct StepCard: View {
                 Text(P.stepTitle(block, index: index)).sectionLabel()
                 Spacer()
                 status(done: done, skipped: skipped, all: res.count)
+            }
+            // Muscles principaux de l'étape, d'un coup d'œil avant le coach ; toucher : la planche de l'étape
+            let exs = block.ex.map { store.actual($0, d) }
+            let m = Anatomy.muscles(exs)
+            let fam = Anatomy.families(m.primary) + (Anatomy.cardio(exs) ? [L("Cœur et poumons")] : [])
+            if !fam.isEmpty {
+                Button { muscles = true } label: {
+                    HStack(spacing: 6) {
+                        Circle().fill(T.accent).frame(width: 6, height: 6)
+                        Text(fam.joined(separator: " · ")).font(.caption.weight(.bold)).lineLimit(1).minimumScaleFactor(0.8)
+                    }
+                }
+                .foregroundStyle(T.accent)
+                .accessibilityIdentifier("muscles-etape-\(index)")
+                .sheet(isPresented: $muscles) {
+                    MusclesDetailSheet(title: L("Muscles de l'étape"), subtitle: P.stepTitle(block, index: index),
+                                       primary: m.primary, support: m.support, cardio: Anatomy.cardio(exs))
+                    .environment(store)
+                }
             }
             VStack(spacing: 0) {
                 ForEach(block.ex, id: \.self) { x in
