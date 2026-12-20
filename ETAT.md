@@ -28,6 +28,7 @@ Mis à jour le 19/12/2026. À relire au début de chaque session de travail, et 
   - 2.10 (grill me d'abord) : sauvegarde automatique hebdomadaire et avant mise à jour, hors de l'app (dossier choisi une fois dans Fichiers).
   - Moins de code : découper Store.swift (1 200 lignes).
   - Plus tard (grill me) : récap du dimanche soir ; widget de série (déjà validé).
+  - Records du vélo (validé le 20/12) : distance et calories, contre les vélos précédents comparables ; seulement les jours où les chiffres sont notés. Détails à trancher avant de coder.
   - Sans code : 10 min de test sur l'iPhone pour fermer les vieilles erreurs ouvertes (2.4 à 2.8).
 - Widget de série sur l'écran d'accueil (lot séparé, risque App Group avec SideStore).
 - Vitrine du README (captures Aujourd'hui, Progrès, Rangs) : toutes les 2 semaines, seulement s'il y a eu une nouvelle version.
