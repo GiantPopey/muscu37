@@ -31,6 +31,7 @@ struct TodayView: View {
                     // Coach en route : la mini-barre du bas suffit, pas de deuxième carte
                     if !CoachEngine.shared.active, let o = store.openSession() { ongoing(o) }
                     hero(day: day, week: week, blocks: blocks, done: doneCount, saved: savedToday)
+                    if let l = store.doneLogs.last { lastLine(l) }
                     musclesRow(day: day, week: week, draft: draft,
                                done: doneCount == blocks.count || store.data.logs.contains { $0.day == dayId && $0.date == Store.today() })
                     Picker("Jour", selection: $dayId) {
@@ -303,6 +304,25 @@ struct TodayView: View {
         Haptics.success()
         dayId = store.nextDayId()
         CoachEngine.shared.ended = log
+    }
+}
+
+extension TodayView {
+    /// « Dernière : Bas B · hier · 6 étapes sur 6 » : rappelle où on en est, et pourquoi la carte propose cette séance
+    func lastLine(_ l: LogItem) -> some View {
+        let d = P.day(l.day)
+        let faites = Set(l.entries.filter { $0.result != "skip" }.compactMap(\.step)).count
+        let n = store.daysSinceLast() ?? 0
+        let quand = n == 0 ? L("aujourd'hui") : n == 1 ? L("hier") : String(localized: "il y a \(n) jours")
+        return Button { editLog = l } label: {
+            (Text("Dernière : ") + Text(d.titleL).foregroundColor(T.ink).bold()
+             + Text(" · \(quand) · ") + Text(String(localized: "\(faites) étapes sur \(d.blocks(l.week).count)")))
+                .font(.subheadline).foregroundStyle(T.sub)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 6).padding(.top, -6)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("derniere-seance")
     }
 }
 
@@ -618,7 +638,7 @@ struct ExerciseLine: View {
                 .accessibilityIdentifier("resultat-\(x)")
             Image(systemName: P.icon(real)).font(.title3).foregroundStyle(T.accent).frame(width: 28)
             VStack(alignment: .leading, spacing: 2) {
-                Text(P.name(real)).font(.subheadline.weight(.bold)).foregroundStyle(r?.state == "skip" ? T.sub : T.ink)
+                Text(P.name(real, fmt: fmt)).font(.subheadline.weight(.bold)).foregroundStyle(r?.state == "skip" ? T.sub : T.ink)
                 let n = note(r, last: last, swapped: real != x)
                 if !n.isEmpty {
                     Text(n).font(.caption).foregroundStyle(r?.state == "part" ? T.part : T.sub).lineLimit(3)

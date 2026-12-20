@@ -26,7 +26,7 @@ Mis à jour le 20/12/2026. À relire au début de chaque session de travail, et 
 
 ## Validé, pas encore fait
 - Revue du 19/12 (tout validé), par lots :
-  - 2.10 (publiée le 20/12, v2.10.0 ; 2.10.1 corrige le choix du dossier des copies ; 2.10.2 corrige les touchers rapides sur les bords du coach et ajoute l'audit des boutons au robot) : sauvegarde automatique (dossier choisi une fois dans Fichiers, iCloud Drive › Muscu37 conseillé ; copie silencieuse après chaque séance seulement ; 10 copies gardées ; « Restaurer une sauvegarde » avec confirmation), records du vélo (calories et distance, même type et même durée prévue, chiffres notés seulement, +30 XP), récap du dimanche à 19 h (désactivable, actif par défaut), Store.swift découpé en 4 fichiers.
+  - 2.10 (publiée le 20/12, v2.10.0 ; 2.10.1 corrige le choix du dossier des copies ; 2.10.2 corrige les touchers rapides et le glisser vers le bas du coach, ajoute deux vélos dans la bibliothèque, la ligne « Dernière » et l'audit des boutons au robot) : sauvegarde automatique (dossier choisi une fois dans Fichiers, iCloud Drive › Muscu37 conseillé ; copie silencieuse après chaque séance seulement ; 10 copies gardées ; « Restaurer une sauvegarde » avec confirmation), records du vélo (calories et distance, même type et même durée prévue, chiffres notés seulement, +30 XP), récap du dimanche à 19 h (désactivable, actif par défaut), Store.swift découpé en 4 fichiers.
   - Reporté : widget de série, mode sombre, personnages des rangs (versions suivantes) ; 2.11 : retour arrière simple et widget.
   - Sans code : 10 min de test sur l'iPhone pour fermer les vieilles erreurs ouvertes (2.4 à 2.8).
 - Widget de série sur l'écran d'accueil (lot séparé, risque App Group avec SideStore).

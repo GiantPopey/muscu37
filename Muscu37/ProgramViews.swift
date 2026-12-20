@@ -69,7 +69,7 @@ struct ProgramEditor: View {
                 }
             }
             .sheet(item: $adding) { t in
-                ExerciseLibrary(title: t.blockId == nil ? L("Nouvelle étape") : L("Ajouter au superset")) { x in
+                ExerciseLibrary(title: t.blockId == nil ? L("Nouvelle étape") : L("Ajouter au superset"), bikeTypes: t.blockId == nil) { x in
                     guard let i = di else { return }
                     if let id = t.blockId, let n = days[i].plan.firstIndex(where: { $0.id == id }) {
                         if days[i].plan[n].ex.count < 2 && !days[i].plan[n].ex.contains(x) { days[i].plan[n].ex.append(x) }
@@ -79,7 +79,7 @@ struct ProgramEditor: View {
                 }
                 .environment(store)
             }
-            .confirmationDialog("Ajouter « \(newStep.map(P.name) ?? "") »", isPresented: Binding(get: { newStep != nil }, set: { if !$0 { newStep = nil } }),
+            .confirmationDialog("Ajouter « \(newStep.map { P.name($0, fmt: "cardio") } ?? "") »", isPresented: Binding(get: { newStep != nil }, set: { if !$0 { newStep = nil } }),
                                 titleVisibility: .visible) {
                 Button("Pour la séance d'aujourd'hui seulement") { addStep(only: store.draftDate(dayId, store.week)) }
                 Button("Dans le programme") { addStep(only: nil) }
@@ -107,7 +107,7 @@ struct ProgramEditor: View {
 extension ProgramEditor {
     private func addStep(only: String?) {
         guard let x = newStep, let i = di else { return }
-        days[i].plan.append(Block(kind: .k37, ex: [x], only: only))
+        days[i].plan.append(P.newStep(x, only: only))
         newStep = nil
     }
 }
@@ -142,7 +142,7 @@ struct BlockEditorRow: View {
                         }
                     } else if block.fractionne {
                         Picker("Répétitions", selection: Binding(get: { block.intervals }, set: { block.sets = $0 })) {
-                            ForEach([6, 8, 10], id: \.self) { n in Text("\(n) × (1 min fort, 1 min facile)").tag(n) }
+                            ForEach([6, 8, 10], id: \.self) { n in Text("\(n) × (1 min fort, 1 min facile) · \(8 + 2 * n) min").tag(n) }
                         }
                     } else {
                         Picker("Durée", selection: $block.reps) {
@@ -171,7 +171,14 @@ struct BlockEditorRow: View {
                     .buttonStyle(.borderless)
                     .accessibilityLabel("Retirer \(P.name(x))")
                     Image(systemName: P.icon(x)).foregroundStyle(T.accent).frame(width: 26)
-                    Text(P.name(x)).font(.subheadline.bold())
+                    if block.kind == .cardio {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(P.name(x, fmt: block.fractionne ? "cardioF" : "cardio")).font(.subheadline.bold())
+                            Text(P.subtitle(block, fmt: "")).font(.caption).foregroundStyle(T.sub)
+                        }
+                    } else {
+                        Text(P.name(x)).font(.subheadline.bold())
+                    }
                 }
             }
             if block.ex.count < 2 {
@@ -191,6 +198,8 @@ struct ExerciseLibrary: View {
     @Environment(Store.self) private var store
     @Environment(\.dismiss) private var dismiss
     let title: String
+    /// Nouvelle étape : le vélo se propose en « tranquille » et « fractionné »
+    var bikeTypes = false
     let onPick: (String) -> Void
     @State private var query = ""
     @State private var group = L("Tous")
@@ -201,8 +210,12 @@ struct ExerciseLibrary: View {
         var ids: [String] = []
         for g in P.groups where group == L("Tous") || g.name == group { ids += g.ex }
         if group == L("Tous") || group == L("Mes exercices") { ids += store.data.customEx.keys.sorted() }
+        if bikeTypes, let i = ids.firstIndex(of: "velo") { ids.insert(P.veloF, at: i + 1) }
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()
-        return q.isEmpty ? ids : ids.filter { P.name($0).lowercased().contains(q) }
+        return q.isEmpty ? ids : ids.filter { label($0).lowercased().contains(q) }
+    }
+
+    private func label(_ x: String) -> String { bikeTypes ? P.name(x, fmt: "cardio") : P.name(x)
     }
 
     var body: some View {
@@ -230,7 +243,7 @@ struct ExerciseLibrary: View {
                             } label: {
                                 VStack(alignment: .leading, spacing: 8) {
                                     Image(systemName: P.icon(x)).font(.system(size: 28)).foregroundStyle(T.accent)
-                                    Text(P.name(x)).font(.footnote.bold()).foregroundStyle(T.ink)
+                                    Text(label(x)).font(.footnote.bold()).foregroundStyle(T.ink)
                                         .multilineTextAlignment(.leading).lineLimit(3)
                                     Spacer(minLength: 0)
                                 }

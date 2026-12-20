@@ -4,8 +4,13 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation
 Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec son empreinte SHA-256.
 
 ## [2.10.2] – 2026-12-20
+### Nouveautés
+- Bibliothèque › Cardio : « Vélo tranquille » et « Vélo fractionné ». Chacun crée une étape de cardio (minuteur, sans charge) ; le bouton « Cardio » de l'étape règle la durée (20, 40, 60 min) ou les répétitions (6, 8, 10, durée totale affichée) et les semaines.
+- Le vélo dit son type partout : « Vélo tranquille » / « Vélo fractionné », et sous la carte « 20 min · allure tranquille » ou « 6 × (1 min fort, 1 min facile) · 20 min » (au lieu de « Vélo · 20 min · fractionné »).
+- Aujourd'hui : ligne « Dernière : Bas B · hier · 6 étapes sur 6 » sous la carte de séance ; la toucher ouvre cette séance.
 ### Corrections
 - Coach : des touchers rapides alternés sur les bords (droite, gauche, droite…) ne sont plus perdus. Ils étaient comptés au lieu d'être mis en file : droite puis gauche s'annulaient, et un toucher sur la première ou la dernière page effaçait les suivants.
+- Ajouter le vélo depuis la bibliothèque créait une étape de musculation 3/7 (avec charges) au lieu d'une étape de cardio.
 - Coach : glisser vers le bas pour réduire le coach marche du premier coup. Le glissement était mesuré sur la page qui descend avec le doigt, donc compté à moitié : il fallait parfois glisser deux fois plus loin.
 ### Tests
 - Touchers alternés rapides sur les bords ; la barre réduite rouvre le coach.

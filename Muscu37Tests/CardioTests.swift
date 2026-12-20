@@ -113,4 +113,15 @@ final class CardioTests: XCTestCase {
         XCTAssertEqual(m.tranquille, 20)
         XCTAssertEqual(m.fractionne, 20, "la semaine d'avant ne compte pas")
     }
+
+    /// Bibliothèque : les deux vélos créent une étape de cardio du bon type ; un autre exercice reste une étape 3/7
+    func testNouvelleEtapeVelo() {
+        let t = P.newStep("velo", only: nil), f = P.newStep(P.veloF, only: "2026-12-21"), m = P.newStep("devInc", only: nil)
+        XCTAssertEqual(t.kind, .cardio); XCTAssertFalse(t.fractionne); XCTAssertEqual(t.ex, ["velo"])
+        XCTAssertEqual(f.kind, .cardio); XCTAssertTrue(f.fractionne); XCTAssertEqual(f.ex, ["velo"]); XCTAssertEqual(f.only, "2026-12-21")
+        XCTAssertEqual(m.kind, .k37)
+        XCTAssertEqual(P.minutes(f), 20, "6 répétitions : 4 + 12 + 4 min")
+        XCTAssertNotEqual(P.name("velo", fmt: "cardio"), P.name("velo", fmt: "cardioF"))
+        XCTAssertEqual(P.name("devInc", fmt: "37"), P.name("devInc"))
+    }
 }

@@ -112,4 +112,48 @@ final class AuditBoutonsTests: XCTestCase {
         aide.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()  // l'interrupteur, à droite de la ligne
         XCTAssertNotEqual(aide.value as? String, avant, "L'interrupteur de la bulle d'aide change")
     }
+
+    /// Bibliothèque : « Vélo tranquille » et « Vélo fractionné » créent chacun une étape de cardio, pas une étape 3/7
+    func testAjouterLesDeuxVelos() {
+        ouvrirReglages()
+        let modifier = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Modifier les séances'")).firstMatch
+        XCTAssertTrue(modifier.waitForExistence(timeout: 5))
+        modifier.tap()
+        XCTAssertTrue(app.navigationBars.buttons["Annuler"].waitForExistence(timeout: 5))
+        for (nom, detail) in [("Vélo tranquille", "allure tranquille"), ("Vélo fractionné", "1 min fort")] {
+            let etape = app.buttons["ajouter-etape"]
+            scrollTo(etape, max: 15)
+            etape.tap()
+            let cardio = app.scrollViews.buttons["Cardio"].firstMatch
+            XCTAssertTrue(cardio.waitForExistence(timeout: 5))
+            cardio.tap()
+            let tuile = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", nom)).firstMatch
+            XCTAssertTrue(tuile.waitForExistence(timeout: 5), "\(nom) dans la bibliothèque")
+            if nom == "Vélo tranquille" { shot("velo-a-bibliotheque") }
+            tuile.tap()
+            let programme = app.buttons["Dans le programme"].firstMatch
+            XCTAssertTrue(programme.waitForExistence(timeout: 5))
+            programme.tap()
+            // La nouvelle étape est la dernière, juste au-dessus de « Ajouter une étape » (le type exact est vérifié en test unitaire)
+            scrollTo(etape, max: 15)
+            XCTAssertTrue(app.staticTexts[nom].exists, "L'étape \(nom) est créée")
+            XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", detail)).firstMatch.exists, "\(nom) : étape de cardio")
+            shot("velo-b-etape-" + (nom == "Vélo tranquille" ? "tranquille" : "fractionne"))
+        }
+        app.navigationBars.buttons["Annuler"].firstMatch.tap()
+    }
+
+    /// « Dernière : … » sous la carte, et le toucher ouvre cette séance
+    func testLigneDerniereSeance() {
+        app.terminate()
+        app.launchArguments.append("-rangs-debloques")
+        app.launch()
+        let ligne = app.buttons["derniere-seance"]
+        XCTAssertTrue(ligne.waitForExistence(timeout: 8), "La ligne de la dernière séance s'affiche")
+        XCTAssertTrue(ligne.label.hasPrefix("Dernière"))
+        shot("derniere-01-ligne")
+        ligne.tap()
+        XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 5), "La séance s'ouvre")
+        shot("derniere-02-seance")
+    }
 }
