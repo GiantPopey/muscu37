@@ -3,6 +3,12 @@
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec son empreinte SHA-256.
 
+## [2.10.1] – 2026-12-20
+### Corrections
+- « Dossier des copies » ouvre bien le sélecteur de dossier (l'écran Profil avait déjà un sélecteur pour la photo, et un seul peut s'ouvrir par écran).
+### Tests
+- Le parcours robot « Sauvegarde et récap » ouvre et ferme le sélecteur de dossier.
+
 ## [2.10.0] – 2026-12-20
 ### Nouveautés
 - Sauvegarde automatique : après chaque séance enregistrée, une copie silencieuse de toutes les données va dans un dossier choisi une fois dans Fichiers (iCloud Drive › Muscu37 conseillé). Les 10 dernières copies sont gardées. Profil › « Restaurer une sauvegarde » liste les copies par date, avec confirmation avant de remplacer les données.
