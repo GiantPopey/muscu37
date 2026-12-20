@@ -174,14 +174,15 @@ struct BlockEditorRow: View {
                     if block.kind == .cardio {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(P.name(x, fmt: block.fractionne ? "cardioF" : "cardio")).font(.subheadline.bold())
-                            Text(P.subtitle(block, fmt: "")).font(.caption).foregroundStyle(T.sub)
+                            Text(P.subtitle(block, fmt: "")).font(.caption).foregroundStyle(T.sub).fixedSize(horizontal: false, vertical: true)
                         }
                     } else {
                         Text(P.name(x)).font(.subheadline.bold())
                     }
                 }
             }
-            if block.ex.count < 2 {
+            // Pas de superset avec le vélo
+            if block.ex.count < 2 && block.kind != .cardio {
                 Button(action: onAdd) {
                     Label(block.ex.isEmpty ? L("Choisir un exercice") : L("Ajouter un 2e exercice (superset)"), systemImage: "plus")
                         .font(.subheadline)

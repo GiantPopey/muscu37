@@ -311,12 +311,14 @@ extension TodayView {
     /// « Dernière : Bas B · hier · 6 étapes sur 6 » : rappelle où on en est, et pourquoi la carte propose cette séance
     func lastLine(_ l: LogItem) -> some View {
         let d = P.day(l.day)
-        let faites = Set(l.entries.filter { $0.result != "skip" }.compactMap(\.step)).count
+        // Étapes du programme faites (ni ajouts, ni numéros hors programme)
+        let total = d.blocks(l.week).count
+        let faites = Set(l.entries.filter { $0.result != "skip" && $0.extra != true }.compactMap(\.step).filter { $0 < total }).count
         let n = store.daysSinceLast() ?? 0
         let quand = n == 0 ? L("aujourd'hui") : n == 1 ? L("hier") : String(localized: "il y a \(n) jours")
         return Button { editLog = l } label: {
             (Text("Dernière : ") + Text(d.titleL).foregroundColor(T.ink).bold()
-             + Text(" · \(quand) · ") + Text(String(localized: "\(faites) étapes sur \(d.blocks(l.week).count)")))
+             + Text(" · \(quand) · ") + Text(String(localized: "\(faites) étapes sur \(total)")))
                 .font(.subheadline).foregroundStyle(T.sub)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 6).padding(.top, -6)
