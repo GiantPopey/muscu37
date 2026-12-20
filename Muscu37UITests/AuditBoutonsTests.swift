@@ -23,8 +23,6 @@ final class AuditBoutonsTests: XCTestCase {
         while !(e.exists && e.isHittable) && n < max { app.swipeUp(); n += 1 }
     }
 
-    private func any(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
-
     private func ouvrirReglages() {
         let profil = app.buttons["Profil"]
         XCTAssertTrue(profil.waitForExistence(timeout: 8))
@@ -44,12 +42,13 @@ final class AuditBoutonsTests: XCTestCase {
         shot("audit-01-niveau-rangs")
     }
 
-    /// La bulle « ? » ouvre le mémo de la méthode
+    /// Le « ? » de l'en-tête ouvre le mémo de la méthode
     func testMemoOuvreLaMethode() {
-        let memo = any("memo")
-        XCTAssertTrue(memo.waitForExistence(timeout: 8))
-        memo.tap()
-        XCTAssertTrue(app.staticTexts["La méthode 3/7"].waitForExistence(timeout: 5), "Le mémo s'ouvre")
+        let aide = app.buttons["aide"]
+        XCTAssertTrue(aide.waitForExistence(timeout: 8))
+        aide.tap()
+        let titre = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'méthode 3/7'")).firstMatch
+        XCTAssertTrue(titre.waitForExistence(timeout: 5), "Le mémo s'ouvre")
         shot("audit-02-memo")
     }
 
@@ -58,7 +57,9 @@ final class AuditBoutonsTests: XCTestCase {
         let onglet = app.buttons["Progrès"]
         XCTAssertTrue(onglet.waitForExistence(timeout: 8))
         onglet.tap()
-        let prec = app.buttons["cal-prec"], suiv = app.buttons["cal-suiv"], retour = app.buttons["cal-aujourdhui"]
+        // Le lien de retour est dans le bloc identifié « cal-date » : on le trouve par son texte
+        let prec = app.buttons["cal-prec"], suiv = app.buttons["cal-suiv"]
+        let retour = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Revenir à aujourd'")).firstMatch
         XCTAssertTrue(prec.waitForExistence(timeout: 5))
         XCTAssertFalse(retour.exists, "Sur la période actuelle, pas de lien de retour")
         prec.tap()
@@ -90,9 +91,11 @@ final class AuditBoutonsTests: XCTestCase {
         let modifier = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Modifier les séances'")).firstMatch
         XCTAssertTrue(modifier.waitForExistence(timeout: 5))
         modifier.tap()
+        // Liste paresseuse : le bouton n'existe qu'une fois affiché, en bas
         let etape = app.buttons["ajouter-etape"]
-        XCTAssertTrue(etape.waitForExistence(timeout: 5))
-        scrollTo(etape)
+        XCTAssertTrue(app.navigationBars.buttons["Annuler"].waitForExistence(timeout: 5))
+        scrollTo(etape, max: 15)
+        XCTAssertTrue(etape.exists)
         etape.tap()
         XCTAssertTrue(app.navigationBars["Nouvelle étape"].waitForExistence(timeout: 5), "La bibliothèque d'exercices s'ouvre")
         shot("audit-05-nouvelle-etape")

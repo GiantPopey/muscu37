@@ -8,6 +8,8 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 - Coach : des touchers rapides alternés sur les bords (droite, gauche, droite…) ne sont plus perdus. Ils étaient comptés au lieu d'être mis en file : droite puis gauche s'annulaient, et un toucher sur la première ou la dernière page effaçait les suivants.
 ### Tests
 - Touchers alternés rapides sur les bords ; la barre réduite rouvre le coach.
+### Documentation
+- INSTALL.md réécrit de bout en bout : PC (iTunes sous Windows, iloader), AltStore PAL et LocalDevVPN, SideStore HK et ses réglages (serveur Anisette n° 5), Muscu 3/7 (extensions, Santé, dossier des copies), mise à jour, réinstallation avec restauration, erreurs connues.
 - Audit des boutons : badge de niveau, bulle d'aide, calendrier (précédent, suivant, retour), absence, nouvelle étape, interrupteur de la bulle — chacun touché, son effet vérifié.
 
 ## [2.10.1] – 2026-12-20
