@@ -62,6 +62,8 @@
    Do instead: après publication, télécharger par l'API REST, `sha256sum -c`, vérifier 2 `_CodeSignature/CodeResources`.
 
 ## Shell & Command Reliability
+0. **[2026-12-21] Captures de référence pour une maquette sans gaspiller de Mac**
+   Do instead: branche tmp/ partant de main (version déjà publiée, donc rien n'est publié), un seul test de captures, livraison.yml limité à ce test, puis Run workflow › etape = parcours (≈ 8 min).
 1. **[2026-12-18] Sons générés par ElevenLabs (connecteur)**
    Do instead: `creative_list_voices` (languages fr) → `creative_generate_speech` (eleven_v4, generations_count 1, même flow_id) ; ~50-90 crédits par courte phrase ; télécharger le `preview_url` par curl (domaine elevenlabsusercontent.com autorisé) ; ffmpeg : couper les blancs, `loudnorm` −16 LUFS, vérifier chaque fichier (un clip court peut rester trop bas : corriger au volume + alimiter).
 2. **[2026-12-14] GraphQL bloqué (`gh release download`, `gh pr` : 403)**

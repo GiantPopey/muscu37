@@ -37,6 +37,18 @@ enum Tempo {
         UserDefaults.standard.removeObject(forKey: "tempoAdj")
     }
 
+    /// Un seul exercice : il repart du tempo de sa partie du corps (`depart`), puis réapprend
+    static func reinitialiser(_ x: String) {
+        var e = echantillons(); e[x] = nil
+        UserDefaults.standard.set(e, forKey: cle)
+    }
+
+    /// Tempo d'un exercice s'il oubliait ses propres séries
+    static func depart(_ x: String, _ e: [String: [Double]] = echantillons()) -> Double {
+        var e = e; e[x] = nil
+        return secondes(x, e)
+    }
+
     /// Partie du corps de l'exercice (haut, bas ou abdos), pour le tempo de départ d'un exercice nouveau
     static func famille(_ x: String) -> [String] {
         guard let i = P.groups.firstIndex(where: { $0.ex.contains(x) }) else { return [] }

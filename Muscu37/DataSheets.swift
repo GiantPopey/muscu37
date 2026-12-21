@@ -20,6 +20,14 @@ struct ResetSheet: View {
                         .disabled(picked.isEmpty)
                         .accessibilityIdentifier("effacer-selection")
                 }
+                Section {
+                    NavigationLink { TempoExercicesView() } label: {
+                        Label { Text("Tempo d'un exercice").foregroundStyle(T.ink) } icon: { Image(systemName: "metronome.fill").foregroundStyle(T.accent) }
+                    }
+                    .accessibilityIdentifier("tempo-exercice")
+                } footer: {
+                    Text("Remet un seul exercice à son tempo de départ ; le reste ne change pas.")
+                }
             }
             .navigationTitle("Réinitialiser")
             .navigationBarTitleDisplayMode(.inline)
@@ -52,7 +60,7 @@ struct ExportSheet: View {
                 Section {
                     ForEach(DataPart.exportable) { p in PartRow(part: p, picked: $picked) }
                 } footer: {
-                    Text("La sauvegarde se réimporte dans l'app (Progrès › Sauvegarde) ou dans la version web.")
+                    Text("La sauvegarde se réimporte dans l'app (Profil › Mes données) ou dans la version web.")
                 }
                 Section {
                     ShareLink(item: store.exportJSON(picked)) {
@@ -74,10 +82,51 @@ private struct PartRow: View {
     @Binding var picked: Set<DataPart>
     var body: some View {
         Toggle(isOn: Binding(get: { picked.contains(part) }, set: { on in if on { picked.insert(part) } else { picked.remove(part) } })) {
-            Label { Text(part.title).foregroundStyle(T.ink) } icon: { Image(systemName: part.icon).foregroundStyle(T.accent) }
+            Label {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(part.title).foregroundStyle(T.ink)
+                    if let d = part.detail { Text(d).font(.footnote).foregroundStyle(.secondary) }
+                }
+            } icon: { Image(systemName: part.icon).foregroundStyle(T.accent) }
         }
         .tint(T.accent)
         .accessibilityIdentifier("donnees-" + part.rawValue)
+    }
+}
+
+/// Réinitialiser › Tempo d'un exercice : les exercices déjà mesurés en 3/7, chacun remis à zéro après confirmation
+struct TempoExercicesView: View {
+    @State private var e = Tempo.echantillons()
+    @State private var choisi: String?
+
+    var body: some View {
+        let xs = e.keys.sorted { P.name($0).localizedCompare(P.name($1)) == .orderedAscending }
+        List {
+            Section {
+                ForEach(xs, id: \.self) { x in
+                    Button { choisi = x } label: {
+                        LabeledContent(P.name(x), value: String(localized: "\(nf(Tempo.secondes(x, e, ajuste: 0))) s/rép."))
+                            .foregroundStyle(T.ink)
+                    }
+                    .accessibilityIdentifier("tempo-\(x)")
+                }
+            } footer: {
+                Text(xs.isEmpty ? String(localized: "Aucun exercice mesuré pour l'instant : le tempo s'apprend pendant les séries automatiques en 3/7.")
+                     : String(localized: "Touche un exercice pour remettre son tempo à zéro : il repart du tempo de sa partie du corps (haut, bas ou abdos), puis réapprend avec tes séries."))
+            }
+        }
+        .navigationTitle("Tempo d'un exercice")
+        .navigationBarTitleDisplayMode(.inline)
+        .alert(String(localized: "Réinitialiser le tempo de \(P.name(choisi ?? xs.first ?? P.veloF)) ?"),
+               isPresented: Binding(get: { choisi != nil }, set: { if !$0 { choisi = nil } })) {
+            Button("Réinitialiser", role: .destructive) {
+                if let x = choisi { Tempo.reinitialiser(x); e = Tempo.echantillons() }
+                choisi = nil
+            }
+            Button("Annuler", role: .cancel) { choisi = nil }
+        } message: {
+            Text(String(localized: "Il repart de \(nf(Tempo.depart(choisi ?? P.veloF, e))) s par répétition. Les autres exercices ne changent pas."))
+        }
     }
 }
 

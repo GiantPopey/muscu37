@@ -258,6 +258,7 @@ final class AuditBoutonsTests: XCTestCase {
         XCTAssertFalse(effacer.isEnabled, "Rien de coché : rien à effacer")
         app.switches["donnees-rappels"].coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
         XCTAssertTrue(effacer.isEnabled)
+        scrollTo(effacer)
         effacer.tap()
         XCTAssertTrue(app.alerts.buttons["Effacer"].waitForExistence(timeout: 5), "Confirmation avant d'effacer")
         shot("audit2-07-effacer-confirmation")

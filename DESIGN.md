@@ -66,3 +66,10 @@ Repris d'Anti-UI Slop (Uizze, MIT/Apache-2.0), points utiles pour une app SwiftU
 - **Natif d'abord** : pile de navigation, barre d'onglets, feuilles, menus et alertes système ; geste de retour par balayage et zones sûres préservés ; clavier pris en compte.
 - **Textes longs** : noms d'exercices, e-mails et valeurs longues restent lisibles sur le plus petit iPhone.
 - **Vérification** : je regarde moi-même le rendu (captures du parcours de test, planches zoomées) avant de livrer ; un problème non résolu est signalé, jamais présenté comme réussi.
+
+## Retirer / ajouter un exercice (2.12)
+- Même question partout que l'ajout d'étape : « Pour la séance d'aujourd'hui seulement » / « Dans le programme » (confirmationDialog).
+- Au programme : glisser une rangée vers la gauche → « Tempo » gris (exercice 3/7 déjà mesuré) et « Retirer » framboise, 74 pt chacun, jusqu'au bord de la carte.
+- Étape changée pour aujourd'hui : pastille « Modifiée aujourd'hui » (framboise sur rose) à côté du titre ; la toucher → « Remettre l'étape comme au programme ? ». Dans Modifier : exercice barré gris + ↺.
+- Tempo d'un exercice : Réinitialiser › « Tempo d'un exercice » (liste, s/rép. à droite) ; feuille Résultat : « Tempo appris : x s/rép. · Réinitialiser » sous le sous-titre.
+- Exporter / Réinitialiser : « Séances, charges et XP » avec « Tempo appris compris » en dessous ; ligne « Réglages » (engrenage) « Sons, relances, séries auto… ».

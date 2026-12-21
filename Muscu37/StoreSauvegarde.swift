@@ -11,7 +11,8 @@ extension Store {
                            customEx: parts.contains(.programme) ? data.customEx : nil,
                            program: parts.contains(.programme) ? data.program : nil,
                            absences: parts.contains(.absences) ? data.absences : nil,
-                           tempo: parts.contains(.seances) ? Tempo.echantillons() : nil)
+                           tempo: parts.contains(.seances) ? Tempo.echantillons() : nil,
+                           reglages: parts.contains(.reglages) ? Reglages.lire() : nil)
         guard let d = try? JSONEncoder().encode(e) else { return "{}" }
         return String(decoding: d, as: UTF8.self)
     }
@@ -60,7 +61,9 @@ extension Store {
     func restore(_ f: DataFile) {
         data = f
         if let t = f.tempo { Tempo.remplacer(t) }
+        if let r = f.reglages { appliquerReglages(r) }
         data.tempo = nil
+        data.reglages = nil
         save()
         applyProgram()
         RappelPlanner.reschedule(data.rappels)
@@ -99,6 +102,7 @@ extension Store {
             for (x, v) in Tempo.nettoyer(t) where local[x] == nil { local[x] = v }
             Tempo.remplacer(local)
         }
+        if let r = e.reglages { appliquerReglages(r) }
         if let p = e.program, p.count == P.defaultDays.count,
            p.allSatisfy({ d in P.defaultDays.contains { $0.id == d.id } && d.plan.count <= 20 && d.plan.allSatisfy { $0.ex.allSatisfy(P.known) } }) {
             data.program = p
@@ -106,5 +110,12 @@ extension Store {
         }
         save()
         return logs.count
+    }
+
+    /// Réglages repris d'une copie ou d'un import : les notifications qui en dépendent sont reprogrammées
+    func appliquerReglages(_ r: [String: Reglages.Valeur]) {
+        Reglages.appliquer(r)
+        Relances.reschedule(self)
+        Recap.reschedule(self)
     }
 }

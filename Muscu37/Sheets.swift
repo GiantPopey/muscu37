@@ -20,6 +20,7 @@ struct ResultSheet: View {
     @State private var feel: Int?
     @State private var pickSwap = false
     @State private var loaded = false
+    @State private var tempoReset = false
     /// Vélo coché sans le coach : durée (prévue par défaut), calories, résistance, distance
     @State private var cardio = ExRes(state: "ok")
 
@@ -45,6 +46,15 @@ struct ResultSheet: View {
                         Text(isCardio ? "Étape \(target.block + 1) · \(P.subtitle(block!, fmt: fmt))"
                              : "Étape \(target.block + 1) · \(P.fmtLabel(fmt)) · \(nf(d.kg[key] ?? store.startKg(real, fmt) ?? 0)) kg")
                             .font(.subheadline).foregroundStyle(T.sub)
+                        // Séries automatiques : le tempo appris de l'exercice, et de quoi le remettre à zéro
+                        if fmt == "37" && Tempo.connu(real) {
+                            HStack(spacing: 4) {
+                                Text("Tempo appris : \(nf(Tempo.secondes(real, ajuste: 0))) s/rép. ·").foregroundStyle(T.sub)
+                                Button("Réinitialiser") { tempoReset = true }.fontWeight(.semibold).foregroundStyle(T.accent)
+                                    .accessibilityIdentifier("resultat-tempo")
+                            }
+                            .font(.subheadline).padding(.top, 4)
+                        }
                     }
                     option("ok", isCardio ? L("Fait") : L("Toutes les séries réussies"), isCardio ? L("Jusqu'au bout") : fmt == "37" ? L("3-4-5-6-7 sur les 2 cycles") : L("Toutes les séries prévues"))
                     option("part", L("En partie"), isCardio ? L("Arrêté avant la fin : note tes minutes") : L("Tu indiques où tu t'es arrêté"))
@@ -93,6 +103,12 @@ struct ResultSheet: View {
                         }
                     }
                 }
+            }
+            .alert(String(localized: "Réinitialiser le tempo de \(P.name(real)) ?"), isPresented: $tempoReset) {
+                Button("Réinitialiser", role: .destructive) { Tempo.reinitialiser(real) }
+                Button("Annuler", role: .cancel) {}
+            } message: {
+                Text(String(localized: "Il repart de \(nf(Tempo.depart(real))) s par répétition. Les autres exercices ne changent pas."))
             }
             .sheet(isPresented: $pickSwap) {
                 ExerciseLibrary(title: L("Remplacer pour cette séance")) { x in
