@@ -67,6 +67,10 @@ final class SeriesAutoTests: XCTestCase {
         shot("auto-05-arreter")
         app.alerts.buttons["Reprendre la série"].firstMatch.tap()
         XCTAssertTrue(arreter.waitForNonExistence(timeout: 3), "L'alerte est fermée avant de toucher « Auto »")
+        // La série était en pause pendant l'alerte : elle reprend après le décompte de 3 s (touché pour partir tout de suite)
+        let reprise = app.staticTexts["decompte-depart"].firstMatch
+        XCTAssertTrue(reprise.waitForExistence(timeout: 3), "« Reprendre la série » relance par le décompte")
+        reprise.tap()
 
         // Couper « Auto » : retour au « Fait » habituel
         let sw = app.switches["auto-coach"]

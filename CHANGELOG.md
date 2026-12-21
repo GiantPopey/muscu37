@@ -13,6 +13,7 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 - Réinitialiser « Séances, charges et XP » efface aussi le tempo appris (« Tempo appris compris », comme dans l'export).
 - Réglages › Échauffement et séance : « Réinitialiser le tempo appris » (avec confirmation) remet tous les exercices à 4 s par répétition et le réglage « − / + » à zéro ; l'étalonnage est reproposé.
 ### Corrections
+- Séries automatiques : « Je n'y arrive plus » met la série en pause pendant la question ; avant, elle continuait derrière l'alerte et pouvait passer au repos. « Reprendre la série » repart avec le décompte de 3 s.
 - Exporter : l'import se trouve dans Profil › Mes données (le texte indiquait Progrès).
 - Chaîne de livraison : un rapport vide n'empêche plus l'envoi des captures du robot.
 - Le bord droit du coach ne compte plus comme série chronométrée (il faussait le tempo).

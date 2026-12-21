@@ -146,7 +146,11 @@ struct CoachView: View {
                 // Série automatique : « Je n'y arrive plus » et « +5 s » au-dessus de « Série finie »
                 if s?.work == true && (engine.autoWork || (engine.leadIn != nil && !engine.calibWait && s?.reps != nil && auto37)) {
                     HStack(spacing: 10) {
-                        Button("Je n'y arrive plus") { confirmStop = true }
+                        // La série s'arrête le temps de répondre (sinon elle continue et passe au repos derrière l'alerte)
+                        Button("Je n'y arrive plus") {
+                            if engine.autoWork && engine.paused == nil { engine.togglePause() }
+                            confirmStop = true
+                        }
                             .accessibilityIdentifier("je-n-y-arrive-plus")
                         Button("+5 s") { engine.addTime(5) }
                             .accessibilityIdentifier("plus-5")
@@ -191,7 +195,7 @@ struct CoachView: View {
         }
         .alert("Arrêter l'étape ici ?", isPresented: $confirmStop) {
             Button("Arrêter l'étape", role: .destructive) { engine.stopStep() }
-            Button("Reprendre la série", role: .cancel) {}
+            Button("Reprendre la série", role: .cancel) { if engine.autoWork && engine.paused != nil { engine.togglePause() } }
         } message: {
             Text("Les séries restantes de l'étape seront notées « En partie », et la charge ne montera pas la prochaine fois.")
         }
