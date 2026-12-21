@@ -92,7 +92,7 @@ final class SeriesAutoTests: XCTestCase {
         shot("auto-07-reglage")
 
         // « − / + » puis « Réinitialiser le tempo appris » : Annuler ne change rien, Réinitialiser remet 4 s
-        let tempo = { (v: String) in app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", v)).firstMatch }
+        let tempo = { (v: String) in self.app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", v)).firstMatch }
         XCTAssertTrue(tempo("4 s/rép.").waitForExistence(timeout: 5))
         app.steppers["reglage-tempo"].buttons.element(boundBy: 1).tap()
         XCTAssertTrue(tempo("4,5 s/rép.").waitForExistence(timeout: 5))
