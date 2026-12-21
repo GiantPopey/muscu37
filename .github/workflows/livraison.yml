@@ -253,6 +253,8 @@ jobs:
           # Rapports de ce build seulement : on vide d'abord les anciens (une release GitHub garde au plus 1000 fichiers)
           rid=$(gh api "repos/$REPO/releases/tags/tests" -q .id)
           gh api --paginate "repos/$REPO/releases/$rid/assets?per_page=100" -q '.[].id' | while read a; do gh api -X DELETE "repos/$REPO/releases/assets/$a" >/dev/null || true; done
+          # Un fichier vide fait refuser tout l'envoi (HTTP 400) : on les retire
+          find out -type f -empty -delete
           cd out && gh release upload tests ./* --repo "$REPO" --clobber
       - name: Résultat
         run: exit "${STATUS:-1}"
