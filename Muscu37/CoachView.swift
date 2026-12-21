@@ -48,16 +48,22 @@ struct CoachView: View {
                         Text(engine.free ? String(localized: "Minuteur") : (engine.inWarmup ? String(localized: "Échauffement") : String(localized: "Étape \(engine.blockIndex + 1) · \(min(engine.at + 1, engine.steps.count))/\(engine.steps.count)")))
                             .sectionLabel(engine.hot ? .white : T.sub)
                             .lineLimit(1).minimumScaleFactor(0.7)
-                        if !engine.free { SessionClock(dayId: engine.dayId, week: engine.week, tint: engine.hot ? .white : T.sub) }
+                        if !engine.free { SessionClock(dayId: engine.dayId, week: engine.week, tint: engine.hot ? .white : T.sub).lineLimit(1).fixedSize() }
                     }
+                    .layoutPriority(1)
                     Spacer()
                     if has37 {
-                        Toggle(isOn: $auto37) { Text("Auto").font(.subheadline.weight(.heavy)) }
-                            .toggleStyle(.switch).tint(T.accent).fixedSize()
-                            .padding(.leading, 12).padding(.trailing, 6).frame(height: 44)
-                            .background(Capsule().fill(T.card))
-                            .onChange(of: auto37) { engine.autoChanged() }
-                            .accessibilityIdentifier("auto-coach")
+                        // Interrupteur compact : l'en-tête garde la place pour l'étape et le chrono
+                        HStack(spacing: 2) {
+                            Text("Auto").font(.caption.weight(.heavy)).foregroundStyle(T.ink)
+                            Toggle("Auto", isOn: $auto37).labelsHidden().tint(T.accent)
+                                .scaleEffect(0.78).frame(width: 44)
+                                .accessibilityIdentifier("auto-coach")
+                        }
+                        .padding(.leading, 10).padding(.trailing, 2).frame(height: 44)
+                        .background(Capsule().fill(T.card))
+                        .fixedSize()
+                        .onChange(of: auto37) { engine.autoChanged() }
                     }
                     Button { showMemo = true } label: {
                         Text("?").font(.title3.weight(.heavy)).frame(width: 44, height: 44).background(Circle().fill(T.card))
@@ -66,7 +72,7 @@ struct CoachView: View {
                     .accessibilityLabel("Mémo de la méthode")
                     if !engine.free {
                         Button(has37 ? String(localized: "Fin") : String(localized: "Terminer")) { showEnd = true }
-                            .font(.subheadline.weight(.heavy))
+                            .font(.subheadline.weight(.heavy)).lineLimit(1).fixedSize()
                             .padding(.horizontal, 12).frame(height: 44)
                             .background(Capsule().fill(T.card))
                             .foregroundStyle(T.accent)
@@ -163,7 +169,7 @@ struct CoachView: View {
                          : engine.step?.isSegment == true ? (engine.nextWork == nil ? String(localized: "Terminer le vélo") : String(localized: "Passer"))
                          : (engine.isRest ? String(localized: "Passer le repos") : String(localized: "Fait")))
                 }
-                .buttonStyle(PrimaryButton(color: engine.calibWait ? Color(hex: 0xC9C9C5) : (engine.isRest ? T.ink : T.accent)))
+                .buttonStyle(PrimaryButton(color: engine.calibWait || engine.leadIn != nil ? Color(hex: 0xC9C9C5) : (engine.isRest ? T.ink : T.accent)))
                 .disabled(engine.calibWait || engine.leadIn != nil)
                 .padding(.horizontal, 20)
                 .padding(.bottom, 12)
@@ -183,7 +189,7 @@ struct CoachView: View {
         .sheet(item: Binding(get: { muscles.map { SkinID(id: $0) } }, set: { muscles = $0?.id })) { m in
             MuscleSheet(ex: m.id).environment(store)
         }
-        .confirmationDialog("Arrêter l'étape ici ?", isPresented: $confirmStop, titleVisibility: .visible) {
+        .alert("Arrêter l'étape ici ?", isPresented: $confirmStop) {
             Button("Arrêter l'étape", role: .destructive) { engine.stopStep() }
             Button("Reprendre la série", role: .cancel) {}
         } message: {
@@ -398,7 +404,7 @@ struct CoachView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Série d'étalonnage · facultative").sectionLabel(T.accent)
             (Text("Exercice nouveau : touche ") + Text("Démarrer").bold() + Text(", fais tes répétitions à ton rythme, puis ") + Text("Fait").bold() + Text("."))
-                .font(.subheadline)
+                .font(.subheadline).fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 8) {
                 Button("Démarrer") { engine.calibStart() }
                     .buttonStyle(PillButton(fill: T.accent, ink: .white))

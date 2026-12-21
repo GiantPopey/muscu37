@@ -62,14 +62,14 @@ final class SeriesAutoTests: XCTestCase {
 
         // « Je n'y arrive plus » : confirmation, puis on reprend
         app.buttons["je-n-y-arrive-plus"].tap()
-        let arreter = app.buttons["Arrêter l'étape"]
+        let arreter = app.alerts.buttons["Arrêter l'étape"]
         XCTAssertTrue(arreter.waitForExistence(timeout: 3), "Confirmation avant d'arrêter l'étape")
         shot("auto-05-arreter")
-        app.buttons["Reprendre la série"].firstMatch.tap()
+        app.alerts.buttons["Reprendre la série"].firstMatch.tap()
 
         // Couper « Auto » : retour au « Fait » habituel
         let sw = app.switches["auto-coach"]
-        sw.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)).tap()
+        sw.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5)).tap()
         XCTAssertTrue(app.buttons["fait"].waitForExistence(timeout: 3), "Auto coupé : « Fait » à chaque série")
         XCTAssertFalse(app.buttons["serie-finie"].exists)
         shot("auto-06-manuel")
