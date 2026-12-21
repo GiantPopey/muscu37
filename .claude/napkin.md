@@ -8,21 +8,23 @@
 - No secrets, tokens or personal data: this repository is public.
 
 ## User Directives (Highest Priority)
-1. **[2026-12-19] Un seul envoi par lot ; bilan des tests à la prochaine évolution**
+1. **[2026-12-20] Rappels à chaque livraison**
+   Do instead: à chaque livraison (IPA envoyée), relire « À rappeler à Yen à chaque livraison » dans RAPPELS.md et lui rappeler chaque point non réglé ; ne plus proposer la roue dentée des réglages (abandonnée).
+2. **[2026-12-19] Un seul envoi par lot ; bilan des tests à la prochaine évolution**
    Do instead: travailler en local, pousser une fois le lot prêt (ou pour des captures demandées) ; jamais pendant des tests en cours ; documents à jour AVANT le « Build ». Annulation automatique gardée. Au prochain lot : bilan (envois, tests annulés, minutes de Mac perdues).
-2. **[2026-12-18] Le minimum de code, à chaque lot (« ponytail »)**
+3. **[2026-12-18] Le minimum de code, à chaque lot (« ponytail »)**
    Do instead: charger la compétence ponytail avant d'écrire une ligne ; réutiliser l'existant, supprimer avant d'ajouter, rien « pour plus tard ». Toute PR qui fait grossir le code dit pourquoi ; le message de livraison donne les lignes avant/après. Pas de plafond bloquant.
-3. **[2026-12-18] Pas de « Build » sans documents à jour**
+4. **[2026-12-18] Pas de « Build » sans documents à jour**
    Do instead: avant chaque fusion, mettre à jour ETAT.md, DESIGN.md (si l'interface change), ce napkin (leçons du lot) et RAPPELS.md ; la revue code-review-and-quality le vérifie.
-4. **[2026-12-16] « Build » = autorisation complète**
+5. **[2026-12-16] « Build » = autorisation complète**
    Do instead: push, PR, fusion « merge commit » titrée « chore: fusion de … » dès que les tests passent, publication automatique. Avant « Build » : branches + PR brouillon pour tester seulement. Branches jamais supprimées ; main jamais supprimée ni réécrite.
-5. **[2026-12-17] Aucun prénom ni nom dans les titres de livraison**
+6. **[2026-12-17] Aucun prénom ni nom dans les titres de livraison**
    Do instead: commits Conventional Commits en français (auteur « Yen » / yen@users.noreply.github.com, refusé par le hook s'il apparaît dans le titre) ; idem PR, branches, versions.
-6. **[2026-12-14] Rappels et « grill me »**
+7. **[2026-12-14] Rappels et « grill me »**
    Do instead: lire RAPPELS.md en début de session ; proposer « grill me » avant toute grosse fonctionnalité ; après chaque installation, demander comment se sont passées les erreurs ouvertes.
-7. **[2026-12-17] Chiffres d'attente après chaque build**
+8. **[2026-12-17] Chiffres d'attente après chaque build**
    Do instead: tableau attente/durée par job (job « temps ») + total dans le message de livraison.
-8. **[2026-12-14] Charges = conseils ; langue = celle du téléphone**
+9. **[2026-12-14] Charges = conseils ; langue = celle du téléphone**
    Do instead: ne jamais changer une charge sans accord ; toute chaîne passe par Localizable.strings (Int → %lld, String → %@), `verifier_traductions.py --strict`.
 
 ## Images : à relire avant chaque modification ou aperçu d'image
