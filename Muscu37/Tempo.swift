@@ -2,7 +2,7 @@ import Foundation
 
 /// Séries automatiques en 3/7 : tempo appris (secondes par répétition), exercice par exercice.
 /// Échantillon = durée d'une série / répétitions, ramené à la série de 3 (chaque série suivante compte 5 % de plus).
-/// shortcut: rangé dans UserDefaults, pas dans la sauvegarde ; se réapprend en une séance après une réinstallation.
+/// Rangé dans UserDefaults ; copié dans les sauvegardes automatiques et l'export (champ « tempo »).
 enum Tempo {
     static let defaut = 4.0
     private static let cle = "tempo37"
@@ -19,6 +19,32 @@ enum Tempo {
         d.dictionary(forKey: cle) as? [String: [Double]] ?? [:]
     }
 
+    /// Copie ou import : identifiants valides, valeurs plausibles, 30 dernières par exercice
+    static func nettoyer(_ t: [String: [Double]]) -> [String: [Double]] {
+        var r: [String: [Double]] = [:]
+        for (x, v) in t where P.validId(x) && r.count < 300 {
+            let ok = v.filter { (1.2...10).contains($0) }.suffix(garde)
+            if !ok.isEmpty { r[x] = Array(ok) }
+        }
+        return r
+    }
+
+    static func remplacer(_ t: [String: [Double]]) { UserDefaults.standard.set(nettoyer(t), forKey: cle) }
+
+    /// « Réinitialiser le tempo appris » : tout repart de 4 s, réglage − / + compris
+    static func reinitialiser() {
+        UserDefaults.standard.removeObject(forKey: cle)
+        UserDefaults.standard.removeObject(forKey: "tempoAdj")
+    }
+
+    /// Partie du corps de l'exercice (haut, bas ou abdos), pour le tempo de départ d'un exercice nouveau
+    static func famille(_ x: String) -> [String] {
+        guard let i = P.groups.firstIndex(where: { $0.ex.contains(x) }) else { return [] }
+        let parts = [0...3, 4...4, 5...5]   // Pecs, Dos, Épaules, Bras | Jambes | Abdos
+        guard let r = parts.first(where: { $0.contains(i) }) else { return [] }
+        return r.flatMap { P.groups[$0].ex }
+    }
+
     /// L'exercice a déjà été chronométré (sinon : série d'étalonnage proposée)
     static func connu(_ x: String) -> Bool { !(echantillons()[x] ?? []).isEmpty }
 
@@ -28,9 +54,10 @@ enum Tempo {
         return s.count % 2 == 0 ? (s[m - 1] + s[m]) / 2 : s[m]
     }
 
-    /// Tempo de l'exercice : le sien, sinon la moyenne de tous les exercices en 3/7, sinon 4 s ; plus le réglage
+    /// Tempo de l'exercice : le sien, sinon celui de sa partie du corps, sinon celui de tous les exercices en 3/7, sinon 4 s ; plus le réglage
     static func secondes(_ x: String, _ e: [String: [Double]] = echantillons(), ajuste a: Double = ajuste) -> Double {
-        let base = median(e[x] ?? []) ?? median(e.values.flatMap { $0 }) ?? defaut
+        let base = median(e[x] ?? []) ?? median(famille(x).flatMap { e[$0] ?? [] })
+            ?? median(e.values.flatMap { $0 }) ?? defaut
         return min(max(base + a, 1.5), 8)
     }
 

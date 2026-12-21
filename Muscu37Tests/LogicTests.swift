@@ -1157,7 +1157,12 @@ final class RangsDeTestTests: XCTestCase {
         XCTAssertEqual(Tempo.secondes("curlBarre", e, ajuste: 0), 4)
         Tempo.noter("curlBarre", secondes: 9, reps: 3, dans: &e)                     // 3 s/rép.
         XCTAssertEqual(Tempo.secondes("curlBarre", e, ajuste: 0), 3, accuracy: 0.001)
-        XCTAssertEqual(Tempo.secondes("poulPecs", e, ajuste: 0), 3, accuracy: 0.001, "exercice nouveau : tempo de tous")
+        XCTAssertEqual(Tempo.secondes("poulPecs", e, ajuste: 0), 3, accuracy: 0.001, "exercice nouveau : tempo du haut du corps")
+        Tempo.noter("squat", secondes: 15, reps: 3, dans: &e)                        // 5 s/rép. au bas du corps
+        XCTAssertEqual(Tempo.secondes("legExt", e, ajuste: 0), 5, accuracy: 0.001, "exercice nouveau du bas : tempo du bas")
+        XCTAssertEqual(Tempo.secondes("poulPecs", e, ajuste: 0), 3, accuracy: 0.001, "le bas ne compte pas pour le haut")
+        XCTAssertEqual(Tempo.secondes("releves", e, ajuste: 0), 4, accuracy: 0.001, "abdos sans série : tempo de tous")
+        e["squat"] = nil
         XCTAssertEqual(Tempo.secondes("curlBarre", e, ajuste: 0.5), 3.5, accuracy: 0.001)
         XCTAssertEqual(Tempo.duree("curlBarre", reps: 5, e, ajuste: 0), 5 * 3 * 1.05 * 1.05, accuracy: 0.001)
         Tempo.noter("curlBarre", secondes: 2, reps: 7, dans: &e)                     // trop rapide : écarté
@@ -1167,6 +1172,26 @@ final class RangsDeTestTests: XCTestCase {
         XCTAssertEqual(e["curlBarre"]?.count, 30)
         XCTAssertEqual(Tempo.secondes("curlBarre", e, ajuste: 0), 4, accuracy: 0.001)
         XCTAssertEqual(Tempo.secondes("curlBarre", e, ajuste: 9), 8, "borné à 8 s")
+    }
+
+    /// Tempo appris : copié dans l'export et les copies, nettoyé à la lecture, repris à l'import sans écraser ce qui est appris
+    func testTempoSauvegarde() {
+        let avant = Tempo.echantillons()
+        defer { Tempo.remplacer(avant) }
+        XCTAssertEqual(Tempo.nettoyer(["squat": [3, 50, 0.1], "x y": [3], "legExt": [99]]), ["squat": [3]])
+        Tempo.remplacer(["squat": [3]])
+        let s = Store(); s.data = DataFile()
+        XCTAssertTrue(s.exportJSON().contains("\"tempo\""))
+        Tempo.remplacer(["squat": [5]])
+        _ = s.importJSON(#"{"v":2,"tempo":{"squat":[3],"legExt":[4]}}"#)
+        XCTAssertEqual(Tempo.echantillons(), ["squat": [5], "legExt": [4]], "l'exercice déjà appris garde son tempo")
+        var f = DataFile(); f.tempo = ["legCurl": [6]]
+        let copie = try! JSONDecoder().decode(DataFile.self, from: JSONEncoder().encode(f))
+        s.restore(copie)
+        XCTAssertEqual(Tempo.echantillons(), ["legCurl": [6]], "restauration : le tempo de la copie")
+        XCTAssertNil(s.data.tempo, "le fichier de l'app ne le garde pas")
+        Tempo.reinitialiser()
+        XCTAssertEqual(Tempo.echantillons(), [:])
     }
 
     /// Les séries 3/7 portent leur nombre de répétitions ; les autres formats non

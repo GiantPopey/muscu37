@@ -90,5 +90,22 @@ final class SeriesAutoTests: XCTestCase {
         XCTAssertTrue(opt.waitForExistence(timeout: 5))
         XCTAssertEqual(opt.value as? String, "1", "Activée par le coach ou ici : même option")
         shot("auto-07-reglage")
+
+        // « − / + » puis « Réinitialiser le tempo appris » : Annuler ne change rien, Réinitialiser remet 4 s
+        let tempo = { (v: String) in app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", v)).firstMatch }
+        XCTAssertTrue(tempo("4 s/rép.").waitForExistence(timeout: 5))
+        app.steppers["reglage-tempo"].buttons.element(boundBy: 1).tap()
+        XCTAssertTrue(tempo("4,5 s/rép.").waitForExistence(timeout: 5))
+        let reset = app.buttons["reinitialiser-tempo"]
+        XCTAssertTrue(reset.waitForExistence(timeout: 5))
+        reset.tap()
+        XCTAssertTrue(app.alerts.buttons["Annuler"].waitForExistence(timeout: 5))
+        shot("auto-08-reinitialiser")
+        app.alerts.buttons["Annuler"].tap()
+        XCTAssertTrue(tempo("4,5 s/rép.").waitForExistence(timeout: 5), "Annuler ne change rien")
+        reset.tap()
+        app.alerts.buttons["Réinitialiser"].tap()
+        XCTAssertTrue(tempo("4 s/rép.").waitForExistence(timeout: 5), "tout repart de 4 s")
+        shot("auto-09-tempo-remis")
     }
 }

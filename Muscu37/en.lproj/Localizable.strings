@@ -894,3 +894,6 @@
 "%@ s/rép." = "%@ s/rep";
 "Chaque série 3/7 dure ses répétitions × ton tempo (+5 % par série) : la voix compte, le repos s'enchaîne. Le tempo s'ajuste seul d'après tes séries ; « − » et « + » le décalent de 0,5 s. L'interrupteur « Auto » du coach est la même option." = "Each 3/7 set lasts its reps × your tempo (+5% per set): the voice counts and the rest follows. The tempo adjusts itself from your sets; “−” and “+” shift it by 0.5 s. The coach's “Auto” switch is the same option.";
 "Reprendre la série " = "Resume the set";
+"Réinitialiser le tempo appris" = "Reset learned tempo";
+"Réinitialiser le tempo appris ?" = "Reset learned tempo?";
+"Le tempo de tous les exercices repart de 4 s par répétition. Tes séances et tes charges ne changent pas." = "Every exercise's tempo goes back to 4 s per rep. Your workouts and weights don't change.";

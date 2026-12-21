@@ -170,9 +170,10 @@ final class CoachEngine {
 
     // MARK: Actions
 
-    func advance() {
+    /// timed : false pour le bord droit (on saute la série, sa durée ne dit rien du tempo)
+    func advance(timed: Bool = true) {
         if inWarmup { warmMarkFromChrono() }
-        noteTempo()
+        if timed { noteTempo() }
         if let p = pauseStart { addPaused(Date().timeIntervalSince(p)) }
         pauseStart = nil
         end = nil

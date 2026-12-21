@@ -156,4 +156,124 @@ final class AuditBoutonsTests: XCTestCase {
         XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 5), "La séance s'ouvre")
         shot("derniere-02-seance")
     }
+
+    // MARK: 2e passe (21/12)
+
+    /// Séance passée : « Supprimer la séance » demande confirmation, « Annuler » ferme sans rien changer, « Enregistrer » ferme et garde la séance
+    func testSeancePasseeAnnulerEnregistrerSupprimer() {
+        app.terminate()
+        app.launchArguments.append("-rangs-debloques")
+        app.launch()
+        let ligne = app.buttons["derniere-seance"]
+        XCTAssertTrue(ligne.waitForExistence(timeout: 8))
+        let avant = ligne.label
+        ligne.tap()
+        let enregistrer = app.buttons["enregistrer-seance"]
+        XCTAssertTrue(enregistrer.waitForExistence(timeout: 5))
+        let supprimer = app.buttons["Supprimer la séance"]
+        scrollTo(supprimer, max: 15)
+        supprimer.tap()
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 5), "Supprimer demande confirmation")
+        shot("audit2-01-supprimer-confirmation")
+        app.alerts.buttons["Annuler"].tap()
+        app.navigationBars.buttons["Annuler"].firstMatch.tap()
+        XCTAssertTrue(ligne.waitForExistence(timeout: 5), "Annuler ferme la séance")
+        XCTAssertEqual(ligne.label, avant)
+        ligne.tap()
+        XCTAssertTrue(enregistrer.waitForExistence(timeout: 5))
+        enregistrer.tap()
+        XCTAssertTrue(ligne.waitForExistence(timeout: 5), "Enregistrer ferme la séance")
+        XCTAssertEqual(ligne.label, avant, "Rien n'est perdu")
+        shot("audit2-02-enregistree")
+    }
+
+    /// Barre des séries du coach : « Aller à cette série », « Recommencer cette série » et les ronds 3-7 déplacent bien la série en cours
+    func testCoachAllerRefaireSerie() {
+        let coach = app.buttons["coach-1"]
+        XCTAssertTrue(coach.waitForExistence(timeout: 8))
+        scrollTo(coach)
+        coach.tap()
+        XCTAssertTrue(app.buttons["fait"].waitForExistence(timeout: 6))
+        // Cases de la barre, dans l'ordre (une par série, repos exclus)
+        let cases = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'serie-'"))
+        XCTAssertGreaterThan(cases.count, 5)
+        let enCours = { (k: Int) in (cases.element(boundBy: k).value as? String) == "En cours" }
+        XCTAssertTrue(enCours(0))
+        cases.element(boundBy: 4).tap()
+        let aller = app.buttons["aller-serie"]
+        XCTAssertTrue(aller.waitForExistence(timeout: 5))
+        shot("audit2-03-aller-serie")
+        aller.tap()
+        XCTAssertTrue(app.buttons["fait"].waitForExistence(timeout: 5))
+        XCTAssertTrue(enCours(4), "Aller à cette série : la 5e série est en cours")
+        cases.element(boundBy: 0).tap()
+        let refaire = app.buttons["refaire-serie"]
+        XCTAssertTrue(refaire.waitForExistence(timeout: 5))
+        refaire.tap()
+        XCTAssertTrue(app.buttons["fait"].waitForExistence(timeout: 5))
+        XCTAssertTrue(enCours(0), "Recommencer : retour à la 1re série")
+        let rond = app.buttons["reps-5"]
+        XCTAssertTrue(rond.waitForExistence(timeout: 5))
+        rond.tap()
+        XCTAssertFalse(rond.isEnabled, "Le rond touché devient la série en cours")
+        shot("audit2-04-rond-5")
+    }
+
+    /// Photo de profil : la toucher ouvre le recadrage ; « Annuler » le ferme, « Choisir » l'enregistre
+    func testPhotoRecadrer() {
+        app.terminate()
+        app.launchArguments.append("-photo")
+        app.launch()
+        let profil = app.buttons["Profil"]
+        XCTAssertTrue(profil.waitForExistence(timeout: 8))
+        profil.tap()
+        let photo = app.buttons["Photo de profil"].firstMatch
+        XCTAssertTrue(photo.waitForExistence(timeout: 5))
+        photo.tap()
+        let choisir = app.buttons["choisir-cadrage"]
+        XCTAssertTrue(choisir.waitForExistence(timeout: 5), "Toucher la photo ouvre le recadrage")
+        app.buttons["Annuler"].firstMatch.tap()
+        XCTAssertTrue(photo.waitForExistence(timeout: 5))
+        XCTAssertFalse(choisir.exists, "Annuler ferme le recadrage")
+        photo.tap()
+        XCTAssertTrue(choisir.waitForExistence(timeout: 5))
+        app.swipeLeft()
+        shot("audit2-05-recadrage")
+        choisir.tap()
+        XCTAssertTrue(photo.waitForExistence(timeout: 5))
+        XCTAssertFalse(choisir.exists, "Choisir ferme le recadrage")
+        shot("audit2-06-photo-recadree")
+    }
+
+    /// Réinitialiser : rien de coché = bouton inactif ; cocher puis effacer demande confirmation et efface. Exporter ouvre le partage.
+    func testReinitialiserEtExporter() {
+        let profil = app.buttons["Profil"]
+        XCTAssertTrue(profil.waitForExistence(timeout: 8))
+        profil.tap()
+        let reset = app.buttons["reinitialiser"]
+        scrollTo(reset, max: 15)
+        reset.tap()
+        let effacer = app.buttons["effacer-selection"]
+        XCTAssertTrue(effacer.waitForExistence(timeout: 5))
+        XCTAssertFalse(effacer.isEnabled, "Rien de coché : rien à effacer")
+        app.switches["donnees-rappels"].coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        XCTAssertTrue(effacer.isEnabled)
+        effacer.tap()
+        XCTAssertTrue(app.alerts.buttons["Effacer"].waitForExistence(timeout: 5), "Confirmation avant d'effacer")
+        shot("audit2-07-effacer-confirmation")
+        app.alerts.buttons["Effacer"].tap()
+        XCTAssertTrue(reset.waitForExistence(timeout: 5))
+        XCTAssertFalse(effacer.exists, "Effacer ferme la feuille")
+
+        let exporter = app.buttons["Exporter mes données…"]
+        scrollTo(exporter, max: 15)
+        exporter.tap()
+        let selection = app.buttons["exporter-selection"]
+        XCTAssertTrue(selection.waitForExistence(timeout: 5))
+        selection.tap()
+        let partage = app.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier == 'ActivityListView' OR label IN {'Copier', 'Copy', 'Enregistrer dans Fichiers', 'Save to Files'}")).firstMatch
+        XCTAssertTrue(partage.waitForExistence(timeout: 8), "Exporter la sélection ouvre le partage")
+        shot("audit2-08-partage")
+    }
 }

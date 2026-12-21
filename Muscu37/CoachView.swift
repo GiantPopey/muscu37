@@ -230,7 +230,7 @@ struct CoachView: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) {
             var t = Transaction(); t.disablesAnimations = true
             withTransaction(t) {
-                if forward { engine.advance() }
+                if forward { engine.advance(timed: false) }
                 else if let i = target(forward: false) { engine.jump(to: i) }
                 dx = 0
                 enter = 0.92

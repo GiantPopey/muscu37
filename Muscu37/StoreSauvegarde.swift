@@ -10,7 +10,8 @@ extension Store {
                            weights: parts.contains(.pesees) ? data.weights : nil,
                            customEx: parts.contains(.programme) ? data.customEx : nil,
                            program: parts.contains(.programme) ? data.program : nil,
-                           absences: parts.contains(.absences) ? data.absences : nil)
+                           absences: parts.contains(.absences) ? data.absences : nil,
+                           tempo: parts.contains(.seances) ? Tempo.echantillons() : nil)
         guard let d = try? JSONEncoder().encode(e) else { return "{}" }
         return String(decoding: d, as: UTF8.self)
     }
@@ -58,6 +59,8 @@ extension Store {
     /// Remplace toutes les données par une copie automatique (après confirmation)
     func restore(_ f: DataFile) {
         data = f
+        if let t = f.tempo { Tempo.remplacer(t) }
+        data.tempo = nil
         save()
         applyProgram()
         RappelPlanner.reschedule(data.rappels)
@@ -90,6 +93,12 @@ extension Store {
         }
         data.absences.sort { $0.start < $1.start }
         Absences.reschedule(self)
+        // Tempo importé : seulement pour les exercices pas encore appris sur ce téléphone
+        if let t = e.tempo {
+            var local = Tempo.echantillons()
+            for (x, v) in Tempo.nettoyer(t) where local[x] == nil { local[x] = v }
+            Tempo.remplacer(local)
+        }
         if let p = e.program, p.count == P.defaultDays.count,
            p.allSatisfy({ d in P.defaultDays.contains { $0.id == d.id } && d.plan.count <= 20 && d.plan.allSatisfy { $0.ex.allSatisfy(P.known) } }) {
             data.program = p

@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import UIKit
 
 /// Une charge enregistrée pour un exercice d'une séance.
 struct Entry: Codable, Hashable {
@@ -239,6 +240,8 @@ struct DataFile: Codable {
     var decharges: [String] = []
     /// Étape cardio déjà ajoutée au programme modifié (2.9.0), une seule fois : on ne la remet pas si elle est retirée
     var cardioAjoute = false
+    /// Tempo appris des séries automatiques : rempli seulement dans les copies (dans l'app, il vit dans UserDefaults)
+    var tempo: [String: [Double]]? = nil
 
     init() {}
     init(from decoder: Decoder) throws {
@@ -269,6 +272,7 @@ struct DataFile: Codable {
         achatsGlacons = (try? c.decode([Date].self, forKey: .achatsGlacons)) ?? []
         decharges = ((try? c.decode([String].self, forKey: .decharges)) ?? []).filter { $0.count == 10 }
         cardioAjoute = (try? c.decode(Bool.self, forKey: .cardioAjoute)) ?? false
+        tempo = (try? c.decode([String: [Double]].self, forKey: .tempo)).map(Tempo.nettoyer)
     }
 }
 
@@ -318,6 +322,7 @@ struct ExportFile: Codable {
     var customEx: [String: String]?
     var program: [Day]?
     var absences: [Absence]?
+    var tempo: [String: [Double]]?
 }
 
 struct WeekPoint: Identifiable {
@@ -379,6 +384,16 @@ final class Store {
             data.profile.name = "Yen"
             // Test de fluidité des Rangs avec tous les rangs débloqués (images en couleur, animation du rang en cours)
             if ProcessInfo.processInfo.arguments.contains("-rangs-debloques") { data.logs = Store.seancesDeTest(jours: 1150) }
+            // Photo de profil de test (dégradé), pour le parcours « Recadrer »
+            if ProcessInfo.processInfo.arguments.contains("-photo") {
+                let img = UIGraphicsImageRenderer(size: CGSize(width: 600, height: 800)).jpegData(withCompressionQuality: 0.8) { c in
+                    UIColor.systemTeal.setFill(); c.fill(CGRect(x: 0, y: 0, width: 600, height: 800))
+                    UIColor.systemPink.setFill(); c.cgContext.fillEllipse(in: CGRect(x: 150, y: 200, width: 300, height: 300))
+                }
+                try? img.write(to: photoOriginalURL)
+                try? img.write(to: photoURL)
+                data.profile.hasPhoto = true
+            }
             // Parcours du vélo : chaque jour = seulement le vélo fractionné
             if ProcessInfo.processInfo.arguments.contains("-velo") {
                 data.program = P.defaultDays.map { var d = $0; d.plan = [P.cardio(fractionne: true)]; return d }

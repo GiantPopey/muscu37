@@ -489,6 +489,7 @@ struct SessionSettingsView: View {
     @AppStorage("idleMin") private var idleMin = 5
     @AppStorage("auto37") private var auto37 = false
     @AppStorage("tempoAdj") private var tempoAdj = 0.0
+    @State private var confirmReset = false
 
     var body: some View {
         List {
@@ -509,12 +510,21 @@ struct SessionSettingsView: View {
                 Stepper(value: $tempoAdj, in: -2...2, step: 0.5) {
                     LabeledContent("Tempo", value: String(localized: "\(nf(Tempo.global(ajuste: tempoAdj))) s/rép."))
                 }
+                .accessibilityIdentifier("reglage-tempo")
+                Button("Réinitialiser le tempo appris", role: .destructive) { confirmReset = true }
+                    .accessibilityIdentifier("reinitialiser-tempo")
             } footer: {
                 Text("Chaque série 3/7 dure ses répétitions × ton tempo (+5 % par série) : la voix compte, le repos s'enchaîne. Le tempo s'ajuste seul d'après tes séries ; « − » et « + » le décalent de 0,5 s. L'interrupteur « Auto » du coach est la même option.")
             }
 
         }
         .navigationTitle("Échauffement et séance")
+        .alert("Réinitialiser le tempo appris ?", isPresented: $confirmReset) {
+            Button("Réinitialiser", role: .destructive) { Tempo.reinitialiser(); tempoAdj = 0 }
+            Button("Annuler", role: .cancel) {}
+        } message: {
+            Text("Le tempo de tous les exercices repart de 4 s par répétition. Tes séances et tes charges ne changent pas.")
+        }
     }
 }
 

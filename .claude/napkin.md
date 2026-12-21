@@ -41,7 +41,7 @@
 
 ## Execution & Validation
 1. **[2026-12-20] Un bouton testé seulement « il existe » a laissé passer « Dossier des copies » qui n'ouvrait rien**
-   Do instead: dans le parcours robot, toucher chaque nouveau bouton et vérifier son effet (écran, sélecteur, valeur changée), capture comprise ; avant d'ajouter un `.fileImporter`, `.sheet`, `.photosPicker`, `.confirmationDialog` ou `.alert`, chercher ceux déjà posés sur l'écran parent et ses ancêtres. Au robot : dans une liste, faire défiler avant de chercher un bouton du bas (il n'existe pas encore) ; un identifiant posé sur un bloc remplace ceux de ses enfants (chercher l'enfant par son texte).
+   Do instead: dans le parcours robot, toucher chaque nouveau bouton et vérifier son effet (écran, sélecteur, valeur changée), capture comprise ; avant d'ajouter un `.fileImporter`, `.sheet`, `.photosPicker`, `.confirmationDialog` ou `.alert`, chercher ceux déjà posés sur l'écran parent et ses ancêtres. Au robot : dans une liste, faire défiler avant de chercher un bouton du bas (il n'existe pas encore) ; un identifiant posé sur un bloc remplace ceux de ses enfants (chercher l'enfant par son texte). Pendant un audit, chercher aussi les écrans jamais ouverts (`grep -n "nom = true"` pour chaque `isPresented: $nom`) : PhotoViewer l'était (21/12).
 2. **[2026-12-20] main exige la vérification « tests » : une PR de documents seule restait bloquée**
    Do instead: pas de filtre de chemins sur pull_request ; `deja-teste` reconnaît les PR « documents seulement » (comparées à main) et saute les tests en quelques secondes.
 3. **[2026-12-19] Revue des captures du robot avant chaque « Build »**
