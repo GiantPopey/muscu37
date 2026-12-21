@@ -42,25 +42,25 @@ struct CoachView: View {
                     .foregroundStyle(T.ink)
                     .accessibilityLabel("Réduire le coach")
                     .accessibilityIdentifier("fermer-coach")
-                    Spacer()
+                    Spacer(minLength: 2)
                     // Navigation entre les séries : barre en segments juste en dessous et glisser à gauche ou à droite
                     VStack(spacing: 2) {
                         Text(engine.free ? String(localized: "Minuteur") : (engine.inWarmup ? String(localized: "Échauffement") : String(localized: "Étape \(engine.blockIndex + 1) · \(min(engine.at + 1, engine.steps.count))/\(engine.steps.count)")))
                             .sectionLabel(engine.hot ? .white : T.sub)
-                            .lineLimit(1).minimumScaleFactor(0.7)
+                            .lineLimit(1).minimumScaleFactor(0.5).allowsTightening(true)
                         if !engine.free { SessionClock(dayId: engine.dayId, week: engine.week, tint: engine.hot ? .white : T.sub).lineLimit(1).fixedSize() }
                     }
                     .layoutPriority(1)
-                    Spacer()
+                    Spacer(minLength: 2)
                     if has37 {
                         // Interrupteur compact : l'en-tête garde la place pour l'étape et le chrono
-                        HStack(spacing: 2) {
+                        HStack(spacing: 4) {
                             Text("Auto").font(.caption.weight(.heavy)).foregroundStyle(T.ink)
                             Toggle("Auto", isOn: $auto37).labelsHidden().tint(T.accent)
-                                .scaleEffect(0.78).frame(width: 44)
+                                .scaleEffect(0.72).frame(width: 38, height: 26)
                                 .accessibilityIdentifier("auto-coach")
                         }
-                        .padding(.leading, 10).padding(.trailing, 2).frame(height: 44)
+                        .padding(.leading, 10).padding(.trailing, 8).frame(height: 44)
                         .background(Capsule().fill(T.card))
                         .fixedSize()
                         .onChange(of: auto37) { engine.autoChanged() }
