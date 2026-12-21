@@ -1,4 +1,5 @@
 import XCTest
+import HealthKit
 import UIKit
 @testable import Muscu37
 
@@ -1133,4 +1134,54 @@ final class RangsDeTestTests: XCTestCase {
         XCTAssertFalse(Sante.chevauche(s.addingTimeInterval(-2 * 3600), s.addingTimeInterval(-3 * 60), s, e), "séance du matin : intacte")
     }
 
+
+    /// Santé : la musculation ne compte pas le temps du vélo (vélo au début ou à la fin retranché, au milieu en pause)
+    func testMusculationSansLeVelo() {
+        let t0 = Date(timeIntervalSince1970: 1_800_000_000), m = 60.0
+        let fin = Sante.strengthSpan(start: t0, end: t0 + 112 * m, bikes: [DateInterval(start: t0 + 92 * m, end: t0 + 112 * m)])
+        XCTAssertEqual(fin.end.timeIntervalSince(fin.start), 92 * m)
+        XCTAssertTrue(fin.pauses.isEmpty)
+        let debut = Sante.strengthSpan(start: t0, end: t0 + 100 * m, bikes: [DateInterval(start: t0 + 1 * m, end: t0 + 21 * m)])
+        XCTAssertEqual(debut.start, t0 + 21 * m)
+        let milieu = Sante.strengthSpan(start: t0, end: t0 + 100 * m, bikes: [DateInterval(start: t0 + 40 * m, end: t0 + 60 * m)])
+        XCTAssertEqual(milieu.start, t0); XCTAssertEqual(milieu.end, t0 + 100 * m)
+        XCTAssertEqual(milieu.pauses, [DateInterval(start: t0 + 40 * m, end: t0 + 60 * m)])
+        XCTAssertEqual(Sante.pauseEvents(milieu.pauses).count, 2)
+        let rien = Sante.strengthSpan(start: t0, end: t0 + 60 * m, bikes: [])
+        XCTAssertEqual(rien.end, t0 + 60 * m)
+    }
+
+    /// Séries automatiques : tempo de l'exercice, sinon de tous, sinon 4 s ; +5 % par série ; échantillons bornés et limités à 30
+    func testTempoAppris() {
+        var e: [String: [Double]] = [:]
+        XCTAssertEqual(Tempo.secondes("curlBarre", e, ajuste: 0), 4)
+        Tempo.noter("curlBarre", secondes: 9, reps: 3, dans: &e)                     // 3 s/rép.
+        XCTAssertEqual(Tempo.secondes("curlBarre", e, ajuste: 0), 3, accuracy: 0.001)
+        XCTAssertEqual(Tempo.secondes("poulPecs", e, ajuste: 0), 3, accuracy: 0.001, "exercice nouveau : tempo de tous")
+        XCTAssertEqual(Tempo.secondes("curlBarre", e, ajuste: 0.5), 3.5, accuracy: 0.001)
+        XCTAssertEqual(Tempo.duree("curlBarre", reps: 5, e, ajuste: 0), 5 * 3 * 1.05 * 1.05, accuracy: 0.001)
+        Tempo.noter("curlBarre", secondes: 2, reps: 7, dans: &e)                     // trop rapide : écarté
+        Tempo.noter("curlBarre", secondes: 300, reps: 3, dans: &e)                   // téléphone oublié : écarté
+        XCTAssertEqual(e["curlBarre"]?.count, 1)
+        for _ in 0..<40 { Tempo.noter("curlBarre", secondes: 12, reps: 3, dans: &e) }
+        XCTAssertEqual(e["curlBarre"]?.count, 30)
+        XCTAssertEqual(Tempo.secondes("curlBarre", e, ajuste: 0), 4, accuracy: 0.001)
+        XCTAssertEqual(Tempo.secondes("curlBarre", e, ajuste: 9), 8, "borné à 8 s")
+    }
+
+    /// Les séries 3/7 portent leur nombre de répétitions ; les autres formats non
+    func testSeriesAvecRepetitions() {
+        let b = Block(kind: .k37, ex: ["poulPecs", "curlBarre"])
+        let w = P.steps(b, fmt: "37").filter(\.work)
+        XCTAssertEqual(w.prefix(5).compactMap(\.reps), [3, 4, 5, 6, 7])
+        XCTAssertTrue(P.steps(Block(kind: .classic, ex: ["poulPecs"]), fmt: "cl").allSatisfy { $0.reps == nil })
+    }
+
+    /// Calories estimées pour Santé (sans montre) : MET selon le format, sans le vélo
+    func testCaloriesEstimees() {
+        XCTAssertEqual(Sante.kcalEstimees(fmts: ["37"], kg: 80, secondes: 3600), (5.8 - 1) * 80)
+        XCTAssertEqual(Sante.kcalEstimees(fmts: ["cl", "cardio"], kg: 80, secondes: 1800), ((3.5 - 1) * 80 / 2).rounded())
+        XCTAssertNil(Sante.kcalEstimees(fmts: ["37"], kg: nil, secondes: 3600), "sans pesée, pas d'estimation")
+        XCTAssertNil(Sante.kcalEstimees(fmts: ["cardio"], kg: 80, secondes: 3600))
+    }
 }

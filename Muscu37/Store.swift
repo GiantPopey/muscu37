@@ -372,6 +372,10 @@ final class Store {
             UserDefaults.standard.set(true, forKey: "haptics")
             UserDefaults.standard.set(ProcessInfo.processInfo.arguments.contains("-warmup"), forKey: "warmup")
             UserDefaults.standard.set(true, forKey: "memoHintSeen")
+            // Séries automatiques : activées par « -auto37 », tempo jamais appris (série d'étalonnage proposée)
+            UserDefaults.standard.set(ProcessInfo.processInfo.arguments.contains("-auto37"), forKey: "auto37")
+            UserDefaults.standard.removeObject(forKey: "tempo37")
+            UserDefaults.standard.removeObject(forKey: "tempoAdj")
             data.profile.name = "Yen"
             // Test de fluidité des Rangs avec tous les rangs débloqués (images en couleur, animation du rang en cours)
             if ProcessInfo.processInfo.arguments.contains("-rangs-debloques") { data.logs = Store.seancesDeTest(jours: 1150) }
@@ -601,7 +605,9 @@ final class Store {
             log.auto = true
             // Séance fermée au bout de 6 h : l'entraînement s'arrête à la dernière action notée
             let title = "\(P.day(day).nameL) · \(P.day(day).titleL)", end = log.end ?? Date(), id = log.id
-            if Store.onMain(false, { Sante.shared.stopLive(save: true, title: title, logId: id, at: end) }) { log.live = true }
+            let bikes = Sante.bikeIntervals(log)
+            let fmts = log.entries.map(\.fmt), kg = latestKg
+            if Store.onMain(false, { Sante.shared.stopLive(save: true, title: title, logId: id, at: end, bikes: bikes, fmts: fmts, kg: kg) }) { log.live = true }
             data.logs.append(log)
             data.summary = log.id
             advanceCycle(after: log)
@@ -611,6 +617,9 @@ final class Store {
         if doSave { save() }
         Rattrapage.reschedule(self)
     }
+
+    /// Dernière pesée (calories estimées dans Santé)
+    var latestKg: Double? { data.weights.max { $0.date < $1.date }?.kg }
 
     private func advanceCycle(after log: LogItem) {
         guard log.day == P.days.last?.id else { return }
@@ -630,7 +639,9 @@ final class Store {
         log.id = uniqueLogId(log.id)
         // Entraînement en direct : arrêté et écrit dans Santé avec l'identifiant de la séance (la fin de séance ne l'écrit pas une 2e fois)
         let title = "\(day.nameL) · \(day.titleL)", end = log.end ?? Date(), id = log.id
-        if Store.onMain(false, { Sante.shared.stopLive(save: true, title: title, logId: id, at: end) }) { log.live = true }
+        let bikes = Sante.bikeIntervals(log)
+        let fmts = log.entries.map(\.fmt), kg = latestKg
+            if Store.onMain(false, { Sante.shared.stopLive(save: true, title: title, logId: id, at: end, bikes: bikes, fmts: fmts, kg: kg) }) { log.live = true }
         data.logs.append(log)
         advanceCycle(after: log)
         if data.coach?.day == day.id { data.coach = nil }

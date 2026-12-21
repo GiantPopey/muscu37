@@ -64,6 +64,8 @@ struct Step: Hashable {
     var kg: Double? = nil
     /// Cardio : minute forte du fractionné
     var hard: Bool = false
+    /// Série 3/7 : nombre de répétitions (séries automatiques)
+    var reps: Int? = nil
     /// Morceau minuté d'une étape de cardio (un repos qui porte l'exercice)
     var isSegment: Bool { !work && !ex.isEmpty }
 }
@@ -331,15 +333,15 @@ enum P {
     static func steps(_ b: Block, fmt: String) -> [Step] {
         var s: [Step] = []
         guard let first = b.ex.first else { return s }
-        func w(_ x: String, _ l: String) { s.append(Step(work: true, ex: x, label: l, secs: 0)) }
+        func w(_ x: String, _ l: String, _ n: Int? = nil) { s.append(Step(work: true, ex: x, label: l, secs: 0, reps: n)) }
         func r(_ sec: Int, _ l: String) { s.append(Step(work: false, ex: "", label: l, secs: sec)) }
         func cycle(_ x: String) {
             for (i, n) in [3, 4, 5, 6, 7].enumerated() {
                 if uni.contains(x) {
-                    w(x, String(localized: "\(n) rép. · côté gauche"))
-                    w(x, String(localized: "\(n) rép. · côté droit"))
+                    w(x, String(localized: "\(n) rép. · côté gauche"), n)
+                    w(x, String(localized: "\(n) rép. · côté droit"), n)
                 } else {
-                    w(x, String(localized: "\(n) répétitions"))
+                    w(x, String(localized: "\(n) répétitions"), n)
                     if i < 4 { r(15, L("Repos")) }
                 }
             }

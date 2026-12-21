@@ -195,6 +195,20 @@ final class SoundKit: NSObject, AVAudioPlayerDelegate {
     }
 
     /// Vélo tranquille : « Encore N minutes » (voix enregistrée en français et en anglais, voix de l'iPhone sinon) ; last : « Dernier effort ! » en plus
+    /// Séries automatiques : la voix compte les répétitions
+    func say(_ text: String) {
+        guard Prefs.sound else { return }
+        q.async {
+            self.activate(duck: Prefs.duck)
+            let u = AVSpeechUtterance(string: text)
+            u.voice = AVSpeechSynthesisVoice(language: Locale.current.language.languageCode?.identifier == "fr" ? "fr-FR" : "en-US")
+            u.rate = 0.55
+            self.voice.stopSpeaking(at: .immediate)
+            self.voice.speak(u)
+            self.q.asyncAfter(deadline: .now() + 2) { if !self.voice.isSpeaking { self.relax() } }
+        }
+    }
+
     func announce(minutes m: Int, last: Bool) {
         guard Prefs.sound else { return }
         let name = "voix-" + (Locale.current.language.languageCode?.identifier == "fr" ? "" : "en-") + "\(m)" + (last ? "-fin" : "")

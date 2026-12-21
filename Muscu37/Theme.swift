@@ -53,6 +53,31 @@ struct PrimaryButton: ButtonStyle {
     }
 }
 
+/// Bouton en capsule (séries automatiques, étalonnage)
+struct PillButton: ButtonStyle {
+    var fill: Color = T.card
+    var ink: Color = T.ink
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.subheadline.weight(.bold)).foregroundStyle(ink).lineLimit(1)
+            .padding(.horizontal, 16).frame(height: 40)
+            .frame(maxWidth: fill == T.card ? nil : .infinity)
+            .background(Capsule().fill(fill.opacity(configuration.isPressed ? 0.8 : 1)))
+    }
+}
+
+/// « Série finie » : contour rouge (le bouton plein reste celui du mode manuel)
+struct OutlineButton: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.headline.weight(.heavy)).foregroundStyle(T.accent)
+            .frame(maxWidth: .infinity, minHeight: 54)
+            .background(Capsule().fill(T.card))
+            .overlay(Capsule().strokeBorder(T.accent, lineWidth: 2))
+            .opacity(configuration.isPressed ? 0.8 : 1)
+    }
+}
+
 struct SecondaryButton: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label

@@ -37,6 +37,18 @@ final class CoachEngine {
     /// Partie échauffée (« haut » ou « bas ») et conseils affichés pendant l'échauffement
     var warmRegion: String?
     var warmTips: [String] = []
+    /// Séries automatiques (3/7) : série minutée en cours
+    var autoWork = false
+    /// Exercice jamais chronométré : la série d'étalonnage attend « Démarrer » ou « Passer », rien ne tourne
+    var calibWait = false
+    /// Décompte de 3 s avant la série (le temps de poser le téléphone)
+    var leadIn: Date?
+    /// Début réel de la série et temps de pause (tempo appris, animation calée sur le tempo)
+    var seriesStart: Date?
+    var seriesPaused: Double = 0
+    @ObservationIgnored private var calibrating = false
+    @ObservationIgnored private var lastRep = 0
+    @ObservationIgnored private var needLead = true
 
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var activity: Activity<CoachAttributes>?
@@ -57,6 +69,14 @@ final class CoachEngine {
         return steps.dropFirst(at + 1).first { $0.work }
     }
     var isPaused: Bool { paused != nil }
+    /// La série en cours peut être automatique (étape 3/7, option activée)
+    var autoStep: Bool { !free && Tempo.auto && step.map { $0.work && !$0.warm && $0.reps != nil } ?? false }
+    /// Origine de l'animation calée sur le tempo (décalée des pauses)
+    var animOrigin: Date? { autoWork ? seriesStart?.addingTimeInterval(seriesPaused) : nil }
+    var animPeriod: Double? {
+        guard autoWork, let n = step?.reps, n > 0 else { return nil }
+        return restTotal / Double(n)
+    }
     var inWarmup: Bool { step?.warm ?? false }
     /// Dernier minuteur du vélo : il finit sur le son de victoire
     var bikeEnd: Bool { !free && step?.isSegment == true && nextWork == nil }
@@ -114,6 +134,7 @@ final class CoachEngine {
         active = true
         markStarted()
         closeMark(done: false)
+        needLead = true
         adoptActivity()
         SoundKit.shared.startCoachSession()
         enter(keepEnd: end != nil || paused != nil)
@@ -151,6 +172,7 @@ final class CoachEngine {
 
     func advance() {
         if inWarmup { warmMarkFromChrono() }
+        noteTempo()
         if let p = pauseStart { addPaused(Date().timeIntervalSince(p)) }
         pauseStart = nil
         end = nil
@@ -172,6 +194,7 @@ final class CoachEngine {
         end = nil
         paused = nil
         at = i
+        needLead = true
         enter(keepEnd: false)
     }
 
@@ -211,11 +234,19 @@ final class CoachEngine {
         end = nil
         paused = nil
         at = i
+        needLead = true
         enter(keepEnd: false)
     }
 
     func togglePause() {
-        guard isRest else { return }
+        guard isRest || autoWork else { return }
+        if autoWork, paused != nil {
+            // Reprise d'une série automatique : 3 s pour reprendre la position, puis la série repart
+            leadIn = Date().addingTimeInterval(3)
+            Haptics.tap()
+            persist()
+            return
+        }
         if let p = paused {
             end = Date().addingTimeInterval(p)
             paused = nil
@@ -235,7 +266,7 @@ final class CoachEngine {
     }
 
     func addTime(_ s: Double) {
-        guard isRest, !inWarmup else { return }
+        guard isRest || autoWork, !inWarmup else { return }
         if let p = paused { paused = p + s } else if let e = end { end = e.addingTimeInterval(s) }
         restTotal += s
         lastSecond = -1
@@ -298,10 +329,16 @@ final class CoachEngine {
         openMark(s)
         stepStart = Date()
         stillThere = false
+        autoWork = false; calibWait = false; leadIn = nil; calibrating = false
+        seriesStart = nil; seriesPaused = 0; lastRep = 0
         if s.work {
             end = nil
             paused = nil
             restTotal = 0
+            seriesStart = Date()
+            if autoStep {
+                if !Tempo.connu(s.ex) { calibWait = true } else { beginSeries(lead: needLead) }
+            }
             scheduleIdleNotif()
         } else {
             if s.hard && !keepEnd { Haptics.alert(sound: false) }
@@ -309,11 +346,134 @@ final class CoachEngine {
             if !keepEnd { end = Date().addingTimeInterval(Double(s.secs)); paused = nil; restTotal = Double(s.secs) }
             scheduleNotif()
         }
+        needLead = false
         lastSecond = -1
         quarter = 4
         resetCountdown()
         persist()
         updateActivity()
+    }
+
+    // MARK: Séries automatiques (3/7)
+
+    private func beginSeries(lead: Bool) {
+        if lead { leadIn = Date().addingTimeInterval(3) } else { startAuto() }
+    }
+
+    private func startAuto() {
+        guard let s = step, s.work, let n = s.reps else { return }
+        let d = Tempo.duree(s.ex, reps: n)
+        restTotal = d
+        end = Date().addingTimeInterval(d)
+        paused = nil
+        autoWork = true
+        seriesStart = Date()
+        seriesPaused = 0
+        lastRep = 0
+        restartMarkClock()
+        persist()
+    }
+
+    /// Étalonnage : « Démarrer » → 3 s, puis la série à ton rythme jusqu'à « Fait »
+    func calibStart() {
+        guard calibWait else { return }
+        calibWait = false
+        calibrating = true
+        leadIn = Date().addingTimeInterval(3)
+    }
+
+    /// Étalonnage : « Passer » → la série part en automatique au tempo par défaut
+    func calibSkip() {
+        guard calibWait else { return }
+        calibWait = false
+        beginSeries(lead: true)
+    }
+
+    /// Toucher l'écran pendant le décompte : la série part tout de suite
+    func skipLead() { if leadIn != nil { leadIn = Date() } }
+
+    /// « Je n'y arrive plus » : l'étape s'arrête, les séries restantes sont « En partie »
+    func stopStep() {
+        if let p = pauseStart { addPaused(Date().timeIntervalSince(p)) }
+        pauseStart = nil
+        closeMark(done: false)
+        autoWork = false
+        leadIn = nil
+        end = nil
+        paused = nil
+        at = steps.count
+        enter(keepEnd: false)
+    }
+
+    /// L'option « Auto » vient de changer (coach ou réglages)
+    func autoChanged() {
+        guard let s = step, s.work else { return }
+        if autoStep {
+            if !autoWork && leadIn == nil && !calibWait {
+                if Tempo.connu(s.ex) { beginSeries(lead: true) } else { calibWait = true }
+            }
+        } else {
+            autoWork = false; calibWait = false; leadIn = nil; calibrating = false
+            end = nil; paused = nil
+            persist()
+        }
+    }
+
+    private func tickAuto(_ s: Step) {
+        if let l = leadIn {
+            guard Date() >= l else { return }
+            leadIn = nil
+            if calibrating {
+                seriesStart = Date()
+                restartMarkClock()
+            } else if let p = paused {
+                // Fin du décompte de reprise : la série repart là où elle était
+                end = Date().addingTimeInterval(p)
+                paused = nil
+                if let ps = pauseStart { seriesPaused += Date().timeIntervalSince(ps); addPaused(Date().timeIntervalSince(ps)) }
+                pauseStart = nil
+            } else {
+                startAuto()
+            }
+            Haptics.tap()
+            return
+        }
+        guard autoWork, paused == nil, let e = end, let n = s.reps else { return }
+        let left = e.timeIntervalSinceNow
+        let per = restTotal / Double(n)
+        let done = min(n, Int(max(0, restTotal - left) / per))
+        if done > lastRep {
+            lastRep = done
+            SoundKit.shared.say(String(done))
+        }
+        if left <= 0 {
+            Haptics.alert(sound: false)
+            advance()
+        }
+    }
+
+    /// Répétition en cours (affichage « Répétition k / n »)
+    func repsDone(_ now: Date = Date()) -> Int {
+        guard autoWork, let n = step?.reps, n > 0, restTotal > 0 else { return 0 }
+        return min(n, Int(max(0, restTotal - remaining(now)) / (restTotal / Double(n))))
+    }
+
+    /// Série 3/7 terminée (« Fait », fin automatique ou plus tôt) : un échantillon de tempo de plus
+    private func noteTempo() {
+        guard !free, let s = step, s.work, !s.warm, let n = s.reps, let st = seriesStart,
+              leadIn == nil, !calibWait else { return }
+        var pausedNow = seriesPaused
+        if autoWork, paused != nil, let ps = pauseStart { pausedNow += Date().timeIntervalSince(ps) }
+        Tempo.noter(s.ex, secondes: Date().timeIntervalSince(st) - pausedNow, reps: n)
+    }
+
+    /// La série commence vraiment maintenant (après le décompte) : son chrono repart de là
+    private func restartMarkClock() {
+        guard !free else { return }
+        var d = store.draft(dayId, week)
+        guard let i = d.times.lastIndex(where: { $0.e == nil && $0.w }) else { return }
+        d.times[i].s = Date()
+        store.setDraft(d, dayId, week)
     }
 
     /// Annule le décompte sonore programmé (pause, +15 s, série suivante, sortie)
@@ -326,7 +486,7 @@ final class CoachEngine {
     /// Notification de fin de repos : 5 s avant la fin, avec tout le décompte dans le son
     private func scheduleNotif() {
         Notif.cancel("coach")
-        guard paused == nil, !inWarmup, let e = end else { return }
+        guard isRest, paused == nil, !inWarmup, let e = end else { return }
         let body = free ? String(localized: "C'est reparti.") : (nextWork.map { "\(P.name($0.ex)) · \($0.label)" } ?? String(localized: "Fin de l'étape"))
         let countdown = Prefs.countdown && e.timeIntervalSinceNow > 6
         Notif.schedule(id: "coach", at: countdown ? e.addingTimeInterval(-5) : e, title: String(localized: "Repos terminé"), body: body,
@@ -447,6 +607,10 @@ final class CoachEngine {
     private func tick() {
         guard active else { return }
         // Série sans action depuis longtemps : « Tu es toujours là ? », puis pause automatique après 20 min
+        if let s = step, s.work, !free, autoWork || leadIn != nil {
+            tickAuto(s)
+            return
+        }
         if let s = step, s.work, !free {
             let idle = Date().timeIntervalSince(stepStart)
             // « Tu es toujours là ? » : notification (bannière même app ouverte) + vibrations insistantes

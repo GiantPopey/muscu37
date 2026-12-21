@@ -8,21 +8,23 @@
 - No secrets, tokens or personal data: this repository is public.
 
 ## User Directives (Highest Priority)
-1. **[2026-12-19] Un seul envoi par lot ; bilan des tests à la prochaine évolution**
+1. **[2026-12-20] Rappels à chaque livraison**
+   Do instead: à chaque livraison (IPA envoyée), relire « À rappeler à Yen à chaque livraison » dans RAPPELS.md et lui rappeler chaque point non réglé ; ne plus proposer la roue dentée des réglages (abandonnée).
+2. **[2026-12-19] Un seul envoi par lot ; bilan des tests à la prochaine évolution**
    Do instead: travailler en local, pousser une fois le lot prêt (ou pour des captures demandées) ; jamais pendant des tests en cours ; documents à jour AVANT le « Build ». Annulation automatique gardée. Au prochain lot : bilan (envois, tests annulés, minutes de Mac perdues).
-2. **[2026-12-18] Le minimum de code, à chaque lot (« ponytail »)**
+3. **[2026-12-18] Le minimum de code, à chaque lot (« ponytail »)**
    Do instead: charger la compétence ponytail avant d'écrire une ligne ; réutiliser l'existant, supprimer avant d'ajouter, rien « pour plus tard ». Toute PR qui fait grossir le code dit pourquoi ; le message de livraison donne les lignes avant/après. Pas de plafond bloquant.
-3. **[2026-12-18] Pas de « Build » sans documents à jour**
+4. **[2026-12-18] Pas de « Build » sans documents à jour**
    Do instead: avant chaque fusion, mettre à jour ETAT.md, DESIGN.md (si l'interface change), ce napkin (leçons du lot) et RAPPELS.md ; la revue code-review-and-quality le vérifie.
-4. **[2026-12-16] « Build » = autorisation complète**
+5. **[2026-12-16] « Build » = autorisation complète**
    Do instead: push, PR, fusion « merge commit » titrée « chore: fusion de … » dès que les tests passent, publication automatique. Avant « Build » : branches + PR brouillon pour tester seulement. Branches jamais supprimées ; main jamais supprimée ni réécrite.
-5. **[2026-12-17] Aucun prénom ni nom dans les titres de livraison**
+6. **[2026-12-17] Aucun prénom ni nom dans les titres de livraison**
    Do instead: commits Conventional Commits en français (auteur « Yen » / yen@users.noreply.github.com, refusé par le hook s'il apparaît dans le titre) ; idem PR, branches, versions.
-6. **[2026-12-14] Rappels et « grill me »**
+7. **[2026-12-14] Rappels et « grill me »**
    Do instead: lire RAPPELS.md en début de session ; proposer « grill me » avant toute grosse fonctionnalité ; après chaque installation, demander comment se sont passées les erreurs ouvertes.
-7. **[2026-12-17] Chiffres d'attente après chaque build**
+8. **[2026-12-17] Chiffres d'attente après chaque build**
    Do instead: tableau attente/durée par job (job « temps ») + total dans le message de livraison.
-8. **[2026-12-14] Charges = conseils ; langue = celle du téléphone**
+9. **[2026-12-14] Charges = conseils ; langue = celle du téléphone**
    Do instead: ne jamais changer une charge sans accord ; toute chaîne passe par Localizable.strings (Int → %lld, String → %@), `verifier_traductions.py --strict`.
 
 ## Images : à relire avant chaque modification ou aperçu d'image
@@ -72,23 +74,23 @@
    Do instead: `git clone --depth 1` ou WebFetch du fichier brut ; inspecter avant toute installation, rien sans accord.
 
 ## Domain Behavior Guardrails
-1. **[2026-12-20] Un geste sur une vue qui bouge avec le doigt se mesure dans le repère de l'écran**
+1. **[2026-12-21] Maquettes : partir d'une vraie capture, pas de mémoire**
+   Do instead: reconstituer l'écran à partir d'une capture du robot (mêmes éléments : ronds 3-7, « Muscles travaillés », « Puis »), le dessin de l'exercice produit par scripts/animations/render.py, et comparer côte à côte avant d'envoyer.
+2. **[2026-12-20] Un geste sur une vue qui bouge avec le doigt se mesure dans le repère de l'écran**
    Do instead: `DragGesture(coordinateSpace: .global)` dès que la vue a un `.offset` lié au glissement ; un test robot qui échoue « parfois » sur un geste est un bug à chercher, pas un test instable.
-2. **[2026-12-20] Un seul `.fileImporter` / `.fileExporter` par écran**
+3. **[2026-12-20] Un seul `.fileImporter` / `.fileExporter` par écran**
    Do instead: SwiftUI ignore un second sélecteur dans la même hiérarchie (ex. dans une Section sous un parent qui en a déjà un) : réutiliser celui du parent avec un mode (`pickFolder`) et les types qui changent ; tester son ouverture au robot (bouton « Annuler »).
-3. **[2026-12-19] Vélo = cœur et poumons, jamais des muscles**
+4. **[2026-12-19] Vélo = cœur et poumons, jamais des muscles**
    Do instead: `Anatomy.map["velo"]` reste vide ; `Anatomy.cardio(exs)` ajoute la pastille / la fiche `CardioCard` ; croquis `hi=["heart"]` (même tracé dans render.py et ExerciseAnim.swift, HEART=(0.6,-2.5), battement double coup à 1,2 Hz). Fiche : calques `cardio_base` + `cardio_coeur` (masque du cœur ; ne jamais réduire le cœur sous 1, sinon trou).
-4. **[2026-12-19] Données du vélo : un seul bloc de champs, un seul calcul de minutes**
+5. **[2026-12-19] Données du vélo : un seul bloc de champs, un seul calcul de minutes**
    Do instead: champs = `CardioFields` + protocole `CardioData` (Entry et ExRes) ; minutes comptées = `Series.minutes(e, in:)` (minutes notées, sinon prévues si pas trop vite). Ne jamais nommer une propriété `min` dans Entry/ExRes : elle masque `min()` (d'où `mins`).
-5. **[2026-12-18] Cardio : durée rangée dans le bloc**
+6. **[2026-12-18] Cardio : durée rangée dans le bloc**
    Do instead: vélo tranquille = `reps` en minutes (20/40/60) ; fractionné = `sets` répétitions (`intervals`, 1 → 6). Tout passe par `P.minutes(b)` (pas, barre, « Cardio de la semaine ») ; ne pas recoder 20 min ailleurs.
-6. **[2026-12-18] Cardio : une étape qui finit par un minuteur se valide à la fin du minuteur**
+7. **[2026-12-18] Cardio : une étape qui finit par un minuteur se valide à la fin du minuteur**
    Do instead: pas de page « Fait » ajoutée après les morceaux minutés ; `enter()` sans étape suivante appelle `complete()` (feuille de ressenti). Garder `isSegment` pour barre, « Ensuite » et bouton du bas.
-7. **[2026-12-15] SideStore Nightly : installer par « + › Fichier », jamais URL**
+8. **[2026-12-15] SideStore Nightly : installer par « + › Fichier », jamais URL**
    Do instead: garder le nom « SideStore » (iloader) ; Remote Pairing ; Device IP 10.7.0.1 ; extension gardée pour la Live Activity.
-8. **[2026-12-14] Compte Apple gratuit : 10 identifiants d'app par 7 jours**
+9. **[2026-12-14] Compte Apple gratuit : 10 identifiants d'app par 7 jours**
    Do instead: prévenir avant tout build qui ajoute une cible (widget, App Group).
-9. **[2026-12-17] Série et XP**
+10. **[2026-12-17] Série et XP**
    Do instead: règles dans Serie.swift (`Series`) et Rewards.rankXP ; 1000 XP/semaine max, 2 séances payées / 24 h glissantes ; historique entièrement recalculé.
-10. **[2026-12-18] Santé : retrouver une séance par l'identifiant en métadonnée**
-   Do instead: `Sante.cleSeance` + chevauchement de 2 min ; la fenêtre stricte manquait les séances en direct.

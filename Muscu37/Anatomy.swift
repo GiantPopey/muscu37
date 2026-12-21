@@ -339,12 +339,18 @@ struct MuscleSheet: View {
 struct ExerciseAnimation: View {
     let ex: String
     var paused = false
+    /// Séries automatiques : une répétition dessinée par répétition comptée, à partir de `origin`
+    var period: Double? = nil
+    var origin: Date? = nil
     static func available(_ ex: String) -> Bool { ["squat", "biceps", "devInc"].contains(ex) || AnimSpec.all[ex] != nil }
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1 / 30, paused: paused)) { tl in
             Canvas { ctx, size in
-                let t = tl.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: Pose.cycle)
+                let t: Double = {
+                    guard let period, let origin, period > 0 else { return tl.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: Pose.cycle) }
+                    return max(0, tl.date.timeIntervalSince(origin)).truncatingRemainder(dividingBy: period) * Pose.cycle / period
+                }()
                 // Cadre 240 × 220, plus une marge en haut pour les bras et les têtes levés
                 let h = 220 + AnimEngine.top
                 let k = min(size.width / 240, size.height / h)

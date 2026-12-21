@@ -116,6 +116,7 @@ struct Muscu37App: App {
                         Relances.reschedule(store)
                         Renouvellement.reschedule()
                         Task { await Sante.shared.syncWeights(into: store) }
+                        if !Store.isUITest { Sante.shared.retirerEnAttente() }
                     } else if phase == .background {
                         Relances.reschedule(store)
                     }

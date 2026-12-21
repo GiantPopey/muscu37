@@ -22,6 +22,11 @@ struct CoachView: View {
     @State private var queued: [Bool] = []
     @State private var horizontal: Bool?
     @State private var enter: CGFloat = 1
+    /// Séries automatiques : même option que Réglages › Échauffement et séance
+    @AppStorage("auto37") private var auto37 = false
+    @State private var confirmStop = false
+    /// Étape 3/7 : l'interrupteur « Auto » s'affiche
+    private var has37: Bool { !engine.free && engine.steps.contains { $0.reps != nil } }
 
     var body: some View {
         let s = engine.step
@@ -37,22 +42,37 @@ struct CoachView: View {
                     .foregroundStyle(T.ink)
                     .accessibilityLabel("Réduire le coach")
                     .accessibilityIdentifier("fermer-coach")
-                    Spacer()
+                    Spacer(minLength: 2)
                     // Navigation entre les séries : barre en segments juste en dessous et glisser à gauche ou à droite
                     VStack(spacing: 2) {
                         Text(engine.free ? String(localized: "Minuteur") : (engine.inWarmup ? String(localized: "Échauffement") : String(localized: "Étape \(engine.blockIndex + 1) · \(min(engine.at + 1, engine.steps.count))/\(engine.steps.count)")))
                             .sectionLabel(engine.hot ? .white : T.sub)
-                        if !engine.free { SessionClock(dayId: engine.dayId, week: engine.week, tint: engine.hot ? .white : T.sub) }
+                            .lineLimit(1).minimumScaleFactor(0.5).allowsTightening(true)
+                        if !engine.free { SessionClock(dayId: engine.dayId, week: engine.week, tint: engine.hot ? .white : T.sub).lineLimit(1).fixedSize() }
                     }
-                    Spacer()
+                    .layoutPriority(1)
+                    Spacer(minLength: 2)
+                    if has37 {
+                        // Interrupteur compact : l'en-tête garde la place pour l'étape et le chrono
+                        HStack(spacing: 4) {
+                            Text("Auto").font(.caption.weight(.heavy)).foregroundStyle(T.ink)
+                            Toggle("Auto", isOn: $auto37).labelsHidden().tint(T.accent)
+                                .scaleEffect(0.72).frame(width: 38, height: 26)
+                                .accessibilityIdentifier("auto-coach")
+                        }
+                        .padding(.leading, 10).padding(.trailing, 8).frame(height: 44)
+                        .background(Capsule().fill(T.card))
+                        .fixedSize()
+                        .onChange(of: auto37) { engine.autoChanged() }
+                    }
                     Button { showMemo = true } label: {
                         Text("?").font(.title3.weight(.heavy)).frame(width: 44, height: 44).background(Circle().fill(T.card))
                     }
                     .foregroundStyle(T.ink)
                     .accessibilityLabel("Mémo de la méthode")
                     if !engine.free {
-                        Button("Terminer") { showEnd = true }
-                            .font(.subheadline.weight(.heavy))
+                        Button(has37 ? String(localized: "Fin") : String(localized: "Terminer")) { showEnd = true }
+                            .font(.subheadline.weight(.heavy)).lineLimit(1).fixedSize()
                             .padding(.horizontal, 12).frame(height: 44)
                             .background(Capsule().fill(T.card))
                             .foregroundStyle(T.accent)
@@ -86,9 +106,13 @@ struct CoachView: View {
                     .scaleEffect(enter)
                     .opacity(Double(enter == 1 ? 1 : (enter - 0.9) * 10))
                 }
+                // Décompte de 3 s : le temps de poser le téléphone ; toucher l'écran part tout de suite
+                .overlay {
+                    if let l = engine.leadIn { leadInView(l) }
+                }
                 // Toucher le long du bord droit : avancer ; le long du bord gauche : reculer
                 .overlay {
-                    if !engine.free {
+                    if !engine.free && engine.leadIn == nil {
                         HStack {
                             edge(forward: false)
                             Spacer()
@@ -119,7 +143,24 @@ struct CoachView: View {
                     .padding(.bottom, 16)
                 }
 
+                // Série automatique : « Je n'y arrive plus » et « +5 s » au-dessus de « Série finie »
+                if s?.work == true && (engine.autoWork || (engine.leadIn != nil && !engine.calibWait && s?.reps != nil && auto37)) {
+                    HStack(spacing: 10) {
+                        Button("Je n'y arrive plus") { confirmStop = true }
+                            .accessibilityIdentifier("je-n-y-arrive-plus")
+                        Button("+5 s") { engine.addTime(5) }
+                            .accessibilityIdentifier("plus-5")
+                    }
+                    .buttonStyle(PillButton())
+                    .padding(.bottom, 14)
+                }
                 // Pendant l'échauffement, « Fait » arrête le chrono et mène à la première vraie série
+                if engine.autoWork {
+                    Button { Haptics.tap(); engine.advance() } label: { Text("Série finie") }
+                        .buttonStyle(OutlineButton())
+                        .padding(.horizontal, 20).padding(.bottom, 12)
+                        .accessibilityIdentifier("serie-finie")
+                } else {
                 Button {
                     Haptics.tap()
                     engine.advance()
@@ -128,10 +169,12 @@ struct CoachView: View {
                          : engine.step?.isSegment == true ? (engine.nextWork == nil ? String(localized: "Terminer le vélo") : String(localized: "Passer"))
                          : (engine.isRest ? String(localized: "Passer le repos") : String(localized: "Fait")))
                 }
-                .buttonStyle(PrimaryButton(color: engine.isRest ? T.ink : T.accent))
+                .buttonStyle(PrimaryButton(color: engine.calibWait || engine.leadIn != nil ? Color(hex: 0xC9C9C5) : (engine.isRest ? T.ink : T.accent)))
+                .disabled(engine.calibWait || engine.leadIn != nil)
                 .padding(.horizontal, 20)
                 .padding(.bottom, 12)
                 .accessibilityIdentifier(engine.inWarmup ? "echauffement-fait" : (engine.isRest ? "passer" : "fait"))
+                }
             }
         }
         .offset(y: drag)
@@ -145,6 +188,12 @@ struct CoachView: View {
         }
         .sheet(item: Binding(get: { muscles.map { SkinID(id: $0) } }, set: { muscles = $0?.id })) { m in
             MuscleSheet(ex: m.id).environment(store)
+        }
+        .alert("Arrêter l'étape ici ?", isPresented: $confirmStop) {
+            Button("Arrêter l'étape", role: .destructive) { engine.stopStep() }
+            Button("Reprendre la série", role: .cancel) {}
+        } message: {
+            Text("Les séries restantes de l'étape seront notées « En partie », et la charge ne montera pas la prochaine fois.")
         }
         .confirmationDialog("Terminer la séance ?", isPresented: $showEnd, titleVisibility: .visible) {
             Button("Terminer et enregistrer") { engine.finishSession() }
@@ -285,8 +334,25 @@ struct CoachView: View {
     private func workView(_ s: Step) -> some View {
         VStack(spacing: 12) {
             if ExerciseAnimation.available(s.ex) {
-                ExerciseAnimation(ex: s.ex).frame(height: 170)
-                    .onTapGesture { muscles = s.ex }
+                ExerciseAnimation(ex: s.ex, paused: engine.autoWork && engine.isPaused, period: engine.animPeriod, origin: engine.animOrigin)
+                    .frame(height: engine.calibWait ? 110 : 170)
+                    .opacity(engine.autoWork && engine.isPaused ? 0.35 : 1)
+                    // Série automatique : toucher l'animation met en pause ; sinon, les muscles travaillés
+                    .onTapGesture { if engine.autoWork && !engine.isPaused { engine.togglePause() } else if !engine.autoWork { muscles = s.ex } }
+                    .overlay {
+                        if engine.autoWork && engine.isPaused && engine.leadIn == nil {
+                            Button { engine.togglePause() } label: {
+                                Image(systemName: "pause.fill").font(.system(size: 38, weight: .bold)).foregroundStyle(.white)
+                                    .frame(width: 96, height: 96).background(Circle().fill(T.accent))
+                                    .shadow(color: T.accent.opacity(0.35), radius: 12, y: 8)
+                            }
+                            .accessibilityLabel("Reprendre la série")
+                            .accessibilityIdentifier("reprendre-serie")
+                        }
+                    }
+                    .accessibilityElement()
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityIdentifier("animation-serie")
             } else {
                 Image(systemName: P.icon(s.ex)).font(.system(size: 40)).foregroundStyle(T.accent)
             }
@@ -304,6 +370,8 @@ struct CoachView: View {
                 .foregroundStyle(T.accent)
             }
             if !s.warm { repsDots(s) }
+            if engine.autoWork, let n = s.reps { repsProgress(n) }
+            if engine.calibWait { calibCard(s) }
             // Prévenir de l'exercice qui suit, sans le confondre avec celui-ci : discret, et seulement s'il change
             if let n = nextExercise(after: s) {
                 Label {
@@ -315,6 +383,58 @@ struct CoachView: View {
                 .padding(.top, 6)
                 .accessibilityIdentifier("puis")
             }
+        }
+    }
+
+    /// Avancement des répétitions d'une série automatique
+    private func repsProgress(_ n: Int) -> some View {
+        TimelineView(.periodic(from: .now, by: 0.1)) { tl in
+            let k = engine.repsDone(tl.date)
+            VStack(spacing: 6) {
+                ProgressView(value: Double(k), total: Double(n)).tint(T.accent).frame(width: 240)
+                Text(engine.isPaused ? String(localized: "En pause · touche l'icône") : String(localized: "Répétition \(k) / \(n)"))
+                    .font(.subheadline.weight(.bold)).foregroundStyle(engine.isPaused ? T.accent : T.ink)
+                    .accessibilityIdentifier("repetitions")
+            }
+        }
+    }
+
+    /// Exercice jamais chronométré : série d'étalonnage facultative
+    private func calibCard(_ s: Step) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Série d'étalonnage · facultative").sectionLabel(T.accent)
+            (Text("Exercice nouveau : touche ") + Text("Démarrer").bold() + Text(", fais tes répétitions à ton rythme, puis ") + Text("Fait").bold() + Text("."))
+                .font(.subheadline).fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 8) {
+                Button("Démarrer") { engine.calibStart() }
+                    .buttonStyle(PillButton(fill: T.accent, ink: .white))
+                    .accessibilityIdentifier("etalonnage-demarrer")
+                Button(String(localized: "Passer (auto \(nf(Tempo.secondes(s.ex))) s)")) { engine.calibSkip() }
+                    .buttonStyle(PillButton(fill: Color(hex: 0xF1F1EF)))
+                    .accessibilityIdentifier("etalonnage-passer")
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 18).fill(T.card))
+        .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(T.accent, lineWidth: 1.5))
+        .padding(.horizontal, 22)
+    }
+
+    /// Grand décompte avant la série
+    private func leadInView(_ l: Date) -> some View {
+        TimelineView(.periodic(from: .now, by: 0.1)) { tl in
+            let left = max(1, Int(l.timeIntervalSince(tl.date).rounded(.up)))
+            VStack(spacing: 6) {
+                Text("\(left)").font(T.display(170)).foregroundStyle(T.accent).monospacedDigit()
+                Text("Pose ton téléphone").font(.title3.weight(.heavy))
+                Text("Touche l'écran pour partir tout de suite.").font(.subheadline).foregroundStyle(T.sub)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(T.bg.opacity(0.88))
+            .contentShape(Rectangle())
+            .onTapGesture { engine.skipLead() }
+            .accessibilityIdentifier("decompte-depart")
         }
     }
 

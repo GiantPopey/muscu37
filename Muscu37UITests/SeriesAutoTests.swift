@@ -1,0 +1,94 @@
+import XCTest
+
+/// 2.11 : séries automatiques en 3/7 (étalonnage, décompte, série minutée, pause, arrêt, interrupteur, réglage)
+final class SeriesAutoTests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchArguments = ["-uitest", "-auto37", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
+        app.launch()
+    }
+
+    private func shot(_ name: String) {
+        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        a.name = name
+        a.lifetime = .keepAlways
+        add(a)
+    }
+
+    /// Étape 2 de Haut A : superset 3/7
+    private func ouvrirEtape37() {
+        let coach = app.buttons["coach-1"]
+        XCTAssertTrue(coach.waitForExistence(timeout: 8))
+        var n = 0
+        while !coach.isHittable && n < 8 { app.swipeUp(); n += 1 }
+        coach.tap()
+    }
+
+    func testSeriesAutomatiques() {
+        ouvrirEtape37()
+        // Exercice jamais chronométré : étalonnage proposé, rien ne tourne, « Fait » inactif
+        let passer = app.buttons["etalonnage-passer"]
+        XCTAssertTrue(passer.waitForExistence(timeout: 8), "Série d'étalonnage proposée")
+        XCTAssertTrue(app.buttons["etalonnage-demarrer"].exists)
+        XCTAssertFalse(app.buttons["fait"].isEnabled, "Rien ne tourne avant « Démarrer » ou « Passer »")
+        XCTAssertTrue(app.switches["auto-coach"].exists)
+        shot("auto-01-etalonnage")
+
+        // « Passer » : décompte de 3 s, puis la série minutée
+        passer.tap()
+        let decompte = app.descendants(matching: .any)["decompte-depart"].firstMatch
+        XCTAssertTrue(decompte.waitForExistence(timeout: 3), "Décompte avant la série")
+        shot("auto-02-decompte")
+        decompte.tap()
+        let reps = app.staticTexts["repetitions"]
+        XCTAssertTrue(reps.waitForExistence(timeout: 4), "Série automatique : répétitions affichées")
+        XCTAssertTrue(app.buttons["serie-finie"].exists)
+        XCTAssertTrue(app.buttons["je-n-y-arrive-plus"].exists)
+        shot("auto-03-serie")
+
+        // Toucher l'animation : pause, grande icône ; la toucher relance (après le décompte)
+        app.descendants(matching: .any)["animation-serie"].firstMatch.tap()
+        let reprendre = app.buttons["reprendre-serie"]
+        XCTAssertTrue(reprendre.waitForExistence(timeout: 3), "Pause avec la grande icône")
+        XCTAssertTrue(reps.label.hasPrefix("En pause"))
+        shot("auto-04-pause")
+        reprendre.tap()
+        XCTAssertTrue(decompte.waitForExistence(timeout: 3), "Reprise : décompte de 3 s")
+        decompte.tap()
+        XCTAssertFalse(reprendre.waitForExistence(timeout: 1))
+
+        // « Je n'y arrive plus » : confirmation, puis on reprend
+        app.buttons["je-n-y-arrive-plus"].tap()
+        let arreter = app.alerts.buttons["Arrêter l'étape"]
+        XCTAssertTrue(arreter.waitForExistence(timeout: 3), "Confirmation avant d'arrêter l'étape")
+        shot("auto-05-arreter")
+        app.alerts.buttons["Reprendre la série"].firstMatch.tap()
+
+        // Couper « Auto » : retour au « Fait » habituel
+        let sw = app.switches["auto-coach"]
+        sw.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5)).tap()
+        XCTAssertTrue(app.buttons["fait"].waitForExistence(timeout: 3), "Auto coupé : « Fait » à chaque série")
+        XCTAssertFalse(app.buttons["serie-finie"].exists)
+        shot("auto-06-manuel")
+    }
+
+    /// Réglages › Échauffement et séance : l'option est la même que l'interrupteur du coach
+    func testReglageSeriesAuto() {
+        let profil = app.buttons["Profil"]
+        XCTAssertTrue(profil.waitForExistence(timeout: 8))
+        profil.tap()
+        let reglages = app.buttons["reglages"]
+        XCTAssertTrue(reglages.waitForExistence(timeout: 5))
+        reglages.tap()
+        let seance = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Échauffement et séance'")).firstMatch
+        XCTAssertTrue(seance.waitForExistence(timeout: 5))
+        seance.tap()
+        let opt = app.switches["reglage-auto37"]
+        XCTAssertTrue(opt.waitForExistence(timeout: 5))
+        XCTAssertEqual(opt.value as? String, "1", "Activée par le coach ou ici : même option")
+        shot("auto-07-reglage")
+    }
+}
