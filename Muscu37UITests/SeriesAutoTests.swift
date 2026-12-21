@@ -39,7 +39,7 @@ final class SeriesAutoTests: XCTestCase {
 
         // « Passer » : décompte de 3 s, puis la série minutée
         passer.tap()
-        let decompte = app.descendants(matching: .any)["decompte-depart"]
+        let decompte = app.descendants(matching: .any)["decompte-depart"].firstMatch
         XCTAssertTrue(decompte.waitForExistence(timeout: 3), "Décompte avant la série")
         shot("auto-02-decompte")
         decompte.tap()
@@ -50,7 +50,7 @@ final class SeriesAutoTests: XCTestCase {
         shot("auto-03-serie")
 
         // Toucher l'animation : pause, grande icône ; la toucher relance (après le décompte)
-        app.descendants(matching: .any)["animation-serie"].tap()
+        app.descendants(matching: .any)["animation-serie"].firstMatch.tap()
         let reprendre = app.buttons["reprendre-serie"]
         XCTAssertTrue(reprendre.waitForExistence(timeout: 3), "Pause avec la grande icône")
         XCTAssertTrue(reps.label.hasPrefix("En pause"))
