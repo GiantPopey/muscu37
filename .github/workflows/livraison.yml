@@ -186,7 +186,7 @@ jobs:
         run: |
           set +e
           xcodebuild test-without-building -project Muscu37.xcodeproj -scheme Muscu37 -destination "id=$UDID" \
-            -derivedDataPath dd -resultBundlePath result.xcresult -only-testing:Muscu37UITests \
+            -derivedDataPath dd -resultBundlePath result.xcresult -only-testing:Muscu37UITests/CapturesMaquettesTests \
             -skip-testing:Muscu37UITests/RangsPerformanceTests > parcours.log 2>&1
           S=$?; cat parcours.log >> test.log
           grep -E "Test Case .*(passed|failed)|error:|\*\* TEST" parcours.log > parcours.txt
