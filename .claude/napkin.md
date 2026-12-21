@@ -62,6 +62,8 @@
    Do instead: après publication, télécharger par l'API REST, `sha256sum -c`, vérifier 2 `_CodeSignature/CodeResources`.
 
 ## Shell & Command Reliability
+0. **[2026-12-21] Après un échec de tests : relance ciblée, puis un seul passage complet**
+   Do instead: corriger, pousser, annuler aussitôt le lancement « Livraison » de la PR (`POST …/actions/runs/ID/cancel`), puis `POST …/workflows/livraison.yml/dispatches -f ref=BRANCHE -f 'inputs[seuls]=Muscu37UITests/Classe/testX …'` avec seulement les tests ratés (lus dans tests.txt). Contrôle « tests ciblés » : ne publie rien, ne compte pas pour la fusion. Une fois vert : relancer le lancement annulé (`…/runs/ID/rerun`) pour le passage complet. Surveiller toutes les ~2 min, pas 10.
 0. **[2026-12-21] Captures de référence pour une maquette sans gaspiller de Mac**
    Do instead: branche tmp/ partant de main (version déjà publiée, donc rien n'est publié), un seul test de captures, livraison.yml limité à ce test, puis Run workflow › etape = parcours (≈ 8 min).
 1. **[2026-12-18] Sons générés par ElevenLabs (connecteur)**
