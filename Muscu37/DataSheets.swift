@@ -81,58 +81,6 @@ private struct PartRow: View {
     }
 }
 
-/// Photo de profil en grand : pincer pour zoomer, toucher deux fois pour revenir
-struct PhotoViewer: View {
-    @Environment(Store.self) private var store
-    @Environment(\.dismiss) private var dismiss
-    @State private var crop: CropSource?
-    @State private var scale: CGFloat = 1
-    @State private var last: CGFloat = 1
-    @State private var offset: CGSize = .zero
-    @State private var lastOffset: CGSize = .zero
-
-    var body: some View {
-        ZStack(alignment: .topTrailing) {
-            Color.black.ignoresSafeArea()
-            if let img = UIImage(contentsOfFile: store.photoURL.path) {
-                Image(uiImage: img).resizable().scaledToFit()
-                    .scaleEffect(scale)
-                    .offset(offset)
-                    .gesture(
-                        MagnifyGesture()
-                            .onChanged { v in scale = min(max(last * v.magnification, 1), 5) }
-                            .onEnded { _ in last = scale; if scale == 1 { withAnimation { offset = .zero }; lastOffset = .zero } }
-                            .simultaneously(with: DragGesture()
-                                .onChanged { v in
-                                    if scale > 1 { offset = CGSize(width: lastOffset.width + v.translation.width, height: lastOffset.height + v.translation.height) }
-                                }
-                                .onEnded { v in
-                                    if scale > 1 { lastOffset = offset } else if v.translation.height > 120 { dismiss() }
-                                })
-                    )
-                    .onTapGesture(count: 2) { withAnimation(.snappy) { scale = 1; last = 1; offset = .zero; lastOffset = .zero } }
-                    .accessibilityLabel("Photo de profil")
-            }
-            Button { dismiss() } label: {
-                Image(systemName: "xmark").font(.headline.bold()).foregroundStyle(.white)
-                    .frame(width: 44, height: 44).background(Circle().fill(.white.opacity(0.18)))
-            }
-            .padding(16)
-            .accessibilityLabel("Fermer")
-        }
-        // Recadrer : choisir ce qui apparaît dans le cercle, à partir de la photo d'origine
-        .overlay(alignment: .bottom) {
-            Button { crop = CropSource(image: UIImage(contentsOfFile: store.photoOriginalURL.path) ?? UIImage(contentsOfFile: store.photoURL.path) ?? UIImage()) } label: {
-                Label("Recadrer", systemImage: "crop").font(.headline).foregroundStyle(.black)
-                    .padding(.horizontal, 22).frame(height: 48).background(Capsule().fill(.white))
-            }
-            .padding(.bottom, 30)
-            .accessibilityIdentifier("recadrer")
-        }
-        .fullScreenCover(item: $crop, onDismiss: { dismiss() }) { c in CropView(image: c.image).environment(store) }
-    }
-}
-
 struct CropSource: Identifiable {
     let id = UUID()
     let image: UIImage

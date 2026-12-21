@@ -12,6 +12,7 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 - Le bord droit du coach ne compte plus comme série chronométrée (il faussait le tempo).
 ### Tests
 - Tempo par partie du corps, tempo dans l'export, l'import et la restauration ; parcours robot de « Réinitialiser le tempo appris ».
+- Supprimé : l'écran « photo en grand » et son bouton « Recadrer », que rien n'ouvrait (toucher la photo ouvre directement le recadrage).
 - Audit des boutons, 2e passe (chaque bouton touché, son effet vérifié) : séance passée (Supprimer → confirmation, Annuler, Enregistrer), coach (Aller à cette série, Recommencer cette série, ronds 3-7), photo (Recadrer, Annuler, Choisir), Réinitialiser (Effacer la sélection) et Exporter la sélection.
 
 ## [2.11.0] – 2026-12-21

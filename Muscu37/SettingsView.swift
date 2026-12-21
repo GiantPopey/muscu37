@@ -15,7 +15,6 @@ struct ProfileView: View {
     @State private var pickFolder = false
     @State private var backupFolder = Sauvegarde.folder
     @State private var resetSheet = false
-    @State private var viewer = false
     @State private var cropping: CropSource?
     @State private var name = ""
 
@@ -109,7 +108,6 @@ struct ProfileView: View {
                 }
             }
             .sheet(isPresented: $resetSheet) { ResetSheet().environment(store) }
-            .fullScreenCover(isPresented: $viewer) { PhotoViewer().environment(store) }
             .fullScreenCover(item: $cropping) { c in CropView(image: c.image).environment(store) }
             .navigationTitle("Profil")
             .navigationBarTitleDisplayMode(.inline)
