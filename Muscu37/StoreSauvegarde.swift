@@ -112,10 +112,9 @@ extension Store {
         return logs.count
     }
 
-    /// Réglages repris d'une copie ou d'un import : les notifications qui en dépendent sont reprogrammées
+    /// Réglages repris d'une copie ou d'un import : les notifications qui en dépendent sont reprogrammées (Relances refait aussi le récap du dimanche)
     func appliquerReglages(_ r: [String: Reglages.Valeur]) {
         Reglages.appliquer(r)
         Relances.reschedule(self)
-        Recap.reschedule(self)
     }
 }

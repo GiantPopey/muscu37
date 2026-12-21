@@ -24,7 +24,7 @@ extension Store {
             try? FileManager.default.removeItem(at: photoURL)
             try? FileManager.default.removeItem(at: photoOriginalURL)
         }
-        if parts.contains(.reglages) { Reglages.effacer(); Relances.reschedule(self); Recap.reschedule(self) }
+        if parts.contains(.reglages) { Reglages.effacer(); Relances.reschedule(self) }
         save()
         Rattrapage.reschedule(self)
     }
