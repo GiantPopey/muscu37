@@ -39,7 +39,7 @@ final class SauvegardeTests: XCTestCase {
         shot("sauvegarde-01-profil")
         // Le sélecteur de dossier s'ouvre bien (il ne s'ouvrait pas en 2.10.0)
         app.buttons["sauvegarde-dossier"].tap()
-        let annuler = app.buttons.matching(NSPredicate(format: "label IN {'Annuler', 'Cancel'}")).firstMatch
+        let annuler = app.buttons.matching(NSPredicate(format: "label IN {'Annuler', 'Cancel', 'Fermer', 'Close'}")).firstMatch  // « Fermer » (croix) quand le sélecteur s'ouvre sur « Récents »
         XCTAssertTrue(annuler.waitForExistence(timeout: 8), "Le sélecteur de dossier s'ouvre")
         shot("sauvegarde-01b-selecteur")
         annuler.tap()
