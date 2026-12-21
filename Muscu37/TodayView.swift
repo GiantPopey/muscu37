@@ -595,7 +595,6 @@ struct StepCard: View {
                               retirer: { retrait = x }) {
                         ExerciseLine(x: x, fmt: fmt, dayId: day.id, week: week, onResult: { onResult(x) })
                     }
-                    .accessibilityIdentifier("ligne-\(x)")
                     if x != block.ex.last { Divider().padding(.leading, 56) }
                 }
                 if !done {

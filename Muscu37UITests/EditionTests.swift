@@ -23,11 +23,13 @@ final class EditionTests: XCTestCase {
         while !(e.exists && e.isHittable) && n < max { app.swipeUp(); n += 1 }
     }
 
+    /// Glisser la rangée vers la gauche depuis le nom de l'exercice (à droite du rond « résultat »)
     private func ouvrirLigne(_ x: String) {
-        let ligne = app.descendants(matching: .any)["ligne-\(x)"].firstMatch
-        XCTAssertTrue(ligne.waitForExistence(timeout: 8))
-        scrollTo(ligne)
-        ligne.swipeLeft()
+        let rond = app.buttons["resultat-\(x)"]
+        XCTAssertTrue(rond.waitForExistence(timeout: 8))
+        scrollTo(rond)
+        let depart = rond.coordinate(withNormalizedOffset: CGVector(dx: 4, dy: 0.5))
+        depart.press(forDuration: 0.05, thenDragTo: depart.withOffset(CGVector(dx: -220, dy: 0)))
     }
 
     /// Au programme : glisser, « Retirer », aujourd'hui seulement ; la pastille « Modifiée aujourd'hui » remet l'étape
