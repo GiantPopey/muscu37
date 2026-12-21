@@ -19,45 +19,28 @@ final class CapturesMaquettesTests: XCTestCase {
     }
 
     func testCaptures() {
-        let coach = app.buttons["coach-1"]
         XCTAssertTrue(app.buttons["Profil"].waitForExistence(timeout: 8))
+        let modifier = app.buttons["Modifier"].firstMatch
         var n = 0
-        while !(coach.exists && coach.isHittable) && n < 10 { app.swipeUp(); n += 1 }
-        shot("m-01-etape2")
-        app.swipeDown()
-        shot("m-02-etape2-haut")
-        let dot = app.buttons["resultat-poulPecs"]
-        n = 0
-        while !(dot.exists && dot.isHittable) && n < 10 { app.swipeUp(); n += 1 }
-        dot.tap()
+        while !(modifier.exists && modifier.isHittable) && n < 6 { app.swipeUp(); n += 1 }
+        modifier.tap()
+        XCTAssertTrue(app.navigationBars.buttons["Annuler"].waitForExistence(timeout: 5))
         sleep(1)
-        shot("m-03-resultat")
+        shot("e-01-editeur")
         app.swipeUp()
-        shot("m-04-resultat-bas")
-        app.buttons["Fermer"].firstMatch.tap()
-
-        app.buttons["Profil"].tap()
-        let reset = app.buttons["reinitialiser"]
+        sleep(1)
+        shot("e-02-editeur-bas")
+        let etape = app.buttons["ajouter-etape"]
         n = 0
-        while !(reset.exists && reset.isHittable) && n < 15 { app.swipeUp(); n += 1 }
-        shot("m-05-profil-donnees")
-        reset.tap()
+        while !(etape.exists && etape.isHittable) && n < 15 { app.swipeUp(); n += 1 }
+        etape.tap()
         sleep(1)
-        shot("m-06-reinitialiser")
-        app.buttons["Annuler"].firstMatch.tap()
-        let exporter = app.buttons["Exporter mes données…"]
+        shot("e-03-bibliotheque")
+        let tuile = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Leg extension'")).firstMatch
         n = 0
-        while !(exporter.exists && exporter.isHittable) && n < 15 { app.swipeUp(); n += 1 }
-        exporter.tap()
+        while !(tuile.exists && tuile.isHittable) && n < 10 { app.swipeUp(); n += 1 }
+        tuile.tap()
         sleep(1)
-        shot("m-07-exporter")
-        app.buttons["Terminé"].firstMatch.tap()
-        sleep(1)
-        let reglages = app.buttons["reglages"]
-        n = 0
-        while !(reglages.exists && reglages.isHittable) && n < 15 { app.swipeDown(); n += 1 }
-        reglages.tap()
-        sleep(1)
-        shot("m-08-reglages")
+        shot("e-04-dialogue")
     }
 }
