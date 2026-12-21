@@ -187,7 +187,7 @@ jobs:
           set +e
           # Relance ciblée : seulement les tests unitaires nommés
           SEL="-only-testing:Muscu37Tests"
-          [ -n "$SEULS" ] && SEL=$(for t in $SEULS; do case "$t" in Muscu37Tests/*) printf -- "-only-testing:%s " "$t";; esac; done)
+          [ -n "$SEULS" ] && SEL=$(for t in $SEULS; do case "$t" in (Muscu37Tests/*) printf -- "-only-testing:%s " "$t";; esac; done)
           xcodebuild test-without-building -project Muscu37.xcodeproj -scheme Muscu37 -destination "id=$UDID" \
             -derivedDataPath dd -resultBundlePath result-logique.xcresult $SEL > logique.log 2>&1
           S=$?; cat logique.log >> test.log
@@ -201,7 +201,7 @@ jobs:
         run: |
           set +e
           SEL="-only-testing:Muscu37UITests -skip-testing:Muscu37UITests/RangsPerformanceTests"
-          [ -n "$SEULS" ] && SEL=$(for t in $SEULS; do case "$t" in Muscu37UITests/*) printf -- "-only-testing:%s " "$t";; esac; done)
+          [ -n "$SEULS" ] && SEL=$(for t in $SEULS; do case "$t" in (Muscu37UITests/*) printf -- "-only-testing:%s " "$t";; esac; done)
           xcodebuild test-without-building -project Muscu37.xcodeproj -scheme Muscu37 -destination "id=$UDID" \
             -derivedDataPath dd -resultBundlePath result.xcresult $SEL > parcours.log 2>&1
           S=$?; cat parcours.log >> test.log
