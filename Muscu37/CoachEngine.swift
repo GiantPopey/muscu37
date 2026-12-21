@@ -170,9 +170,10 @@ final class CoachEngine {
 
     // MARK: Actions
 
-    func advance() {
+    /// timed : false pour le bord droit (on saute la série, sa durée ne dit rien du tempo)
+    func advance(timed: Bool = true) {
         if inWarmup { warmMarkFromChrono() }
-        noteTempo()
+        if timed { noteTempo() }
         if let p = pauseStart { addPaused(Date().timeIntervalSince(p)) }
         pauseStart = nil
         end = nil
@@ -238,11 +239,15 @@ final class CoachEngine {
         enter(keepEnd: false)
     }
 
+    /// Décompte avant une série automatique : 3 s ; 8 s pour le robot de test (le simulateur de GitHub, lent,
+    /// laissait parfois filer les 3 s avant de trouver le décompte à l'écran)
+    static let decompte: TimeInterval = ProcessInfo.processInfo.arguments.contains("-uitest") ? 8 : 3
+
     func togglePause() {
         guard isRest || autoWork else { return }
         if autoWork, paused != nil {
             // Reprise d'une série automatique : 3 s pour reprendre la position, puis la série repart
-            leadIn = Date().addingTimeInterval(3)
+            leadIn = Date().addingTimeInterval(Self.decompte)
             Haptics.tap()
             persist()
             return
@@ -357,7 +362,7 @@ final class CoachEngine {
     // MARK: Séries automatiques (3/7)
 
     private func beginSeries(lead: Bool) {
-        if lead { leadIn = Date().addingTimeInterval(3) } else { startAuto() }
+        if lead { leadIn = Date().addingTimeInterval(Self.decompte) } else { startAuto() }
     }
 
     private func startAuto() {
@@ -379,7 +384,7 @@ final class CoachEngine {
         guard calibWait else { return }
         calibWait = false
         calibrating = true
-        leadIn = Date().addingTimeInterval(3)
+        leadIn = Date().addingTimeInterval(Self.decompte)
     }
 
     /// Étalonnage : « Passer » → la série part en automatique au tempo par défaut

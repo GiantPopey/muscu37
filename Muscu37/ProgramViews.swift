@@ -11,6 +11,10 @@ struct ProgramEditor: View {
     @State private var confirmReset = false
     /// Nouvelle étape choisie : pour cette séance seulement, ou dans le programme ?
     @State private var newStep: String?
+    /// Exercice retiré (« − ») ou ajouté à une étape : même question
+    @State private var change: Change?
+
+    struct Change { var x: String; var block: String; var ajout: Bool }
 
     struct AddTarget: Identifiable {
         var id: String { blockId ?? "new" }
@@ -18,6 +22,10 @@ struct ProgramEditor: View {
     }
 
     private var di: Int? { days.firstIndex { $0.id == dayId } }
+    /// Date de la séance du jour choisi (les changements « aujourd'hui seulement » portent cette date)
+    private var jour: String { store.draftDate(dayId, store.week) }
+    /// Étapes affichées : l'étape du programme masquée aujourd'hui cède la place à sa version du jour
+    private func visibles(_ i: Int) -> [Int] { days[i].plan.indices.filter { days[i].plan[$0].sauf != jour } }
 
     var body: some View {
         NavigationStack {
@@ -32,13 +40,21 @@ struct ProgramEditor: View {
                 }
                 if let i = di {
                     Section {
-                        ForEach(Array(days[i].plan.enumerated()), id: \.element.id) { n, b in
-                            BlockEditorRow(number: n + 1, block: Binding(get: { days[i].plan[safe: n] ?? b },
-                                                                        set: { if n < days[i].plan.count { days[i].plan[n] = $0 } }),
-                                           onAdd: { adding = AddTarget(blockId: b.id) })
+                        let vis = visibles(i)
+                        ForEach(Array(vis.enumerated()), id: \.element) { n, k in
+                            let b = days[i].plan[k]
+                            BlockEditorRow(number: n + 1, block: Binding(get: { days[i].plan.first { $0.id == b.id } ?? b },
+                                                                        set: { v in if let j = days[i].plan.firstIndex(where: { $0.id == b.id }) { days[i].plan[j] = v } }),
+                                           retires: Edition.retires(b, days[i].plan),
+                                           onAdd: { adding = AddTarget(blockId: b.id) },
+                                           onMinus: { x in minus(x, b) },
+                                           onRemettre: { x in remettre(x, b) })
                         }
-                        .onMove { days[i].plan.move(fromOffsets: $0, toOffset: $1) }
-                        .onDelete { days[i].plan.remove(atOffsets: $0) }
+                        .onMove { deplacer(i, $0, $1) }
+                        .onDelete { off in
+                            let ids = off.map { days[i].plan[vis[$0]] }.flatMap { [$0.id] + [$0.base].compactMap { $0 } }
+                            days[i].plan.removeAll { ids.contains($0.id) || ids.contains($0.base ?? "") }
+                        }
                     } header: {
                         Text("\(days[i].titleL) · glisse ≡ pour changer l'ordre")
                     } footer: {
@@ -62,7 +78,7 @@ struct ProgramEditor: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Annuler") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Enregistrer") {
-                        store.setProgram(days.map { d in var d = d; d.plan.removeAll { $0.ex.isEmpty }; return d })
+                        store.setProgram(days.map { d in var d = d; d.plan = Edition.nettoyer(d.plan, avant: store.draftDate(d.id, store.week)); return d })
                         dismiss()
                     }
                     .bold()
@@ -72,7 +88,10 @@ struct ProgramEditor: View {
                 ExerciseLibrary(title: t.blockId == nil ? L("Nouvelle étape") : L("Ajouter au superset"), bikeTypes: t.blockId == nil) { x in
                     guard let i = di else { return }
                     if let id = t.blockId, let n = days[i].plan.firstIndex(where: { $0.id == id }) {
-                        if days[i].plan[n].ex.count < 2 && !days[i].plan[n].ex.contains(x) { days[i].plan[n].ex.append(x) }
+                        let b = days[i].plan[n]
+                        // Étape vide, ou ajoutée pour aujourd'hui seulement : pas de question
+                        if b.ex.isEmpty || (b.only != nil && b.base == nil) { Edition.ajouter(x, a: id, &days[i].plan, jour: nil) }
+                        else if b.ex.count < Edition.maxEx && !b.ex.contains(x) { change = Change(x: x, block: id, ajout: true) }
                     } else {
                         newStep = x
                     }
@@ -87,6 +106,13 @@ struct ProgramEditor: View {
             } message: {
                 Text("Au plus 8 étapes rapportent de l'XP dans une séance.")
             }
+            .confirmationDialog(changeTitle, isPresented: Binding(get: { change != nil }, set: { if !$0 { change = nil } }), titleVisibility: .visible) {
+                Button("Pour la séance d'aujourd'hui seulement") { appliquer(jour) }
+                Button("Dans le programme") { appliquer(nil) }
+                Button("Annuler", role: .cancel) { change = nil }
+            } message: {
+                Text(changeMessage)
+            }
             .confirmationDialog("Revenir au programme d'origine ? Tes séances enregistrées sont gardées.", isPresented: $confirmReset, titleVisibility: .visible) {
                 Button("Rétablir", role: .destructive) {
                     store.resetProgram()
@@ -96,7 +122,7 @@ struct ProgramEditor: View {
             .onAppear {
                 if days.isEmpty {
                     // Les étapes ajoutées pour une séance passée ne servent plus
-                    days = store.program.map { d in var d = d; d.plan.removeAll { b in b.only.map { $0 < store.draftDate(d.id, store.week) } ?? false }; return d }
+                    days = store.program.map { d in var d = d; d.plan = Edition.nettoyer(d.plan, avant: store.draftDate(d.id, store.week)); return d }
                     dayId = initialDay
                 }
             }
@@ -110,6 +136,55 @@ extension ProgramEditor {
         days[i].plan.append(P.newStep(x, only: only))
         newStep = nil
     }
+
+    private func minus(_ x: String, _ b: Block) {
+        guard let i = di else { return }
+        // Étape ajoutée pour aujourd'hui seulement : on retire sans question
+        if b.only != nil && b.base == nil { Edition.retirer(x, de: b.id, &days[i].plan, jour: nil) }
+        else { change = Change(x: x, block: b.id, ajout: false) }
+    }
+
+    /// ↺ : l'exercice retiré aujourd'hui revient ; si l'étape redevient celle du programme, la version du jour disparaît
+    private func remettre(_ x: String, _ b: Block) {
+        guard let i = di else { return }
+        Edition.ajouter(x, a: b.id, &days[i].plan, jour: nil)
+        if let v = days[i].plan.first(where: { $0.id == b.id }), let o = days[i].plan.first(where: { $0.id == b.base }),
+           Set(v.ex) == Set(o.ex) { Edition.remettre(b.id, &days[i].plan) }
+    }
+
+    private func appliquer(_ d: String?) {
+        guard let c = change, let i = di else { return }
+        if c.ajout { Edition.ajouter(c.x, a: c.block, &days[i].plan, jour: d) }
+        else { Edition.retirer(c.x, de: c.block, &days[i].plan, jour: d) }
+        change = nil
+    }
+
+    private var numero: Int {
+        guard let c = change, let i = di else { return 0 }
+        return (visibles(i).firstIndex { days[i].plan[$0].id == c.block } ?? 0) + 1
+    }
+
+    private var changeTitle: String {
+        guard let c = change else { return "" }
+        return c.ajout ? String(localized: "Ajouter « \(P.name(c.x)) » à l'étape \(numero)") : String(localized: "Retirer « \(P.name(c.x)) »")
+    }
+
+    private var changeMessage: String {
+        guard let c = change, let i = di, let b = days[i].plan.first(where: { $0.id == c.block }) else { return "" }
+        let autre = b.ex.first { $0 != c.x }.map { P.name($0) }
+        if c.ajout { return autre.map { String(localized: "L'étape \(numero) devient un superset avec \($0).") } ?? "" }
+        return autre.map { String(localized: "L'étape \(numero) garde \($0) seul.") } ?? String(localized: "L'étape \(numero) disparaît.")
+    }
+
+    /// Glisser ≡ : une étape modifiée aujourd'hui garde son étape du programme juste avant elle
+    private func deplacer(_ i: Int, _ from: IndexSet, _ to: Int) {
+        var groupes = visibles(i).map { k -> [Block] in
+            let b = days[i].plan[k]
+            return (days[i].plan.first { $0.id == b.base && $0.sauf == jour }.map { [$0] } ?? []) + [b]
+        }
+        groupes.move(fromOffsets: from, toOffset: to)
+        days[i].plan = groupes.flatMap { $0 }
+    }
 }
 
 extension Array {
@@ -119,13 +194,20 @@ extension Array {
 struct BlockEditorRow: View {
     let number: Int
     @Binding var block: Block
+    /// Exercices retirés pour aujourd'hui seulement (barrés, ↺ pour les remettre)
+    var retires: [String] = []
     let onAdd: () -> Void
+    var onMinus: (String) -> Void = { _ in }
+    var onRemettre: (String) -> Void = { _ in }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text("Étape \(number)").font(.caption.weight(.heavy)).textCase(.uppercase).foregroundStyle(T.sub)
-                if block.only != nil {
+                if block.base != nil {
+                    Text("Modifiée aujourd'hui").font(.caption2.bold()).foregroundStyle(T.accent)
+                        .padding(.horizontal, 6).padding(.vertical, 2).background(Capsule().fill(T.accentSoft))
+                } else if block.only != nil {
                     Text("Aujourd'hui seulement").font(.caption2.bold()).foregroundStyle(T.accent)
                         .padding(.horizontal, 6).padding(.vertical, 2).background(Capsule().fill(T.accentSoft))
                 }
@@ -164,12 +246,13 @@ struct BlockEditorRow: View {
             ForEach(block.ex, id: \.self) { x in
                 HStack(spacing: 10) {
                     Button {
-                        block.ex.removeAll { $0 == x }
+                        onMinus(x)
                     } label: {
                         Image(systemName: "minus.circle.fill").foregroundStyle(.red).font(.title3)
                     }
                     .buttonStyle(.borderless)
                     .accessibilityLabel("Retirer \(P.name(x))")
+                    .accessibilityIdentifier("retirer-\(x)")
                     Image(systemName: P.icon(x)).foregroundStyle(T.accent).frame(width: 26)
                     if block.kind == .cardio {
                         VStack(alignment: .leading, spacing: 2) {
@@ -179,6 +262,18 @@ struct BlockEditorRow: View {
                     } else {
                         Text(P.name(x)).font(.subheadline.bold())
                     }
+                }
+            }
+            ForEach(retires, id: \.self) { x in
+                HStack(spacing: 10) {
+                    Button { onRemettre(x) } label: {
+                        Image(systemName: "arrow.counterclockwise").foregroundStyle(T.sub).font(.title3.weight(.semibold))
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel("Remettre \(P.name(x))")
+                    .accessibilityIdentifier("remettre-\(x)")
+                    Image(systemName: P.icon(x)).foregroundStyle(T.accent.opacity(0.4)).frame(width: 26)
+                    Text(P.name(x)).font(.subheadline.bold()).strikethrough().foregroundStyle(T.sub)
                 }
             }
             // Pas de superset avec le vélo

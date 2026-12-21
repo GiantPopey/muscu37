@@ -541,6 +541,11 @@ struct StepCard: View {
     let week: String
     let onResult: (String) -> Void
     @State private var muscles = false
+    /// Rangée ouverte par un glissement (une seule à la fois)
+    @State private var ouverte: String?
+    @State private var retrait: String?
+    @State private var tempoDe: String?
+    @State private var remettre = false
 
     var body: some View {
         let fmt = P.fmt(block, upper: day.upper, week: week)
@@ -551,6 +556,14 @@ struct StepCard: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text(P.stepTitle(block, index: index)).sectionLabel()
+                if block.base != nil {
+                    // Étape modifiée pour cette séance : toucher la pastille la remet comme au programme
+                    Button { remettre = true } label: {
+                        Text("Modifiée aujourd'hui").font(.caption2.bold()).foregroundStyle(T.accent)
+                            .padding(.horizontal, 6).padding(.vertical, 2).background(Capsule().fill(T.accentSoft))
+                    }
+                    .accessibilityIdentifier("modifiee-\(index)")
+                }
                 Spacer()
                 status(done: done, skipped: skipped, all: res.count)
             }
@@ -575,7 +588,13 @@ struct StepCard: View {
             }
             VStack(spacing: 0) {
                 ForEach(block.ex, id: \.self) { x in
-                    ExerciseLine(x: x, fmt: fmt, dayId: day.id, week: week, onResult: { onResult(x) })
+                    let real = store.actual(x, d)
+                    let tempo: (() -> Void)? = fmt == "37" && Tempo.connu(real) ? { tempoDe = real } : nil
+                    Glissable(ouvert: Binding(get: { ouverte == x }, set: { ouverte = $0 ? x : nil }), haut: x == block.ex.first,
+                              tempo: tempo,
+                              retirer: { retrait = x }) {
+                        ExerciseLine(x: x, fmt: fmt, dayId: day.id, week: week, onResult: { onResult(x) })
+                    }
                     if x != block.ex.last { Divider().padding(.leading, 56) }
                 }
                 if !done {
@@ -594,7 +613,36 @@ struct StepCard: View {
             }
             .padding(12)
             .card()
+            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
+        .confirmationDialog(retrait.map { String(localized: "Retirer « \(P.name(store.actual($0, d))) »") } ?? "",
+                            isPresented: Binding(get: { retrait != nil }, set: { if !$0 { retrait = nil } }), titleVisibility: .visible) {
+            Button("Pour la séance d'aujourd'hui seulement") { retirer(aujourdhui: true) }
+            Button("Dans le programme") { retirer(aujourdhui: false) }
+            Button("Annuler", role: .cancel) { retrait = nil }
+        } message: {
+            let autre = block.ex.first { $0 != retrait }.map { P.name(store.actual($0, d)) }
+            Text(autre.map { String(localized: "L'étape \(index + 1) garde \($0) seul.") } ?? String(localized: "L'étape \(index + 1) disparaît."))
+        }
+        .alert(String(localized: "Réinitialiser le tempo de \(P.name(tempoDe ?? block.ex[0])) ?"),
+               isPresented: Binding(get: { tempoDe != nil }, set: { if !$0 { tempoDe = nil } })) {
+            Button("Réinitialiser", role: .destructive) { if let x = tempoDe { Tempo.reinitialiser(x) }; tempoDe = nil }
+            Button("Annuler", role: .cancel) { tempoDe = nil }
+        } message: {
+            Text(String(localized: "Il repart de \(nf(Tempo.depart(tempoDe ?? block.ex[0]))) s par répétition. Les autres exercices ne changent pas."))
+        }
+        .alert("Remettre l'étape comme au programme ?", isPresented: $remettre) {
+            Button("Remettre") { store.editer(day.id, week: week) { p, _ in Edition.remettre(block.id, &p) } }
+            Button("Annuler", role: .cancel) {}
+        } message: {
+            Text("Les changements faits pour cette séance sont annulés.")
+        }
+    }
+
+    private func retirer(aujourdhui: Bool) {
+        guard let x = retrait else { return }
+        retrait = nil
+        store.editer(day.id, week: week) { p, date in Edition.retirer(x, de: block.id, &p, jour: aujourdhui ? date : nil) }
     }
 
     private func status(done: Bool, skipped: Int, all: Int) -> some View {
@@ -605,6 +653,58 @@ struct StepCard: View {
         return Text(text).font(.caption.weight(.heavy)).foregroundStyle(fg)
             .padding(.horizontal, 9).padding(.vertical, 3)
             .background(Capsule().fill(bg))
+    }
+}
+
+/// Glisser une rangée vers la gauche : « Tempo » (exercice en 3/7 déjà mesuré) et « Retirer »
+struct Glissable<Content: View>: View {
+    @Binding var ouvert: Bool
+    /// Première rangée de la carte : les boutons montent jusqu'au bord de la carte
+    let haut: Bool
+    let tempo: (() -> Void)?
+    let retirer: () -> Void
+    let content: Content
+    @GestureState private var drag: CGFloat = 0
+
+    init(ouvert: Binding<Bool>, haut: Bool = false, tempo: (() -> Void)?, retirer: @escaping () -> Void, @ViewBuilder content: () -> Content) {
+        _ouvert = ouvert; self.haut = haut; self.tempo = tempo; self.retirer = retirer; self.content = content()
+    }
+
+    private var largeur: CGFloat { tempo == nil ? 74 : 148 }
+
+    var body: some View {
+        let x = min(0, max(-largeur - 24, (ouvert ? -largeur : 0) + drag))
+        content
+            .padding(.horizontal, 12).padding(.top, haut ? 12 : 0)
+            .background(T.card)
+            .offset(x: x)
+            .background(alignment: .trailing) {
+                HStack(spacing: 0) {
+                    if let tempo { action(L("Tempo"), "arrow.counterclockwise", Color(hex: 0x8E8E93), "glisser-tempo") { ouvert = false; tempo() } }
+                    action(L("Retirer"), "trash.fill", T.accent, "glisser-retirer") { ouvert = false; retirer() }
+                }
+                .opacity(x < 0 ? 1 : 0)
+            }
+            .padding(.horizontal, -12).padding(.top, haut ? -12 : 0)
+            // Le défilement vertical garde la main : seul un geste surtout horizontal ouvre la rangée
+            .simultaneousGesture(DragGesture(minimumDistance: 20)
+                .updating($drag) { v, st, _ in if abs(v.translation.width) > abs(v.translation.height) * 1.5 { st = v.translation.width } }
+                .onEnded { v in
+                    guard abs(v.translation.width) > abs(v.translation.height) * 1.5 else { return }
+                    withAnimation(.snappy) { ouvert = (ouvert ? -largeur : 0) + v.translation.width < -largeur / 2 }
+                })
+            .accessibilityAction(named: Text("Retirer")) { retirer() }
+    }
+
+    private func action(_ t: String, _ icon: String, _ c: Color, _ id: String, _ a: @escaping () -> Void) -> some View {
+        Button(action: a) {
+            VStack(spacing: 4) {
+                Image(systemName: icon).font(.title3.weight(.semibold))
+                Text(t).font(.subheadline.weight(.semibold))
+            }
+            .foregroundStyle(.white).frame(width: 74).frame(maxHeight: .infinity).background(c)
+        }
+        .accessibilityIdentifier(id)
     }
 }
 

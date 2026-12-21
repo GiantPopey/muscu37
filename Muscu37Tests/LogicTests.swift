@@ -1157,7 +1157,12 @@ final class RangsDeTestTests: XCTestCase {
         XCTAssertEqual(Tempo.secondes("curlBarre", e, ajuste: 0), 4)
         Tempo.noter("curlBarre", secondes: 9, reps: 3, dans: &e)                     // 3 s/rép.
         XCTAssertEqual(Tempo.secondes("curlBarre", e, ajuste: 0), 3, accuracy: 0.001)
-        XCTAssertEqual(Tempo.secondes("poulPecs", e, ajuste: 0), 3, accuracy: 0.001, "exercice nouveau : tempo de tous")
+        XCTAssertEqual(Tempo.secondes("poulPecs", e, ajuste: 0), 3, accuracy: 0.001, "exercice nouveau : tempo du haut du corps")
+        Tempo.noter("squat", secondes: 15, reps: 3, dans: &e)                        // 5 s/rép. au bas du corps
+        XCTAssertEqual(Tempo.secondes("legExt", e, ajuste: 0), 5, accuracy: 0.001, "exercice nouveau du bas : tempo du bas")
+        XCTAssertEqual(Tempo.secondes("poulPecs", e, ajuste: 0), 3, accuracy: 0.001, "le bas ne compte pas pour le haut")
+        XCTAssertEqual(Tempo.secondes("releves", e, ajuste: 0), 4, accuracy: 0.001, "abdos sans série : tempo de tous")
+        e["squat"] = nil
         XCTAssertEqual(Tempo.secondes("curlBarre", e, ajuste: 0.5), 3.5, accuracy: 0.001)
         XCTAssertEqual(Tempo.duree("curlBarre", reps: 5, e, ajuste: 0), 5 * 3 * 1.05 * 1.05, accuracy: 0.001)
         Tempo.noter("curlBarre", secondes: 2, reps: 7, dans: &e)                     // trop rapide : écarté
@@ -1167,6 +1172,85 @@ final class RangsDeTestTests: XCTestCase {
         XCTAssertEqual(e["curlBarre"]?.count, 30)
         XCTAssertEqual(Tempo.secondes("curlBarre", e, ajuste: 0), 4, accuracy: 0.001)
         XCTAssertEqual(Tempo.secondes("curlBarre", e, ajuste: 9), 8, "borné à 8 s")
+    }
+
+    /// Tempo appris : copié dans l'export et les copies, nettoyé à la lecture, repris à l'import sans écraser ce qui est appris
+    func testTempoSauvegarde() {
+        let avant = Tempo.echantillons()
+        defer { Tempo.remplacer(avant) }
+        XCTAssertEqual(Tempo.nettoyer(["squat": [3, 50, 0.1], "x y": [3], "legExt": [99]]), ["squat": [3]])
+        Tempo.remplacer(["squat": [3]])
+        let s = Store(); s.data = DataFile()
+        XCTAssertTrue(s.exportJSON().contains("\"tempo\""))
+        Tempo.remplacer(["squat": [5]])
+        _ = s.importJSON(#"{"v":2,"tempo":{"squat":[3],"legExt":[4]}}"#)
+        XCTAssertEqual(Tempo.echantillons(), ["squat": [5], "legExt": [4]], "l'exercice déjà appris garde son tempo")
+        var f = DataFile(); f.tempo = ["legCurl": [6]]
+        let copie = try! JSONDecoder().decode(DataFile.self, from: JSONEncoder().encode(f))
+        s.restore(copie)
+        XCTAssertEqual(Tempo.echantillons(), ["legCurl": [6]], "restauration : le tempo de la copie")
+        XCTAssertNil(s.data.tempo, "le fichier de l'app ne le garde pas")
+        Tempo.reinitialiser()
+        XCTAssertEqual(Tempo.echantillons(), [:])
+    }
+
+    /// Retirer / ajouter un exercice pour aujourd'hui seulement ou dans le programme
+    func testEditionAujourdhuiOuProgramme() {
+        let d = "2026-12-21", demain = "2026-12-22"
+        let b = Block(kind: .k37, ex: ["poulPecs", "curlBarre"]), c = Block(kind: .k37, ex: ["legExt"])
+        var plan = [b, c]
+        let jour = { (date: String) in Day(id: "x", name: "", short: "", title: "", upper: true, plan: plan).blocks("A", on: date).map(\.ex) }
+        Edition.retirer("poulPecs", de: b.id, &plan, jour: d)
+        XCTAssertEqual(jour(d), [["curlBarre"], ["legExt"]], "aujourd'hui : l'écarté n'y est plus, à la même place")
+        XCTAssertEqual(jour(demain), [["poulPecs", "curlBarre"], ["legExt"]], "demain : le programme est intact")
+        let v = plan.first { $0.base == b.id }!
+        XCTAssertEqual(Edition.retires(v, plan), ["poulPecs"])
+        Edition.ajouter("shrugs", a: v.id, &plan, jour: d)
+        XCTAssertEqual(jour(d).first, ["curlBarre", "shrugs"], "une 2e modification du jour touche la même version")
+        Edition.remettre(v.id, &plan)
+        XCTAssertEqual(jour(d), jour(demain), "remettre : l'étape redevient celle du programme")
+        XCTAssertEqual(plan.count, 2)
+        Edition.retirer("legExt", de: c.id, &plan, jour: d)
+        plan = Edition.nettoyer(plan, avant: d)
+        XCTAssertEqual(jour(d), [["poulPecs", "curlBarre"]], "dernier exercice retiré aujourd'hui : l'étape disparaît ce jour-là")
+        XCTAssertEqual(jour(demain).count, 2)
+        plan = Edition.nettoyer(plan, avant: demain)
+        XCTAssertEqual(plan.count, 2, "le lendemain, la version du jour passée est retirée")
+        XCTAssertNil(plan[1].sauf)
+        Edition.retirer("poulPecs", de: b.id, &plan, jour: nil)
+        Edition.ajouter("shrugs", a: b.id, &plan, jour: nil)
+        XCTAssertEqual(jour(demain).first, ["curlBarre", "shrugs"], "dans le programme")
+        Edition.retirer("curlBarre", de: b.id, &plan, jour: nil); Edition.retirer("shrugs", de: b.id, &plan, jour: nil)
+        XCTAssertEqual(Edition.nettoyer(plan, avant: d).count, 1, "étape vidée dans le programme : supprimée")
+    }
+
+    /// Réglages : lus, nettoyés (clés connues, valeurs plausibles), réappliqués ; JSON aller-retour
+    func testReglagesCopie() {
+        let u = UserDefaults(suiteName: "test-reglages")!
+        u.removePersistentDomain(forName: "test-reglages")
+        u.set(false, forKey: "sound"); u.set(3, forKey: "relDays"); u.set("doux", forKey: "relTone"); u.set(true, forKey: "sante")
+        let r = Reglages.lire(u)
+        XCTAssertEqual(r["sound"], .b(false)); XCTAssertEqual(r["relDays"], .n(3)); XCTAssertEqual(r["relTone"], .s("doux"))
+        XCTAssertNil(r["sante"], "Santé se reconnecte sur chaque téléphone")
+        let json = try! JSONEncoder().encode(r)
+        XCTAssertEqual(try! JSONDecoder().decode([String: Reglages.Valeur].self, from: json), r)
+        XCTAssertEqual(Reglages.nettoyer(["x": .b(true), "idleMin": .n(.infinity), "relTone": .s(String(repeating: "a", count: 80))]), [:])
+        let v = UserDefaults(suiteName: "test-reglages-2")!
+        v.removePersistentDomain(forName: "test-reglages-2")
+        Reglages.appliquer(r, v)
+        XCTAssertEqual(v.object(forKey: "sound") as? Bool, false); XCTAssertEqual(v.object(forKey: "relDays") as? Double, 3)
+        Reglages.effacer(v)
+        XCTAssertNil(v.object(forKey: "sound"))
+    }
+
+    /// Tempo d'un seul exercice : les autres gardent le leur ; il repart du tempo de sa partie du corps
+    func testTempoUnExercice() {
+        let avant = Tempo.echantillons()
+        defer { Tempo.remplacer(avant) }
+        Tempo.remplacer(["poulPecs": [3], "curlBarre": [5], "legExt": [4]])
+        XCTAssertEqual(Tempo.depart("poulPecs"), 5, accuracy: 0.001, "sans ses séries : le tempo du haut (curl)")
+        Tempo.reinitialiser("poulPecs")
+        XCTAssertEqual(Tempo.echantillons(), ["curlBarre": [5], "legExt": [4]])
     }
 
     /// Les séries 3/7 portent leur nombre de répétitions ; les autres formats non

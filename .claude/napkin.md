@@ -41,7 +41,7 @@
 
 ## Execution & Validation
 1. **[2026-12-20] Un bouton testé seulement « il existe » a laissé passer « Dossier des copies » qui n'ouvrait rien**
-   Do instead: dans le parcours robot, toucher chaque nouveau bouton et vérifier son effet (écran, sélecteur, valeur changée), capture comprise ; avant d'ajouter un `.fileImporter`, `.sheet`, `.photosPicker`, `.confirmationDialog` ou `.alert`, chercher ceux déjà posés sur l'écran parent et ses ancêtres. Au robot : dans une liste, faire défiler avant de chercher un bouton du bas (il n'existe pas encore) ; un identifiant posé sur un bloc remplace ceux de ses enfants (chercher l'enfant par son texte).
+   Do instead: dans le parcours robot, toucher chaque nouveau bouton et vérifier son effet (écran, sélecteur, valeur changée), capture comprise ; avant d'ajouter un `.fileImporter`, `.sheet`, `.photosPicker`, `.confirmationDialog` ou `.alert`, chercher ceux déjà posés sur l'écran parent et ses ancêtres. Au robot : dans une liste, faire défiler avant de chercher un bouton du bas (il n'existe pas encore) ; un identifiant posé sur un bloc remplace ceux de ses enfants (chercher l'enfant par son texte). Pendant un audit, chercher aussi les écrans jamais ouverts (`grep -n "nom = true"` pour chaque `isPresented: $nom`) : PhotoViewer l'était (21/12).
 2. **[2026-12-20] main exige la vérification « tests » : une PR de documents seule restait bloquée**
    Do instead: pas de filtre de chemins sur pull_request ; `deja-teste` reconnaît les PR « documents seulement » (comparées à main) et saute les tests en quelques secondes.
 3. **[2026-12-19] Revue des captures du robot avant chaque « Build »**
@@ -51,7 +51,7 @@
 5. **[2026-12-19] Tout nouvel écran a son parcours robot, avec captures**
    Do instead: ajouter un test UI (argument de lancement `-uitest` + réglage dédié, ex. `-velo`) qui ouvre l'écran, l'assert et prend des captures ; les vérifier en zoom avant le « Build ». Le vélo est resté 3 versions sans test : ses bugs ne sont apparus que sur l'iPhone.
 6. **[2026-12-14] Pas de compilateur Swift ici : la CI compile**
-   Do instead: après tout changement de signature, `grep -rn "nom(" Muscu37 Muscu37Tests Muscu37UITests` (tests compris : `warmup(region:minutes:)` oublié dans LogicTests a cassé la CI le 19/12) ; `verifier_syntaxe.py` avant chaque envoi ; pas de longues chaînes filter/map avec 5 conditions et interpolation (« unable to type-check in reasonable time », 19/12) : boucles simples, mais il ne voit ni les types ni le placement des attributs (`@discardableResult` au-dessus d'un `static let` est passé, 18/12) ; relire les attributs à la main ; erreurs dans `tests.txt` du release `tests`.
+   Do instead: après tout changement de signature, `grep -rn "nom(" Muscu37 Muscu37Tests Muscu37UITests` (tests compris : `warmup(region:minutes:)` oublié dans LogicTests a cassé la CI le 19/12) ; `verifier_syntaxe.py` avant chaque envoi ; pas de longues chaînes filter/map avec 5 conditions et interpolation (« unable to type-check in reasonable time », 19/12) : boucles simples, mais il ne voit ni les types ni le placement des attributs (`@discardableResult` au-dessus d'un `static let` est passé, 18/12) ; relire les attributs à la main ; dans une fermeture d'un test, écrire `self.app` (refusé sinon, 21/12) ; avant d'appeler un type de l'app, vérifier son nom par grep (pas de compilateur local : `Recap` n'existait pas, c'était `RecapDimanche`) ; glisser une rangée : `coordinate.press(forDuration:thenDragTo:)` depuis un texte, pas `swipeLeft()` (qui a touché le rond) ; erreurs dans `tests.txt` du release `tests`.
 7. **[2026-12-18] Données : un ancien build ne lit pas un nouveau fichier**
    Do instead: une valeur d'enum inconnue fait échouer tout `DataFile` et `load()` repart à vide puis `save()` écrase. Tout ajout de cas d'enum stocké = décodage tolérant + jamais d'écrasement d'un fichier illisible.
 8. **[2026-12-15] Test UI en échec : lire les rapports avant de corriger**
@@ -62,6 +62,10 @@
    Do instead: après publication, télécharger par l'API REST, `sha256sum -c`, vérifier 2 `_CodeSignature/CodeResources`.
 
 ## Shell & Command Reliability
+0. **[2026-12-21] Après un échec de tests : relance ciblée, puis un seul passage complet**
+   Do instead: corriger, pousser, annuler aussitôt le lancement « Livraison » de la PR (`POST …/actions/runs/ID/cancel`), puis `POST …/workflows/livraison.yml/dispatches -f ref=BRANCHE -f 'inputs[seuls]=Muscu37UITests/Classe/testX …'` avec seulement les tests ratés (lus dans tests.txt). Contrôle « tests ciblés » : ne publie rien, ne compte pas pour la fusion. Une fois vert : relancer le lancement annulé (`…/runs/ID/rerun`) pour le passage complet. Surveiller toutes les ~2 min, pas 10.
+0. **[2026-12-21] Captures de référence pour une maquette sans gaspiller de Mac**
+   Do instead: branche tmp/ partant de main (version déjà publiée, donc rien n'est publié), un seul test de captures, livraison.yml limité à ce test, puis Run workflow › etape = parcours (≈ 8 min).
 1. **[2026-12-18] Sons générés par ElevenLabs (connecteur)**
    Do instead: `creative_list_voices` (languages fr) → `creative_generate_speech` (eleven_v4, generations_count 1, même flow_id) ; ~50-90 crédits par courte phrase ; télécharger le `preview_url` par curl (domaine elevenlabsusercontent.com autorisé) ; ffmpeg : couper les blancs, `loudnorm` −16 LUFS, vérifier chaque fichier (un clip court peut rester trop bas : corriger au volume + alimiter).
 2. **[2026-12-14] GraphQL bloqué (`gh release download`, `gh pr` : 403)**

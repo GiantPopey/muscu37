@@ -13,7 +13,7 @@ extension Store {
 
     /// Efface les données choisies. Les pesées lues dans Santé ne sont jamais effacées (elles restent dans Santé de toute façon).
     func reset(_ parts: Set<DataPart>) {
-        if parts.contains(.seances) { data.logs = []; data.ramps = [:]; data.summary = nil; data.seenLevel = 0; data.cycleWeek = nil; data.achatsGlacons = []; data.decharges = [] }
+        if parts.contains(.seances) { Tempo.remplacer([:]); data.logs = []; data.ramps = [:]; data.summary = nil; data.seenLevel = 0; data.cycleWeek = nil; data.achatsGlacons = []; data.decharges = [] }
         if parts.contains(.enCours) { data.drafts = [:]; data.coach = nil }
         if parts.contains(.pesees) { data.weights.removeAll { $0.source != "sante" } }
         if parts.contains(.programme) { data.program = nil; data.customEx = [:]; data.flip = false; applyProgram() }
@@ -24,6 +24,7 @@ extension Store {
             try? FileManager.default.removeItem(at: photoURL)
             try? FileManager.default.removeItem(at: photoOriginalURL)
         }
+        if parts.contains(.reglages) { Reglages.effacer(); Relances.reschedule(self) }
         save()
         Rattrapage.reschedule(self)
     }

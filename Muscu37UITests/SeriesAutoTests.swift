@@ -66,6 +66,11 @@ final class SeriesAutoTests: XCTestCase {
         XCTAssertTrue(arreter.waitForExistence(timeout: 3), "Confirmation avant d'arrêter l'étape")
         shot("auto-05-arreter")
         app.alerts.buttons["Reprendre la série"].firstMatch.tap()
+        XCTAssertTrue(arreter.waitForNonExistence(timeout: 3), "L'alerte est fermée avant de toucher « Auto »")
+        // La série était en pause pendant l'alerte : elle reprend après le décompte de 3 s (touché pour partir tout de suite)
+        let reprise = app.staticTexts["decompte-depart"].firstMatch
+        XCTAssertTrue(reprise.waitForExistence(timeout: 3), "« Reprendre la série » relance par le décompte")
+        reprise.tap()
 
         // Couper « Auto » : retour au « Fait » habituel
         let sw = app.switches["auto-coach"]
@@ -90,5 +95,22 @@ final class SeriesAutoTests: XCTestCase {
         XCTAssertTrue(opt.waitForExistence(timeout: 5))
         XCTAssertEqual(opt.value as? String, "1", "Activée par le coach ou ici : même option")
         shot("auto-07-reglage")
+
+        // « − / + » puis « Réinitialiser le tempo appris » : Annuler ne change rien, Réinitialiser remet 4 s
+        let tempo = { (v: String) in self.app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", v)).firstMatch }
+        XCTAssertTrue(tempo("4 s/rép.").waitForExistence(timeout: 5))
+        app.steppers["reglage-tempo"].buttons.element(boundBy: 1).tap()
+        XCTAssertTrue(tempo("4,5 s/rép.").waitForExistence(timeout: 5))
+        let reset = app.buttons["reinitialiser-tempo"]
+        XCTAssertTrue(reset.waitForExistence(timeout: 5))
+        reset.tap()
+        XCTAssertTrue(app.alerts.buttons["Annuler"].waitForExistence(timeout: 5))
+        shot("auto-08-reinitialiser")
+        app.alerts.buttons["Annuler"].tap()
+        XCTAssertTrue(tempo("4,5 s/rép.").waitForExistence(timeout: 5), "Annuler ne change rien")
+        reset.tap()
+        app.alerts.buttons["Réinitialiser"].tap()
+        XCTAssertTrue(tempo("4 s/rép.").waitForExistence(timeout: 5), "tout repart de 4 s")
+        shot("auto-09-tempo-remis")
     }
 }
