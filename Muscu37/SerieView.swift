@@ -129,18 +129,22 @@ struct SerieCard: View {
                     Text(titre(s)).font(.title3.weight(.heavy)).foregroundStyle(T.ink)
                         .accessibilityIdentifier("serie-titre")
                     Text(detail(s)).font(.footnote).foregroundStyle(T.sub).fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("serie-detail")
                 }
                 Spacer(minLength: 0)
             }
             Divider()
-            ligne(s.sept > 1 ? Text("**Flamme** · \(s.sept) séances sur 7 jours") : Text("**Flamme** · \(s.sept) séance sur 7 jours"), points: 2, faits: s.sept)
+            ligne(s.sept == 0 ? Text("**Flamme** · aucune séance sur 7 jours")
+                  : s.sept > 1 ? Text("**Flamme** · \(s.sept) séances sur 7 jours") : Text("**Flamme** · 1 séance sur 7 jours"), points: 2, faits: s.sept)
             if let e = echeance(s) {
                 Text(e.texte).font(.footnote.weight(e.rouge ? .bold : .regular)).foregroundStyle(e.rouge ? T.accent : T.sub)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("serie-echeance")
             }
             Divider()
-            ligne(s.cetteSemaine > 1 ? Text("**Bonus de la semaine** · \(s.cetteSemaine) séances") : Text("**Bonus de la semaine** · \(s.cetteSemaine) séance"), points: 4, faits: s.cetteSemaine)
+            ligne(s.cetteSemaine == 0 ? Text("**Bonus de la semaine** · aucune séance")
+                  : s.cetteSemaine > 1 ? Text("**Bonus de la semaine** · \(s.cetteSemaine) séances") : Text("**Bonus de la semaine** · 1 séance"),
+                  points: 4, faits: s.cetteSemaine)
             Text("+\(Series.bonus3) XP à 3 séances, +\(Series.bonus4) XP à 4 (lundi → dimanche)").font(.footnote).foregroundStyle(T.sub)
             if let d = s.dechargeProposee, !s.enDecharge {
                 Button {
@@ -169,6 +173,7 @@ struct SerieCard: View {
                     Button("Glaçon · \(Series.prixGlacon) XP") { achat = true }
                         .font(.caption.weight(.bold))
                         .buttonStyle(.bordered)
+                        .tint(Color(hex: 0x4D8DF0))   // couleur des glaçons de la frise
                         .disabled(!store.peutAcheterGlacon(p, s))
                         .accessibilityIdentifier("serie-acheter-glacon")
                 }
@@ -209,24 +214,36 @@ struct SerieCard: View {
         case .braise: return L("Flamme éteinte")
         case .faible: return String(localized: "\(j) · en danger")
         case .glace: return String(localized: "\(j) · glacée")
-        default: return s.jours >= Series.legendaire ? String(localized: "\(j) · légendaire") : j
+        default: return s.jours >= Series.legendaire ? String(localized: "\(j) · légendaire") : String(localized: "Allumée depuis \(j)")
         }
     }
 
     private func detail(_ s: Serie) -> String {
         if s.enDecharge { return L("Semaine de décharge : ta flamme est en pause.") }
         switch s.etat {
-        case .eteinte: return L("2 séances en 7 jours allument ta flamme.")
-        case .braise: return String(localized: "2 séances en 7 jours la rallument. Ton record : \(s.record) jours.")
+        case .eteinte, .braise:
+            // Une séance sur les 7 derniers jours : la date limite de la suivante
+            if let e = s.echeance {
+                return s.etat == .eteinte ? String(localized: "Encore une séance d'ici \(jour(e)) pour l'allumer.")
+                                          : String(localized: "Encore une séance d'ici \(jour(e)) pour la rallumer. Ton record : \(s.record) jours.")
+            }
+            return s.etat == .eteinte ? L("2 séances en 7 jours allument ta flamme.")
+                                      : String(localized: "2 séances en 7 jours la rallument. Ton record : \(s.record) jours.")
         case .faible: return s.echeance.map { String(localized: "Fais une séance d'ici \($0.formatted(.dateTime.weekday(.wide))) soir pour la sauver.") } ?? ""
         case .glace: return s.echeance.map { String(localized: "Un glaçon protège ta flamme jusqu'à \($0.formatted(.dateTime.weekday(.wide))). Une séance la rallume.") } ?? ""
-        case .halo: return L("4 séances la semaine dernière : flamme dorée.")
+        case .halo: return depuis(s, L("4 séances la semaine dernière : flamme dorée."))
         case .normale:
             let nom = SerieRegles.couleurs[min(s.palier, SerieRegles.couleurs.count - 1)]
-            if s.jours >= Series.legendaire { return L("Toutes les couleurs : flamme légendaire.") }
+            if s.jours >= Series.legendaire { return depuis(s, L("Toutes les couleurs : flamme légendaire.")) }
             let reste = Series.parPalier - (s.jours - 1) % Series.parPalier
-            return String(localized: "Flamme \(nom) · couleur suivante dans \(reste) jours")
+            return depuis(s, String(localized: "flamme \(nom) · couleur suivante dans \(reste) jours"))
         }
+    }
+
+    /// « Depuis le 20 décembre · … » : la date de la première séance de la flamme
+    private func depuis(_ s: Serie, _ suite: String) -> String {
+        guard let d = s.depuis else { return suite }
+        return String(localized: "Depuis le \(d.formatted(.dateTime.day().month(.wide))) · \(suite)")
     }
 
     /// Échéance sous les séances des 7 jours ; en rouge en danger, glacée, ou la veille quand plus aucun filet ne reste

@@ -46,6 +46,20 @@ final class FlammeTests: XCTestCase {
         XCTAssertFalse(app.staticTexts["serie-titre"].exists, "la feuille se ferme")
     }
 
+    /// Une seule séance (avant-hier) : pas encore de flamme, mais la date limite de la suivante ; glaçon en bleu
+    func testFlammeAvecUneSeance() {
+        lancer("-flamme-une")
+        let badge = app.buttons["serie"].firstMatch
+        XCTAssertTrue(badge.waitForExistence(timeout: 10))
+        badge.tap()
+        let d = app.staticTexts["serie-detail"]
+        XCTAssertTrue(d.waitForExistence(timeout: 5))
+        XCTAssertTrue(d.label.contains("Encore une séance d'ici"), "détail : \(d.label)")
+        XCTAssertTrue(app.staticTexts["serie-titre"].label.contains("Pas encore de flamme"))
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Flamme · 1 séance sur 7 jours'")).firstMatch.exists)
+        shot("flamme-une-01")
+    }
+
     func testFlammeEnDanger() {
         lancer("-flamme-danger")
         ouvrir("en danger", "danger")

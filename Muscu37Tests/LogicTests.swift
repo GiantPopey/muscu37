@@ -1207,6 +1207,10 @@ final class RangsDeTestTests: XCTestCase {
         XCTAssertEqual(Edition.retires(v, plan), ["poulPecs"])
         Edition.ajouter("shrugs", a: v.id, &plan, jour: d)
         XCTAssertEqual(jour(d).first, ["curlBarre", "shrugs"], "une 2e modification du jour touche la même version")
+        let v2 = plan.first { $0.id == v.id }!
+        XCTAssertTrue(Edition.duJourSeulement("shrugs", v2, plan), "ajouté aujourd'hui : seulement « aujourd'hui » pour le retirer")
+        XCTAssertFalse(Edition.duJourSeulement("curlBarre", v2, plan), "exercice du programme : les deux propositions")
+        XCTAssertFalse(Edition.duJourSeulement("curlBarre", b, plan))
         Edition.remettre(v.id, &plan)
         XCTAssertEqual(jour(d), jour(demain), "remettre : l'étape redevient celle du programme")
         XCTAssertEqual(plan.count, 2)
