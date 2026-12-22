@@ -245,7 +245,7 @@ final class EchauffementTests: XCTestCase {
     /// Étape de Force : montée progressive ; la charge changée coach réduit change aussi les charges d'approche
     func testChargesDApprocheSuiventLaCharge() {
         let app = lancer()
-        let ligne = texte(app, "Développé incliné haltères, de plus en plus lourd")
+        let ligne = texte(app, "Développé incliné haltères : 10 rép.")
         XCTAssertTrue(ligne.waitForExistence(timeout: 5))
         let avant = ligne.label
         shot("echauffement-04-force")
@@ -254,9 +254,11 @@ final class EchauffementTests: XCTestCase {
         XCTAssertTrue(kg.waitForExistence(timeout: 6))
         var n = 0
         while !kg.isHittable && n < 6 { app.swipeUp(velocity: .slow); n += 1 }
-        kg.tap()
+        // Au bout du champ : le curseur se place après le nombre, et la touche « effacer » l'enlève
+        kg.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
         kg.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 5) + "50")
         app.buttons["OK"].firstMatch.tap()
+        XCTAssertEqual(kg.value as? String, "50")
         app.buttons["mini-coach"].tap()
         XCTAssertTrue(ligne.waitForExistence(timeout: 6))
         XCTAssertNotEqual(ligne.label, avant)

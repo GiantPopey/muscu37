@@ -1010,4 +1010,4 @@
 "Si ta flamme décroche sans rattrapage possible, un glaçon la protège 5 jours. Tu gardes ton niveau." = "If your flame slips with no rescue left, a freeze protects it for 5 days. You keep your level.";
 "Glaçon : sinon, il protège ta flamme 5 jours (un seul par arrêt). Tu en gagnes un toutes les 2 semaines à 3 séances ou plus, ou tu l'achètes %lld XP gagnés dans ton rang (le niveau peut baisser, jamais le rang). %lld au plus." = "Freeze: otherwise, it protects your flame for 5 days (one per stop). You earn one every 2 weeks with 3 or more workouts, or buy one for %lld XP earned in your rank (your level may drop, never your rank). %lld at most.";
 "%@ : 3 séries de plus en plus lourdes avant la vraie charge" = "%@: 3 sets, heavier each time, before the real load";
-"%@, de plus en plus lourd : 10 rép. à ~%@ kg, 6 à ~%@ kg, puis 3 à ~%@ kg" = "%@, heavier each time: 10 reps at ~%@ kg, 6 at ~%@ kg, then 3 at ~%@ kg";
+"%@ : 10 rép. à %@ kg, 6 à %@ kg, 3 à %@ kg" = "%@: 10 reps at %@ kg, 6 at %@ kg, 3 at %@ kg";

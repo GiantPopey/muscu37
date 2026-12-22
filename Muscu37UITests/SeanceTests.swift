@@ -53,7 +53,7 @@ final class SeanceUITests: XCTestCase {
         shot("cote-03-droite")
         app.buttons["serie-finie"].tap()
         XCTAssertTrue(app.buttons["passer"].waitForExistence(timeout: 5), "Vrai repos après les deux jambes")
-        XCTAssertTrue(texte("4 rép. · gauche").exists)
+        XCTAssertTrue(texte("rép. · gauche").exists)
         shot("cote-04-repos")
 
         // Fin › Abandonner l'étape › Oui

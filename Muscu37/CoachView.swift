@@ -486,7 +486,7 @@ struct CoachView: View {
                 // Décompte des 5 dernières secondes : le chiffre bat à chaque seconde
                 let last = !up && left > 0 && left <= 5
                 let beat = last ? 1 + 0.12 * max(0, (left - left.rounded(.down)) * 2 - 1) : 1
-                let ring: CGFloat = engine.inWarmup ? 220 : (s.isSegment ? 270 : 290)
+                let ring: CGFloat = engine.inWarmup ? 150 : (s.isSegment ? 270 : 290)
                 ZStack {
                     // Disque blanc en minute forte : le chrono et la cuisse rouge du vélo restent lisibles
                     if engine.hot { Circle().fill(.white).padding(12) }
@@ -533,6 +533,8 @@ struct CoachView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     ForEach(engine.warmTips, id: \.self) { t in
                         Label(t, systemImage: "checkmark.circle").font(.subheadline).foregroundStyle(T.ink)
+                            // Toujours en entier : les charges sont au bout de la ligne
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .padding(14).frame(maxWidth: .infinity, alignment: .leading).card()

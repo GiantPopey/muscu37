@@ -421,7 +421,7 @@ enum P {
             return t + force.map { e -> String in
                 let x = e.ex
                 guard let kg = e.kg, kg > 0 else { return String(localized: "\(name(x)) : 3 séries de plus en plus lourdes avant la vraie charge") }
-                return String(localized: "\(name(x)), de plus en plus lourd : 10 rép. à ~\(part(x, kg, 0.4)) kg, 6 à ~\(part(x, kg, 0.6)) kg, puis 3 à ~\(part(x, kg, 0.8)) kg")
+                return String(localized: "\(name(x)) : 10 rép. à \(part(x, kg, 0.4)) kg, 6 à \(part(x, kg, 0.6)) kg, 3 à \(part(x, kg, 0.8)) kg")
             }
         }
         if let first, let kg, kg > 0 {
