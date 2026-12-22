@@ -73,3 +73,38 @@ Repris d'Anti-UI Slop (Uizze, MIT/Apache-2.0), points utiles pour une app SwiftU
 - Étape changée pour aujourd'hui : pastille « Modifiée aujourd'hui » (framboise sur rose) à côté du titre ; la toucher → « Remettre l'étape comme au programme ? ». Dans Modifier : exercice barré gris + ↺.
 - Tempo d'un exercice : Réinitialiser › « Tempo d'un exercice » (liste, s/rép. à droite) ; feuille Résultat : « Tempo appris : x s/rép. · Réinitialiser » sous le sous-titre.
 - Exporter / Réinitialiser : « Séances, charges et XP » avec « Tempo appris compris » en dessous ; ligne « Réglages » (engrenage) « Sons, relances, séries auto… ».
+
+## Règles de progression validées le 22/12 (prochain lot, pas encore codées)
+Marqueurs : ✚ nouveau, ✎ modifié. « Flamme » remplace « série » dans tout le texte de l'app.
+
+### Séance valide
+- Au moins la moitié des étapes prévues faites ; une étape « trop rapide » (moins de la moitié du temps prévu, ou cochée sans coach) ne compte pas.
+- Cardio : compte pour valider une séance à partir du rang Régulier ; ✎ ce moment est calculé avec les achats retirés.
+- ✚ Fin de séance : dire quand une étape était trop rapide ou quand la séance ne compte pas pour la flamme.
+
+### XP et niveaux
+- 20 XP par étape faite, +20 si parfaite, +30 par record ; au plus 8 étapes payées par séance, 2 séances payées sur 24 h glissantes.
+- Bonus du lundi au dimanche : +100 XP à 3 séances valides, +250 XP à 4 ; plafond 1 000 XP par semaine, bonus compris.
+- ✎ Table des niveaux (variante C) : niveau 1 = 300 XP, puis chaque niveau demande plus que le précédent et l'écart grandit (≈ +10 au début, +88 à la fin) ; XP du niveau n = 300 + 10·(n−1) + c·(n−1)(n−2)/2, c ≈ 0,795, total 208 000 XP au bout du niveau 100.
+- Rangs : mêmes plages de niveaux qu'aujourd'hui (Recrue 1-3 … Titan 80-100) ; ils arrivent donc plus tôt (Champion ≈ 26 semaines au plafond au lieu d'un an).
+- ✎ Les XP affichés repartent de 0 à chaque niveau.
+- ✎ Une seule réserve d'XP (progression et achats) ; ✚ un achat est refusé s'il ferait baisser le niveau. Achats passés gardés tels quels.
+
+### Flamme (7 jours glissants)
+- ✎ Allumée tant que les 7 derniers jours comptés ont au moins 2 séances valides ; ✚ au plus 1 séance par jour compte. Compteur en jours.
+- ✎ Jours comptés : les jours d'absence et d'une semaine de décharge acceptée sont retirés (pause). ✚ Une absence peut commencer au plus 2 jours dans le passé.
+- ✎ Rattrapage : sous 2 séances, la flamme passe « en danger » 2 jours ; une séance la sauve et ne compte que pour la période ratée ; il faut ensuite 2 nouvelles séances dans les 7 jours (D3). Rattrapage gratuit au plus une fois tous les 14 jours (D2).
+- ✎ Glaçon : utilisé quand le rattrapage échoue ou n'est pas disponible ; protège 5 jours ; un seul par arrêt (D1) ; prix 300 XP ; +1 toutes les 2 semaines calendaires à 3 séances ou plus ; 2 au plus.
+- Jours glacés ou en pause : la flamme tient sans grandir. Allumée ou en danger : +1 jour.
+- Flamme dorée la semaine qui suit une semaine à 4 séances.
+- ✎ Décharge proposée tous les 84 jours de flamme ; elle protège ses 7 jours.
+- ✎ Seuils en jours : couleurs de la flamme (palier tous les 21 jours, légendaire à 364), barres (Framboise 28 jours, Volcan 182), récap du dimanche.
+- ✚ Échéance toujours affichée (« Garde ta flamme : une séance d'ici jeudi »), en rouge la veille quand aucun filet ne reste ; notifications la veille et le jour J.
+- ✎ Tout est recalculé sur l'historique (flamme actuelle comprise).
+
+### Écran de la flamme
+- Deux lignes séparées : « Flamme : n séances sur les 7 derniers jours » et « Bonus de la semaine : n séances · +100 XP à 3, +250 XP à 4 ».
+- Frise des 28 derniers jours ; états : allumée, en danger (pointillé), glacée, éteinte.
+
+### Sauvegardes
+- ✚ L'export « Séances, charges et XP » emporte aussi les glaçons achetés, les décharges et la remontée des charges ; import sans doublon ; anciens exports lisibles ; test aller-retour (même flamme, mêmes XP).
