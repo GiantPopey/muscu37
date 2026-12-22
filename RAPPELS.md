@@ -8,8 +8,6 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 ## À faire maintenant
 - Au prochain lot : bilan des envois et des tests (annulés, minutes de Mac perdues) depuis la règle « un seul envoi par lot ».
 - [x] **Après l'installation de la 2.10** : Profil › Sauvegarde automatique › « Dossier des copies » › iCloud Drive › créer « Muscu37 » › Ouvrir. Puis faire une séance et vérifier qu'une copie apparaît dans « Restaurer une sauvegarde ».
-- [ ] **Prochaine version — tempo dans les sauvegardes** (demandé le 21/12) : le tempo appris des séries automatiques va dans les copies automatiques et l'export ; après une restauration ou une réinstallation, l'app repart de ce tempo au lieu de 4 s.
-- [ ] **Audit des boutons, 2e passe** (robot : toucher et vérifier l'effet ; tests regroupés par écran, joints au prochain lot qui touche l'app, environ 5 à 8 min de plus par passage) : Modifier et Enregistrer une séance passée, Aller à / Recommencer une série (coach), Recadrer et Choisir le cadrage (photo), Effacer et Exporter la sélection, Réinitialiser.
 - SideStore « -22410 » à la connexion : choisir le serveur Anisette n° 5 « SideStore (New) » (fonctionne le 19/12), puis se reconnecter.
 - [ ] **Ne pas réinstaller une version antérieure à 2.9.0** tant que le lot « retour arrière sûr » n'est pas livré : elle ne lit pas l'étape cardio et repartirait de données vides.
 - [x] **LocalDevVPN installé** (AltStore PAL, source https://localdevvpn-repo.surge.sh/repo.json) — ne jamais le supprimer, déchargement des apps désactivé.
@@ -71,6 +69,9 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 - [ ] « Au programme » plus épuré (trop touffu depuis les muscles à chaque étape) : les pistes A, B et C du 20/12 n'ont pas convaincu Yen. Proposer de nouvelles pistes, en maquettes.
 
 ## Erreurs ouvertes (à vérifier sur l'iPhone après installation)
+- **À vérifier après la 2.12 — Retirer / ajouter un exercice.** Glisser une ligne d'Au programme vers la gauche (Tempo, Retirer), « aujourd'hui seulement » puis « Modifiée aujourd'hui » pour remettre ; dans Modifier, le « − », ↺ et « Ajouter un 2e exercice » ; « Je n'y arrive plus » met bien la série en pause.
+- **À vérifier après la 2.12 — Réglages et tempo d'un exercice.** Ligne « Réglages » dans Exporter / Réinitialiser et restauration d'une copie ; tempo d'un exercice depuis Réinitialiser, la feuille Résultat et le glissement.
+- **À vérifier après la 2.12 — Tempo.** Le tempo appris est dans les copies automatiques et l'export (restauration : il repart de là) ; le bord droit du coach ne le fausse plus ; « Réinitialiser le tempo appris » (Réglages › Échauffement et séance) remet 4 s ; un exercice nouveau part du tempo de sa partie du corps (haut, bas, abdos).
 - **À vérifier après la 2.11 — Séries automatiques en 3/7.** Étalonnage (Démarrer / Passer), décompte de 3 s, voix qui compte, animation au tempo, pause par l'animation, « Série finie », « Je n'y arrive plus », interrupteur « Auto » ↔ réglage ; calories estimées dans Santé.
 - **20/12, v2.10.2 — Santé : séance de test supprimée restée dans Santé (5 min) ; la musculation comptait aussi le vélo (1 h 52 au lieu d'environ 1 h 32).** Corrigé en 2.10.3. À revérifier : une séance avec vélo, puis comparer les durées dans Forme ; supprimer une séance et vérifier qu'elle disparaît de Santé (au plus tard à la réouverture de l'app). Les entraînements déjà écrits ne changent pas (le test de 5 min se supprime à la main dans Santé).
 - ~~20/12, v2.10.0 — « Dossier des copies » ne s'ouvre pas (se clique mal, rien ne se passe).~~ Fermée le 20/12 : vérifiée sur l'iPhone en 2.10.2 (avec le glisser vers le bas, les deux vélos et la ligne « Dernière »).

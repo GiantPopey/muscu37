@@ -3,6 +3,25 @@
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec son empreinte SHA-256.
 
+## [2.12.0] – 2026-12-21
+### Nouveautés
+- Le tempo appris des séries automatiques est copié dans les sauvegardes automatiques et l'export : une restauration repart de ce tempo (au lieu de 4 s) et l'app continue d'apprendre. À l'import, seuls les exercices pas encore appris sur ce téléphone le reprennent.
+- Exercice nouveau : son tempo de départ est celui des exercices de la même partie du corps (haut, bas ou abdos), sinon celui de tous, sinon 4 s.
+- Retirer ou ajouter un exercice pose la même question que l'ajout d'une étape : « Pour la séance d'aujourd'hui seulement » ou « Dans le programme ». Dans Au programme, glisser un exercice vers la gauche propose « Retirer » (et « Tempo » pour un exercice 3/7 déjà mesuré) ; dans Modifier, le « − » et « Ajouter un 2e exercice » posent la question. Une étape changée pour aujourd'hui porte « Modifiée aujourd'hui » : la toucher (ou ↺ dans Modifier) la remet comme au programme. Retirer le dernier exercice retire l'étape.
+- Tempo d'un seul exercice remis à zéro : par glissement dans Au programme, dans la feuille « Résultat » de l'exercice, ou dans Réinitialiser › Tempo d'un exercice. Il repart du tempo de sa partie du corps.
+- Réglages (sons, vibrations, relances, échauffement, séries auto, « − / + » du tempo…) : nouvelle ligne dans Exporter et Réinitialiser, et copiés dans les sauvegardes automatiques. « Connecter à Santé » reste à refaire sur chaque téléphone.
+- Réinitialiser « Séances, charges et XP » efface aussi le tempo appris (« Tempo appris compris », comme dans l'export).
+- Réglages › Échauffement et séance : « Réinitialiser le tempo appris » (avec confirmation) remet tous les exercices à 4 s par répétition et le réglage « − / + » à zéro ; l'étalonnage est reproposé.
+### Corrections
+- Séries automatiques : « Je n'y arrive plus » met la série en pause pendant la question ; avant, elle continuait derrière l'alerte et pouvait passer au repos. « Reprendre la série » repart avec le décompte de 3 s.
+- Exporter : l'import se trouve dans Profil › Mes données (le texte indiquait Progrès).
+- Chaîne de livraison : un rapport vide n'empêche plus l'envoi des captures du robot.
+- Le bord droit du coach ne compte plus comme série chronométrée (il faussait le tempo).
+### Tests
+- Tempo par partie du corps, tempo dans l'export, l'import et la restauration ; parcours robot de « Réinitialiser le tempo appris ».
+- Supprimé : l'écran « photo en grand » et son bouton « Recadrer », que rien n'ouvrait (toucher la photo ouvre directement le recadrage).
+- Audit des boutons, 2e passe (chaque bouton touché, son effet vérifié) : séance passée (Supprimer → confirmation, Annuler, Enregistrer), coach (Aller à cette série, Recommencer cette série, ronds 3-7), photo (Recadrer, Annuler, Choisir), Réinitialiser (Effacer la sélection) et Exporter la sélection.
+
 ## [2.11.0] – 2026-12-21
 ### Nouveautés
 - Séries automatiques en 3/7 (option, désactivée par défaut) : chaque série dure ses répétitions × ton tempo (+5 % par série), la voix compte, l'animation suit le tempo, le repos s'enchaîne. Interrupteur « Auto » dans l'en-tête du coach (étapes 3/7), même option que Réglages › Échauffement et séance.
