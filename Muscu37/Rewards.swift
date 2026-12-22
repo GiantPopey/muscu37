@@ -10,8 +10,8 @@ struct Progression: Equatable {
     var levelEnd = 100        // XP pour passer au niveau suivant
     var records = 0
     var perfect = 0
-    /// Meilleure série de semaines (renseignée par le Store, voir Series)
-    var weeksStreak = 0
+    /// Plus longue flamme, en jours (renseignée par le Store, voir Series)
+    var joursFlamme = 0
     var sessions = 0
     /// XP rapportée par chaque séance (étapes et records)
     var perLog: [String: Int] = [:]
@@ -35,19 +35,15 @@ enum Rewards {
     /// Étapes qui rapportent de l'XP dans une séance (les suivantes sont enregistrées sans XP)
     static let maxPaidSteps = 8
 
-    /// XP au début de chaque rang, calés sur le rythme maximal (1000 XP par semaine) :
-    /// Apprenti en 1 semaine, Régulier 3, Solide 6, Costaud 10, Athlète ~4 mois, Élite ~7 mois,
-    /// Champion 1 an, Légende 2 ans, Titan 3 ans au plus tôt. Le dernier nombre clôt le niveau 100.
-    static let rankXP = [0, 1_000, 3_000, 6_000, 10_000, 17_000, 30_000, 52_000, 104_000, 156_000, 208_000]
-    /// XP cumulés au début du niveau n : niveaux régulièrement espacés dans chaque rang
-    static func xpAt(level n: Int) -> Int {
-        guard n > 1 else { return 0 }
-        guard let r = Ranks.list.last(where: { $0.from <= n }) else { return 0 }
-        let a = rankXP[r.id - 1], b = rankXP[r.id], count = r.to - r.from + 1
-        return a + (b - a) * (n - r.from) / count
+    /// XP pour passer du niveau n au niveau n + 1 (table C) : 300 au niveau 1, puis chaque niveau demande un peu plus
+    /// que le précédent, et l'écart grandit (+10 au début, +88 à la fin) : ≈ 208 000 XP au bout du niveau 100
+    static func cost(_ n: Int) -> Int {
+        let k = max(n, 1) - 1
+        return 300 + 10 * k + (k * (k - 1) * 128_500 + 161_700) / 323_400
     }
-    /// XP nécessaires pour passer du niveau n au niveau n + 1
-    static func cost(_ n: Int) -> Int { xpAt(level: n + 1) - xpAt(level: n) }
+    /// XP cumulés au début de chaque niveau (index = niveau, jusqu'à 101 = fin du niveau 100)
+    private static let debut: [Int] = (1...100).reduce(into: [0, 0]) { $0.append($0.last! + cost($1)) }
+    static func xpAt(level n: Int) -> Int { debut[min(max(n, 1), 101)] }
 
     /// XP d'une étape : terminée (+20), et tout réussi (+20)
     /// Clé de comparaison d'un vélo : exercice, type (tranquille / fractionné) et durée prévue
@@ -178,7 +174,7 @@ enum Rarity: String {
 }
 
 struct Skin: Identifiable {
-    enum Need { case none, level(Int), records(Int), perfect(Int), weeks(Int), levelRecords(Int, Int) }
+    enum Need { case none, level(Int), records(Int), perfect(Int), jours(Int), levelRecords(Int, Int) }
     var id: String
     var name: String
     var rarity: Rarity
@@ -193,7 +189,7 @@ struct Skin: Identifiable {
         case .level(let n): return String(localized: "Atteindre le niveau \(n)")
         case .records(let n): return String(localized: "\(n) records personnels")
         case .perfect(let n): return String(localized: "\(n) séances parfaites")
-        case .weeks(let n): return String(localized: "\(n) semaines d'affilée")
+        case .jours(let n): return String(localized: "Flamme de \(n) jours")
         case .levelRecords(let l, let r): return String(localized: "Niveau \(l) et \(r) records")
         }
     }
@@ -205,7 +201,7 @@ struct Skin: Identifiable {
         case .level(let n): return [(L("Niveau"), p.level, n)]
         case .records(let n): return [(L("Records personnels"), p.records, n)]
         case .perfect(let n): return [(L("Séances parfaites"), p.perfect, n)]
-        case .weeks(let n): return [(L("Semaines d'affilée"), p.weeksStreak, n)]
+        case .jours(let n): return [(L("Jours de flamme"), p.joursFlamme, n)]
         case .levelRecords(let l, let r): return [(L("Niveau"), p.level, l), (L("Records personnels"), p.records, r)]
         }
     }
@@ -216,13 +212,13 @@ enum Skins {
         Skin(id: "acier", name: L("Acier"), rarity: .commun, bar: Color(hex: 0x9AA3AD), plate: (Color(hex: 0x4A4A4E), Color(hex: 0x2A2A2E)), inner: Color(hex: 0x0B0B0C), need: .none),
         Skin(id: "bois", name: L("Bois"), rarity: .commun, bar: Color(hex: 0x9AA3AD), plate: (Color(hex: 0xB07D45), Color(hex: 0x7A5028)), inner: Color(hex: 0x5A3A1C), need: .level(3)),
         Skin(id: "chrome", name: L("Chrome"), rarity: .rare, bar: Color(hex: 0x9AA3AD), plate: (Color(hex: 0xF2F5F8), Color(hex: 0x8C97A3)), inner: Color(hex: 0x6B7580), need: .level(5)),
-        Skin(id: "framboise", name: L("Framboise"), rarity: .rare, bar: Color(hex: 0x9AA3AD), plate: (Color(hex: 0xF0476A), Color(hex: 0xA3112F)), inner: Color(hex: 0x0B0B0C), need: .weeks(4)),
+        Skin(id: "framboise", name: L("Framboise"), rarity: .rare, bar: Color(hex: 0x9AA3AD), plate: (Color(hex: 0xF0476A), Color(hex: 0xA3112F)), inner: Color(hex: 0x0B0B0C), need: .jours(28)),
         Skin(id: "titane", name: L("Titane"), rarity: .epique, bar: Color(hex: 0x7D8790), plate: (Color(hex: 0xC9D6E3), Color(hex: 0x55606B)), inner: Color(hex: 0x2A2F35), need: .level(10)),
         Skin(id: "neon", name: L("Néon"), rarity: .epique, bar: Color(hex: 0x3CE6FF), plate: (Color(hex: 0xB6FF5C), Color(hex: 0x3CE6FF)), inner: Color(hex: 0xFF375F), need: .records(10)),
         Skin(id: "marbre", name: L("Marbre"), rarity: .epique, bar: Color(hex: 0xD8D3CA), plate: (Color.white, Color(hex: 0xBDB5A8)), inner: Color(hex: 0x8F877A), need: .perfect(20)),
         Skin(id: "or", name: L("Or 24 carats"), rarity: .legendaire, bar: Color(hex: 0xE3B530), plate: (Color(hex: 0xFFE89A), Color(hex: 0xB8860B)), inner: Color(hex: 0x7A5600), need: .levelRecords(15, 3)),
-        Skin(id: "volcan", name: L("Volcan"), rarity: .legendaire, bar: Color(hex: 0x3A3A3C), plate: (Color(hex: 0xFFB347), Color(hex: 0xD7263D)), inner: Color(hex: 0x2A0A0A), need: .weeks(26)),
-        Skin(id: "aurore", name: L("Aurore"), rarity: .mythique, bar: Color(hex: 0xE8E8F0), plate: (Color(hex: 0xFF9AD5), Color(hex: 0x9AE6FF)), inner: Color(hex: 0xC6A8FF), need: .weeks(52))
+        Skin(id: "volcan", name: L("Volcan"), rarity: .legendaire, bar: Color(hex: 0x3A3A3C), plate: (Color(hex: 0xFFB347), Color(hex: 0xD7263D)), inner: Color(hex: 0x2A0A0A), need: .jours(182)),
+        Skin(id: "aurore", name: L("Aurore"), rarity: .mythique, bar: Color(hex: 0xE8E8F0), plate: (Color(hex: 0xFF9AD5), Color(hex: 0x9AE6FF)), inner: Color(hex: 0xC6A8FF), need: .jours(364))
     ]
 
     static func get(_ id: String) -> Skin { all.first { $0.id == id } ?? all[0] }
