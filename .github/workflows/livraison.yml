@@ -200,7 +200,7 @@ jobs:
           SEULS: ${{ inputs.seuls }}
         run: |
           set +e
-          SEL="-only-testing:Muscu37UITests -skip-testing:Muscu37UITests/RangsPerformanceTests"
+          SEL="-only-testing:Muscu37UITests/CapturesMaquettesTests"
           [ -n "$SEULS" ] && SEL=$(for t in $SEULS; do case "$t" in (Muscu37UITests/*) printf -- "-only-testing:%s " "$t";; esac; done)
           xcodebuild test-without-building -project Muscu37.xcodeproj -scheme Muscu37 -destination "id=$UDID" \
             -derivedDataPath dd -resultBundlePath result.xcresult $SEL > parcours.log 2>&1

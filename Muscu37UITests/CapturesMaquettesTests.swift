@@ -4,10 +4,9 @@ import XCTest
 final class CapturesMaquettesTests: XCTestCase {
     private var app: XCUIApplication!
 
-    override func setUpWithError() throws {
-        continueAfterFailure = true
+    private func lancer(_ extra: [String]) {
         app = XCUIApplication()
-        app.launchArguments = ["-uitest", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
+        app.launchArguments = ["-uitest", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"] + extra
         app.launch()
     }
 
@@ -18,29 +17,49 @@ final class CapturesMaquettesTests: XCTestCase {
         add(a)
     }
 
-    func testCaptures() {
-        XCTAssertTrue(app.buttons["Profil"].waitForExistence(timeout: 8))
-        let modifier = app.buttons["Modifier"].firstMatch
+    private func jusqua(_ e: XCUIElement, _ max: Int = 10) {
         var n = 0
-        while !(modifier.exists && modifier.isHittable) && n < 6 { app.swipeUp(); n += 1 }
-        modifier.tap()
-        XCTAssertTrue(app.navigationBars.buttons["Annuler"].waitForExistence(timeout: 5))
-        sleep(1)
-        shot("e-01-editeur")
-        app.swipeUp()
-        sleep(1)
-        shot("e-02-editeur-bas")
-        let etape = app.buttons["ajouter-etape"]
-        n = 0
-        while !(etape.exists && etape.isHittable) && n < 15 { app.swipeUp(); n += 1 }
-        etape.tap()
-        sleep(1)
-        shot("e-03-bibliotheque")
-        let tuile = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Leg extension'")).firstMatch
-        n = 0
-        while !(tuile.exists && tuile.isHittable) && n < 10 { app.swipeUp(); n += 1 }
-        tuile.tap()
-        sleep(1)
-        shot("e-04-dialogue")
+        while !(e.exists && e.isHittable) && n < max { app.swipeUp(); n += 1 }
+    }
+
+    func testFlammeAllumee() {
+        continueAfterFailure = true
+        lancer(["-rangs-debloques"])
+        let flamme = app.buttons["serie"].firstMatch
+        XCTAssertTrue(flamme.waitForExistence(timeout: 8))
+        flamme.tap(); sleep(1)
+        shot("f-01-flamme-allumee")
+        app.swipeUp(); sleep(1)
+        shot("f-02-flamme-bas")
+        app.buttons["OK"].firstMatch.tap(); sleep(1)
+        app.buttons["Profil"].tap(); sleep(1)
+        shot("f-03-profil-xp")
+        app.buttons["Terminé"].firstMatch.tap(); sleep(1)
+        app.tabBars.buttons["Rangs"].tap(); sleep(1)
+        shot("f-04-rangs")
+    }
+
+    func testFlammeEteinteEtFin() {
+        continueAfterFailure = true
+        lancer([])
+        let flamme = app.buttons["serie"].firstMatch
+        XCTAssertTrue(flamme.waitForExistence(timeout: 8))
+        flamme.tap(); sleep(1)
+        shot("f-05-flamme-eteinte")
+        app.buttons["OK"].firstMatch.tap(); sleep(1)
+        for _ in 0..<2 {
+            let rond = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'resultat-'")).firstMatch
+            jusqua(rond)
+            rond.tap()
+            let ok = app.buttons["enregistrer-resultat"]
+            XCTAssertTrue(ok.waitForExistence(timeout: 5))
+            ok.tap(); sleep(1)
+        }
+        let fin = app.buttons["terminer"]
+        jusqua(fin, 15)
+        fin.tap(); sleep(2)
+        shot("f-06-fin-seance")
+        app.swipeUp(); sleep(1)
+        shot("f-07-fin-seance-bas")
     }
 }
