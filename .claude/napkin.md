@@ -63,7 +63,7 @@
 
 ## Shell & Command Reliability
 0. **[2026-12-21] Après un échec de tests : relance ciblée, puis un seul passage complet**
-   Do instead: corriger, pousser, annuler aussitôt le lancement « Livraison » de la PR (`POST …/actions/runs/ID/cancel`), puis `POST …/workflows/livraison.yml/dispatches -f ref=BRANCHE -f 'inputs[seuls]=Muscu37UITests/Classe/testX …'` avec seulement les tests ratés (lus dans tests.txt). Contrôle « tests ciblés » : ne publie rien, ne compte pas pour la fusion. Une fois vert : relancer le lancement annulé (`…/runs/ID/rerun`) pour le passage complet. Surveiller toutes les ~2 min, pas 10.
+   Do instead: corriger, pousser, annuler aussitôt le lancement « Livraison » de la PR (`POST …/actions/runs/ID/cancel`), puis `POST …/workflows/livraison.yml/dispatches -f ref=BRANCHE -f 'inputs[seuls]=Muscu37UITests/Classe/testX …'` avec seulement les tests ratés (lus dans tests.txt). Contrôle « tests ciblés » : ne publie rien, ne compte pas pour la fusion. Une fois vert : relancer le lancement annulé (`…/runs/ID/rerun`) pour le passage complet. Surveiller toutes les ~2 min, pas 10. [2026-12-22] N'annuler qu'une fois le Mac démarré (étapes visibles dans la tâche « tests ») : une tâche annulée en file d'attente est relancée par relance.yml et annule la relance ciblée. S'il ne reste qu'un ou deux échecs dans des tests neufs, laisser simplement tourner le passage complet.
 0. **[2026-12-21] Captures de référence pour une maquette sans gaspiller de Mac**
    Do instead: branche tmp/ partant de main (version déjà publiée, donc rien n'est publié), un seul test de captures, livraison.yml limité à ce test, puis Run workflow › etape = parcours (≈ 8 min).
 1. **[2026-12-18] Sons générés par ElevenLabs (connecteur)**

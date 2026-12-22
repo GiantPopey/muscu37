@@ -117,3 +117,5 @@ Marqueurs : ✚ nouveau, ✎ modifié. « Flamme » remplace « série » dans t
 - Cartes d'Aujourd'hui, de haut en bas : « Séance abandonnée » (24 h, « Restaurer »), « Séance en cours » (« ··· », « Reprendre »), la séance. Boutons sur une seule ligne.
 - Séance enregistrée : 24 h affichée et cochée, en lecture seule (toucher une ligne ouvre la modification) ; carte « Séance enregistrée » + ligne « Séance suivante : … › » ; rien ne démarre seul.
 - Bouton glaçon : fond bleu clair (CDE0FC) rempli en 4D8DF0 selon les XP du rang (sur 300) ; texte blanc quand il est plein. Rattrapage de la frise en orange (F08A24).
+- Cartes à un bouton : titre toujours entier (« Séance en cours »), quitte à rétrécir ; vérifier la capture, un test ne voit pas un « … ».
+- Échauffement d'une étape de Force : deux conseils généraux + une ligne par exercice, de plus en plus lourd (10 rép. à 40 %, 6 à 60 %, 3 à 80 %).
