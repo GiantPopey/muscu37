@@ -23,7 +23,8 @@ struct Serie: Equatable {
     /// Glaçons en réserve (2 au plus)
     var glacons = 0
     var etat: Etat = .eteinte
-    /// Dernier jour pour faire une séance : allumée, avant le danger ; en danger ou glacée, avant que la flamme s'éteigne
+    /// Dernier jour pour faire une séance : allumée, avant le danger ; en danger ou glacée, avant que la flamme s'éteigne ;
+    /// éteinte avec une séance sur les 7 derniers jours, pour l'allumer
     var echeance: Date? = nil
     /// Séances à faire d'ici l'échéance (2 après un rattrapage)
     var manque = 1
@@ -263,6 +264,8 @@ enum Series {
         switch etape {
         case .eteinte:
             s.etat = s.record > 0 ? .braise : .eteinte
+            // Une séance dans les 7 derniers jours : la suivante doit venir avant qu'elle sorte de la fenêtre
+            if let f = faites.first(where: { $0 > max(plancher, pos - 7) && $0 <= pos }) { cible = f + 6 }
         case .allumee:
             let avant = cal.date(byAdding: .day, value: -7, to: now) ?? now
             s.etat = (semaines[cle(avant, cal)]?.count ?? 0) >= 4 ? .halo : .normale
@@ -320,7 +323,8 @@ enum RappelSerie {
 
     /// Moments des rappels pour l'état donné (testable sans notifications)
     static func moments(_ s: Serie, now: Date, cal: Calendar = Series.calendrier) -> [(String, Date)] {
-        guard let e = s.echeance else { return [] }
+        // Flamme éteinte : l'échéance pour l'allumer est affichée, sans rappel
+        guard let e = s.echeance, s.etat != .eteinte, s.etat != .braise else { return [] }
         var out: [(String, Date)] = []
         if let veille = cal.date(byAdding: .day, value: -1, to: e), let t = cal.date(bySettingHour: 19, minute: 3, second: 0, of: veille), t > now {
             out.append(("veille", t))

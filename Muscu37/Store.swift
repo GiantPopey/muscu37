@@ -419,10 +419,11 @@ final class Store {
             // Parcours de la flamme : séances tous les 2 jours, jusqu'à avant-hier (allumée), puis un trou (en danger),
             // ou un plus grand trou avec un glaçon acheté (glacée). Dates relatives à aujourd'hui : index i = 30 - i jours avant.
             let args = ProcessInfo.processInfo.arguments
-            if let cas = ["-flamme-allumee", "-flamme-danger", "-flamme-glacee"].first(where: args.contains) {
+            if let cas = ["-flamme-allumee", "-flamme-danger", "-flamme-glacee", "-flamme-une"].first(where: args.contains) {
                 let garde: (Int) -> Bool
                 if cas == "-flamme-allumee" { garde = { $0 % 2 == 0 } }
                 else if cas == "-flamme-danger" { garde = { ($0 % 2 == 0 && $0 >= 8) || $0 == 4 } }
+                else if cas == "-flamme-une" { garde = { $0 == 2 } }
                 else { garde = { ($0 % 2 == 0 && $0 >= 12) || $0 == 8 } }
                 data.logs = Store.seancesDeTest(jours: 30).enumerated().filter { garde(30 - $0.offset) }.map(\.element)
                 if cas == "-flamme-glacee" { data.achatsGlacons = [Date().addingTimeInterval(-20 * 86_400)] }

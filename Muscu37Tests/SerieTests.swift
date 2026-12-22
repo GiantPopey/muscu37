@@ -45,6 +45,16 @@ final class SerieTests: XCTestCase {
         XCTAssertEqual(s.jours, 2)
     }
 
+    func testEteinteAvecUneSeanceDonneSaDateLimite() {
+        // Cas réel : une seule séance (dimanche) ; la suivante doit venir avant samedi pour l'allumer
+        let s = serie(jours([6]), instant(0, 8))
+        XCTAssertEqual(s.etat, .eteinte)
+        XCTAssertEqual(s.echeance, D.date(jour(0, 12)))
+        XCTAssertTrue(RappelSerie.moments(s, now: instant(0, 8), cal: cal).isEmpty, "éteinte : pas de rappel")
+        XCTAssertNil(serie(jours([0, 3, 9, 12]), instant(0, 17)).echeance, "séance d'avant l'extinction : ne compte plus")
+        XCTAssertNil(serie(jours([6]), instant(0, 13)).echeance, "plus aucune séance sur 7 jours")
+    }
+
     func testUneSeanceParJour() {
         XCTAssertEqual(serie([seance(0, 3), seance(0, 3, etapes: 2, faites: 2)], instant(0, 3)).etat, .eteinte)
     }

@@ -747,9 +747,13 @@
 "rattrapage" = "rescue";
 "%lld séances sur les 28 derniers jours" = "%lld workouts in the last 28 days";
 "**Flamme** · %lld séances sur 7 jours" = "**Flame** · %lld workouts in 7 days";
-"**Flamme** · %lld séance sur 7 jours" = "**Flame** · %lld workout in 7 days";
+"**Flamme** · 1 séance sur 7 jours" = "**Flame** · 1 workout in 7 days";
+"**Flamme** · aucune séance sur 7 jours" = "**Flame** · no workouts in 7 days";
 "**Bonus de la semaine** · %lld séances" = "**Weekly bonus** · %lld workouts";
-"**Bonus de la semaine** · %lld séance" = "**Weekly bonus** · %lld workout";
+"**Bonus de la semaine** · 1 séance" = "**Weekly bonus** · 1 workout";
+"**Bonus de la semaine** · aucune séance" = "**Weekly bonus** · no workouts";
+"Encore une séance d'ici %@ pour l'allumer." = "One more workout by %@ lights it.";
+"Encore une séance d'ici %@ pour la rallumer. Ton record : %lld jours." = "One more workout by %@ relights it. Your record: %lld days.";
 "+%lld XP à 3 séances, +%lld XP à 4 (lundi → dimanche)" = "+%lld XP at 3 workouts, +%lld XP at 4 (Monday → Sunday)";
 "Semaine de décharge : charges allégées, flamme en pause" = "Deload week: lighter loads, flame paused";
 "Possible dès %lld XP gagnés dans ton niveau (tu en as %lld)" = "Available once you've earned %lld XP in your level (you have %lld)";
