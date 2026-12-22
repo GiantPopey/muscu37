@@ -81,6 +81,18 @@ extension Store {
         setDraft(d, day, week)
     }
 
+    /// Partie du corps déjà échauffée dans cette séance : échauffement terminé, ou interrompu après 3 min,
+    /// ou une étape de cette partie déjà commencée ou cochée à la main
+    func echauffe(_ region: String, day: Day, week: String, _ d: Draft) -> Bool {
+        if d.warmed.contains(region) { return true }
+        let memes = day.blocks(week).enumerated().filter { P.region($0.element, dayUpper: day.upper) == region }
+        let index = Set(memes.map(\.offset))
+        let temps = d.times.filter { $0.warm && index.contains($0.b) }.reduce(0.0) { $0 + ($1.e ?? $1.s).timeIntervalSince($1.s) }
+        return temps >= Double(P.warmMin)
+            || d.times.contains { index.contains($0.b) && $0.w && !$0.warm && $0.e != nil }
+            || memes.contains { m in m.element.ex.contains { ["ok", "part"].contains(d.res[$0 + "|" + P.fmt(m.element, upper: day.upper, week: week)]?.state) } }
+    }
+
     // MARK: Étape abandonnée
 
     /// Garde les séries finies de l'étape : exercice réussi, « En partie », ou « Non fait » sans aucune série finie

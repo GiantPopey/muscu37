@@ -83,7 +83,7 @@ struct CapsuleRouge: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.subheadline.weight(.heavy)).foregroundStyle(.white).lineLimit(1).fixedSize()
-            .padding(.horizontal, 14).frame(height: 40)
+            .padding(.horizontal, 13).frame(height: 40)
             .background(Capsule().fill(T.accent.opacity(configuration.isPressed ? 0.8 : 1)))
     }
 }

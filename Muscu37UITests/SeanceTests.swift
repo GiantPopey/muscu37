@@ -42,7 +42,7 @@ final class SeanceUITests: XCTestCase {
         passer.tap()
         XCTAssertTrue(un("decompte-depart").waitForExistence(timeout: 4))
         un("decompte-depart").tap()
-        XCTAssertTrue(texte("Encore 3").waitForExistence(timeout: 5), "Compte à rebours des répétitions")
+        XCTAssertTrue(app.staticTexts["repetitions"].waitForExistence(timeout: 5), "Compte à rebours des répétitions")
         shot("cote-01-gauche")
         app.buttons["serie-finie"].tap()
         XCTAssertTrue(un("changement-cote").waitForExistence(timeout: 5), "Le temps de changer de jambe")

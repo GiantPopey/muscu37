@@ -15,7 +15,10 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 - Import : « Importer un fichier… » ou « Coller », sans champ de texte.
 - Glaçon : achetable dès 300 XP gagnés dans le rang (le niveau peut baisser, jamais le rang) ; le bouton se remplit de bleu à mesure.
 - Frise de la flamme : le rattrapage est en orange.
+- Échauffement d'une étape de Force : une montée progressive sur l'exercice, en une ligne (10 rép. à 40 %, 6 à 60 %, 3 à 80 % de ta charge), en plus des autres conseils.
 ### Corrections
+- Échauffement proposé une seule fois par partie du corps, même si une étape a été cochée à la main ou si l'échauffement a été interrompu après 3 minutes.
+- Charges d'approche de l'échauffement : elles suivent la charge changée quand le coach est réduit.
 - « Recommencer la séance » effaçait tout sans confirmation : remplacé par l'abandon restaurable.
 - Les séries à un côté faites en classique étaient comptées pour moitié à la clôture automatique.
 ### Tests

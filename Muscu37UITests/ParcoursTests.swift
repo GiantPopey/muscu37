@@ -241,4 +241,26 @@ final class EchauffementTests: XCTestCase {
         XCTAssertTrue(texte(app, "Développé incliné").exists, "Après l'échauffement vient la première vraie série")
         shot("echauffement-03-premiere-serie")
     }
+
+    /// Étape de Force : montée progressive ; la charge changée coach réduit change aussi les charges d'approche
+    func testChargesDApprocheSuiventLaCharge() {
+        let app = lancer()
+        let ligne = texte(app, "Développé incliné haltères, de plus en plus lourd")
+        XCTAssertTrue(ligne.waitForExistence(timeout: 5))
+        let avant = ligne.label
+        shot("echauffement-04-force")
+        app.buttons["fermer-coach"].tap()
+        let kg = app.textFields["kg-devInc"]
+        XCTAssertTrue(kg.waitForExistence(timeout: 6))
+        var n = 0
+        while !kg.isHittable && n < 6 { app.swipeUp(velocity: .slow); n += 1 }
+        kg.tap()
+        kg.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 5) + "50")
+        app.buttons["OK"].firstMatch.tap()
+        app.buttons["mini-coach"].tap()
+        XCTAssertTrue(ligne.waitForExistence(timeout: 6))
+        XCTAssertNotEqual(ligne.label, avant)
+        XCTAssertTrue(ligne.label.contains("20 kg") && ligne.label.contains("30 kg") && ligne.label.contains("40 kg"), ligne.label)
+        shot("echauffement-05-charge-changee")
+    }
 }

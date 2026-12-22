@@ -504,6 +504,10 @@ final class ProgramDataTests: XCTestCase {
         let up = P.warmupTips(region: "haut", exercises: ["devInc", "devMach", "poulPecs", "triceps"], first: "devInc", kg: 20)
         XCTAssertEqual(up.first, String(localized: "Pompes inclinées, 1 × 10"))
         XCTAssertEqual(up.count, 3)
+        // Étape de Force : une montée progressive en plus des deux autres conseils (40, 60 puis 80 % de la charge)
+        let force = P.warmupTips(region: "bas", exercises: ["squat"], first: "squat", kg: 100, force: [(ex: "squat", kg: 100)])
+        XCTAssertGreaterThan(force.count, 1)
+        for c in ["40", "60", "80"] { XCTAssertTrue(force.last?.contains(c) == true, c) }
     }
 
     func testWarmupOncePerBodyPart() {

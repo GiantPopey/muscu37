@@ -38,9 +38,21 @@ final class CoachEngine {
     var stepStart = Date()
     /// Les étapes incluent l'échauffement
     var withWarm = false
-    /// Partie échauffée (« haut » ou « bas ») et conseils affichés pendant l'échauffement
+    /// Partie échauffée (« haut » ou « bas »)
     var warmRegion: String?
-    var warmTips: [String] = []
+    /// Recalculés à chaque affichage : ils suivent la charge changée coach réduit
+    var warmTips: [String] {
+        let d = P.day(dayId), blocks = d.blocks(week)
+        guard inWarmup, let region = warmRegion, blockIndex < blocks.count else { return [] }
+        let b = blocks[blockIndex], f = P.fmt(b, upper: d.upper, week: week), draft = store.draft(dayId, week)
+        let charges = b.ex.map { x -> (ex: String, kg: Double?) in
+            let real = store.actual(x, draft)
+            return (real, draft.kg[x + "|" + f] ?? store.startKg(real, f))
+        }
+        // Exercices de cette partie du corps dans la séance du jour : les conseils chauffent ces muscles-là
+        let part = blocks.filter { P.region($0, dayUpper: d.upper) == region }.flatMap(\.ex).map { store.actual($0, draft) }
+        return P.warmupTips(region: region, exercises: part, first: charges.first?.ex, kg: charges.first?.kg, force: b.kind == .heavy ? charges : [])
+    }
     /// Séries automatiques (3/7) : série minutée en cours
     var autoWork = false
     /// Exercice jamais chronométré : la série d'étalonnage attend « Démarrer » ou « Passer », rien ne tourne
@@ -103,6 +115,8 @@ final class CoachEngine {
         let d = P.day(day)
         let blocks = d.blocks(week)
         guard !blocks.isEmpty else { return }
+        // Une autre étape était ouverte : son chrono s'arrête (un échauffement déjà fait compte)
+        if active { closeMark(done: false) }
         let i = min(max(block, 0), blocks.count - 1)
         let b = blocks[i]
         let f = P.fmt(b, upper: d.upper, week: week)
@@ -115,17 +129,9 @@ final class CoachEngine {
         // Échauffement libre une fois par partie du corps : au début du haut, puis au début du bas s'il y en a
         let region = P.region(b, dayUpper: d.upper)
         let blockStarted = draft.times.contains { $0.b == i && !$0.warm } || b.ex.contains { draft.res[$0 + "|" + f] != nil }
-        let useWarm = region != nil && (warm ?? (Prefs.warmup && at == 0 && !draft.warmed.contains(region!) && !blockStarted))
+        let useWarm = region != nil && (warm ?? (Prefs.warmup && at == 0 && !store.echauffe(region!, day: d, week: week, draft) && !blockStarted))
         warmRegion = useWarm ? region : nil
-        warmTips = []
-        if useWarm, let region {
-            let x = b.ex.first.map { store.actual($0, draft) }
-            let kg = b.ex.first.flatMap { draft.kg[$0 + "|" + f] } ?? x.flatMap { store.startKg($0, f) }
-            list = P.warmup(region: region) + list
-            // Exercices de cette partie du corps dans la séance du jour : les conseils chauffent ces muscles-là
-            let part = blocks.filter { P.region($0, dayUpper: d.upper) == region }.flatMap(\.ex).map { store.actual($0, draft) }
-            warmTips = P.warmupTips(region: region, exercises: part, first: x, kg: kg)
-        }
+        if useWarm, let region { list = P.warmup(region: region) + list }
         steps = list
         withWarm = useWarm
         title = b.ex.map { P.name(store.actual($0, draft)) }.joined(separator: " ↔ ")
@@ -367,7 +373,8 @@ final class CoachEngine {
             restTotal = 0
             seriesStart = Date()
             if autoStep {
-                if !Tempo.connu(s.ex) { calibWait = true } else { beginSeries(lead: needLead, change: s.cote == .droite) }
+                // Le côté droit suit le gauche : jamais d'étalonnage entre les deux
+                if !Tempo.connu(s.ex) && s.cote != .droite { calibWait = true } else { beginSeries(lead: needLead, change: s.cote == .droite) }
             }
             annonceCote(s)
             scheduleIdleNotif()

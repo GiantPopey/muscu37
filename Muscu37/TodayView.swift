@@ -4,6 +4,8 @@ struct TodayView: View {
     @Environment(Store.self) private var store
     @Environment(UIState.self) private var ui
     @State private var dayId: String = Store.shared.jourAffiche()
+    /// Séance proposée la dernière fois : revenir d'un autre onglet garde celle choisie, sauf si la proposition a changé
+    @State private var proposee = Store.shared.jourAffiche()
     @State private var returnDays: Int?
     @State private var resultFor: ResultTarget?
     @State private var showAdvice = false
@@ -133,7 +135,8 @@ struct TodayView: View {
                 .presentationDetents([.large])
         }
         .onAppear {
-            dayId = store.jourAffiche()
+            let j = store.jourAffiche()
+            if j != proposee { proposee = j; dayId = j }
             if store.needsReturnPrompt, let d = store.daysSinceLast() {
                 store.markReturnAsked()
                 returnDays = d
@@ -142,13 +145,14 @@ struct TodayView: View {
         }
         .onChange(of: phase) { _, p in if p == .active { checkCatchUp() } }
         // Séance enregistrée (coach, mini-barre…) : l'écran reste sur elle
-        .onChange(of: store.data.logs.count) { dayId = store.jourAffiche() }
+        .onChange(of: store.data.logs.count) { proposee = store.jourAffiche(); dayId = proposee }
     }
 
     /// « Séance enregistrée » (toucher pour modifier), et la séance suivante, prête à démarrer
     private func enregistree(_ l: LogItem) -> some View {
         let n = l.entries.filter { $0.result != "skip" }.count
         let next = store.nextDayId()
+        let faits = n == 1 ? L("1 exercice fait") : String(localized: "\(n) exercices faits")
         let quand = l.end.flatMap { Calendar.current.isDateInYesterday($0) ? $0.formatted(date: .omitted, time: .shortened) : nil }
         return VStack(spacing: 0) {
             Button { editLog = l } label: {
@@ -156,7 +160,7 @@ struct TodayView: View {
                     Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(T.ok)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Séance enregistrée").font(.headline).foregroundStyle(T.ink)
-                        Text(quand.map { String(localized: "Hier, \($0) · \(n) exercices faits") } ?? String(localized: "\(n) exercices faits · toucher pour modifier"))
+                        Text(quand.map { String(localized: "Hier, \($0) · \(faits)") } ?? faits + L(" · toucher pour modifier"))
                             .font(.caption).foregroundStyle(T.sub)
                     }
                     Spacer()
@@ -189,7 +193,7 @@ struct TodayView: View {
         let n = store.etapesFaites(day: a.day, week: a.week, a.draft, on: String(a.cle.prefix(10)))
         let heure = a.date.formatted(date: .omitted, time: .shortened)
         let etapes = n == 0 ? L("étape en cours") : n == 1 ? L("1 étape faite") : String(localized: "\(n) étapes faites")
-        return HStack(spacing: 12) {
+        return HStack(spacing: 8) {
             Image(systemName: "clock.arrow.circlepath").font(.title3.bold()).foregroundStyle(T.accent)
                 .frame(width: 44, height: 44).background(Circle().fill(T.accentSoft))
             VStack(alignment: .leading, spacing: 2) {
@@ -253,19 +257,19 @@ struct TodayView: View {
         let total = blocks.reduce(0) { n, b in n + (b.kind == .cardio ? 1 : P.steps(b, fmt: f(b)).filter { $0.work && !$0.warm }.count) }
         let bikes = blocks.filter { $0.kind == .cardio && store.stepDone($0, fmt: f($0), o.draft) }.count
         let pct = total > 0 ? Int((Double(o.draft.doneSets + bikes) / Double(total) * 100).rounded()) : 0
-        return HStack(spacing: 12) {
+        return HStack(spacing: 8) {
             Image(systemName: "timer").font(.title3.bold()).foregroundStyle(T.accent)
                 .frame(width: 44, height: 44).background(Circle().fill(T.accentSoft))
             VStack(alignment: .leading, spacing: 2) {
-                Text("Séance en cours").font(.headline).lineLimit(1).minimumScaleFactor(0.8)
+                Text("Séance en cours").font(.headline).lineLimit(1).minimumScaleFactor(0.7)
                 Text("\(d.titleL) · \(min(pct, 100)) % fait").font(.caption).foregroundStyle(T.sub).lineLimit(1)
             }
-            Spacer(minLength: 4)
+            .frame(maxWidth: .infinity, alignment: .leading)
             Menu {
                 Button("Terminer et enregistrer") { terminer(o) }
                 Button("Abandonner la séance", role: .destructive) { confirmAbandon = true }
             } label: {
-                Image(systemName: "ellipsis").font(.headline).frame(width: 36, height: 36)
+                Image(systemName: "ellipsis").font(.headline).frame(width: 28, height: 44).contentShape(Rectangle())
             }
             .foregroundStyle(T.sub)
             .accessibilityLabel("Autres actions")
@@ -399,7 +403,7 @@ extension TodayView {
         let quand = n == 0 ? L("aujourd'hui") : n == 1 ? L("hier") : String(localized: "il y a \(n) jours")
         return Button { editLog = l } label: {
             (Text("Dernière : ") + Text(d.titleL).foregroundColor(T.ink).bold()
-             + Text(" · \(quand) · ") + Text(String(localized: "\(faites) étapes sur \(total)")))
+             + Text(" · \(quand) · ") + Text(faites == 1 ? String(localized: "1 étape sur \(total)") : String(localized: "\(faites) étapes sur \(total)")))
                 .font(.subheadline).foregroundStyle(T.sub)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 6).padding(.top, -6)

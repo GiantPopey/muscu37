@@ -81,6 +81,28 @@ final class SeanceTests: XCTestCase {
         XCTAssertTrue(s.draft("lun", "A").res.isEmpty)
     }
 
+    /// Une partie du corps ne s'échauffe qu'une fois : étape faite ou cochée, ou échauffement interrompu après 3 min
+    func testEchauffementProposeUneFoisParPartie() {
+        let day = P.day("mar"), blocs = day.blocks("A"), now = Date()
+        let bas = blocs.indices.filter { P.region(blocs[$0], dayUpper: day.upper) == "bas" }
+        let i = bas[0]
+        XCTAssertFalse(s.echauffe("bas", day: day, week: "A", Draft()))
+        var d = Draft()
+        d.times = [marque(i, blocs[i].ex[0], "x", now)]
+        XCTAssertTrue(s.echauffe("bas", day: day, week: "A", d), "Série faite")
+        XCTAssertFalse(s.echauffe("haut", day: day, week: "A", d))
+        d = Draft()
+        d.res[blocs[i].ex[0] + "|" + P.fmt(blocs[i], upper: day.upper, week: "A")] = ExRes(state: "ok")
+        XCTAssertTrue(s.echauffe("bas", day: day, week: "A", d), "Étape cochée à la main")
+        func chrono(_ secs: Double) -> Draft {
+            var x = Draft()
+            x.times = [TimeMark(b: i, x: "", l: "", w: false, warm: true, s: now.addingTimeInterval(-secs), e: now)]
+            return x
+        }
+        XCTAssertFalse(s.echauffe("bas", day: day, week: "A", chrono(60)))
+        XCTAssertTrue(s.echauffe("bas", day: day, week: "A", chrono(200)))
+    }
+
     /// « Non » : seule cette étape est effacée
     func testEtapeEffaceeSeule() {
         let (i, b) = etape37()

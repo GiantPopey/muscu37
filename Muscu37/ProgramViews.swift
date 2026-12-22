@@ -306,6 +306,7 @@ struct ExerciseLibrary: View {
     @State private var query = ""
     @State private var group = L("Tous")
     @State private var creating = false
+    @State private var cree: String?
 
     private var all: [String] {
         var ids: [String] = []
@@ -367,8 +368,9 @@ struct ExerciseLibrary: View {
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } } }
-            .sheet(isPresented: $creating) {
-                NouvelExercice { id in onPick(id); dismiss() }.environment(store).presentationDetents([.medium])
+            // Choisi une fois la fiche refermée : une question posée pendant la fermeture ne s'afficherait pas
+            .sheet(isPresented: $creating, onDismiss: { if let id = cree { onPick(id); dismiss() } }) {
+                NouvelExercice { cree = $0 }.environment(store).presentationDetents([.medium])
             }
         }
     }
@@ -399,8 +401,8 @@ struct NouvelExercice: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Créer") {
                         guard let id = store.addCustom(nom, unCote: unCote) else { return }
-                        dismiss()
                         onCree(id)
+                        dismiss()
                     }
                     .disabled(nom.trimmingCharacters(in: .whitespaces).isEmpty)
                     .accessibilityIdentifier("nouvel-exercice-creer")

@@ -390,8 +390,10 @@ enum P {
     static let warmAdvice = 300, warmMin = 180
 
     /// Conseils d'échauffement : 3 au plus, simples, pour les muscles travaillés dans cette partie de la séance.
-    /// `exercises` : exercices de la partie (haut ou bas) ; `first` et `kg` : premier exercice et sa charge, pour les séries d'approche
-    static func warmupTips(region: String, exercises: [String], first: String?, kg: Double?) -> [String] {
+    /// `exercises` : exercices de la partie (haut ou bas) ; `first` et `kg` : premier exercice et sa charge, pour les séries d'approche.
+    /// `force` : étape de Force, une montée progressive par exercice, en plus des autres conseils
+    static func warmupTips(region: String, exercises: [String], first: String?, kg: Double?,
+                           force: [(ex: String, kg: Double?)] = []) -> [String] {
         // Familles de muscles, de la plus sollicitée à la moins sollicitée
         let family: [String: String] = ["pec_haut": "pecs", "pec_mil": "pecs", "pec_bas": "pecs",
             "dorsaux": "dos", "traps": "dos", "delt_post": "dos", "infra": "dos",
@@ -414,9 +416,16 @@ enum P {
         if t.isEmpty { t = [region == "bas" ? tip["jambes"]! : tip["epaules"]!] }
         // Deux conseils ciblés, puis les séries d'approche sur le premier exercice
         t = Array(t.prefix(first == nil ? 3 : 2))
+        func part(_ x: String, _ kg: Double, _ p: Double) -> String { let st = step(x); return nf(max(0, ((kg * p) / st).rounded() * st)) }
+        guard force.isEmpty else {
+            return t + force.map { e -> String in
+                let x = e.ex
+                guard let kg = e.kg, kg > 0 else { return String(localized: "\(name(x)) : 3 séries de plus en plus lourdes avant la vraie charge") }
+                return String(localized: "\(name(x)), de plus en plus lourd : 10 rép. à ~\(part(x, kg, 0.4)) kg, 6 à ~\(part(x, kg, 0.6)) kg, puis 3 à ~\(part(x, kg, 0.8)) kg")
+            }
+        }
         if let first, let kg, kg > 0 {
-            let st = step(first)
-            func r(_ p: Double) -> String { nf(max(0, ((kg * p) / st).rounded() * st)) }
+            func r(_ p: Double) -> String { part(first, kg, p) }
             t.append(String(localized: "\(name(first)) : 8 rép. à ~\(r(0.5)) kg, puis 4 à ~\(r(0.7)) kg"))
         } else if let first {
             t.append(String(localized: "\(name(first)) : 2 séries légères avant la vraie"))
