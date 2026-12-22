@@ -202,10 +202,12 @@ jobs:
           set +e
           SEL="-only-testing:Muscu37UITests -skip-testing:Muscu37UITests/RangsPerformanceTests"
           [ -n "$SEULS" ] && SEL=$(for t in $SEULS; do case "$t" in (Muscu37UITests/*) printf -- "-only-testing:%s " "$t";; esac; done)
+          # Essai (22/12) : deux clones du simulateur en parallèle ; leur journal écrit « Test case … passed on 'Clone 1 …' »
           xcodebuild test-without-building -project Muscu37.xcodeproj -scheme Muscu37 -destination "id=$UDID" \
+            -parallel-testing-enabled YES -parallel-testing-worker-count 2 \
             -derivedDataPath dd -resultBundlePath result.xcresult $SEL > parcours.log 2>&1
           S=$?; cat parcours.log >> test.log
-          grep -E "Test Case .*(passed|failed)|error:|\*\* TEST" parcours.log > parcours.txt
+          grep -iE "Test Case .*(passed|failed)|error:|\*\* TEST" parcours.log > parcours.txt
           tail -40 parcours.txt; exit $S
       - name: "Étape 3 · Fluidité (Release, rapport seulement)"
         id: fluidite
@@ -257,7 +259,7 @@ jobs:
           # Une release n'accepte que des fichiers : on aplatit les dossiers d'export (préfixe = étape)
           for d in out/*/; do [ -d "$d" ] || continue; for f in "$d"*; do mv "$f" "out/$(basename "$d")-$(basename "$f")"; done; rmdir "$d"; done
           for e in logique parcours fluidite; do [ -f "$e.txt" ] && cp "$e.txt" "out/$e.txt"; done
-          grep -E "Test Case .*(passed|failed)|error:|MESURE|\*\* TEST" test.log > out/tests.txt || tail -80 test.log > out/tests.txt
+          grep -iE "Test Case .*(passed|failed)|error:|MESURE|\*\* TEST" test.log > out/tests.txt || tail -80 test.log > out/tests.txt
           cp simulateur.txt out/ || true
           # Plantages de l'app pendant les tests : rapports du simulateur + fin du journal
           for f in ~/Library/Logs/DiagnosticReports/Muscu37*.ips; do [ -f "$f" ] && cp "$f" "out/crash-$(basename "$f" .ips).txt"; done
