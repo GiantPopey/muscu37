@@ -31,6 +31,7 @@ final class SerieTests: XCTestCase {
         let s = serie(jours([0, 3]), instant(0, 3))
         XCTAssertEqual(s.etat, .normale)
         XCTAssertEqual(s.jours, 4, "du lundi au jeudi")
+        XCTAssertEqual(s.depuis, D.date(jour(0, 0)), "allumée depuis la 1re séance")
         XCTAssertEqual(s.sept, 2)
         XCTAssertEqual(s.echeance, D.date(jour(0, 7)), "lundi suivant : la séance du lundi sort de la fenêtre")
         XCTAssertEqual(s.manque, 1)
@@ -76,6 +77,7 @@ final class SerieTests: XCTestCase {
         XCTAssertEqual(e.etat, .braise)
         XCTAssertEqual(e.jours, 0)
         XCTAssertEqual(e.record, 16)
+        XCTAssertNil(e.depuis)
     }
 
     func testRattrapageUneFoisSur14JoursD2() {

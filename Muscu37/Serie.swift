@@ -16,6 +16,8 @@ struct Serie: Equatable {
     var jours = 0
     /// Plus longue flamme atteinte (jours)
     var record = 0
+    /// Jour de la première séance de la flamme en cours
+    var depuis: Date? = nil
     /// Séances comptées sur les 7 derniers jours (une par jour ; après un rattrapage, seulement les nouvelles)
     var sept = 0
     /// Séances valides cette semaine, du lundi au dimanche (bonus d'XP)
@@ -193,6 +195,7 @@ enum Series {
         // Positions des jours comptés (jours en pause sautés) ; séances à la position `plancher` ou avant : ignorées
         var pos = -1, plancher = Int.min / 2, dernierRattrapage: Int? = nil
         var faites: [Int] = []
+        var dates: [Date] = []   // date de chaque jour compté
         var marques: [String: Serie.Jour] = [:]
         var aujCompte = false
         func dans7(_ p: Int) -> Int {
@@ -216,6 +219,7 @@ enum Series {
                 }
                 if pause(k) { marques[k] = .pause; j = lendemain(j); continue }
                 pos += 1
+                dates.append(j)
                 aujCompte = estAuj
                 let seance = seances.contains(k)
                 if seance { faites.append(pos) }
@@ -224,7 +228,9 @@ enum Series {
                 case .eteinte:
                     if seance, dans7(pos) >= minSept {
                         etape = .allumee
-                        s.jours = pos - (faites.first { $0 > max(plancher, pos - 7) } ?? pos) + 1
+                        let premiere = faites.first { $0 > max(plancher, pos - 7) } ?? pos
+                        s.jours = pos - premiere + 1
+                        s.depuis = dates[premiere]
                     }
                 case .allumee:
                     s.jours += 1
@@ -234,14 +240,14 @@ enum Series {
                     else if !estAuj {
                         if reste > 1 { etape = .danger(reste - 1) }
                         else if reserve > 0 { reserve -= 1; etape = .glacee(joursGlacon) }
-                        else { etape = .eteinte; plancher = pos; s.jours = 0 }
+                        else { etape = .eteinte; plancher = pos; s.jours = 0; s.depuis = nil }
                     }
                 case .glacee(let reste):
                     if seance { etape = .allumee; plancher = pos; s.jours += 1; marque = .rattrapage }
                     else {
                         marque = .glace
                         if !estAuj {
-                            if reste > 1 { etape = .glacee(reste - 1) } else { etape = .eteinte; plancher = pos; s.jours = 0 }
+                            if reste > 1 { etape = .glacee(reste - 1) } else { etape = .eteinte; plancher = pos; s.jours = 0; s.depuis = nil }
                         }
                     }
                 }
@@ -249,7 +255,7 @@ enum Series {
                 if case .allumee = etape, !estAuj, pos - plancher >= 7, dans7(pos) < minSept {
                     if rattrapagePossible(pos + 1) { etape = .danger(joursDanger); dernierRattrapage = pos + 1 }
                     else if reserve > 0 { reserve -= 1; etape = .glacee(joursGlacon) }
-                    else { etape = .eteinte; plancher = pos; s.jours = 0 }
+                    else { etape = .eteinte; plancher = pos; s.jours = 0; s.depuis = nil }
                 }
                 marques[k] = marque
                 s.record = max(s.record, s.jours)

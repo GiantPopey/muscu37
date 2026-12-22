@@ -7,6 +7,7 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 ### Corrections
 - Retirer un exercice ajouté « pour la séance d'aujourd'hui seulement » ne propose plus « Dans le programme » (il n'y est pas) : une seule proposition, au glisser d'Au programme comme dans Modifier.
 - Flamme pas encore allumée (ou éteinte) avec une séance sur les 7 derniers jours : « Encore une séance d'ici samedi 26 pour l'allumer ».
+- Titre de la flamme : « Allumée depuis 3 jours », et dessous « Depuis le 20 décembre · flamme orange · couleur suivante dans 19 jours ».
 - « aucune séance » au lieu de « 0 séance » (en anglais « no workouts ») ; bouton d'achat d'un glaçon en bleu, comme les glaçons de la frise.
 
 ## [2.13.0] – 2026-12-22

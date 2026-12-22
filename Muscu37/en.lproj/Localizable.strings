@@ -764,6 +764,8 @@
 "%@ · en danger" = "%@ · in danger";
 "%@ · glacée" = "%@ · frozen";
 "%@ · légendaire" = "%@ · legendary";
+"Allumée depuis %@" = "Lit for %@";
+"Depuis le %@ · %@" = "Since %@ · %@";
 "Semaine de décharge : ta flamme est en pause." = "Deload week: your flame is paused.";
 "2 séances en 7 jours allument ta flamme." = "2 workouts in 7 days light your flame.";
 "2 séances en 7 jours la rallument. Ton record : %lld jours." = "2 workouts in 7 days relight it. Your record: %lld days.";
@@ -771,7 +773,7 @@
 "Un glaçon protège ta flamme jusqu'à %@. Une séance la rallume." = "A freeze protects your flame until %@. A workout relights it.";
 "4 séances la semaine dernière : flamme dorée." = "4 workouts last week: golden flame.";
 "Toutes les couleurs : flamme légendaire." = "Every color: legendary flame.";
-"Flamme %@ · couleur suivante dans %lld jours" = "%@ flame · next color in %lld days";
+"flamme %@ · couleur suivante dans %lld jours" = "%@ flame · next color in %lld days";
 "Ensuite, un glaçon sera utilisé." = "After that, a freeze will be used.";
 "Ensuite, ta flamme s'éteint." = "After that, your flame goes out.";
 "Dernier délai : %@ 23 h 59. %@" = "Deadline: %@ 11:59 pm. %@";
