@@ -161,7 +161,8 @@ final class SerieTests: XCTestCase {
         // Chaque niveau demande plus que le précédent, et l'écart grandit
         for n in 1..<99 {
             XCTAssertGreaterThan(Rewards.cost(n + 1), Rewards.cost(n), "niveau \(n)")
-            XCTAssertGreaterThanOrEqual(Rewards.cost(n + 2) - Rewards.cost(n + 1), Rewards.cost(n + 1) - Rewards.cost(n), "niveau \(n)")
+            // (arrondi à l'XP près : l'écart peut perdre 1 d'un niveau à l'autre)
+            XCTAssertGreaterThanOrEqual(Rewards.cost(n + 2) - Rewards.cost(n + 1), Rewards.cost(n + 1) - Rewards.cost(n) - 1, "niveau \(n)")
         }
         XCTAssertEqual(Rewards.xpAt(level: 101), 208_001, "≈ 208 000 XP au bout du niveau 100")
         // Champion (niveau 40) en ≈ 26 semaines au plafond

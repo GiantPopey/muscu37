@@ -86,8 +86,8 @@ final class CardioTests: XCTestCase {
     }
 
     func testRegulierAtteintSelonLXPDesEtapes() {
-        // 1 séance par jour de 8 étapes (320 XP), plafond 1000 par semaine : 3000 XP (Régulier) atteints
-        // pendant la 3e semaine, après sa 4e séance (2000 + 960 avant elle, 2000 + 1000 après)
+        // 1 séance par jour de 8 étapes (320 XP), plafond 1000 par semaine : 1966 XP (Régulier, niveau 7) atteints
+        // pendant la 2e semaine, après sa 4e séance (1000 + 960 avant elle, 1000 + 1000 après)
         var logs: [LogItem] = []
         let cal = Series.calendrier
         let lundi = D.date("2027-01-04")
@@ -96,8 +96,8 @@ final class CardioTests: XCTestCase {
             logs.append(LogItem(id: d, date: d, day: "x", week: "A", entries: (0..<8).map { entry("rowing", step: $0) }))
         }
         let apres = Series.apresRegulier(logs, prevues: { $0.entries.count }, cal: cal)
-        XCTAssertFalse(apres.contains("2027-01-21"), "4e séance de la 3e semaine : 2960 XP avant elle")
-        XCTAssertTrue(apres.contains("2027-01-22"), "5e séance de la 3e semaine : Régulier atteint")
+        XCTAssertFalse(apres.contains("2027-01-14"), "4e séance de la 2e semaine : 1960 XP avant elle")
+        XCTAssertTrue(apres.contains("2027-01-15"), "5e séance de la 2e semaine : Régulier atteint")
         XCTAssertFalse(apres.contains("2027-01-04"))
     }
 
