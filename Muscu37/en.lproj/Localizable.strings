@@ -731,7 +731,8 @@
 /* Flamme sur 7 jours glissants (2.13.0) */
 "%lld glaçons sur %lld" = "%lld of %lld streak freezes";
 "Aucun glaçon" = "No streak freeze";
-"%lld glaçon(s)" = "%lld freeze(s)";
+"1 glaçon" = "1 freeze";
+"%lld glaçons" = "%lld freezes";
 "Glaçon · %lld XP" = "Freeze · %lld XP";
 "Acheter un glaçon pour %lld XP ?" = "Buy a streak freeze for %lld XP?";
 "Acheter" = "Buy";
@@ -745,8 +746,10 @@
 "pause" = "pause";
 "rattrapage" = "rescue";
 "%lld séances sur les 28 derniers jours" = "%lld workouts in the last 28 days";
-"**Flamme** · %lld séance(s) sur 7 jours" = "**Flame** · %lld workout(s) in 7 days";
-"**Bonus de la semaine** · %lld séance(s)" = "**Weekly bonus** · %lld workout(s)";
+"**Flamme** · %lld séances sur 7 jours" = "**Flame** · %lld workouts in 7 days";
+"**Flamme** · %lld séance sur 7 jours" = "**Flame** · %lld workout in 7 days";
+"**Bonus de la semaine** · %lld séances" = "**Weekly bonus** · %lld workouts";
+"**Bonus de la semaine** · %lld séance" = "**Weekly bonus** · %lld workout";
 "+%lld XP à 3 séances, +%lld XP à 4 (lundi → dimanche)" = "+%lld XP at 3 workouts, +%lld XP at 4 (Monday → Sunday)";
 "Semaine de décharge : charges allégées, flamme en pause" = "Deload week: lighter loads, flame paused";
 "Possible dès %lld XP gagnés dans ton niveau (tu en as %lld)" = "Available once you've earned %lld XP in your level (you have %lld)";
@@ -816,7 +819,7 @@
 "Jours de flamme" = "Flame days";
 "jours de flamme" = "flame days";
 "Trop rapide" = "Too fast";
-"%lld étape(s) sur %lld faite(s) : il en faut au moins %lld." = "%lld of %lld step(s) done: at least %lld needed.";
+"Étapes faites : %lld sur %lld, il en faut au moins %lld." = "Steps done: %lld of %lld, at least %lld needed.";
 "« %@ » a été validée trop vite : ni XP ni record." = "“%@” was ticked too fast: no XP, no record.";
 "%lld étapes ont été validées trop vite : ni XP ni record." = "%lld steps were ticked too fast: no XP, no record.";
 "Étape trop rapide" = "Step too fast";

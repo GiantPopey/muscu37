@@ -326,6 +326,8 @@ struct FlammeView: View {
                 ctx.translateBy(x: -20, y: 15)
                 // Pas encore de flamme : la première flamme, en gris et immobile
                 if etat == .eteinte { ctx.opacity = 0.35; ctx.addFilter(.grayscale(1)) }
+                // En danger : la flamme de son palier, pâlie (maquette validée le 22/12)
+                if etat == .faible { ctx.opacity = 0.92; ctx.addFilter(.saturation(0.3)) }
                 Flamme.dessiner(&ctx, palier: p, taille: taille, etat: etat, t: tl.date.timeIntervalSinceReferenceDate, anime: bouge && etat != .glace)
                 if bouge && etat == .glace { Flamme.flocons(&ctx, taille: taille, t: tl.date.timeIntervalSinceReferenceDate) }
             }

@@ -352,7 +352,7 @@ struct FlammeNote: View {
         if !valide {
             let prevues = Series.prevues(log)
             let faites = Set(log.entries.filter { $0.extra != true && $0.fast != true && $0.result != "skip" }.compactMap(\.step)).count
-            texte.append(String(localized: "\(faites) étape(s) sur \(prevues) faite(s) : il en faut au moins \((prevues + 1) / 2)."))
+            texte.append(String(localized: "Étapes faites : \(faites) sur \(prevues), il en faut au moins \((prevues + 1) / 2)."))
         }
         if vites.count == 1, let e = vites.first {
             texte.append(String(localized: "« \(P.name(e.ex)) » a été validée trop vite : ni XP ni record."))

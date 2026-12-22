@@ -133,14 +133,14 @@ struct SerieCard: View {
                 Spacer(minLength: 0)
             }
             Divider()
-            ligne(Text("**Flamme** · \(s.sept) séance(s) sur 7 jours"), points: 2, faits: s.sept)
+            ligne(s.sept > 1 ? Text("**Flamme** · \(s.sept) séances sur 7 jours") : Text("**Flamme** · \(s.sept) séance sur 7 jours"), points: 2, faits: s.sept)
             if let e = echeance(s) {
                 Text(e.texte).font(.footnote.weight(e.rouge ? .bold : .regular)).foregroundStyle(e.rouge ? T.accent : T.sub)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("serie-echeance")
             }
             Divider()
-            ligne(Text("**Bonus de la semaine** · \(s.cetteSemaine) séance(s)"), points: 4, faits: s.cetteSemaine)
+            ligne(s.cetteSemaine > 1 ? Text("**Bonus de la semaine** · \(s.cetteSemaine) séances") : Text("**Bonus de la semaine** · \(s.cetteSemaine) séance"), points: 4, faits: s.cetteSemaine)
             Text("+\(Series.bonus3) XP à 3 séances, +\(Series.bonus4) XP à 4 (lundi → dimanche)").font(.footnote).foregroundStyle(T.sub)
             if let d = s.dechargeProposee, !s.enDecharge {
                 Button {
@@ -162,7 +162,7 @@ struct SerieCard: View {
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(String(localized: "\(s.glacons) glaçons sur \(Series.maxGlacons)"))
-                Text(s.glacons == 0 ? L("Aucun glaçon") : String(localized: "\(s.glacons) glaçon(s)"))
+                Text(s.glacons == 0 ? L("Aucun glaçon") : s.glacons == 1 ? L("1 glaçon") : String(localized: "\(s.glacons) glaçons"))
                     .font(.caption).foregroundStyle(T.sub)
                 Spacer()
                 if s.glacons < Series.maxGlacons {
