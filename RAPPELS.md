@@ -70,7 +70,7 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 
 ## Lot en cours (22/12)
 - 2.13 codée sur feat/flamme-glissante : flamme en 7 jours glissants, table des niveaux C, écran de la flamme et flocons, fin de séance, export des glaçons/décharges/remontées. PR brouillon pour les tests ; publication au « Build ».
-- Essai des tests du robot sur deux simulateurs en parallèle : à faire pendant ce passage.
+- Essai du 22/12 : robot sur deux simulateurs en parallèle → 30 min comme avant, et 7 tests sensibles au temps en échec (bords du coach, séries auto, sauvegarde, échauffement). Abandonné.
 
 ## Erreurs ouvertes (à vérifier sur l'iPhone après installation)
 - **À vérifier après la 2.13 — Flamme sur 7 jours.** Après l'installation, la flamme est recalculée sur tout l'historique : le nombre de jours et l'échéance paraissent justes ? La séance du dimanche compte avec celle du lundi ; écran de la flamme (frise, bonus de la semaine, glaçons) ; flocons sur la flamme glacée ; carte de fin de séance ; rappels la veille et le jour de l'échéance ; niveau recalculé (nouvelle table).
