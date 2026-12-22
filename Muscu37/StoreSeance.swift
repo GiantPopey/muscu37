@@ -1,5 +1,32 @@
 import Foundation
 
+extension Draft {
+    /// Au-delà, l'absence d'action ne compte ni dans la durée ni dans les calories
+    static let inactif: TimeInterval = 30 * 60
+
+    /// Plus de 30 min sans action depuis `avant` : ce temps est déduit, depuis la dernière série finie jusqu'à maintenant.
+    /// Sauf si des étapes viennent d'être déclarées faites pendant l'absence : le temps compte.
+    mutating func deduire(depuis avant: Draft, jusque: Date?, now: Date = Date()) {
+        if declared.count > avant.declared.count {
+            coupures.removeAll { now.timeIntervalSince($0.e) < Draft.inactif }
+            return
+        }
+        guard avant.started != nil, let action = avant.lastActivity else { return }
+        let fin = min(jusque ?? action, now)
+        guard now.timeIntervalSince(max(action, fin)) >= Draft.inactif else { return }
+        let debut = max(avant.times.compactMap(\.e).max() ?? action, fin == action ? .distantPast : fin, coupures.last?.e ?? .distantPast)
+        guard debut < now else { return }
+        coupures.append(Coupure(s: debut, e: now))
+        // Une pause du coach pendant ce temps n'est pas déduite deux fois
+        pausedSecs = max(avant.pausedSecs, pausedSecs - now.timeIntervalSince(debut))
+    }
+}
+
+extension LogItem {
+    /// Finie depuis moins de 24 h : elle reste affichée, cochée, sur Aujourd'hui
+    func recente(_ now: Date = Date()) -> Bool { end.map { now.timeIntervalSince($0) < 24 * 3600 } ?? false }
+}
+
 /// Séance : rattrapage, records, durées et construction du journal (sorti de Store.swift en 2.10, sans changement de logique)
 extension Store {
     // MARK: Rattrapage (séance restée ouverte)
@@ -50,7 +77,75 @@ extension Store {
         d.res[key] = nil
         d.times.removeAll { $0.b == block && $0.x == real && !$0.warm }
         d.rewarded.removeAll { $0 == block }
+        d.gardees.removeAll { $0 == block }
         setDraft(d, day, week)
+    }
+
+    // MARK: Étape abandonnée
+
+    /// Garde les séries finies de l'étape : exercice réussi, « En partie », ou « Non fait » sans aucune série finie
+    func garderEtape(day: String, week: String, block i: Int) {
+        let dd = P.day(day), blocks = dd.blocks(week)
+        guard i < blocks.count else { return }
+        let b = blocks[i], f = P.fmt(b, upper: dd.upper, week: week)
+        var d = draft(day, week)
+        for x in b.ex { d.res[x + "|" + f] = Store.partial(d.times, block: i, ex: actual(x, d), b: b) ?? ExRes(state: "skip") }
+        d.gardees.removeAll { $0 == i }
+        if b.ex.contains(where: { d.res[$0 + "|" + f]?.state != "ok" }) { d.gardees.append(i) }
+        setDraft(d, day, week)
+    }
+
+    /// Efface l'étape seulement (résultats, séries, charges) : elle repart avec les charges de la dernière fois
+    func effacerEtape(day: String, week: String, block i: Int) {
+        let dd = P.day(day), blocks = dd.blocks(week)
+        guard i < blocks.count else { return }
+        let b = blocks[i], f = P.fmt(b, upper: dd.upper, week: week)
+        var d = draft(day, week)
+        for x in b.ex { d.res[x + "|" + f] = nil; d.kg[x + "|" + f] = nil }
+        d.times.removeAll { $0.b == i && !$0.warm }
+        d.rewarded.removeAll { $0 == i }
+        d.gardees.removeAll { $0 == i }
+        setDraft(d, day, week)
+    }
+
+    /// Reprend une étape gardée en partie : place de la première série pas encore faite (0 pour une étape normale)
+    func reprendreEtape(day: Day, week: String, block i: Int) -> Int {
+        var d = draft(day.id, week)
+        let blocks = day.blocks(week)
+        guard i < blocks.count, d.gardees.contains(i) else { return 0 }
+        let b = blocks[i], f = P.fmt(b, upper: day.upper, week: week)
+        for x in b.ex { d.res[x + "|" + f] = nil }
+        d.gardees.removeAll { $0 == i }
+        setDraft(d, day.id, week)
+        let st = P.steps(b, fmt: f), series = st.indices.filter { st[$0].work }
+        let faites = d.times.filter { $0.b == i && $0.w && !$0.warm && $0.e != nil }.count
+        return faites < series.count ? series[faites] : 0
+    }
+
+    /// Étapes faites d'une séance pas encore enregistrée
+    func etapesFaites(day: String, week: String, _ d: Draft, on date: String? = nil) -> Int {
+        let dd = P.day(day)
+        return dd.blocks(week, on: date).filter { stepDone($0, fmt: P.fmt($0, upper: dd.upper, week: week), d) }.count
+    }
+
+    /// Séance enregistrée remise sous forme de brouillon, pour l'afficher cochée (lecture seule)
+    func brouillon(de l: LogItem) -> Draft {
+        var d = Draft()
+        let day = P.day(l.day)
+        for (i, b) in day.blocks(l.week, on: l.date).enumerated() {
+            let f = P.fmt(b, upper: day.upper, week: l.week)
+            let faits = l.entries.filter { $0.step == i && $0.extra != true }
+            var autres = faits.filter { !b.ex.contains($0.ex) }
+            for x in b.ex {
+                let k = x + "|" + f
+                var e = faits.first { $0.ex == x }
+                if e == nil, !autres.isEmpty { e = autres.removeFirst(); d.swap[x] = e?.ex }
+                var r = ExRes(state: e?.result ?? "skip", last: e?.last, why: e?.why, feel: e?.feel)
+                if let e { d.kg[k] = e.kg; r.kcal = e.kcal; r.resist = e.resist; r.mins = e.mins; r.km = e.km }
+                d.res[k] = r
+            }
+        }
+        return d
     }
 
     /// Exercices au poids du corps : pas de charge à demander
@@ -135,7 +230,9 @@ extension Store {
 
     /// Résultat d'un exercice d'après les séries chronométrées (séance interrompue)
     static func partial(_ marks: [TimeMark], block: Int, ex: String, b: Block) -> ExRes? {
-        let done = marks.filter { $0.b == block && $0.w && !$0.warm && $0.x == ex && $0.e != nil }
+        var done = marks.filter { $0.b == block && $0.w && !$0.warm && $0.x == ex && $0.e != nil }
+        // Un côté à la fois : une série est finie quand les deux côtés sont faits
+        if P.unCote(ex) && done.count % 2 == 1 { done.removeLast() }
         guard !done.isEmpty else { return nil }
         if b.kind == .k37 {
             var cycles: [Int] = []
@@ -149,18 +246,23 @@ extension Store {
             return ExRes(state: full ? "ok" : "part", last: full ? nil : Array(cycles.prefix(2)))
         }
         let n = b.kind == .heavy ? 4 : b.sets
-        let sets = P.uni.contains(ex) ? done.count / 2 : done.count
+        let sets = P.unCote(ex) ? done.count / 2 : done.count
         return sets >= n ? ExRes(state: "ok") : ExRes(state: "part", last: [sets])
     }
 
     /// Durées par étape à partir des chronos
-    static func timing(_ marks: [TimeMark]) -> [BlockTiming] {
+    static func timing(_ marks: [TimeMark], coupures: [Coupure] = []) -> [BlockTiming] {
         let real = marks.filter { !$0.warm && $0.e != nil }
         return Set(real.map(\.b)).sorted().map { b in
             let m = real.filter { $0.b == b }
             let start = m.map(\.s).min() ?? Date(), end = m.compactMap(\.e).max() ?? start
-            func secs(_ t: TimeMark) -> Int { Int(((t.e ?? t.s).timeIntervalSince(t.s)).rounded()) }
-            return BlockTiming(step: b, total: Int(end.timeIntervalSince(start).rounded()),
+            // Sans l'inactivité tombée dedans
+            func duree(_ s: Date, _ e: Date) -> Int {
+                let vide = coupures.reduce(0.0) { $0 + max(0, min(e, $1.e).timeIntervalSince(max(s, $1.s))) }
+                return Int((e.timeIntervalSince(s) - vide).rounded())
+            }
+            func secs(_ t: TimeMark) -> Int { duree(t.s, t.e ?? t.s) }
+            return BlockTiming(step: b, total: duree(start, end),
                                work: m.filter(\.w).map(secs), rest: m.filter { !$0.w }.map(secs), end: end)
         }
     }
@@ -206,8 +308,9 @@ extension Store {
         let real = d.times.filter { !$0.warm }
         log.start = d.started ?? d.times.map(\.s).min()
         log.end = live ? Date() : (d.lastActivity ?? log.start)
-        if let s = log.start, let e = log.end, e > s { log.active = max(0, e.timeIntervalSince(s) - d.pausedSecs) }
-        if !real.isEmpty { log.timing = Store.timing(d.times) }
+        if !d.coupures.isEmpty { log.coupures = d.coupures }
+        if let t = log.duree, t > 0 { log.active = max(0, t - d.pausedSecs) }
+        if !real.isEmpty { log.timing = Store.timing(d.times, coupures: d.coupures) }
         let warm = d.times.filter(\.warm).reduce(0.0) { $0 + max(0, ($1.e ?? $1.s).timeIntervalSince($1.s)) }
         if warm >= Double(P.warmMin) { log.warm = Int(warm) }
         return log

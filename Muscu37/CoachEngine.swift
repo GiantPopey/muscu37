@@ -3,6 +3,8 @@ import ActivityKit
 import Observation
 import UIKit
 
+struct EtapeArretee: Equatable { var block: Int, gardee: Bool }
+
 /// Moteur du coach et du minuteur : indépendant de l'écran, pour que la Live Activity,
 /// la Dynamic Island et ses boutons fonctionnent même app fermée.
 @MainActor
@@ -26,6 +28,8 @@ final class CoachEngine {
     var restTotal: Double = 0
     /// Étape que le coach vient de terminer : l'écran demande alors le ressenti
     var finished: Int?
+    /// Étape abandonnée depuis le coach : gardée en partie ou effacée (l'écran montre un bandeau)
+    var arretee: EtapeArretee?
     /// Séance terminée depuis le coach : l'écran montre le résumé
     var ended: LogItem?
     /// « Tu es toujours là ? » affiché
@@ -43,12 +47,16 @@ final class CoachEngine {
     var calibWait = false
     /// Décompte de 3 s avant la série (le temps de poser le téléphone)
     var leadIn: Date?
+    /// Ce décompte est le changement de côté (gauche → droite)
+    var changement = false
     /// Début réel de la série et temps de pause (tempo appris, animation calée sur le tempo)
     var seriesStart: Date?
     var seriesPaused: Double = 0
     @ObservationIgnored private var calibrating = false
     @ObservationIgnored private var lastRep = 0
     @ObservationIgnored private var needLead = true
+    /// La série part après un décompte (le côté a déjà été annoncé)
+    @ObservationIgnored private var leadFini = false
 
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var activity: Activity<CoachAttributes>?
@@ -219,7 +227,7 @@ final class CoachEngine {
     func cycleStep(reps r: Int) -> Int? {
         guard let s = step, s.work else { return nil }
         let near = steps.indices.filter { i in
-            abs(i - at) <= 12 && steps[i].work && steps[i].ex == s.ex && steps[i].label.hasPrefix("\(r) ")
+            abs(i - at) <= 14 && steps[i].work && steps[i].ex == s.ex && steps[i].label.hasPrefix("\(r) ")
         }
         return near.min { abs($0 - at) < abs($1 - at) }
     }
@@ -242,6 +250,8 @@ final class CoachEngine {
     /// Décompte avant une série automatique : 3 s ; 8 s pour le robot de test (le simulateur de GitHub, lent,
     /// laissait parfois filer les 3 s avant de trouver le décompte à l'écran)
     static let decompte: TimeInterval = ProcessInfo.processInfo.arguments.contains("-uitest") ? 8 : 3
+    /// Temps pour changer de côté entre la gauche et la droite (séries automatiques)
+    static let changeCote: TimeInterval = ProcessInfo.processInfo.arguments.contains("-uitest") ? 8 : 2
 
     func togglePause() {
         guard isRest || autoWork else { return }
@@ -312,12 +322,27 @@ final class CoachEngine {
         ended = log
     }
 
-    /// Abandonne la séance sans rien enregistrer
-    func abandonSession() {
-        let day = dayId, wk = week
+    /// Séries finies de l'étape (celle en cours ne compte jamais ; un côté à la fois : les deux côtés font une série)
+    var seriesFinies: Int {
+        let m = store.draft(dayId, week).times.filter { $0.b == blockIndex && $0.w && !$0.warm && $0.e != nil }
+        return Dictionary(grouping: m, by: \.x).reduce(0) { $0 + (P.unCote($1.key) ? $1.value.count / 2 : $1.value.count) }
+    }
+
+    /// Abandonne l'étape seulement : ses séries finies sont gardées, ou elle est effacée. La séance continue dans les deux cas.
+    /// Sans aucune série finie, rien ne change : l'étape reste « À faire ».
+    func abandonnerEtape(garder: Bool) {
+        let i = blockIndex, finies = seriesFinies
         quit()
-        guard !free else { return }
-        store.abandonSession(day: day, week: wk)
+        guard !free, finies > 0 else { return }
+        if garder { store.garderEtape(day: dayId, week: week, block: i) } else { store.effacerEtape(day: dayId, week: week, block: i) }
+        arretee = EtapeArretee(block: i, gardee: garder)
+    }
+
+    /// Abandonne la séance : rien n'est enregistré, mais elle reste restaurable 24 h
+    func abandonSession(day: String, week: String) {
+        let c = store.data.coach.flatMap { $0.day == day && $0.week == week ? $0 : nil }
+        if active && !free { quit() }
+        store.abandonSession(day: day, week: week, coach: c)
     }
 
     // MARK: Interne
@@ -334,7 +359,7 @@ final class CoachEngine {
         openMark(s)
         stepStart = Date()
         stillThere = false
-        autoWork = false; calibWait = false; leadIn = nil; calibrating = false
+        autoWork = false; calibWait = false; leadIn = nil; calibrating = false; changement = false; leadFini = false
         seriesStart = nil; seriesPaused = 0; lastRep = 0
         if s.work {
             end = nil
@@ -342,14 +367,17 @@ final class CoachEngine {
             restTotal = 0
             seriesStart = Date()
             if autoStep {
-                if !Tempo.connu(s.ex) { calibWait = true } else { beginSeries(lead: needLead) }
+                if !Tempo.connu(s.ex) { calibWait = true } else { beginSeries(lead: needLead, change: s.cote == .droite) }
             }
+            annonceCote(s)
             scheduleIdleNotif()
         } else {
             if s.hard && !keepEnd { Haptics.alert(sound: false) }
             restTotal = max(Double(s.secs), paused ?? 0, end.map { $0.timeIntervalSinceNow } ?? 0)
             if !keepEnd { end = Date().addingTimeInterval(Double(s.secs)); paused = nil; restTotal = Double(s.secs) }
             scheduleNotif()
+            // Fin des deux côtés : la voix dit combien de temps on souffle
+            if !keepEnd, at > 0, steps[at - 1].cote == .droite, s.secs <= 60 { SoundKit.shared.say(String(localized: "Repos, \(s.secs) secondes")) }
         }
         needLead = false
         lastSecond = -1
@@ -361,9 +389,22 @@ final class CoachEngine {
 
     // MARK: Séries automatiques (3/7)
 
-    private func beginSeries(lead: Bool) {
-        if lead { leadIn = Date().addingTimeInterval(Self.decompte) } else { startAuto() }
+    private func beginSeries(lead: Bool, change: Bool = false) {
+        changement = change && !lead
+        if lead || change { leadIn = Date().addingTimeInterval(lead ? Self.decompte : Self.changeCote) } else { startAuto() }
     }
+
+    /// Un côté à la fois : la voix dit par quel côté on commence, puis chaque changement.
+    /// Série automatique qui part tout de suite : le côté est dit avec la première répétition (voir startAuto)
+    private func annonceCote(_ s: Step) {
+        guard let c = s.cote, !autoWork else { return }
+        let m = P.membre(s.ex, c)
+        let premiere = !steps[..<at].contains { $0.work && !$0.warm && $0.ex == s.ex }
+        SoundKit.shared.say(premiere ? String(localized: "On commence par \(m)") : String(localized: "Maintenant, \(m)"))
+    }
+
+    /// Répétitions restantes, dites au début de chacune : « 3, 2, dernière »
+    private func compte(_ reste: Int) -> String { reste == 1 ? L("dernière") : String(reste) }
 
     private func startAuto() {
         guard let s = step, s.work, let n = s.reps else { return }
@@ -375,6 +416,9 @@ final class CoachEngine {
         seriesStart = Date()
         seriesPaused = 0
         lastRep = 0
+        // Après un repos, la série repart sans décompte : le côté est annoncé avec le compte
+        SoundKit.shared.say((s.cote == .gauche && !leadFini ? P.membre(s.ex, .gauche) + ", " : "") + compte(n))
+        leadFini = false
         restartMarkClock()
         persist()
     }
@@ -428,6 +472,8 @@ final class CoachEngine {
         if let l = leadIn {
             guard Date() >= l else { return }
             leadIn = nil
+            leadFini = true
+            changement = false
             if calibrating {
                 seriesStart = Date()
                 restartMarkClock()
@@ -449,7 +495,7 @@ final class CoachEngine {
         let done = min(n, Int(max(0, restTotal - left) / per))
         if done > lastRep {
             lastRep = done
-            SoundKit.shared.say(String(done))
+            if done < n { SoundKit.shared.say(compte(n - done)) }
         }
         if left <= 0 {
             Haptics.alert(sound: false)
@@ -457,7 +503,7 @@ final class CoachEngine {
         }
     }
 
-    /// Répétition en cours (affichage « Répétition k / n »)
+    /// Répétitions finies (affichage « Encore 2 »)
     func repsDone(_ now: Date = Date()) -> Int {
         guard autoWork, let n = step?.reps, n > 0, restTotal > 0 else { return 0 }
         return min(n, Int(max(0, restTotal - remaining(now)) / (restTotal / Double(n))))

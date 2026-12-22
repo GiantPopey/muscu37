@@ -90,7 +90,8 @@ struct SerieFrise: View {
 
     @ViewBuilder private func pastille(_ j: Serie.Jour, aujourdhui: Bool = false) -> some View {
         let fond: Color = switch j {
-        case .seance, .rattrapage: T.accent
+        case .seance: T.accent
+        case .rattrapage: Color(hex: 0xF08A24)   // orange : ni une séance ordinaire, ni un glaçon
         case .glace: Color(hex: 0x4D8DF0)
         case .pause: T.ok
         case .vide: aujourdhui ? .clear : T.line.opacity(0.5)
@@ -170,17 +171,28 @@ struct SerieCard: View {
                     .font(.caption).foregroundStyle(T.sub)
                 Spacer()
                 if s.glacons < Series.maxGlacons {
-                    Button("Glaçon · \(Series.prixGlacon) XP") { achat = true }
-                        .font(.caption.weight(.bold))
-                        .buttonStyle(.bordered)
-                        .tint(Color(hex: 0x4D8DF0))   // couleur des glaçons de la frise
+                    // Se remplit de bleu avec les XP gagnés dans le rang ; plein : on peut l'acheter
+                    let part = min(1, max(0, Double(p.xpDuRang) / Double(Series.prixGlacon)))
+                    Button { achat = true } label: {
+                        Text("Glaçon · \(Series.prixGlacon) XP").font(.caption.weight(.bold))
+                            .foregroundStyle(part >= 1 ? .white : Color(hex: 0x123A7A))
+                            .padding(.horizontal, 12).padding(.vertical, 8)
+                            .background {
+                                GeometryReader { g in
+                                    Color(hex: 0xCDE0FC)
+                                    Color(hex: 0x4D8DF0).frame(width: g.size.width * part)
+                                }
+                                .clipShape(Capsule())
+                            }
+                    }
+                        .buttonStyle(.plain)
                         .disabled(!store.peutAcheterGlacon(p, s))
                         .accessibilityIdentifier("serie-acheter-glacon")
                 }
             }
-            // Un achat ne fait jamais baisser le niveau : dire combien il manque
+            // Un achat ne fait jamais perdre de rang : dire combien il manque
             if s.glacons < Series.maxGlacons, !store.peutAcheterGlacon(p, s) {
-                Text("Possible dès \(Series.prixGlacon) XP gagnés dans ton niveau (tu en as \(p.xp - p.levelStart))")
+                Text("Possible dès \(Series.prixGlacon) XP gagnés dans ton rang (tu en as \(p.xpDuRang))")
                     .font(.caption2).foregroundStyle(T.sub).frame(maxWidth: .infinity, alignment: .trailing)
                     .accessibilityIdentifier("serie-glacon-attente")
             }
@@ -190,7 +202,9 @@ struct SerieCard: View {
             Button("Acheter") { store.acheterGlacon(); Relances.reschedule(store) }
             Button("Annuler", role: .cancel) {}
         } message: {
-            Text("Si ta flamme décroche sans rattrapage possible, un glaçon la protège 5 jours. Tu ne perds jamais de niveau en l'achetant.")
+            let apres = Rewards.niveau(p.xp - Series.prixGlacon)
+            if apres < p.level { Text("Si ta flamme décroche sans rattrapage possible, un glaçon la protège 5 jours. Tu passeras au niveau \(apres), sans perdre ton rang.") }
+            else { Text("Si ta flamme décroche sans rattrapage possible, un glaçon la protège 5 jours. Tu gardes ton niveau.") }
         }
     }
 
@@ -278,7 +292,7 @@ enum SerieRegles {
             Text("Comment ça marche").font(.headline).foregroundStyle(T.ink)
             Text("2 séances valides sur les 7 derniers jours gardent ta flamme (une par jour au plus). Elle grandit d'un jour chaque jour. Une séance est valide quand au moins la moitié des étapes sont faites.")
             Text("Rattrapage : sous 2 séances, ta flamme est en danger 2 jours ; une séance la sauve (une fois tous les 14 jours). Il faut ensuite 2 nouvelles séances dans les 7 jours.")
-            Text("Glaçon : sinon, il protège ta flamme 5 jours (un seul par arrêt). Tu en gagnes un toutes les 2 semaines à 3 séances ou plus, ou tu l'achètes \(Series.prixGlacon) XP. \(Series.maxGlacons) au plus.")
+            Text("Glaçon : sinon, il protège ta flamme 5 jours (un seul par arrêt). Tu en gagnes un toutes les 2 semaines à 3 séances ou plus, ou tu l'achètes \(Series.prixGlacon) XP gagnés dans ton rang (le niveau peut baisser, jamais le rang). \(Series.maxGlacons) au plus.")
             Text("Pause : les jours d'absence (vacances, blessure) et d'une semaine de décharge acceptée ne comptent pas. Une décharge est proposée tous les \(Series.rythmeDecharge) jours.")
             Text("Bonus de la semaine").font(.headline).foregroundStyle(T.ink).padding(.top, 4)
             Text("Du lundi au dimanche : 3 séances +\(Series.bonus3) XP, 4 séances +\(Series.bonus4) XP et une flamme dorée la semaine suivante. Au plus \(Series.plafondSemaine) XP par semaine, bonus compris.")

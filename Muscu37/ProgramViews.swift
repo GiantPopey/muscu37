@@ -306,7 +306,6 @@ struct ExerciseLibrary: View {
     @State private var query = ""
     @State private var group = L("Tous")
     @State private var creating = false
-    @State private var newName = ""
 
     private var all: [String] {
         var ids: [String] = []
@@ -368,18 +367,44 @@ struct ExerciseLibrary: View {
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } } }
-            .alert("Nouvel exercice", isPresented: $creating) {
-                TextField("Nom de l'exercice", text: $newName)
-                Button("Créer") {
-                    if let id = store.addCustom(newName) {
-                        onPick(id)
-                        dismiss()
-                    }
-                    newName = ""
+            .sheet(isPresented: $creating) {
+                NouvelExercice { id in onPick(id); dismiss() }.environment(store).presentationDetents([.medium])
+            }
+        }
+    }
+}
+
+/// Créer un exercice : son nom, et s'il se fait un côté à la fois
+struct NouvelExercice: View {
+    @Environment(Store.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    let onCree: (String) -> Void
+    @State private var nom = ""
+    @State private var unCote = false
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("Nom de l'exercice", text: $nom).accessibilityIdentifier("nouvel-exercice-nom")
+                    Toggle("Un côté à la fois", isOn: $unCote).tint(T.accent).accessibilityIdentifier("nouvel-exercice-cote")
+                } footer: {
+                    Text("Il rejoindra ta bibliothèque, avec une icône d'haltère. Un côté à la fois : le coach fait la gauche, puis la droite, à chaque série.")
                 }
-                Button("Annuler", role: .cancel) { newName = "" }
-            } message: {
-                Text("Il rejoindra ta bibliothèque, avec une icône d'haltère.")
+            }
+            .navigationTitle("Nouvel exercice")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Annuler") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Créer") {
+                        guard let id = store.addCustom(nom, unCote: unCote) else { return }
+                        dismiss()
+                        onCree(id)
+                    }
+                    .disabled(nom.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .accessibilityIdentifier("nouvel-exercice-creer")
+                }
             }
         }
     }

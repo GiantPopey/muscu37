@@ -17,8 +17,6 @@
 "%lld exercices faits · %lld réussis" = "%lld exercises done · %lld completed";
 "%lld jours sans séance" = "%lld days without a workout";
 "%lld records personnels" = "%lld personal records";
-"%lld rép. · côté droit" = "%lld reps · right side";
-"%lld rép. · côté gauche" = "%lld reps · left side";
 "%lld répétitions" = "%lld reps";
 "%lld semaines d'affilée" = "%lld weeks in a row";
 "%lld séances" = "%lld workouts";
@@ -38,9 +36,6 @@
 "4 · L'étape Force" = "4 · The Strength step";
 "5 séries de **3, 4, 5, 6 puis 7** répétitions, **même charge**, **15 s** de repos entre chaque. Soit 25 répétitions." = "5 sets of **3, 4, 5, 6 then 7** reps, **same load**, **15 s** rest between each. 25 reps in total.";
 "5 · Les repos" = "5 · Rest times";
-"Abandonner" = "Discard";
-"Abandonner la séance ?" = "Discard the workout?";
-"Abandonner sans enregistrer" = "Discard without saving";
 "Abdos" = "Abs";
 "Accès refusé. Si Muscu 3/7 apparaît dans Réglages › Santé › Accès aux données et appareils, autorise-le là. Sinon, l'installation n'a pas l'autorisation Santé. Détail : %@" = "Access denied. If Muscu 3/7 appears in Settings › Health › Data Access & Devices, allow it there. Otherwise, this install doesn't have the Health permission. Details: %@";
 "Acier" = "Steel";
@@ -106,7 +101,6 @@
 "Cloche" = "Bell";
 "Coach sévère" = "Strict coach";
 "Coiffe des rotateurs (infra-épineux)" = "Rotator cuff (infraspinatus)";
-"Colle ici une sauvegarde (app web ou iPhone)" = "Paste a backup here (web app or iPhone)";
 "Comment c'était ?" = "How did it feel?";
 "Comment l'app décide" = "How the app decides";
 "Commun" = "Common";
@@ -117,7 +111,6 @@
 "Content de te revoir" = "Good to see you again";
 "Continue comme ça" = "Keep it up";
 "Continuer" = "Continue";
-"Continuer la séance" = "Continue the workout";
 "Costaud" = "Strong";
 "Créer" = "Create";
 "Créer mon exercice" = "Create my exercise";
@@ -185,9 +178,7 @@
 "Haut B" = "Upper B";
 "Heure" = "Time";
 "Homme" = "Man";
-"Il rejoindra ta bibliothèque, avec une icône d'haltère." = "It will join your library, with a dumbbell icon.";
 "Importe tes pesées (ex. Feelfit), affiche tes apports du jour (ex. CalAI) et enregistre chaque séance comme entraînement « Musculation » (le vélo à part, comme « Vélo »), visible dans Forme. Strava ne reprend pas ces séances : il faut une app passerelle. Rien ne quitte ton téléphone." = "Imports your weigh-ins (e.g. Feelfit), shows today's intake (e.g. CalAI) and saves each workout as a “Strength Training” workout (cycling separately, as “Cycling”), visible in Fitness. Strava doesn't pick these up: you need a bridge app. Nothing leaves your phone.";
-"Importer la sauvegarde" = "Import the backup";
 "Importée de Santé" = "Imported from Health";
 "Indépendant du son du minuteur" = "Separate from the timer sound";
 "Inverse les semaines A et B" = "Swaps weeks A and B";
@@ -212,7 +203,6 @@
 "Les notifications sont désactivées pour Muscu 3/7 : les rappels ne pourront pas s'afficher." = "Notifications are turned off for Muscu 3/7: reminders can't be shown.";
 "Les rappels arrivent comme des notifications de l'app, même app fermée. Glisse un rappel vers la gauche pour le supprimer." = "Reminders arrive as app notifications, even when the app is closed. Swipe a reminder left to delete it.";
 "Les règles d'or" = "The golden rules";
-"Les séries faites sont enregistrées. La série en cours ne compte pas." = "Completed sets are saved. The current set doesn't count.";
 "Lipides" = "Fat";
 "Lombaires" = "Lower back";
 "Long bip" = "Long beep";
@@ -322,7 +312,6 @@
 "Rappels" = "Reminders";
 "Rappels de séance et de pesée" = "Workout and weigh-in reminders";
 "Rechercher un exercice" = "Search for an exercise";
-"Recommencer la séance" = "Restart the workout";
 "Recommencer le cycle" = "Restart the cycle";
 "Records personnels" = "Personal records";
 "Recrue" = "Rookie";
@@ -341,7 +330,6 @@
 "Retour à %@, semaine A" = "Back to %@, week A";
 "Revenir au programme d'origine ? Tes séances enregistrées sont gardées." = "Go back to the original program? Your saved workouts are kept.";
 "Revenir à %@" = "Back to %@";
-"Rien de cette séance ne sera enregistré." = "Nothing from this workout will be saved.";
 "Rien ne change sans ton accord." = "Nothing changes without your OK.";
 "Rien à enregistrer : indique au moins un exercice fait ou non fait (touche son rond)." = "Nothing to save: mark at least one exercise as done or not done (tap its circle).";
 "Rouvrir le coach" = "Reopen the coach";
@@ -384,7 +372,6 @@
 "Supprimer" = "Delete";
 "Séance" = "Workout";
 "Séance clôturée automatiquement" = "Workout closed automatically";
-"Séance en cours · %@" = "Workout in progress · %@";
 "Séance enregistrée" = "Workout saved";
 "Séance suivante : %@" = "Next workout: %@";
 "Séances" = "Workouts";
@@ -399,7 +386,6 @@
 "Terminer" = "Finish";
 "Terminer et enregistrer" = "Finish and save";
 "Terminer la séance" = "Finish the workout";
-"Terminer la séance ?" = "Finish the workout?";
 "Terminé" = "Done";
 "Terminé · %lld non fait" = "Done · %lld not done";
 "Pour envoyer tes données vers l'app web ou un autre téléphone. Pour ne rien perdre, active plutôt la sauvegarde automatique." = "To send your data to the web app or another phone. To lose nothing, turn on automatic backup instead.";
@@ -730,7 +716,6 @@
 
 /* Flamme sur 7 jours glissants (2.13.0) */
 "%lld glaçons sur %lld" = "%lld of %lld streak freezes";
-"Aucun glaçon" = "No streak freeze";
 "1 glaçon" = "1 freeze";
 "%lld glaçons" = "%lld freezes";
 "Glaçon · %lld XP" = "Freeze · %lld XP";
@@ -756,8 +741,6 @@
 "Encore une séance d'ici %@ pour la rallumer. Ton record : %lld jours." = "One more workout by %@ relights it. Your record: %lld days.";
 "+%lld XP à 3 séances, +%lld XP à 4 (lundi → dimanche)" = "+%lld XP at 3 workouts, +%lld XP at 4 (Monday → Sunday)";
 "Semaine de décharge : charges allégées, flamme en pause" = "Deload week: lighter loads, flame paused";
-"Possible dès %lld XP gagnés dans ton niveau (tu en as %lld)" = "Available once you've earned %lld XP in your level (you have %lld)";
-"Si ta flamme décroche sans rattrapage possible, un glaçon la protège 5 jours. Tu ne perds jamais de niveau en l'achetant." = "If your flame slips with no rescue left, a freeze protects it for 5 days. Buying one never costs you a level.";
 "1 jour" = "1 day";
 "Pas encore de flamme" = "No flame yet";
 "Flamme éteinte" = "Flame out";
@@ -801,7 +784,6 @@
 "Comment ça marche" = "How it works";
 "2 séances valides sur les 7 derniers jours gardent ta flamme (une par jour au plus). Elle grandit d'un jour chaque jour. Une séance est valide quand au moins la moitié des étapes sont faites." = "2 valid workouts in the last 7 days keep your flame (one per day at most). It grows by one day every day. A workout is valid when at least half of its steps are done.";
 "Rattrapage : sous 2 séances, ta flamme est en danger 2 jours ; une séance la sauve (une fois tous les 14 jours). Il faut ensuite 2 nouvelles séances dans les 7 jours." = "Rescue: below 2 workouts, your flame is in danger for 2 days; one workout saves it (once every 14 days). You then need 2 new workouts within 7 days.";
-"Glaçon : sinon, il protège ta flamme 5 jours (un seul par arrêt). Tu en gagnes un toutes les 2 semaines à 3 séances ou plus, ou tu l'achètes %lld XP. %lld au plus." = "Freeze: otherwise, it protects your flame for 5 days (one per stop). You earn one every 2 weeks with 3 or more workouts, or buy one for %lld XP. %lld at most.";
 "Pause : les jours d'absence (vacances, blessure) et d'une semaine de décharge acceptée ne comptent pas. Une décharge est proposée tous les %lld jours." = "Pause: days away (holidays, injury) and days of an accepted deload week don't count. A deload is offered every %lld days.";
 "Bonus de la semaine" = "Weekly bonus";
 "Du lundi au dimanche : 3 séances +%lld XP, 4 séances +%lld XP et une flamme dorée la semaine suivante. Au plus %lld XP par semaine, bonus compris." = "Monday to Sunday: 3 workouts +%lld XP, 4 workouts +%lld XP and a golden flame the following week. At most %lld XP per week, bonuses included.";
@@ -926,7 +908,6 @@
 "Reprendre la série" = "Resume the set";
 "Les séries restantes de l'étape seront notées « En partie », et la charge ne montera pas la prochaine fois." = "The step's remaining sets will be marked “Partial”, and the load won't go up next time.";
 "En pause · touche l'icône" = "Paused · tap the icon";
-"Répétition %lld / %lld" = "Rep %lld / %lld";
 "Série d'étalonnage · facultative" = "Calibration set · optional";
 "Exercice nouveau : touche " = "New exercise: tap ";
 ", fais tes répétitions à ton rythme, puis " = ", do your reps at your pace, then ";
@@ -964,3 +945,64 @@
 "Les changements faits pour cette séance sont annulés." = "Changes made for this session are undone.";
 "Retirer" = "Remove";
 "Pour la séance d'aujourd'hui seulement" = "For today's session only";
+
+/* 2.14 */
+"Aucun glaçon" = "No freeze";
+"%lld rép." = "%lld reps";
+" · gauche" = " · left";
+" · droite" = " · right";
+"Gauche" = "Left";
+"Droite" = "Right";
+"la jambe gauche" = "the left leg";
+"la jambe droite" = "the right leg";
+"le bras gauche" = "the left arm";
+"le bras droit" = "the right arm";
+"le côté gauche" = "the left side";
+"le côté droit" = "the right side";
+"On commence par %@" = "Start with %@";
+"Maintenant, %@" = "Now, %@";
+"Repos, %lld secondes" = "Rest, %lld seconds";
+"dernière" = "last one";
+"Dernière !" = "Last one!";
+"Encore %lld" = "%lld to go";
+"Change de jambe" = "Switch legs";
+"Change de bras" = "Switch arms";
+"Change de côté" = "Switch sides";
+"La série repart toute seule." = "The set restarts by itself.";
+"Que veux-tu terminer ?" = "What do you want to end?";
+"Abandonner l'étape" = "Quit this step";
+"Terminer et enregistrer la séance" = "Finish and save the workout";
+"Enregistrer l'étape %lld ?" = "Save step %lld?";
+"Oui, garder les séries faites" = "Yes, keep the sets done";
+"Non, effacer l'étape" = "No, erase the step";
+"1 série faite. La séance continue dans les deux cas." = "1 set done. The workout goes on either way.";
+"%lld séries faites. La séance continue dans les deux cas." = "%lld sets done. The workout goes on either way.";
+"Étape %lld effacée" = "Step %lld erased";
+"Étape %lld gardée en partie" = "Step %lld partly kept";
+"Étape %lld gardée" = "Step %lld kept";
+"La séance continue" = "The workout goes on";
+"Hier, %@ · %lld exercices faits" = "Yesterday, %@ · %lld exercises done";
+"étape en cours" = "step in progress";
+"1 étape faite" = "1 step done";
+"%lld étapes faites" = "%lld steps done";
+"Séance abandonnée" = "Discarded workout";
+"%@ · %@ · à %@" = "%@ · %@ · at %@";
+"L'enregistrer et restaurer" = "Save it and restore";
+"Elle sera enregistrée, puis %@ reprendra là où tu l'as laissée." = "It will be saved, then %@ picks up where you left it.";
+"%@ · %lld %% fait" = "%@ · %lld%% done";
+"Abandonner la séance" = "Discard the workout";
+"Autres actions" = "More actions";
+"Abandonner %@ ?" = "Discard %@?";
+"Aucune série faite pour l'instant." = "No sets done yet.";
+"Tes séries faites ne seront pas enregistrées. Tu pourras restaurer la séance pendant 24 h." = "The sets you did won't be saved. You can restore the workout for 24 hours.";
+"1 étape faite ne sera pas enregistrée. Tu pourras restaurer la séance pendant 24 h." = "1 finished step won't be saved. You can restore the workout for 24 hours.";
+"%lld étapes faites ne seront pas enregistrées. Tu pourras restaurer la séance pendant 24 h." = "%lld finished steps won't be saved. You can restore the workout for 24 hours.";
+"Un côté à la fois" = "One side at a time";
+"Il rejoindra ta bibliothèque, avec une icône d'haltère. Un côté à la fois : le coach fait la gauche, puis la droite, à chaque série." = "It joins your library, with a dumbbell icon. One side at a time: the coach does left, then right, on every set.";
+"1 séance importée." = "1 workout imported.";
+"Importer un fichier…" = "Import a file…";
+"Sauvegarde copiée" = "Copied backup";
+"Possible dès %lld XP gagnés dans ton rang (tu en as %lld)" = "Available from %lld XP earned in your rank (you have %lld)";
+"Si ta flamme décroche sans rattrapage possible, un glaçon la protège 5 jours. Tu passeras au niveau %lld, sans perdre ton rang." = "If your flame slips with no rescue left, a freeze protects it for 5 days. You'll drop to level %lld and keep your rank.";
+"Si ta flamme décroche sans rattrapage possible, un glaçon la protège 5 jours. Tu gardes ton niveau." = "If your flame slips with no rescue left, a freeze protects it for 5 days. You keep your level.";
+"Glaçon : sinon, il protège ta flamme 5 jours (un seul par arrêt). Tu en gagnes un toutes les 2 semaines à 3 séances ou plus, ou tu l'achètes %lld XP gagnés dans ton rang (le niveau peut baisser, jamais le rang). %lld au plus." = "Freeze: otherwise, it protects your flame for 5 days (one per stop). You earn one every 2 weeks with 3 or more workouts, or buy one for %lld XP earned in your rank (your level may drop, never your rank). %lld at most.";

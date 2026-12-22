@@ -247,7 +247,7 @@ struct SessionSummarySheet: View {
                         .accessibilityIdentifier("seance-enregistree")
                     Text("\(day.titleL) · \(D.label(log.date))").font(.title.weight(.heavy))
                     HStack(spacing: 10) {
-                        stat(log.start.flatMap { s in log.end.map { hms($0.timeIntervalSince(s)) } } ?? "—", String(localized: "durée totale"))
+                        stat(log.duree.map { hms($0) } ?? "—", String(localized: "durée totale"))
                         stat(log.active.map { hms($0) } ?? "—", String(localized: "temps actif"))
                         stat("\(log.entries.filter { $0.result != "skip" }.count)", String(localized: "exercices"))
                     }

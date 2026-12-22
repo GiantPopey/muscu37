@@ -3,7 +3,7 @@ import SwiftUI
 struct TodayView: View {
     @Environment(Store.self) private var store
     @Environment(UIState.self) private var ui
-    @State private var dayId: String = Store.shared.nextDayId()
+    @State private var dayId: String = Store.shared.jourAffiche()
     @State private var returnDays: Int?
     @State private var resultFor: ResultTarget?
     @State private var showAdvice = false
@@ -12,35 +12,40 @@ struct TodayView: View {
     @State private var confirmWeek = false
     @State private var msg = ""
     @State private var catchUp: CatchUp?
+    @State private var confirmAbandon = false
+    @State private var confirmRestaurer = false
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
-        let week = store.week
+        // Séance de ce jour déjà enregistrée (et pas de nouvelle séance en cours) : elle reste affichée, cochée, pendant 24 h
+        let ouverte = store.openSession()
+        let savedLog = ouverte?.day == dayId ? nil : store.todayLog(dayId)
+        // La dernière séance du programme fait changer la semaine : la séance affichée garde la sienne
+        let week = savedLog?.week ?? (ouverte?.day == dayId ? ouverte?.week : nil) ?? store.week
         let day = P.day(dayId)
-        let blocks = day.blocks(week)
+        let blocks = day.blocks(week, on: savedLog?.date)
         let draft = store.draft(dayId, week)
+        let saved = savedLog.map { store.brouillon(de: $0) }
         let advices = store.advices(day: day, week: week)
-        // Séance de ce jour déjà enregistrée aujourd'hui (et pas de nouvelle séance en cours)
-        let savedLog = store.openSession()?.day == dayId ? nil : store.todayLog(dayId)
-        let savedToday = savedLog.map { l in Set(l.entries.compactMap(\.step)).count }
+        let savedToday = savedLog.map { l in Set(l.entries.filter { $0.result != "skip" }.compactMap(\.step)).count }
         let doneCount = blocks.enumerated().filter { store.stepDone($0.element, fmt: P.fmt($0.element, upper: day.upper, week: week), draft) }.count
         NavigationStack {
           ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    // Coach en route : la mini-barre du bas suffit, pas de deuxième carte
-                    if !CoachEngine.shared.active, let o = store.openSession() { ongoing(o) }
+                    if let a = store.data.abandon, a.valable() { abandonnee(a) }
+                    if let o = ouverte { ongoing(o) }
                     hero(day: day, week: week, blocks: blocks, done: doneCount, saved: savedToday)
-                    if let l = store.doneLogs.last { lastLine(l) }
+                    if savedLog == nil, let l = store.doneLogs.last { lastLine(l) }
                     musclesRow(day: day, week: week, draft: draft,
-                               done: doneCount == blocks.count || store.data.logs.contains { $0.day == dayId && $0.date == Store.today() })
+                               done: savedLog != nil || doneCount == blocks.count)
                     Picker("Jour", selection: $dayId) {
                         // Les séances dans l'ordre du programme (l'app propose la suivante, quel que soit le jour)
                         ForEach(P.days) { d in Text(d.titleL).tag(d.id) }
                     }
                     .pickerStyle(.segmented)
 
-                    if !advices.isEmpty && !draft.advised {
+                    if savedLog == nil && !advices.isEmpty && !draft.advised {
                         Button { showAdvice = true } label: {
                             HStack(spacing: 12) {
                                 Image(systemName: "arrow.up.arrow.down.circle.fill").font(.title2).foregroundStyle(T.accent)
@@ -56,24 +61,7 @@ struct TodayView: View {
                         .buttonStyle(.plain)
                     }
 
-                    // Séance déjà enregistrée aujourd'hui : elle reste modifiable
-                    if let l = savedLog {
-                        Button { editLog = l } label: {
-                            HStack(spacing: 12) {
-                                Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(T.ok)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("Séance enregistrée").font(.headline).foregroundStyle(T.ink)
-                                    Text("\(l.entries.filter { $0.result != "skip" }.count) exercices faits · toucher pour modifier")
-                                        .font(.caption).foregroundStyle(T.sub)
-                                }
-                                Spacer()
-                                Image(systemName: "square.and.pencil").foregroundStyle(T.accent)
-                            }
-                            .padding(14).card()
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("seance-du-jour")
-                    }
+                    if let l = savedLog { enregistree(l) }
 
                     HStack {
                         Text("Au programme").sectionLabel()
@@ -81,17 +69,19 @@ struct TodayView: View {
                         Button("Modifier") { showEditor = true }.font(.subheadline.bold())
                     }
                     ForEach(Array(blocks.enumerated()), id: \.element.id) { i, b in
-                        StepCard(index: i, block: b, day: day, week: week) { x in
+                        StepCard(index: i, block: b, day: day, week: week, saved: saved) { x in
                             // Séance déjà enregistrée : on la modifie, sans recommencer un brouillon qui l'écraserait
-                            if let l = store.todayLog(dayId), store.openSession()?.day != dayId { editLog = l; return }
+                            if let l = savedLog { editLog = l; return }
                             resultFor = ResultTarget(day: dayId, week: week, block: i, ex: x)
                         }
                     }
 
-                    Button("Terminer et enregistrer") { finish(day: day, week: week) }
-                        .buttonStyle(PrimaryButton(color: T.ink))
-                        .padding(.top, 6)
-                        .accessibilityIdentifier("terminer")
+                    if savedLog == nil {
+                        Button("Terminer et enregistrer") { finish(day: day, week: week) }
+                            .buttonStyle(PrimaryButton(color: T.ink))
+                            .padding(.top, 6)
+                            .accessibilityIdentifier("terminer")
+                    }
                     if !msg.isEmpty {
                         Text(msg).font(.footnote).foregroundStyle(T.sub)
                     }
@@ -143,7 +133,7 @@ struct TodayView: View {
                 .presentationDetents([.large])
         }
         .onAppear {
-            if store.openSession() == nil { dayId = store.nextDayId() }
+            dayId = store.jourAffiche()
             if store.needsReturnPrompt, let d = store.daysSinceLast() {
                 store.markReturnAsked()
                 returnDays = d
@@ -151,6 +141,88 @@ struct TodayView: View {
             checkCatchUp()
         }
         .onChange(of: phase) { _, p in if p == .active { checkCatchUp() } }
+        // Séance enregistrée (coach, mini-barre…) : l'écran reste sur elle
+        .onChange(of: store.data.logs.count) { dayId = store.jourAffiche() }
+    }
+
+    /// « Séance enregistrée » (toucher pour modifier), et la séance suivante, prête à démarrer
+    private func enregistree(_ l: LogItem) -> some View {
+        let n = l.entries.filter { $0.result != "skip" }.count
+        let next = store.nextDayId()
+        let quand = l.end.flatMap { Calendar.current.isDateInYesterday($0) ? $0.formatted(date: .omitted, time: .shortened) : nil }
+        return VStack(spacing: 0) {
+            Button { editLog = l } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(T.ok)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Séance enregistrée").font(.headline).foregroundStyle(T.ink)
+                        Text(quand.map { String(localized: "Hier, \($0) · \(n) exercices faits") } ?? String(localized: "\(n) exercices faits · toucher pour modifier"))
+                            .font(.caption).foregroundStyle(T.sub)
+                    }
+                    Spacer()
+                    Image(systemName: "square.and.pencil").foregroundStyle(T.accent)
+                }
+                .padding(14).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("seance-du-jour")
+            if next != dayId {
+                Divider().padding(.horizontal, 14)
+                // Rien ne démarre tout seul : l'écran montre seulement la suivante ; l'onglet ramène à celle-ci
+                Button { withAnimation(.snappy) { dayId = next } } label: {
+                    HStack {
+                        Text("Séance suivante : \(P.day(next).titleL)").font(.subheadline.weight(.bold))
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.subheadline.bold())
+                    }
+                    .foregroundStyle(T.accent).padding(14).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("seance-suivante")
+            }
+        }
+        .card()
+    }
+
+    /// Séance abandonnée il y a moins de 24 h
+    private func abandonnee(_ a: Abandon) -> some View {
+        let n = store.etapesFaites(day: a.day, week: a.week, a.draft, on: String(a.cle.prefix(10)))
+        let heure = a.date.formatted(date: .omitted, time: .shortened)
+        let etapes = n == 0 ? L("étape en cours") : n == 1 ? L("1 étape faite") : String(localized: "\(n) étapes faites")
+        return HStack(spacing: 12) {
+            Image(systemName: "clock.arrow.circlepath").font(.title3.bold()).foregroundStyle(T.accent)
+                .frame(width: 44, height: 44).background(Circle().fill(T.accentSoft))
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Séance abandonnée").font(.headline).lineLimit(1).minimumScaleFactor(0.8)
+                Text("\(P.day(a.day).titleL) · \(etapes) · à \(heure)").font(.caption).foregroundStyle(T.sub)
+            }
+            Spacer(minLength: 4)
+            Button("Restaurer") { if store.openSession() == nil { restaurer() } else { confirmRestaurer = true } }
+                .buttonStyle(CapsuleRouge())
+                .accessibilityIdentifier("restaurer-seance")
+        }
+        .padding(12).card()
+        // Une seule séance à la fois
+        .alert("Une séance est déjà en cours", isPresented: $confirmRestaurer) {
+            Button("L'enregistrer et restaurer") {
+                if let o = store.openSession() { terminer(o) }
+                restaurer()
+            }
+            Button("Annuler", role: .cancel) {}
+        } message: {
+            Text("Elle sera enregistrée, puis \(P.day(a.day).titleL) reprendra là où tu l'as laissée.")
+        }
+    }
+
+    private func restaurer() {
+        guard let d = store.restaurerSeance() else { return }
+        Haptics.success()
+        withAnimation(.snappy) { dayId = d }
+    }
+
+    private func terminer(_ o: (day: String, week: String, draft: Draft)) {
+        if CoachEngine.shared.active { CoachEngine.shared.quit() }
+        if let l = store.finishSession(day: P.day(o.day), week: o.week) { CoachEngine.shared.ended = l }
     }
 
     /// Séance restée ouverte pendant une longue absence : proposer de noter ce qui a été fait
@@ -185,29 +257,37 @@ struct TodayView: View {
             Image(systemName: "timer").font(.title3.bold()).foregroundStyle(T.accent)
                 .frame(width: 44, height: 44).background(Circle().fill(T.accentSoft))
             VStack(alignment: .leading, spacing: 2) {
-                Text("Séance en cours · \(d.titleL)").font(.headline)
-                Text("\(min(pct, 100)) % fait").font(.caption).foregroundStyle(T.sub)
+                Text("Séance en cours").font(.headline).lineLimit(1).minimumScaleFactor(0.8)
+                Text("\(d.titleL) · \(min(pct, 100)) % fait").font(.caption).foregroundStyle(T.sub).lineLimit(1)
             }
-            Spacer()
+            Spacer(minLength: 4)
             Menu {
-                Button("Terminer et enregistrer") {
-                    if let l = store.finishSession(day: d, week: o.week) { CoachEngine.shared.ended = l }
-                }
-                Button("Recommencer la séance", role: .destructive) {
-                    CoachEngine.shared.quit()
-                    store.abandonSession(day: o.day, week: o.week)
-                }
+                Button("Terminer et enregistrer") { terminer(o) }
+                Button("Abandonner la séance", role: .destructive) { confirmAbandon = true }
             } label: {
                 Image(systemName: "ellipsis").font(.headline).frame(width: 36, height: 36)
             }
             .foregroundStyle(T.sub)
+            .accessibilityLabel("Autres actions")
+            .accessibilityIdentifier("seance-en-cours-menu")
             Button("Reprendre") { resume(o) }
-                .font(.subheadline.weight(.heavy))
-                .padding(.horizontal, 14).frame(height: 40)
-                .background(Capsule().fill(T.accent)).foregroundStyle(.white)
+                .buttonStyle(CapsuleRouge())
                 .accessibilityIdentifier("reprendre")
         }
         .padding(12).card()
+        .alert(String(localized: "Abandonner \(d.titleL) ?"), isPresented: $confirmAbandon) {
+            Button("Abandonner la séance", role: .destructive) {
+                CoachEngine.shared.abandonSession(day: o.day, week: o.week)
+                withAnimation(.snappy) { dayId = store.jourAffiche() }
+            }
+            Button("Annuler", role: .cancel) {}
+        } message: {
+            let n = store.etapesFaites(day: o.day, week: o.week, o.draft)
+            if o.draft.res.isEmpty && o.draft.doneSets == 0 { Text("Aucune série faite pour l'instant.") }
+            else if n == 0 { Text("Tes séries faites ne seront pas enregistrées. Tu pourras restaurer la séance pendant 24 h.") }
+            else if n == 1 { Text("1 étape faite ne sera pas enregistrée. Tu pourras restaurer la séance pendant 24 h.") }
+            else { Text("\(n) étapes faites ne seront pas enregistrées. Tu pourras restaurer la séance pendant 24 h.") }
+        }
     }
 
     private func resume(_ o: (day: String, week: String, draft: Draft)) {
@@ -281,6 +361,8 @@ struct TodayView: View {
             } message: {
                 Text("Le format de la Force change (4×5 ↔ 4×8). D'habitude, la semaine change toute seule à la fin du programme.")
             }
+            // Séance déjà faite : sa semaine ne change plus
+            .disabled(saved != nil)
             .padding(16)
             .accessibilityHint("Inverse les semaines A et B")
         }
@@ -302,7 +384,6 @@ struct TodayView: View {
         }
         msg = ""
         Haptics.success()
-        dayId = store.nextDayId()
         CoachEngine.shared.ended = log
     }
 }
@@ -539,6 +620,8 @@ struct StepCard: View {
     let block: Block
     let day: Day
     let week: String
+    /// Séance déjà enregistrée : ses résultats et ses charges, en lecture seule (toucher une ligne ouvre la modification)
+    var saved: Draft? = nil
     let onResult: (String) -> Void
     @State private var muscles = false
     /// Rangée ouverte par un glissement (une seule à la fois)
@@ -549,7 +632,7 @@ struct StepCard: View {
 
     var body: some View {
         let fmt = P.fmt(block, upper: day.upper, week: week)
-        let d = store.draft(day.id, week)
+        let d = saved ?? store.draft(day.id, week)
         let res = block.ex.map { d.res[$0 + "|" + fmt]?.state }
         let done = !res.isEmpty && res.allSatisfy { $0 != nil }
         let skipped = res.filter { $0 == "skip" }.count
@@ -565,7 +648,7 @@ struct StepCard: View {
                     .accessibilityIdentifier("modifiee-\(index)")
                 }
                 Spacer()
-                status(done: done, skipped: skipped, all: res.count)
+                status(done: done, skipped: skipped, all: res.count, part: res.contains("part") || (saved == nil && d.gardees.contains(index)))
             }
             // Muscles principaux de l'étape, d'un coup d'œil avant le coach ; toucher : la planche de l'étape
             let exs = block.ex.map { store.actual($0, d) }
@@ -590,14 +673,19 @@ struct StepCard: View {
                 ForEach(block.ex, id: \.self) { x in
                     let real = store.actual(x, d)
                     let tempo: (() -> Void)? = fmt == "37" && Tempo.connu(real) ? { tempoDe = real } : nil
+                    if saved != nil {
+                        ExerciseLine(x: x, fmt: fmt, dayId: day.id, week: week, saved: saved, onResult: { onResult(x) })
+                    } else {
                     Glissable(ouvert: Binding(get: { ouverte == x }, set: { ouverte = $0 ? x : nil }), haut: x == block.ex.first,
                               tempo: tempo,
                               retirer: { retrait = x }) {
                         ExerciseLine(x: x, fmt: fmt, dayId: day.id, week: week, onResult: { onResult(x) })
                     }
+                    }
                     if x != block.ex.last { Divider().padding(.leading, 56) }
                 }
-                if !done {
+                // Étape gardée en partie : on peut la reprendre où elle s'est arrêtée
+                if saved == nil && (!done || d.gardees.contains(index)) {
                     Button {
                         launchCoach(store: store, ui: ui, day: day, week: week, block: index)
                     } label: {
@@ -648,9 +736,10 @@ struct StepCard: View {
         store.editer(day.id, week: week) { p, date in Edition.retirer(x, de: block.id, &p, jour: aujourdhui ? date : nil) }
     }
 
-    private func status(done: Bool, skipped: Int, all: Int) -> some View {
+    private func status(done: Bool, skipped: Int, all: Int, part: Bool) -> some View {
         let (text, fg, bg): (String, Color, Color) = !done
             ? (L("À faire"), T.sub, T.skipSoft)
+            : part ? (L("En partie"), T.part, T.partSoft)
             : (skipped == 0 ? (L("Validé"), T.ok, T.okSoft)
                : (skipped == all ? (L("Non faite"), T.sub, T.skipSoft) : (String(localized: "Terminé · \(skipped) non fait"), T.part, T.partSoft)))
         return Text(text).font(.caption.weight(.heavy)).foregroundStyle(fg)
@@ -718,13 +807,14 @@ struct ExerciseLine: View {
     let fmt: String
     let dayId: String
     let week: String
+    var saved: Draft? = nil
     let onResult: () -> Void
     private var key: String { x + "|" + fmt }
     private var missingId: String { dayId + "|" + week + "|" + key }
     private var cardio: Bool { fmt.hasPrefix("cardio") }
 
     var body: some View {
-        let d = store.draft(dayId, week)
+        let d = saved ?? store.draft(dayId, week)
         let real = store.actual(x, d)
         let last = store.last(real, fmt)
         let r = d.res[key]
@@ -752,6 +842,11 @@ struct ExerciseLine: View {
             Spacer(minLength: 4)
             // Cardio : pas de charge ; calories et résistance se notent en fin d'étape
             if !cardio {
+            if saved != nil {
+                Text(kg.wrappedValue.map { nf($0) } ?? "–").font(.body.monospacedDigit().weight(.semibold))
+                    .frame(width: 58, alignment: .trailing)
+                    .padding(6).background(RoundedRectangle(cornerRadius: 8).fill(T.bg))
+            } else {
             TextField("kg", value: kg, format: .number.precision(.fractionLength(0...1)))
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
@@ -762,6 +857,7 @@ struct ExerciseLine: View {
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(T.accent, lineWidth: missing ? 2.5 : 0))
                 .accessibilityLabel(missing ? Text("Charge à renseigner pour \(P.name(real))") : Text("Charge de \(P.name(real))"))
                 .accessibilityIdentifier("kg-\(x)")
+            }
             Text("kg").font(.caption).foregroundStyle(missing ? T.accent : T.sub)
             }
         }
@@ -772,6 +868,8 @@ struct ExerciseLine: View {
                     .offset(y: 6)
             }
         }
+        .contentShape(Rectangle())
+        .onTapGesture { if saved != nil { onResult() } }
         .id(missingId)
     }
 
@@ -789,7 +887,7 @@ struct ExerciseLine: View {
         }
         if swapped { s = String(localized: "Remplace \(P.name(x)) · ") + s }
         if cardio { return s }
-        if P.uni.contains(x) && r == nil { s += L(" · 1 côté à la fois") }
+        if P.unCote(x) && r == nil { s += L(" · 1 côté à la fois") }
         return s
     }
 }
@@ -869,18 +967,18 @@ struct CoachStart: Equatable {
         return
     }
     if open == nil { Sante.shared.startLive() }
-    e.start(day: day.id, week: week, block: block)
+    e.start(day: day.id, week: week, block: block, at: store.reprendreEtape(day: day, week: week, block: block))
 }
 
 /// Réponse à « une séance est déjà en cours » : l'enregistrer ou l'effacer, puis lancer la nouvelle
 @MainActor func resolveConflict(_ c: CoachStart, save: Bool, store: Store) {
     let e = CoachEngine.shared
     if e.active && e.dayId == c.openDay {
-        if save { e.finishSession() } else { e.abandonSession() }
+        if save { e.finishSession() } else { e.abandonSession(day: c.openDay, week: c.openWeek) }
     } else if save {
         store.finishSession(day: P.day(c.openDay), week: c.openWeek)
     } else {
-        store.abandonSession(day: c.openDay, week: c.openWeek)
+        e.abandonSession(day: c.openDay, week: c.openWeek)
     }
     Sante.shared.startLive()
     e.start(day: c.day, week: c.week, block: c.block)

@@ -14,11 +14,22 @@ final class ProgramTests: XCTestCase {
         XCTAssertEqual(s.last?.label.hasPrefix("7 "), true)
     }
 
-    func testUnilateralCycleHasNoFifteenSecondRest() {
-        let b = Block(kind: .k37, ex: ["poulFess"])
-        let s = P.steps(b, fmt: "37")
+    /// Un côté à la fois : gauche puis droite sans repos, puis un vrai repos entre les séries
+    func testUnCoteALaFois() {
+        let s = P.steps(Block(kind: .k37, ex: ["poulFess"]), fmt: "37")
         XCTAssertEqual(s.filter { $0.work }.count, 20)            // 2 cycles × 5 × 2 côtés
-        XCTAssertEqual(s.filter { !$0.work }.map(\.secs), [150])
+        XCTAssertEqual(s.filter { $0.work }.map(\.cote), (0..<10).flatMap { _ in [Cote.gauche, .droite] })
+        XCTAssertEqual(s.filter { !$0.work }.map(\.secs), [15, 15, 15, 15, 150, 15, 15, 15, 15])
+        // Fentes : repos de plus en plus longs, 49 étapes de coach avec les mollets
+        let f = P.steps(Block(kind: .k37, ex: ["fentesHack", "molletsSuperSquat"]), fmt: "37")
+        XCTAssertEqual(f.filter { !$0.work }.prefix(4).map(\.secs), [15, 20, 25, 30])
+        XCTAssertEqual(f.count, 49)
+        // Classique : la série devient gauche, « Fait », droite ; pas de séries automatiques
+        let c = P.steps(Block(kind: .classic, ex: ["facePull", "rotPoulieBasse"], sets: 3, reps: "12", rest: 60, sw: 15), fmt: "cl")
+        XCTAssertEqual(c.filter { $0.work }.count, 9)
+        XCTAssertEqual(c.filter { $0.cote != nil }.count, 6)
+        XCTAssertTrue(c.allSatisfy { $0.reps == nil })
+        XCTAssertNil(P.steps(Block(kind: .k37, ex: ["adduct"]), fmt: "37").first?.cote, "Adducteurs : les deux jambes ensemble")
     }
 
     func testHeavyFormatAlternatesBetweenWeeks() {

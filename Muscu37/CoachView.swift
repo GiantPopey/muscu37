@@ -7,7 +7,7 @@ struct CoachView: View {
     @State private var engine = CoachEngine.shared
     @State private var showMemo = false
     @State private var showEnd = false
-    @State private var confirmAbandon = false
+    @State private var garderEtape = false
     @State private var muscles: String?
     /// Série touchée dans la barre en segments
     @State private var picked: Int?
@@ -199,18 +199,20 @@ struct CoachView: View {
         } message: {
             Text("Les séries restantes de l'étape seront notées « En partie », et la charge ne montera pas la prochaine fois.")
         }
-        .confirmationDialog("Terminer la séance ?", isPresented: $showEnd, titleVisibility: .visible) {
-            Button("Terminer et enregistrer") { engine.finishSession() }
-            Button("Abandonner sans enregistrer", role: .destructive) { confirmAbandon = true }
-            Button("Continuer la séance", role: .cancel) {}
-        } message: {
-            Text("Les séries faites sont enregistrées. La série en cours ne compte pas.")
+        // Toucher à côté : l'étape continue
+        .confirmationDialog("Que veux-tu terminer ?", isPresented: $showEnd, titleVisibility: .visible) {
+            Button("Abandonner l'étape") {
+                if engine.seriesFinies > 0 { garderEtape = true } else { engine.abandonnerEtape(garder: false) }
+            }
+            Button("Terminer et enregistrer la séance") { engine.finishSession() }
         }
-        .alert("Abandonner la séance ?", isPresented: $confirmAbandon) {
-            Button("Abandonner", role: .destructive) { engine.abandonSession() }
+        .alert(String(localized: "Enregistrer l'étape \(engine.blockIndex + 1) ?"), isPresented: $garderEtape) {
+            Button("Oui, garder les séries faites") { engine.abandonnerEtape(garder: true) }
+            Button("Non, effacer l'étape", role: .destructive) { engine.abandonnerEtape(garder: false) }
             Button("Annuler", role: .cancel) {}
         } message: {
-            Text("Rien de cette séance ne sera enregistré.")
+            Text(engine.seriesFinies == 1 ? L("1 série faite. La séance continue dans les deux cas.")
+                 : String(localized: "\(engine.seriesFinies) séries faites. La séance continue dans les deux cas."))
         }
     }
 
@@ -362,8 +364,11 @@ struct CoachView: View {
             }
             Text(P.name(s.ex)).font(T.display(40)).textCase(.uppercase).multilineTextAlignment(.center)
                 .lineLimit(2).minimumScaleFactor(0.6).padding(.horizontal, 20)
-            Text(s.label).font(.system(size: 30, weight: .bold)).foregroundStyle(T.ink).multilineTextAlignment(.center)
-                .padding(.horizontal, 16)
+            HStack(spacing: 10) {
+                Text(s.court ?? s.label).font(.system(size: 30, weight: .bold)).foregroundStyle(T.ink).multilineTextAlignment(.center)
+                if let c = s.cote { CotePastille(cote: c, taille: 22) }
+            }
+            .padding(.horizontal, 16)
             let k = s.ex + "|" + currentFmt()
             let kg = s.kg ?? store.draft(engine.dayId, engine.week).kg[k] ?? store.startKg(s.ex, currentFmt())
             if let kg { Text("\(nf(kg)) kg").font(.title2.weight(.semibold).monospacedDigit()).foregroundStyle(T.sub) }
@@ -394,10 +399,12 @@ struct CoachView: View {
     private func repsProgress(_ n: Int) -> some View {
         TimelineView(.periodic(from: .now, by: 0.1)) { tl in
             let k = engine.repsDone(tl.date)
+            let teinte = engine.step?.cote?.couleur ?? T.accent
             VStack(spacing: 6) {
-                ProgressView(value: Double(k), total: Double(n)).tint(T.accent).frame(width: 240)
-                Text(engine.isPaused ? String(localized: "En pause · touche l'icône") : String(localized: "Répétition \(k) / \(n)"))
-                    .font(.subheadline.weight(.bold)).foregroundStyle(engine.isPaused ? T.accent : T.ink)
+                ProgressView(value: Double(k), total: Double(n)).tint(teinte).frame(width: 240)
+                // Même compte que la voix : ce qu'il reste, répétition en cours comprise
+                Text(engine.isPaused ? L("En pause · touche l'icône") : n - k <= 1 ? L("Dernière !") : String(localized: "Encore \(n - k)"))
+                    .font(.subheadline.weight(.bold)).foregroundStyle(engine.isPaused ? T.accent : teinte)
                     .accessibilityIdentifier("repetitions")
             }
         }
@@ -430,15 +437,23 @@ struct CoachView: View {
         TimelineView(.periodic(from: .now, by: 0.1)) { tl in
             let left = max(1, Int(l.timeIntervalSince(tl.date).rounded(.up)))
             VStack(spacing: 6) {
-                Text("\(left)").font(T.display(170)).foregroundStyle(T.accent).monospacedDigit()
-                Text("Pose ton téléphone").font(.title3.weight(.heavy))
-                Text("Touche l'écran pour partir tout de suite.").font(.subheadline).foregroundStyle(T.sub)
+                if engine.changement, let s = engine.step, let c = s.cote {
+                    // Entre la gauche et la droite : juste le temps de changer de jambe ou de bras
+                    Text("\(left)").font(T.display(170)).foregroundStyle(c.couleur).monospacedDigit()
+                    CotePastille(cote: c, taille: 40).padding(.bottom, 8)
+                    Text(P.changeDe(s.ex)).font(.title3.weight(.heavy))
+                    Text("La série repart toute seule.").font(.subheadline).foregroundStyle(T.sub)
+                } else {
+                    Text("\(left)").font(T.display(170)).foregroundStyle(T.accent).monospacedDigit()
+                    Text("Pose ton téléphone").font(.title3.weight(.heavy))
+                    Text("Touche l'écran pour partir tout de suite.").font(.subheadline).foregroundStyle(T.sub)
+                }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(T.bg.opacity(0.88))
             .contentShape(Rectangle())
             .onTapGesture { engine.skipLead() }
-            .accessibilityIdentifier("decompte-depart")
+            .accessibilityIdentifier(engine.changement ? "changement-cote" : "decompte-depart")
         }
     }
 
@@ -458,7 +473,8 @@ struct CoachView: View {
             Text(engine.free ? String(localized: "Minuteur") : s.label).font(T.display(s.isSegment ? 64 : 44)).textCase(.uppercase)
                 .foregroundStyle(tint).lineLimit(1).minimumScaleFactor(0.5).padding(.horizontal, 20)
             if let n = engine.nextWork {
-                Text(String(localized: "Ensuite : ") + (n.isSegment ? n.label + " · " + mmss(Double(n.secs)) : P.name(n.ex) + " · " + n.label))
+                (Text(String(localized: "Ensuite : ") + (n.isSegment ? n.label + " · " + mmss(Double(n.secs)) : P.name(n.ex) + " · " + (n.court ?? n.label)))
+                 + Text(n.cote.map { " · " + $0.nom.lowercased() } ?? "").foregroundColor(n.cote?.couleur))
                     .font(.subheadline.weight(.bold)).foregroundStyle(engine.hot ? .white : T.ink)
                     .multilineTextAlignment(.center).lineLimit(2).padding(.horizontal, 24)
             }
@@ -573,6 +589,23 @@ struct CoachView: View {
     }
 }
 
+extension Cote {
+    var couleur: Color { self == .gauche ? T.accent : Color(hex: 0x2F6FDB) }
+    var nom: String { self == .gauche ? L("Gauche") : L("Droite") }
+}
+
+/// « GAUCHE » en framboise, « DROITE » en bleu : le côté se voit sans lire
+struct CotePastille: View {
+    let cote: Cote
+    let taille: CGFloat
+    var body: some View {
+        Text(cote.nom).font(.system(size: taille, weight: .heavy)).textCase(.uppercase).foregroundStyle(.white)
+            .padding(.horizontal, taille * 0.6).padding(.vertical, taille * 0.18)
+            .background(Capsule().fill(cote.couleur))
+            .accessibilityIdentifier("cote")
+    }
+}
+
 /// Mémo de la méthode, lisible en un coup d'œil
 /// Durée de la séance depuis son début
 struct SessionClock: View {
@@ -582,8 +615,10 @@ struct SessionClock: View {
     var tint = T.sub
     var body: some View {
         if let start = store.draft(dayId, week).started {
+            // Sans l'inactivité (séance restaurée plus tard)
+            let coupe = store.draft(dayId, week).coupures.reduce(0) { $0 + $1.duree }
             TimelineView(.periodic(from: .now, by: 1)) { tl in
-                Label(hms(tl.date.timeIntervalSince(start)), systemImage: "stopwatch")
+                Label(hms(tl.date.timeIntervalSince(start) - coupe), systemImage: "stopwatch")
                     .font(.caption.weight(.semibold).monospacedDigit()).foregroundStyle(tint)
             }
         }

@@ -1,8 +1,8 @@
 # État du projet · Muscu 3/7
 
-Mis à jour le 20/12/2026. À relire au début de chaque session de travail, et à mettre à jour avant chaque « Build ».
+Mis à jour le 22/12/2026. À relire au début de chaque session de travail, et à mettre à jour avant chaque « Build ».
 
-## Livré (dernière version : 2.9.5)
+## Livré (dernière version : 2.13.1)
 - 2.0 → 2.1 : nouvelle interface, programme modifiable, coach + Live Activity, rangs, calendrier, relances, FR/EN, file de séances.
 - 2.4 → 2.7 : rangs illustrés, Santé (SideStore HK), volume par muscle, cardio lu dans Santé, programme haut/bas A/B de Yen par défaut.
 - 2.8.0 : série de semaines (flamme 18 paliers, glaçons, rattrapage, décharge), XP plafonnés à 1000/semaine, rangs recalés.
@@ -18,6 +18,7 @@ Mis à jour le 20/12/2026. À relire au début de chaque session de travail, et 
 - Vitrine du README (6 captures du robot) et modèles GitHub « Signaler un bug » / « Proposer une idée » (20/12).
 - 2.13 (codée le 22/12, branche feat/flamme-glissante) : flamme sur 7 jours glissants (danger 2 jours, rattrapage une fois sur 14 jours, glaçon 5 jours un seul par arrêt, pauses), écran de la flamme refait, flocons, fin de séance expliquée, table des niveaux C, export des glaçons/décharges/remontées.
 - 2.13.1 : retirer un exercice ajouté pour aujourd'hui seulement ne propose plus « Dans le programme ».
+- 2.14 (codée le 22/12, branche feat/seance-restaurable, publication au « Build ») : compte à rebours, côtés gauche/droite et repos, « Fin » d'une étape, abandon restaurable 24 h, inactivité déduite, séance finie affichée 24 h, import par fichier ou « Coller », glaçon au rang, rattrapage orange.
 - Détail : CHANGELOG.md.
 
 ## Prochain lot (décidé le 18/12)

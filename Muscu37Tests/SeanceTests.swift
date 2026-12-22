@@ -1,0 +1,190 @@
+import XCTest
+@testable import Muscu37
+
+/// 2.14 : étape abandonnée, séance restaurable 24 h, inactivité déduite, séance finie affichée 24 h, un côté à la fois, glaçon
+@MainActor
+final class SeanceTests: XCTestCase {
+    private var s: Store { Store.shared }
+    private var garde = DataFile()
+
+    override func setUp() async throws {
+        garde = s.data
+        s.data = DataFile()
+        s.applyProgram()
+    }
+    override func tearDown() async throws {
+        s.data = garde
+        s.applyProgram()
+        s.save()
+    }
+
+    private func marque(_ b: Int, _ x: String, _ l: String, _ fin: Date?) -> TimeMark {
+        TimeMark(b: b, x: x, l: l, w: true, warm: false, s: (fin ?? Date()).addingTimeInterval(-30), e: fin)
+    }
+    /// Première étape 3/7 de Haut A
+    private func etape37() -> (i: Int, b: Block) {
+        let b = P.day("lun").blocks("A")
+        let i = b.firstIndex { $0.kind == .k37 }!
+        return (i, b[i])
+    }
+
+    /// Exemple validé : 13 h 30 – 15 h, restaurée à 20 h, finie à 20 h 30 : 2 h
+    func testInactiviteDeduiteApresRestauration() {
+        let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+        func h(_ x: Double) -> Date { t0.addingTimeInterval(x * 3600) }
+        var avant = Draft()
+        avant.started = h(0)
+        avant.times = [marque(0, "rowing", "3", h(1.5))]
+        avant.touche = h(1.5)
+        var d = avant
+        d.deduire(depuis: avant, jusque: nil, now: h(6.5))
+        XCTAssertEqual(d.coupures, [Coupure(s: h(1.5), e: h(6.5))])
+        var l = LogItem(id: "x", date: "2027-01-15", day: "lun", week: "A", entries: [])
+        l.start = h(0); l.end = h(7); l.coupures = d.coupures
+        XCTAssertEqual(l.duree, 2 * 3600)
+        // Santé : une seule séance, la coupure en pause
+        let span = Sante.strengthSpan(start: h(0), end: h(7), bikes: Sante.pauses(l))
+        XCTAssertEqual(span.pauses, [DateInterval(start: h(1.5), end: h(6.5))])
+
+        // Moins de 30 min : le temps compte
+        d = avant; d.deduire(depuis: avant, jusque: nil, now: h(1.9))
+        XCTAssertTrue(d.coupures.isEmpty)
+        // Un vélo de 40 min est en cours : ce n'est pas de l'inactivité
+        d = avant; d.deduire(depuis: avant, jusque: h(2.2), now: h(2.21))
+        XCTAssertTrue(d.coupures.isEmpty)
+        // Étapes déclarées faites pendant l'absence : le temps reste compté
+        avant.coupures = [Coupure(s: h(1.5), e: h(3))]
+        d = avant; d.declared = [1]; d.deduire(depuis: avant, jusque: nil, now: h(3.01))
+        XCTAssertTrue(d.coupures.isEmpty)
+        // La pause du coach n'est pas déduite deux fois
+        avant.coupures = []
+        d = avant; d.pausedSecs = 5 * 3600; d.deduire(depuis: avant, jusque: nil, now: h(6.5))
+        XCTAssertEqual(d.pausedSecs, 0)
+    }
+
+    /// « Oui » : série finie = « En partie », aucune série finie = « Non fait » ; l'étape reprend à la première série pas faite
+    func testEtapeGardeeEnPartiePuisReprise() {
+        let (i, b) = etape37()
+        XCTAssertEqual(b.ex.count, 2)
+        let now = Date()
+        var d = Draft()
+        d.started = now
+        d.times = [marque(i, b.ex[0], "3 a", now), marque(i, b.ex[0], "4 a", now), marque(i, b.ex[0], "5 a", nil)]
+        s.setDraft(d, "lun", "A")
+        s.garderEtape(day: "lun", week: "A", block: i)
+        d = s.draft("lun", "A")
+        XCTAssertEqual(d.res[b.ex[0] + "|37"], ExRes(state: "part", last: [4]), "La série en cours ne compte pas")
+        XCTAssertEqual(d.res[b.ex[1] + "|37"]?.state, "skip")
+        XCTAssertEqual(d.gardees, [i])
+        let at = s.reprendreEtape(day: P.day("lun"), week: "A", block: i)
+        XCTAssertEqual(P.steps(b, fmt: "37")[at].reps, 5)
+        XCTAssertTrue(s.draft("lun", "A").res.isEmpty)
+    }
+
+    /// « Non » : seule cette étape est effacée
+    func testEtapeEffaceeSeule() {
+        let (i, b) = etape37()
+        let k = b.ex[0] + "|37", now = Date()
+        var d = Draft()
+        d.started = now
+        d.times = [marque(i, b.ex[0], "3 a", now), marque(i + 1, "autre", "3 a", now)]
+        d.res = [k: ExRes(state: "part"), "autre|37": ExRes(state: "ok")]
+        d.kg = [k: 40, "autre|37": 20]
+        s.setDraft(d, "lun", "A")
+        s.effacerEtape(day: "lun", week: "A", block: i)
+        d = s.draft("lun", "A")
+        XCTAssertNil(d.res[k]); XCTAssertNil(d.kg[k])
+        XCTAssertEqual(d.times.map(\.b), [i + 1])
+        XCTAssertEqual(d.kg["autre|37"], 20)
+        XCTAssertNotNil(d.started)
+    }
+
+    /// Les deux côtés font une série ; seulement le gauche : la série ne compte pas
+    func testSerieUnCoteFinieAvecLesDeuxCotes() {
+        let n = Date(), b = Block(kind: .k37, ex: ["fentesHack"])
+        let m = [marque(0, "fentesHack", "3 g", n), marque(0, "fentesHack", "3 d", n), marque(0, "fentesHack", "4 g", n)]
+        XCTAssertEqual(Store.partial(m, block: 0, ex: "fentesHack", b: b)?.last, [3])
+        XCTAssertNil(Store.partial([m[0]], block: 0, ex: "fentesHack", b: b))
+        let c = Block(kind: .classic, ex: ["vLateral"], sets: 1)
+        XCTAssertEqual(Store.partial((0..<2).map { _ in marque(0, "vLateral", "x", n) }, block: 0, ex: "vLateral", b: c)?.state, "ok")
+    }
+
+    /// Abandon puis restauration : tout revient, même le lendemain ; la copie ne vit que 24 h
+    func testAbandonRestaurable24h() {
+        let t = Date().addingTimeInterval(-8 * 3600)
+        var d = Draft()
+        d.started = t
+        d.res = ["rowing|37": ExRes(state: "ok", feel: 2)]
+        d.kg = ["rowing|37": 25]
+        d.times = [marque(1, "rowing", "3", t.addingTimeInterval(1800))]
+        d.touche = t.addingTimeInterval(1800)
+        let cle = D.string(t) + "lunA"
+        s.data.abandon = Abandon(date: t.addingTimeInterval(1800), day: "lun", week: "A", cle: cle, draft: d)
+        XCTAssertEqual(s.restaurerSeance(), "lun")
+        XCTAssertNil(s.data.abandon)
+        let o = s.openSession()
+        XCTAssertEqual(o?.day, "lun")
+        XCTAssertEqual(o?.draft.res, d.res)
+        XCTAssertEqual(o?.draft.kg, d.kg)
+        XCTAssertEqual(o?.draft.started, t, "La séance garde son heure de début")
+        XCTAssertEqual(s.draftDate("lun", "A"), D.string(t), "et sa date")
+        XCTAssertEqual(o?.draft.isOpen(), true, "Les 6 h repartent de la restauration")
+        XCTAssertEqual(o?.draft.coupures.count, 1)
+        // Survit à un enregistrement sur le disque
+        let relu = try? JSONDecoder().decode(DataFile.self, from: JSONEncoder().encode(s.data))
+        XCTAssertNotNil(relu?.drafts[cle]?.reouverte)
+
+        s.abandonSession(day: "lun", week: "A")
+        XCTAssertNil(s.openSession())
+        XCTAssertEqual(s.data.abandon?.draft.res, d.res)
+        s.data.abandon?.date = Date().addingTimeInterval(-25 * 3600)
+        XCTAssertNil(s.restaurerSeance(), "Plus de 24 h")
+        s.closeStaleDrafts()
+        XCTAssertNil(s.data.abandon)
+        // Rien de fait : rien à restaurer
+        var vide = Draft(); vide.started = Date()
+        s.setDraft(vide, "lun", "A")
+        s.abandonSession(day: "lun", week: "A")
+        XCTAssertNil(s.data.abandon)
+    }
+
+    /// Séance finie : affichée cochée pendant 24 h, puis la suivante ; la dernière du programme garde sa semaine
+    func testSeanceFinieAffichee24h() {
+        let dernier = P.days.last!.id, week = s.week
+        let b = P.day(dernier).blocks(week)[0], f = P.fmt(b, upper: P.day(dernier).upper, week: week)
+        var d = Draft()
+        d.started = Date().addingTimeInterval(-600)
+        d.res[b.ex[0] + "|" + f] = ExRes(state: "ok")
+        d.kg[b.ex[0] + "|" + f] = 42
+        s.setDraft(d, dernier, week)
+        let l = s.finishSession(day: P.day(dernier), week: week)
+        XCTAssertNotEqual(s.week, week, "La semaine change")
+        XCTAssertEqual(s.jourAffiche(), dernier)
+        XCTAssertEqual(s.todayLog(dernier)?.week, week, "« Refaire » garde la semaine de la séance")
+        XCTAssertEqual(s.nextDayId(), P.days.first!.id)
+        let vu = s.brouillon(de: l!)
+        XCTAssertEqual(vu.res[b.ex[0] + "|" + f]?.state, "ok")
+        XCTAssertEqual(vu.kg[b.ex[0] + "|" + f], 42)
+        XCTAssertEqual(s.jourAffiche(Date().addingTimeInterval(25 * 3600)), P.days.first!.id)
+    }
+
+    /// Exercice créé « un côté à la fois » : suivi par le coach, exporté, importé, effacé avec le programme
+    func testExerciceCreeUnCote() throws {
+        let id = try XCTUnwrap(s.addCustom("Fente sautée", unCote: true))
+        XCTAssertTrue(P.unCote(id))
+        let json = s.exportJSON([.programme])
+        s.reset([.programme])
+        XCTAssertFalse(P.unCote(id))
+        XCTAssertNotNil(s.importJSON(json))
+        XCTAssertTrue(P.unCote(id))
+        XCTAssertFalse(P.unCote(try XCTUnwrap(s.addCustom("Autre"))))
+    }
+
+    /// Niveau d'arrivée d'un achat
+    func testNiveauApresAchat() {
+        XCTAssertEqual(Rewards.niveau(0), 1)
+        XCTAssertEqual(Rewards.niveau(299), 1)
+        XCTAssertEqual(Rewards.niveau(300), 2)
+        XCTAssertEqual(Rewards.niveau(10_000_000), 100)
+    }
+}

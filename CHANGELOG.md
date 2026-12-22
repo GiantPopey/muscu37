@@ -3,6 +3,25 @@
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec son empreinte SHA-256.
 
+## [2.14.0] – 2026-12-22
+### Nouveautés
+- 3/7 en « Auto » : la voix compte à rebours au début de chaque répétition (« 3, 2, dernière »), et l'écran dit la même chose (« Encore 2 », « Dernière ! »).
+- Exercices à un côté : pastille « Gauche » (framboise) ou « Droite » (bleu), côté annoncé par la voix, 2 s pour changer de jambe ou de bras. En Force et en classique aussi, chaque série se fait à gauche puis à droite. Case « Un côté à la fois » à la création d'un exercice ; « Rotation à la poulie » rejoint la liste.
+- Vrai repos entre les séries à un côté : 15 s, et 15, 20, 25 puis 30 s pour les fentes.
+- « Fin » dans le coach : « Abandonner l'étape » (garder les séries faites, ou effacer cette étape seulement) ou « Terminer et enregistrer la séance ». Une étape gardée en partie se reprend à la première série pas encore faite.
+- « Séance en cours » reste visible quand le coach est réduit ; « Abandonner la séance » demande confirmation, puis « Restaurer » remet tout pendant 24 h, même le lendemain.
+- Plus de 30 min sans action (app fermée, séance restaurée plus tard) : ce temps ne compte ni dans la durée, ni dans les calories, ni dans Santé, sauf si tu déclares des étapes faites entre-temps.
+- Séance enregistrée : elle reste affichée, cochée, pendant 24 h, avec « Séance suivante » et « Refaire » (même semaine A ou B).
+- Import : « Importer un fichier… » ou « Coller », sans champ de texte.
+- Glaçon : achetable dès 300 XP gagnés dans le rang (le niveau peut baisser, jamais le rang) ; le bouton se remplit de bleu à mesure.
+- Frise de la flamme : le rattrapage est en orange.
+### Corrections
+- « Recommencer la séance » effaçait tout sans confirmation : remplacé par l'abandon restaurable.
+- Les séries à un côté faites en classique étaient comptées pour moitié à la clôture automatique.
+### Tests
+- Côtés et repos, étape gardée, effacée et reprise, abandon et restauration, inactivité déduite, séance affichée 24 h, exercice à un côté exporté, règle d'achat du glaçon.
+- Parcours robot : fentes et « Fin », abandon et restauration, séance enregistrée et « Refaire », import, création d'un exercice, achat d'un glaçon.
+
 ## [2.13.1] – 2026-12-22
 ### Corrections
 - Retirer un exercice ajouté « pour la séance d'aujourd'hui seulement » ne propose plus « Dans le programme » (il n'y est pas) : une seule proposition, au glisser d'Au programme comme dans Modifier.

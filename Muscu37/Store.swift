@@ -89,6 +89,13 @@ struct LogItem: Codable, Identifiable, Hashable {
     var live: Bool? = nil
     /// Temps d'échauffement (secondes) ; absent s'il a duré moins de 3 min (compté comme sauté)
     var warm: Int? = nil
+    /// Inactivité déduite de la durée et des calories
+    var coupures: [Coupure]? = nil
+    /// Durée totale, sans l'inactivité
+    var duree: TimeInterval? {
+        guard let s = start, let e = end else { return nil }
+        return max(0, e.timeIntervalSince(s) - (coupures ?? []).reduce(0) { $0 + $1.duree })
+    }
 }
 
 struct BlockTiming: Codable, Hashable {
@@ -109,6 +116,27 @@ struct TimeMark: Codable, Hashable {
     var warm: Bool
     var s: Date
     var e: Date?
+}
+
+/// Temps d'inactivité pendant une séance (app fermée, séance abandonnée puis restaurée) : ni durée, ni calories
+struct Coupure: Codable, Hashable {
+    var s: Date
+    var e: Date
+    var duree: TimeInterval { max(0, e.timeIntervalSince(s)) }
+}
+
+/// Séance abandonnée, gardée 24 h au cas où
+struct Abandon: Codable {
+    var date: Date
+    var day: String
+    var week: String
+    /// Clé du brouillon (date de début, jour, semaine)
+    var cle: String
+    var draft: Draft
+    /// Où en était le coach
+    var coach: CoachSave? = nil
+    static let garde: TimeInterval = 24 * 3600
+    func valable(_ now: Date = Date()) -> Bool { now.timeIntervalSince(date) < Abandon.garde }
 }
 
 /// Remontée progressive des charges après une longue pause
@@ -160,6 +188,13 @@ struct Draft: Codable {
     var declaredAt: Date? = nil
     /// Effort confirmé par Santé (fréquence cardiaque d'une montre) : XP complets pour les étapes déclarées
     var confirmed: Bool = false
+    /// Étapes abandonnées en gardant leurs séries : on peut les reprendre
+    var gardees: [Int] = []
+    /// Dernière modification, et temps d'inactivité déjà repérés
+    var touche: Date? = nil
+    var coupures: [Coupure] = []
+    /// Séance restaurée : les 6 h repartent d'ici
+    var reouverte: Date? = nil
 
     init() {}
     init(from decoder: Decoder) throws {
@@ -177,14 +212,20 @@ struct Draft: Codable {
         declared = (try? c.decode([Int].self, forKey: .declared)) ?? []
         declaredAt = try? c.decode(Date.self, forKey: .declaredAt)
         confirmed = (try? c.decode(Bool.self, forKey: .confirmed)) ?? false
+        gardees = (try? c.decode([Int].self, forKey: .gardees)) ?? []
+        touche = try? c.decode(Date.self, forKey: .touche)
+        coupures = (try? c.decode([Coupure].self, forKey: .coupures)) ?? []
+        reouverte = try? c.decode(Date.self, forKey: .reouverte)
     }
     /// Dernière action notée dans la séance
-    var lastActivity: Date? { (times.map(\.s) + times.compactMap(\.e) + [started, declaredAt].compactMap { $0 }).max() }
+    var lastActivity: Date? { (times.map(\.s) + times.compactMap(\.e) + [started, declaredAt, touche].compactMap { $0 }).max() }
+    /// Ouverte depuis : son début, ou sa restauration
+    var ouverteDepuis: Date? { reouverte ?? startedAt }
     /// Début de la séance (première action notée)
-    var startedAt: Date? { started ?? times.map(\.s).min() ?? lastActivity }
+    var startedAt: Date? { started ?? times.map(\.s).min() ?? declaredAt }
     /// Séance encore ouverte : moins de 6 h depuis son début (pas « le même jour » : pense aux oiseaux de nuit)
     func isOpen(_ now: Date = Date()) -> Bool {
-        guard let s = startedAt else { return false }
+        guard let s = ouverteDepuis else { return false }
         return now.timeIntervalSince(s) < Store.openWindow
     }
     var isEmpty: Bool { started == nil && kg.isEmpty && res.isEmpty && times.isEmpty }
@@ -244,6 +285,10 @@ struct DataFile: Codable {
     var tempo: [String: [Double]]? = nil
     /// Réglages de l'app : remplis seulement dans les copies (dans l'app, ils vivent dans UserDefaults)
     var reglages: [String: Reglages.Valeur]? = nil
+    /// Dernière séance abandonnée, restaurable 24 h
+    var abandon: Abandon? = nil
+    /// Exercices de l'utilisateur faits un côté à la fois
+    var uniEx: [String] = []
 
     init() {}
     init(from decoder: Decoder) throws {
@@ -276,6 +321,8 @@ struct DataFile: Codable {
         cardioAjoute = (try? c.decode(Bool.self, forKey: .cardioAjoute)) ?? false
         tempo = (try? c.decode([String: [Double]].self, forKey: .tempo)).map(Tempo.nettoyer)
         reglages = (try? c.decode([String: Reglages.Valeur].self, forKey: .reglages)).map(Reglages.nettoyer)
+        abandon = try? c.decode(Abandon.self, forKey: .abandon)
+        uniEx = (try? c.decode([String].self, forKey: .uniEx)) ?? []
     }
 }
 
@@ -341,6 +388,8 @@ struct ExportFile: Codable {
     var achatsGlacons: [Date]?
     var decharges: [String]?
     var ramps: [String: Ramp]?
+    /// Avec le programme : exercices créés, faits un côté à la fois
+    var uniEx: [String]?
 }
 
 struct WeekPoint: Identifiable {
@@ -462,6 +511,7 @@ final class Store {
 
     func applyProgram() {
         P.custom = data.customEx
+        P.uniCustom = Set(data.uniEx).intersection(data.customEx.keys)
         // 2.9.0 : programme modifié avant l'arrivée du cardio : on ajoute une fois le vélo en fin de Haut A et Haut B
         if !data.cardioAjoute {
             data.cardioAjoute = true
@@ -501,11 +551,12 @@ final class Store {
     }
 
     @discardableResult
-    func addCustom(_ name: String) -> String? {
+    func addCustom(_ name: String, unCote: Bool = false) -> String? {
         let n = Store.cleanText(name)
         guard !n.isEmpty, n.count <= 40, data.customEx.count < 200 else { return nil }
         let id = "c_" + String(UUID().uuidString.prefix(8))
         data.customEx[id] = n
+        if unCote { data.uniEx.append(id) }
         applyProgram()
         save()
         return id
@@ -645,7 +696,12 @@ final class Store {
 
     func draft(_ day: String, _ week: String) -> Draft { data.drafts[draftKey(day, week)] ?? Draft() }
 
-    func setDraft(_ d: Draft, _ day: String, _ week: String) {
+    func setDraft(_ d: Draft, _ day: String, _ week: String, now: Date = Date()) {
+        var d = d
+        // Un repos ou un vélo en cours n'est pas de l'inactivité, même long
+        let jusque = data.coach.flatMap { $0.day == day && $0.week == week ? $0.end : nil }
+        if let avant = data.drafts[draftKey(day, week)] { d.deduire(depuis: avant, jusque: jusque, now: now) }
+        d.touche = now
         if data.drafts.contains(where: { !isLive($0.key, $0.value) }) { closeStaleDrafts(save: false) }
         data.drafts[draftKey(day, week)] = d
         save()
@@ -655,6 +711,7 @@ final class Store {
     /// Une séance ouverte depuis plus de 6 h est enregistrée telle quelle (ce qui a été noté),
     /// puis son résumé est montré une fois.
     func closeStaleDrafts(save doSave: Bool = true) {
+        if let a = data.abandon, !a.valable() { data.abandon = nil }
         for (k, d) in data.drafts where !isLive(k, d) && k.count > 11 {
             let date = String(k.prefix(10))
             let rest = String(k.dropFirst(10))
@@ -666,7 +723,7 @@ final class Store {
             log.auto = true
             // Séance fermée au bout de 6 h : l'entraînement s'arrête à la dernière action notée
             let title = "\(P.day(day).nameL) · \(P.day(day).titleL)", end = log.end ?? Date(), id = log.id
-            let bikes = Sante.bikeIntervals(log)
+            let bikes = Sante.pauses(log)
             let fmts = log.entries.map(\.fmt), kg = latestKg
             if Store.onMain(false, { Sante.shared.stopLive(save: true, title: title, logId: id, at: end, bikes: bikes, fmts: fmts, kg: kg) }) { log.live = true }
             data.logs.append(log)
@@ -690,7 +747,8 @@ final class Store {
     /// Termine la séance : enregistre ce qui est fait (séries en cours comprises)
     @discardableResult
     func finishSession(day: Day, week: String) -> LogItem? {
-        let d = draft(day.id, week)
+        var d = draft(day.id, week)
+        d.deduire(depuis: d, jusque: nil)
         var log = buildLog(day: day, week: week, d, date: draftDate(day.id, week))
         guard !log.entries.isEmpty else {
             Store.onMain(false) { Sante.shared.stopLive(save: false) }
@@ -700,7 +758,7 @@ final class Store {
         log.id = uniqueLogId(log.id)
         // Entraînement en direct : arrêté et écrit dans Santé avec l'identifiant de la séance (la fin de séance ne l'écrit pas une 2e fois)
         let title = "\(day.nameL) · \(day.titleL)", end = log.end ?? Date(), id = log.id
-        let bikes = Sante.bikeIntervals(log)
+        let bikes = Sante.pauses(log)
         let fmts = log.entries.map(\.fmt), kg = latestKg
             if Store.onMain(false, { Sante.shared.stopLive(save: true, title: title, logId: id, at: end, bikes: bikes, fmts: fmts, kg: kg) }) { log.live = true }
         data.logs.append(log)
@@ -710,11 +768,39 @@ final class Store {
         return log
     }
 
-    /// Abandonne la séance sans rien enregistrer
-    func abandonSession(day: String, week: String) {
+    /// Abandonne la séance : rien n'est enregistré ; s'il y avait quelque chose de fait, elle reste restaurable 24 h
+    func abandonSession(day: String, week: String, coach: CoachSave? = nil, now: Date = Date()) {
+        let cle = draftKey(day, week)
+        if let d = data.drafts[cle], !d.res.isEmpty || d.doneSets > 0 {
+            data.abandon = Abandon(date: now, day: day, week: week, cle: cle, draft: d, coach: coach)
+        }
         data.coach = nil
         clearDraft(day, week)
         Store.onMain(false) { Sante.shared.stopLive(save: false) }
+    }
+
+    /// Remet la séance abandonnée comme elle était ; elle redevient la séance en cours
+    @discardableResult
+    func restaurerSeance(now: Date = Date()) -> String? {
+        guard let a = data.abandon, a.valable(now) else { return nil }
+        var d = a.draft
+        d.deduire(depuis: a.draft, jusque: nil, now: now)
+        d.touche = now
+        d.reouverte = now
+        data.drafts = data.drafts.filter { $0.key.dropFirst(10) != a.cle.dropFirst(10) }
+        data.drafts[a.cle] = d
+        data.coach = a.coach
+        data.coach?.end = nil
+        data.coach?.paused = nil
+        data.abandon = nil
+        save()
+        Rattrapage.reschedule(self)
+        return a.day
+    }
+
+    /// Séance affichée à l'ouverture : celle en cours, sinon celle finie depuis moins de 24 h, sinon la suivante
+    func jourAffiche(_ now: Date = Date()) -> String {
+        openSession()?.day ?? doneLogs.filter { $0.recente(now) }.max { ($0.end ?? .distantPast) < ($1.end ?? .distantPast) }?.day ?? nextDayId()
     }
 
     private func clearDraft(_ day: String, _ week: String) {
@@ -731,7 +817,7 @@ final class Store {
             guard rest.count > 1 else { continue }
             let day = String(rest.dropLast()), wk = String(rest.suffix(1))
             // Brouillon déjà enregistré (séance commencée avant la séance enregistrée) : rien d'ouvert
-            if data.logs.contains(where: { $0.date == date && $0.day == day && ($0.start ?? .distantPast) >= (d.started ?? .distantFuture) }) { continue }
+            if d.reouverte == nil, data.logs.contains(where: { $0.date == date && $0.day == day && ($0.start ?? .distantPast) >= (d.started ?? .distantFuture) }) { continue }
             return (day, wk, d)
         }
         return nil
@@ -798,10 +884,10 @@ final class Store {
 
     var serie: Serie { Series.compute(data.logs, absences: data.absences, achats: data.achatsGlacons, decharges: data.decharges) }
 
-    /// Achat d'un glaçon : jamais plus de 2 en réserve, et jamais au prix d'un niveau ou d'un rang
+    /// Achat d'un glaçon : jamais plus de 2 en réserve, et jamais au prix d'un rang (le niveau peut baisser)
     func peutAcheterGlacon(_ p: Progression? = nil, _ s: Serie? = nil) -> Bool {
         let p = p ?? progression, s = s ?? serie
-        return s.glacons < Series.maxGlacons && p.xp - Series.prixGlacon >= p.levelStart
+        return s.glacons < Series.maxGlacons && p.xpDuRang >= Series.prixGlacon
     }
 
     @discardableResult
