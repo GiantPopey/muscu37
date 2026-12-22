@@ -426,6 +426,8 @@ final class Store {
                 else { garde = { ($0 % 2 == 0 && $0 >= 12) || $0 == 8 } }
                 data.logs = Store.seancesDeTest(jours: 30).enumerated().filter { garde(30 - $0.offset) }.map(\.element)
                 if cas == "-flamme-glacee" { data.achatsGlacons = [Date().addingTimeInterval(-20 * 86_400)] }
+                // Dernière séance il y a plus de 7 jours (glacée) : pas de feuille « Retour après une pause » par-dessus
+                data.pauseAsked = Store.today()
             }
             // Parcours du vélo : chaque jour = seulement le vélo fractionné
             if ProcessInfo.processInfo.arguments.contains("-velo") {
