@@ -88,6 +88,23 @@ final class EditionTests: XCTestCase {
         shot("edition-05-ajout-question")
         programme.tap()
         XCTAssertTrue(app.buttons["retirer-shrugs"].waitForExistence(timeout: 5), "Shrugs ajouté à l'étape")
+        // Exercice ajouté pour aujourd'hui seulement : le « − » ne propose que « aujourd'hui seulement »
+        app.buttons["retirer-shrugs"].tap()
+        app.buttons["Dans le programme"].firstMatch.tap()
+        XCTAssertFalse(app.buttons["retirer-shrugs"].waitForExistence(timeout: 2), "Shrugs retiré du programme")
+        ajouter.tap()
+        n = 0
+        while !(tuile.exists && tuile.isHittable) && n < 10 { app.swipeUp(); n += 1 }
+        tuile.tap()
+        XCTAssertTrue(aujourdhui.waitForExistence(timeout: 5))
+        aujourdhui.tap()
+        XCTAssertTrue(app.buttons["retirer-shrugs"].waitForExistence(timeout: 5), "Shrugs ajouté pour aujourd'hui")
+        app.buttons["retirer-shrugs"].tap()
+        XCTAssertTrue(aujourdhui.waitForExistence(timeout: 5), "Le « − » pose la question")
+        XCTAssertFalse(app.buttons["Dans le programme"].exists, "Pas de « Dans le programme » pour un exercice ajouté aujourd'hui")
+        shot("edition-06-retrait-du-jour")
+        aujourdhui.tap()
+        XCTAssertFalse(app.buttons["retirer-shrugs"].waitForExistence(timeout: 2), "Shrugs retiré pour aujourd'hui")
         app.navigationBars.buttons["Annuler"].firstMatch.tap()
     }
 

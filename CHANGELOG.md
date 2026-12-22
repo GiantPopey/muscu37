@@ -3,6 +3,10 @@
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec son empreinte SHA-256.
 
+## [2.13.1] – 2026-12-22
+### Corrections
+- Retirer un exercice ajouté « pour la séance d'aujourd'hui seulement » ne propose plus « Dans le programme » (il n'y est pas) : une seule proposition, au glisser d'Au programme comme dans Modifier.
+
 ## [2.13.0] – 2026-12-22
 ### Nouveautés
 - La série devient la **flamme sur 7 jours glissants** : 2 séances valides (une par jour au plus) sur les 7 derniers jours la gardent allumée, et elle grandit d'un jour chaque jour. La séance du dimanche et celle du lundi comptent ensemble (avant, la semaine calendaire les séparait).
