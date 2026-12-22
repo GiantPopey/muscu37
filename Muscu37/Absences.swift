@@ -104,10 +104,13 @@ struct AbsenceEditor: View {
                     Label("Blessure", systemImage: "bandage.fill").tag("blessure")
                 }
                 .pickerStyle(.segmented)
+                // Une absence peut commencer au plus 2 jours dans le passé (une absence déjà enregistrée garde son début)
+                let deuxJours = Calendar.current.date(byAdding: .day, value: -2, to: Calendar.current.startOfDay(for: Date())) ?? Date()
+                let debutMin = min(store.data.absences.first { $0.id == absence.id }.map { D.date($0.start) } ?? deuxJours, deuxJours)
                 DatePicker("Du", selection: Binding(get: { D.date(absence.start) }, set: {
                     absence.start = D.string($0)
                     if absence.end < absence.start { absence.end = absence.start }
-                }), displayedComponents: .date)
+                }), in: debutMin..., displayedComponents: .date)
                 DatePicker("Au", selection: Binding(get: { D.date(absence.end) }, set: { absence.end = D.string($0) }),
                            in: D.date(absence.start)..., displayedComponents: .date)
             }

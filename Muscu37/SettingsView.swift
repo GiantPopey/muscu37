@@ -85,7 +85,7 @@ struct ProfileView: View {
                     HStack {
                         stat("\(p.sessions)", L("séances"))
                         stat("\(p.records)", "records")
-                        stat("\(store.serie.semaines)", L("semaines d'affilée"))
+                        stat("\(store.serie.jours)", L("jours de flamme"))
                     }
                 }
                 // Entraînement, notifications et apparence : une seule page
@@ -459,7 +459,7 @@ struct MotivationView: View {
             } header: {
                 Text("Chaque semaine")
             } footer: {
-                Text("À 19 h : séances faites, minutes de cardio, série et records de la semaine.")
+                Text("À 19 h : séances faites, minutes de cardio, flamme et records de la semaine.")
             }
             Section {
                 Toggle("Messages pour me faire revenir", isOn: $relOn)

@@ -99,6 +99,8 @@ final class ParcoursTests: XCTestCase {
         scrollTo(fin)
         fin.tap()
         XCTAssertTrue(app.staticTexts["seance-enregistree"].waitForExistence(timeout: 6))
+        // Moins de la moitié des étapes : la fin de séance dit pourquoi elle ne compte pas pour la flamme
+        XCTAssertTrue(app.descendants(matching: .any)["flamme-ne-compte-pas"].firstMatch.exists, "explication de la séance qui ne compte pas")
         shot("08-seance-enregistree")
         app.buttons["Terminé"].tap()
         if app.buttons["Continuer"].waitForExistence(timeout: 3) { app.buttons["Continuer"].tap() }

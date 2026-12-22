@@ -12,7 +12,10 @@ extension Store {
                            program: parts.contains(.programme) ? data.program : nil,
                            absences: parts.contains(.absences) ? data.absences : nil,
                            tempo: parts.contains(.seances) ? Tempo.echantillons() : nil,
-                           reglages: parts.contains(.reglages) ? Reglages.lire() : nil)
+                           reglages: parts.contains(.reglages) ? Reglages.lire() : nil,
+                           achatsGlacons: parts.contains(.seances) ? data.achatsGlacons : nil,
+                           decharges: parts.contains(.seances) ? data.decharges : nil,
+                           ramps: parts.contains(.seances) ? data.ramps : nil)
         guard let d = try? JSONEncoder().encode(e) else { return "{}" }
         return String(decoding: d, as: UTF8.self)
     }
@@ -48,9 +51,22 @@ extension Store {
             x.resist = e.resist.map { Array($0.prefix(2).map { min(max($0, 0), 100) }) }
             x.mins = e.mins.flatMap { (1...300).contains($0) ? $0 : nil }
             x.km = e.km.flatMap { $0 > 0 && $0 <= 500 ? $0 : nil }
+            // Ce qui compte pour l'XP et la flamme : étape trop rapide, déclarée, en plus, notée après coup
+            x.fast = e.fast; x.decl = e.decl; x.extra = e.extra; x.late = e.late
+            x.kg0 = e.kg0.flatMap(clampKg)
             return x
         }
-        return LogItem(id: l.date + "-" + l.day, date: l.date, day: l.day, week: l.week, entries: entries)
+        var x = LogItem(id: l.date + "-" + l.day, date: l.date, day: l.day, week: l.week, entries: entries)
+        // Heure et durée : ordre des séances, 2 séances payées sur 24 h ; plafond d'XP et ordre des étapes
+        let bornes = Date(timeIntervalSince1970: 946_684_800)...Date(timeIntervalSince1970: 4_102_444_800)
+        x.start = l.start.flatMap { bornes.contains($0) ? $0 : nil }
+        x.end = l.end.flatMap { bornes.contains($0) ? $0 : nil }
+        x.active = l.active.flatMap { $0.isFinite && $0 >= 0 && $0 <= 86_400 ? $0 : nil }
+        x.auto = l.auto
+        x.xpCap = l.xpCap.map { min(max($0, 0), 10_000) }
+        x.order = l.order.map { Array($0.prefix(30).filter { (0...30).contains($0) }) }
+        x.warm = l.warm.flatMap { (0...7_200).contains($0) ? $0 : nil }
+        return x
     }
     private static func clean(_ w: Weigh) -> Weigh? {
         guard validDate(w.date), w.kg.isFinite, w.kg > 20, w.kg < 300 else { return nil }
@@ -103,6 +119,15 @@ extension Store {
             Tempo.remplacer(local)
         }
         if let r = e.reglages { appliquerReglages(r) }
+        // Glaçons achetés et décharges : sans doublon ; remontées de charge : seulement celles absentes ici
+        for a in (e.achatsGlacons ?? []).prefix(500) where a.timeIntervalSince1970 > 946_684_800 && a <= Date() && !data.achatsGlacons.contains(a) {
+            data.achatsGlacons.append(a)
+        }
+        for d in (e.decharges ?? []).prefix(500) where Store.validDate(d) && !data.decharges.contains(d) { data.decharges.append(d) }
+        for (k, r) in (e.ramps ?? [:]).prefix(500) where data.ramps[k] == nil && k.count <= 80 && Store.validDate(r.since) {
+            guard let t = Store.clampKg(r.target), let i = Store.clampKg(r.inc) else { continue }
+            data.ramps[k] = Ramp(target: t, inc: i, since: r.since)
+        }
         if let p = e.program, p.count == P.defaultDays.count,
            p.allSatisfy({ d in P.defaultDays.contains { $0.id == d.id } && d.plan.count <= 20 && d.plan.allSatisfy { $0.ex.allSatisfy(P.known) } }) {
             data.program = p

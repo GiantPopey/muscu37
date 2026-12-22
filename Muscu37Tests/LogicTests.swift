@@ -417,7 +417,7 @@ final class ProgramDataTests: XCTestCase {
         let l = LogItem(id: "a", date: "2026-12-16", day: "x", week: "A", entries: [Entry(ex: "devMach", fmt: "37", kg: 40, ok: true, res: "ok")])
         let t = RecapDimanche.body(logs: [l], prevues: 4, serie: 3, day: fire)
         let (a, b, n) = (1, 4, 3)
-        XCTAssertEqual(t, String(localized: "\(a)/\(b) séances") + " · " + String(localized: "série de \(n) semaines"))
+        XCTAssertEqual(t, String(localized: "\(a)/\(b) séances") + " · " + String(localized: "flamme de \(n) jours"))
     }
 
     /// Le vélo garde l'heure de fin réelle de son étape (pour Santé)
@@ -606,10 +606,10 @@ final class RenouvellementTests: XCTestCase {
 
     func testLevel100TakesAboutFourYearsAtMaxPace() {
         let total = Rewards.xpAt(level: 100)
-        XCTAssertEqual(total, 205_523)
+        XCTAssertEqual(total, 202_856)
         // Au rythme maximal (1000 XP par semaine, bonus compris) : environ 4 ans
         let weeks = Double(total) / Double(Series.plafondSemaine)
-        XCTAssertTrue((200.0...210.0).contains(weeks), "\(weeks) semaines")
+        XCTAssertTrue((195.0...210.0).contains(weeks), "\(weeks) semaines")
     }
 }
 

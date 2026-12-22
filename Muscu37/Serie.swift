@@ -1,37 +1,44 @@
 import Foundation
 import UserNotifications
 
-/// Série de semaines : 2 séances valides gardent la série, 3 donnent un bonus d'XP, 4 un plus gros bonus.
-/// Une semaine manquée est sauvée par un glaçon (gagné ou acheté), par une semaine de décharge acceptée,
-/// par une absence (vacances, blessure), ou rattrapée par une séance le lundi ou le mardi suivant.
-/// Tout est recalculé depuis l'historique ; seuls les achats de glaçons et les décharges acceptées sont stockés.
+/// Flamme sur 7 jours glissants : au moins 2 séances valides (une par jour) sur les 7 derniers jours comptés la gardent allumée.
+/// Les jours d'absence et d'une semaine de décharge acceptée sont mis en pause (sauf s'il y a une séance).
+/// Sous 2 séances, la flamme est en danger 2 jours : une séance la sauve (rattrapage, une fois tous les 14 jours), puis il faut
+/// 2 nouvelles séances dans les 7 jours. Sinon un glaçon la protège 5 jours (un seul par arrêt), sinon elle s'éteint.
+/// Les bonus d'XP restent par semaine calendaire. Tout est recalculé depuis l'historique ; seuls les achats de glaçons
+/// et les décharges acceptées sont stockés.
 struct Serie: Equatable {
     enum Etat: String { case normale, halo, faible, glace, braise, eteinte }
-    /// Bilan d'une semaine terminée
-    enum Semaine: String { case tenue, glace, protegee, rattrapee, manquee }
-    struct Bilan: Equatable { var lundi: String; var bilan: Semaine; var seances: Int }
+    /// Un jour de la frise
+    enum Jour: String { case seance, rattrapage, glace, pause, vide }
 
-    /// Semaines d'affilée affichées (la semaine en cours compte dès qu'elle a 2 séances)
-    var semaines = 0
-    /// Meilleure série atteinte
+    /// Jours de flamme : +1 par jour allumée ou en danger, rien glacée ou en pause
+    var jours = 0
+    /// Plus longue flamme atteinte (jours)
     var record = 0
-    /// Séances valides cette semaine
+    /// Séances comptées sur les 7 derniers jours (une par jour ; après un rattrapage, seulement les nouvelles)
+    var sept = 0
+    /// Séances valides cette semaine, du lundi au dimanche (bonus d'XP)
     var cetteSemaine = 0
     /// Glaçons en réserve (2 au plus)
     var glacons = 0
     var etat: Etat = .eteinte
-    /// Série cassée mais rattrapable : une séance avant cette date la rallume
-    var rattrapageAvant: Date? = nil
-    /// Semaine de décharge proposée (lundi de la semaine, « aaaa-mm-jj ») et pas encore acceptée
+    /// Dernier jour pour faire une séance : allumée, avant le danger ; en danger ou glacée, avant que la flamme s'éteigne
+    var echeance: Date? = nil
+    /// Séances à faire d'ici l'échéance (2 après un rattrapage)
+    var manque = 1
+    /// Plus aucun filet (rattrapage ou glaçon) si l'échéance passe
+    var sansFilet = false
+    /// Semaine de décharge proposée (lundi, « aaaa-mm-jj ») et pas encore acceptée
     var dechargeProposee: String? = nil
     /// Cette semaine est une semaine de décharge acceptée
     var enDecharge = false
-    /// Semaines terminées, de la plus ancienne à la plus récente
-    var historique: [Bilan] = []
+    /// 4 semaines du lundi au dimanche, la semaine en cours en dernier (jours à venir compris)
+    var frise: [Jour] = []
 
     /// Palier de la flamme (0 = orange … 16 = cinq couleurs, 17 = légendaire) et taille (0 petite … 2 grande)
-    var palier: Int { semaines >= 52 ? 17 : max(0, (semaines - 1) / 3) }
-    var taille: Int { semaines >= 52 ? 2 : max(0, (semaines - 1) % 3) }
+    var palier: Int { jours >= Series.legendaire ? 17 : max(0, (jours - 1) / Series.parPalier) }
+    var taille: Int { jours >= Series.legendaire ? 2 : max(0, (jours - 1) % Series.parPalier / 7) }
     var flamme: FlammeEtat {
         switch etat {
         case .normale: return .normale
@@ -45,16 +52,23 @@ struct Serie: Equatable {
 }
 
 enum Series {
-    static let minSemaine = 2
+    static let minSept = 2
     static let bonus3 = 100
     static let bonus4 = 250
     static let plafondSemaine = 1000
     static let prixGlacon = 300
     static let maxGlacons = 2
-    /// Une semaine de décharge proposée toutes les 12 semaines de série
-    static let rythmeDecharge = 12
+    static let joursDanger = 2
+    static let joursGlacon = 5
+    /// Rattrapage gratuit au plus une fois sur ce nombre de jours
+    static let ecartRattrapage = 14
+    /// Une semaine de décharge proposée tous les 84 jours de flamme
+    static let rythmeDecharge = 84
+    /// Couleur suivante tous les 21 jours ; flamme légendaire à 364 jours
+    static let parPalier = 21
+    static let legendaire = 364
 
-    static var calendrier: Calendar {
+        static var calendrier: Calendar {
         var c = Calendar(identifier: .iso8601)
         c.timeZone = .current
         return c
@@ -154,110 +168,144 @@ enum Series {
         return out
     }
 
-    /// Semaine couverte par une absence (au moins 4 jours sur 7)
-    static func absente(_ lundi: Date, _ absences: [Absence], _ cal: Calendar) -> Bool {
-        guard !absences.isEmpty else { return false }
-        var n = 0
-        for i in 0..<7 {
-            guard let j = cal.date(byAdding: .day, value: i, to: lundi) else { continue }
-            let s = D.string(j)
-            if absences.contains(where: { $0.contains(s) }) { n += 1 }
-        }
-        return n >= 4
+    /// Jour en pause : absence ou semaine de décharge acceptée
+    static func enPause(_ j: String, absences: [Absence], decharges: [String], cal: Calendar = calendrier) -> Bool {
+        decharges.contains(cle(D.date(j), cal)) || absences.contains { $0.contains(j) }
     }
+
+    private enum Etape { case eteinte, allumee, danger(Int), glacee(Int) }
 
     static func compute(_ logs: [LogItem], absences: [Absence] = [], achats: [Date] = [], decharges: [String] = [],
                         now: Date = Date(), prevues: (LogItem) -> Int = Series.prevues, cal: Calendar = calendrier) -> Serie {
         var s = Serie()
         let semaines = parSemaine(logs, prevues: prevues, cal: cal)
-        let courante = lundi(now, cal)
-        s.cetteSemaine = semaines[D.string(courante)]?.count ?? 0
-        s.enDecharge = decharges.contains(D.string(courante))
-        guard let premiere = semaines.keys.map(D.date).min() else {
-            s.glacons = min(maxGlacons, achats.filter { $0 <= now }.count)
-            return s
+        // Au plus une séance par jour compte
+        let seances = Set(semaines.values.joined().map(D.string))
+        let auj = cal.startOfDay(for: now)
+        func pause(_ j: String) -> Bool { !seances.contains(j) && enPause(j, absences: absences, decharges: decharges, cal: cal) }
+        func lendemain(_ d: Date) -> Date { cal.date(byAdding: .day, value: 1, to: d) ?? d.addingTimeInterval(86_400) }
+        s.cetteSemaine = semaines[cle(now, cal)]?.count ?? 0
+        s.enDecharge = decharges.contains(cle(now, cal))
+        let achatsTries = achats.sorted()
+        var reserve = 0, semaines3 = 0, iAchat = 0
+        var etape = Etape.eteinte
+        // Positions des jours comptés (jours en pause sautés) ; séances à la position `plancher` ou avant : ignorées
+        var pos = -1, plancher = Int.min / 2, dernierRattrapage: Int? = nil
+        var faites: [Int] = []
+        var marques: [String: Serie.Jour] = [:]
+        var aujCompte = false
+        func dans7(_ p: Int) -> Int {
+            var n = 0
+            for f in faites.reversed() { if f > p { continue }; if f <= max(plancher, p - 7) { break }; n += 1 }
+            return n
         }
-        var serie = 0, reserve = 0, semaines3 = 0
-        var derniere: (compte: Int, glace: Bool)? = nil
-        var achatsRestants = achats.sorted()
-        var w = lundi(premiere, cal)
-        // Séances du lundi ou du mardi déjà utilisées pour rattraper la semaine d'avant
-        var empruntees = 0
-        while w < courante {
-            guard let suivante = cal.date(byAdding: .weekOfYear, value: 1, to: w) else { break }
-            // Glaçons achetés pendant cette semaine
-            while let a = achatsRestants.first, a < suivante {
-                reserve = min(maxGlacons, reserve + 1)
-                achatsRestants.removeFirst()
-            }
-            let k = D.string(w)
-            let jours = semaines[k] ?? []
-            let compte = max(0, jours.count - empruntees)
-            empruntees = 0
-            var glace = false
-            var bilan = Serie.Semaine.tenue
-            if compte >= minSemaine {
-                serie += 1
-                if compte >= 3 {
+        func rattrapagePossible(_ p: Int) -> Bool { dernierRattrapage.map { p - $0 >= ecartRattrapage } ?? true }
+        if let premier = seances.map(D.date).min() {
+            var j = cal.startOfDay(for: premier)
+            while j <= auj {
+                let k = D.string(j), estAuj = j == auj
+                // Semaine terminée à 3 séances ou plus : un glaçon toutes les 2 semaines
+                if cal.component(.weekday, from: j) == 2, j > cal.startOfDay(for: premier),
+                   (semaines[cle(j.addingTimeInterval(-43_200), cal)]?.count ?? 0) >= 3 {
                     semaines3 += 1
                     if semaines3 % 2 == 0 { reserve = min(maxGlacons, reserve + 1) }
                 }
-            } else if serie == 0 {
-                // Pas de série en cours : rien à sauver
-                bilan = .manquee
-            } else if decharges.contains(k) || absente(w, absences, cal) {
-                // Semaine protégée : la série tient sans grandir
-                bilan = .protegee
-            } else if reserve > 0 {
-                reserve -= 1
-                glace = true
-                bilan = .glace
-            } else {
-                bilan = .manquee
-                // Rattrapage : séances du lundi et du mardi suivants
-                let finMardi = cal.date(byAdding: .day, value: 2, to: suivante) ?? suivante
-                let tot = (semaines[D.string(suivante)] ?? []).filter { $0 < finMardi }.count
-                let manque = minSemaine - compte
-                if tot >= manque {
-                    empruntees = manque
-                    serie += 1
-                    bilan = .rattrapee
-                } else if suivante == courante && now < finMardi {
-                    s.rattrapageAvant = finMardi
-                } else {
-                    serie = 0
+                while iAchat < achatsTries.count, achatsTries[iAchat] < lendemain(j) {
+                    reserve = min(maxGlacons, reserve + 1); iAchat += 1
                 }
+                if pause(k) { marques[k] = .pause; j = lendemain(j); continue }
+                pos += 1
+                aujCompte = estAuj
+                let seance = seances.contains(k)
+                if seance { faites.append(pos) }
+                var marque: Serie.Jour = seance ? .seance : .vide
+                switch etape {
+                case .eteinte:
+                    if seance, dans7(pos) >= minSept {
+                        etape = .allumee
+                        s.jours = pos - (faites.first { $0 > max(plancher, pos - 7) } ?? pos) + 1
+                    }
+                case .allumee:
+                    s.jours += 1
+                case .danger(let reste):
+                    s.jours += 1
+                    if seance { etape = .allumee; plancher = pos; marque = .rattrapage }
+                    else if !estAuj {
+                        if reste > 1 { etape = .danger(reste - 1) }
+                        else if reserve > 0 { reserve -= 1; etape = .glacee(joursGlacon) }
+                        else { etape = .eteinte; plancher = pos; s.jours = 0 }
+                    }
+                case .glacee(let reste):
+                    if seance { etape = .allumee; plancher = pos; s.jours += 1; marque = .rattrapage }
+                    else {
+                        marque = .glace
+                        if !estAuj {
+                            if reste > 1 { etape = .glacee(reste - 1) } else { etape = .eteinte; plancher = pos; s.jours = 0 }
+                        }
+                    }
+                }
+                // Fin de journée (pas aujourd'hui : la journée n'est pas finie) : sous 2 séances, la flamme décroche
+                if case .allumee = etape, !estAuj, pos - plancher >= 7, dans7(pos) < minSept {
+                    if rattrapagePossible(pos + 1) { etape = .danger(joursDanger); dernierRattrapage = pos + 1 }
+                    else if reserve > 0 { reserve -= 1; etape = .glacee(joursGlacon) }
+                    else { etape = .eteinte; plancher = pos; s.jours = 0 }
+                }
+                marques[k] = marque
+                s.record = max(s.record, s.jours)
+                j = lendemain(j)
             }
-            derniere = (compte, glace)
-            s.historique.append(Serie.Bilan(lundi: k, bilan: bilan, seances: compte))
-            s.record = max(s.record, serie)
-            // Décharge proposée la semaine qui suit chaque palier de 12 semaines
-            if compte >= minSemaine, serie > 0, serie % rythmeDecharge == 0, suivante == courante, !decharges.contains(D.string(suivante)) {
-                s.dechargeProposee = D.string(suivante)
-            }
-            w = suivante
         }
-        while let a = achatsRestants.first, a <= now {
-            reserve = min(maxGlacons, reserve + 1)
-            achatsRestants.removeFirst()
-        }
+        while iAchat < achatsTries.count, achatsTries[iAchat] <= now { reserve = min(maxGlacons, reserve + 1); iAchat += 1 }
         s.glacons = reserve
-        let enCours = max(0, s.cetteSemaine - empruntees)
-        s.cetteSemaine = enCours
-        s.semaines = serie + (enCours >= minSemaine ? 1 : 0)
-        s.record = max(s.record, s.semaines)
-        if s.rattrapageAvant != nil {
-            s.etat = .braise
-        } else if s.semaines == 0 {
-            s.etat = .eteinte
-        } else if let d = derniere, d.glace {
-            s.etat = .glace
-        } else if let d = derniere, d.compte >= 4 {
-            s.etat = .halo
-        } else if let d = derniere, d.compte == minSemaine {
+        s.sept = max(0, dans7(pos))
+        // Échéance : premier jour compté à venir (aujourd'hui compris) où, sans nouvelle séance, la flamme décrocherait
+        var cible: Int? = nil
+        switch etape {
+        case .eteinte:
+            s.etat = s.record > 0 ? .braise : .eteinte
+        case .allumee:
+            let avant = cal.date(byAdding: .day, value: -7, to: now) ?? now
+            s.etat = (semaines[cle(avant, cal)]?.count ?? 0) >= 4 ? .halo : .normale
+            var q = aujCompte ? pos : pos + 1
+            while q < pos + 60 {
+                if q - plancher >= 7, dans7(q) < minSept { cible = q; break }
+                q += 1
+            }
+            if let q = cible {
+                s.manque = minSept - dans7(q)
+                s.sansFilet = !rattrapagePossible(q + 1) && reserve == 0
+            }
+        case .danger(let reste):
             s.etat = .faible
-        } else {
-            s.etat = .normale
+            cible = pos + reste - (aujCompte ? 1 : 0)
+            s.sansFilet = reserve == 0
+        case .glacee(let reste):
+            s.etat = .glace
+            cible = pos + reste - (aujCompte ? 1 : 0)
+            s.sansFilet = true
+        }
+        // Position → date, en sautant les jours en pause à venir
+        if let cible {
+            var d = aujCompte ? auj : lendemain(auj), q = aujCompte ? pos : pos + 1
+            for _ in 0..<120 {
+                if pause(D.string(d)) { d = lendemain(d); continue }
+                if q == cible { s.echeance = d; break }
+                q += 1; d = lendemain(d)
+            }
+        }
+        // Frise : 4 semaines du lundi au dimanche, la semaine en cours en dernier
+        var d = cal.date(byAdding: .day, value: -21, to: lundi(now, cal)) ?? auj
+        for _ in 0..<28 {
+            let k = D.string(d)
+            s.frise.append(marques[k] ?? (pause(k) ? .pause : .vide))
+            d = lendemain(d)
+        }
+        // Décharge proposée la semaine suivante, à chaque tranche de 84 jours de flamme
+        if s.etat == .normale || s.etat == .halo, s.jours >= rythmeDecharge, s.jours % rythmeDecharge < 7, !s.enDecharge,
+           let prochain = cal.date(byAdding: .day, value: 7, to: lundi(now, cal)),
+           let recent = cal.date(byAdding: .day, value: -rythmeDecharge, to: auj),
+           !decharges.contains(where: { D.date($0) > recent }) {
+            s.dechargeProposee = D.string(prochain)
         }
         return s
     }
@@ -266,40 +314,32 @@ enum Series {
     static func bonus(_ seances: Int) -> Int { seances >= 4 ? bonus4 : seances >= 3 ? bonus3 : 0 }
 }
 
-/// Rappels de la série : samedi soir s'il manque des séances pour garder la série,
-/// mardi soir si la série est cassée mais encore rattrapable.
+/// Rappels de la flamme : la veille de l'échéance (19 h) et le jour même (12 h).
 enum RappelSerie {
     static let prefix = "serie-"
 
-    /// Moment des rappels pour l'état donné (testable sans notifications)
-    static func moments(_ s: Serie, absente: Bool, now: Date, cal: Calendar = Series.calendrier) -> [(String, Date)] {
+    /// Moments des rappels pour l'état donné (testable sans notifications)
+    static func moments(_ s: Serie, now: Date, cal: Calendar = Series.calendrier) -> [(String, Date)] {
+        guard let e = s.echeance else { return [] }
         var out: [(String, Date)] = []
-        let lundi = Series.lundi(now, cal)
-        if s.cetteSemaine < Series.minSemaine, !s.enDecharge, !absente,
-           let sam = cal.date(byAdding: .day, value: 5, to: lundi),
-           let t = cal.date(bySettingHour: 19, minute: 3, second: 0, of: sam), t > now {
-            out.append(("samedi", t))
+        if let veille = cal.date(byAdding: .day, value: -1, to: e), let t = cal.date(bySettingHour: 19, minute: 3, second: 0, of: veille), t > now {
+            out.append(("veille", t))
         }
-        if let fin = s.rattrapageAvant, let mar = cal.date(byAdding: .day, value: -1, to: fin),
-           let t = cal.date(bySettingHour: 18, minute: 3, second: 0, of: mar), t > now {
-            out.append(("mardi", t))
-        }
+        if let t = cal.date(bySettingHour: 12, minute: 3, second: 0, of: e), t > now { out.append(("jour", t)) }
         return out
     }
 
     static func reschedule(_ store: Store, now: Date = Date()) {
         guard !Store.isUITest else { return }
         let center = UNUserNotificationCenter.current()
-        center.removePendingNotificationRequests(withIdentifiers: [prefix + "samedi", prefix + "mardi"])
-        let s = store.serie, cal = Series.calendrier
-        let absente = Series.absente(Series.lundi(now, cal), store.data.absences, cal)
-        for (id, t) in moments(s, absente: absente, now: now, cal: cal) {
-            let manque = Series.minSemaine - s.cetteSemaine
-            let body = id == "samedi"
-                ? (manque >= 2 ? String(localized: "Encore 2 séances cette semaine pour garder ta série de \(s.semaines) semaines.")
-                               : String(localized: "Encore 1 séance cette semaine pour garder ta série de \(s.semaines) semaines."))
-                : String(localized: "Dernier jour pour rallumer ta série de \(s.semaines) semaines : une séance avant minuit.")
-            Notif.schedule(id: prefix + id, at: t, title: L("Ta série"), body: body, sound: Prefs.sound ? .default : nil, urgent: false)
+        center.removePendingNotificationRequests(withIdentifiers: [prefix + "samedi", prefix + "mardi", prefix + "veille", prefix + "jour"])
+        let s = store.serie
+        for (id, t) in moments(s, now: now) {
+            let quoi = s.manque >= 2 ? L("2 séances") : L("une séance")
+            let body = id == "veille"
+                ? String(localized: "Ta flamme de \(s.jours) jours : \(quoi) d'ici demain soir pour la garder.")
+                : String(localized: "Dernier jour pour garder ta flamme de \(s.jours) jours : \(quoi) avant minuit.")
+            Notif.schedule(id: prefix + id, at: t, title: L("Ta flamme"), body: body, sound: Prefs.sound ? .default : nil, urgent: false)
         }
     }
 }
