@@ -618,7 +618,10 @@ struct StepCard: View {
         .confirmationDialog(retrait.map { String(localized: "Retirer « \(P.name(store.actual($0, d))) »") } ?? "",
                             isPresented: Binding(get: { retrait != nil }, set: { if !$0 { retrait = nil } }), titleVisibility: .visible) {
             Button("Pour la séance d'aujourd'hui seulement") { retirer(aujourdhui: true) }
-            Button("Dans le programme") { retirer(aujourdhui: false) }
+            // Exercice ajouté pour aujourd'hui seulement : pas dans le programme, une seule proposition
+            if !(retrait.map { Edition.duJourSeulement($0, block, day.plan) } ?? false) {
+                Button("Dans le programme") { retirer(aujourdhui: false) }
+            }
             Button("Annuler", role: .cancel) { retrait = nil }
         } message: {
             let autre = block.ex.first { $0 != retrait }.map { P.name(store.actual($0, d)) }

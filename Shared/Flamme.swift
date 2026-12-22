@@ -20,7 +20,7 @@ private func hx(_ v: UInt32) -> Color {
 }
 
 enum Flamme {
-    /// 18 paliers de 3 semaines (le 18e = légendaire, 52 semaines et plus)
+    /// 18 paliers de 21 jours (le 18e = légendaire, 364 jours et plus)
     static let paliers: [FlammePalier] = {
         let t: [([UInt32], [UInt32], UInt32)] = [
             ([0xE2301A, 0xF0501A], [0xFF8C1A], 0xFFC83A),                     // orange
@@ -218,6 +218,42 @@ enum Flamme {
         if etat == .glace { blocDeGlace(&ctx, cx: cx, by: by, k: k) }
     }
 
+    /// Flocons qui tombent devant le bloc de glace : gros à six branches et petits grains. La flamme et le bloc restent fixes.
+    static func flocons(_ ctx: inout GraphicsContext, taille: Int, t: Double) {
+        let k: CGFloat = [0.62, 0.8, 1][min(max(taille, 0), 2)], cx: CGFloat = 190, haut: CGFloat = 471 - 470 * k, chute = 520 * k
+        // Avancement (0…1) et opacité d'un flocon : apparaît, tombe, s'efface
+        func etape(_ decale: Double, _ duree: Double) -> (CGFloat, Double) {
+            let f = (t + duree - decale).truncatingRemainder(dividingBy: duree) / duree
+            return (CGFloat(f), 0.95 * (f < 0.12 ? f / 0.12 : f > 0.85 ? (1 - f) / 0.15 : 1))
+        }
+        // (x depuis le centre, taille, dérive, décalage, durée)
+        let grains: [(Double, Double, Double, Double, Double)] = [(-105, 6.5, -13, 0, 3.8), (0, 5, 10, 1.2, 3.6), (110, 8, 16, 2.4, 4), (-55, 6.5, -8, 3.1, 3.7),
+                                                                 (70, 5, -10, 0.6, 3.5), (-120, 8, 8, 2, 4.1), (30, 6.5, 13, 2.9, 3.9), (130, 5, -6, 1.5, 3.6)]
+        for (x, r, dx, d, du) in grains {
+            let (f, o) = etape(d, du), rr = CGFloat(r) * k
+            let c = CGPoint(x: cx + CGFloat(x + dx * Double(f)) * k, y: haut + chute * f)
+            ctx.fill(Path(ellipseIn: CGRect(x: c.x - rr / 2, y: c.y - rr / 2, width: rr, height: rr)), with: .color(hx(0xBFE6FF).opacity(o)))
+        }
+        var branche = Path()
+        let traits: [(Double, Double, Double, Double)] = [(0, 0, 0, -10), (0, -6, -3, -9), (0, -6, 3, -9), (0, -2.5, -2, -4.5), (0, -2.5, 2, -4.5)]
+        for (a, b, c, d) in traits {
+            branche.move(to: CGPoint(x: a, y: b)); branche.addLine(to: CGPoint(x: c, y: d))
+        }
+        var flocon = Path()
+        for i in 0..<6 { flocon.addPath(branche, transform: CGAffineTransform(rotationAngle: CGFloat(i) * .pi / 3)) }
+        let gros: [(Double, Double, Double, Double, Double)] = [(-130, 29, -18, 0, 5.2), (40, 34, 13, 1.8, 5.8), (-40, 24, -10, 3.4, 5), (105, 26, 16, 0.9, 5.5), (-85, 31, 8, 4.3, 6)]
+        for (i, (x, r, dx, d, du)) in gros.enumerated() {
+            let (f, o) = etape(d, du)
+            var c = ctx
+            c.opacity = o
+            c.translateBy(x: cx + CGFloat(x + dx * Double(f)) * k, y: haut + chute * f)
+            c.rotate(by: .degrees((i % 2 == 0 ? 200 : -200) * Double(f)))
+            c.scaleBy(x: CGFloat(r) * k / 24, y: CGFloat(r) * k / 24)
+            c.stroke(flocon, with: .color(hx(0x4F9AD8).opacity(0.55)), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+            c.stroke(flocon, with: .color(.white), style: StrokeStyle(lineWidth: 1.8, lineCap: .round))
+        }
+    }
+
     /// Bloc de glace en volume : dessus, côté, face avant laiteuse, reflets, fêlure, bulles et givre
     static func blocDeGlace(_ ctx: inout GraphicsContext, cx: CGFloat, by: CGFloat, k: CGFloat) {
         let x0 = cx - 150 * k, x1 = cx + 132 * k, y0 = by - 428 * k, y1 = by + 14 * k, dx = 34 * k, dy = -30 * k, r = 24 * k
@@ -280,16 +316,20 @@ struct FlammeView: View {
 
     var body: some View {
         let p = Flamme.paliers[min(max(palier, 0), Flamme.paliers.count - 1)]
-        let bouge = anime && !reduceMotion && etat != .glace && etat != .eteinte
+        // Glacée : la flamme reste fixe, seuls les flocons tombent
+        let bouge = anime && !reduceMotion && etat != .eteinte
         TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !bouge)) { tl in
             Canvas { ctx, size in
                 let s = min(size.width / 340, size.height / 565)
                 ctx.translateBy(x: (size.width - 340 * s) / 2, y: (size.height - 565 * s) / 2)
                 ctx.scaleBy(x: s, y: s)
                 ctx.translateBy(x: -20, y: 15)
-                // Pas encore de série : la première flamme, en gris et immobile
+                // Pas encore de flamme : la première flamme, en gris et immobile
                 if etat == .eteinte { ctx.opacity = 0.35; ctx.addFilter(.grayscale(1)) }
-                Flamme.dessiner(&ctx, palier: p, taille: taille, etat: etat, t: tl.date.timeIntervalSinceReferenceDate, anime: bouge)
+                // En danger : la flamme de son palier, pâlie (maquette validée le 22/12)
+                if etat == .faible { ctx.opacity = 0.92; ctx.addFilter(.saturation(0.3)) }
+                Flamme.dessiner(&ctx, palier: p, taille: taille, etat: etat, t: tl.date.timeIntervalSinceReferenceDate, anime: bouge && etat != .glace)
+                if bouge && etat == .glace { Flamme.flocons(&ctx, taille: taille, t: tl.date.timeIntervalSinceReferenceDate) }
             }
         }
         .aspectRatio(340 / 565, contentMode: .fit)

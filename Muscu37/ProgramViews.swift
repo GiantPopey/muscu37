@@ -108,7 +108,7 @@ struct ProgramEditor: View {
             }
             .confirmationDialog(changeTitle, isPresented: Binding(get: { change != nil }, set: { if !$0 { change = nil } }), titleVisibility: .visible) {
                 Button("Pour la séance d'aujourd'hui seulement") { appliquer(jour) }
-                Button("Dans le programme") { appliquer(nil) }
+                if !retraitDuJour { Button("Dans le programme") { appliquer(nil) } }
                 Button("Annuler", role: .cancel) { change = nil }
             } message: {
                 Text(changeMessage)
@@ -157,6 +157,12 @@ extension ProgramEditor {
         if c.ajout { Edition.ajouter(c.x, a: c.block, &days[i].plan, jour: d) }
         else { Edition.retirer(c.x, de: c.block, &days[i].plan, jour: d) }
         change = nil
+    }
+
+    /// Retrait d'un exercice ajouté pour aujourd'hui seulement : une seule proposition
+    private var retraitDuJour: Bool {
+        guard let c = change, !c.ajout, let i = di, let b = days[i].plan.first(where: { $0.id == c.block }) else { return false }
+        return Edition.duJourSeulement(c.x, b, days[i].plan)
     }
 
     private var numero: Int {

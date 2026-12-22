@@ -1,7 +1,7 @@
 import XCTest
 @testable import Muscu37
 
-/// Série de semaines, glaçons, rattrapage, décharge, bonus et plafond d'XP, seuils des rangs.
+/// Flamme sur 7 jours glissants, danger et rattrapage, glaçons, pauses, décharge, bonus et plafond d'XP, table des niveaux.
 final class SerieTests: XCTestCase {
     private let cal: Calendar = {
         var c = Calendar(identifier: .iso8601)
@@ -21,104 +21,135 @@ final class SerieTests: XCTestCase {
         let e = (0..<etapes).map { i in Entry(ex: "rowing", fmt: "37", kg: 25, ok: i < faites, step: i, res: i < faites ? "ok" : "skip") }
         return LogItem(id: jour(semaine, j) + "-s\(semaine)-\(j)", date: jour(semaine, j), day: "x", week: "A", entries: e)
     }
-    /// Semaines 0…n-1 avec `parSemaine` séances (lundi, mercredi, vendredi, samedi)
-    private func semaines(_ n: Int, _ parSemaine: Int) -> [LogItem] {
-        (0..<n).flatMap { w in [0, 2, 4, 5].prefix(parSemaine).map { seance(w, $0) } }
-    }
+    /// Séances aux jours donnés (comptés depuis lundi 2 novembre 2026)
+    private func jours(_ js: [Int]) -> [LogItem] { js.map { seance(0, $0) } }
     private func serie(_ logs: [LogItem], _ now: Date, achats: [Date] = [], decharges: [String] = [], absences: [Absence] = []) -> Serie {
         Series.compute(logs, absences: absences, achats: achats, decharges: decharges, now: now, prevues: { l in l.entries.count }, cal: cal)
     }
 
-    func testDeuxSeancesParSemaineGardentLaSerie() {
-        let s = serie(semaines(3, 2), instant(3, 3))
-        XCTAssertEqual(s.semaines, 3)
-        XCTAssertEqual(s.etat, .faible, "2 séances la semaine dernière : la flamme vacille")
-        XCTAssertEqual(s.palier, 0)
-        XCTAssertEqual(s.taille, 2)
-        // La semaine en cours compte dès sa 2e séance
-        let t = serie(semaines(3, 2) + [seance(3, 0), seance(3, 1)], instant(3, 2))
-        XCTAssertEqual(t.semaines, 4)
-        XCTAssertEqual(t.palier, 1, "4e semaine : palier rouge")
-        XCTAssertEqual(t.taille, 0)
+    func testDeuxSeancesSurSeptJoursAllument() {
+        let s = serie(jours([0, 3]), instant(0, 3))
+        XCTAssertEqual(s.etat, .normale)
+        XCTAssertEqual(s.jours, 4, "du lundi au jeudi")
+        XCTAssertEqual(s.depuis, D.date(jour(0, 0)), "allumée depuis la 1re séance")
+        XCTAssertEqual(s.sept, 2)
+        XCTAssertEqual(s.echeance, D.date(jour(0, 7)), "lundi suivant : la séance du lundi sort de la fenêtre")
+        XCTAssertEqual(s.manque, 1)
+        XCTAssertEqual(serie(jours([0, 3]), instant(0, 5)).jours, 6, "+1 par jour")
+        XCTAssertEqual(SerieFete.entre(serie(jours([0]), instant(0, 3)), s)?.titre, L("Flamme allumée"))
     }
 
-    func testSeanceValideAvecLaMoitieDesEtapes() {
-        XCTAssertTrue(Series.valide(seance(0, 0, etapes: 4, faites: 2), prevues: { $0.entries.count }))
-        XCTAssertFalse(Series.valide(seance(0, 0, etapes: 4, faites: 1), prevues: { $0.entries.count }))
-        XCTAssertFalse(Series.valide(seance(0, 0, etapes: 2, faites: 0), prevues: { $0.entries.count }))
-        // Deux séances à moitié ratées ne gardent pas la série
-        let logs = semaines(2, 2) + [seance(2, 0, etapes: 4, faites: 1), seance(2, 2, etapes: 4, faites: 1)]
-        XCTAssertEqual(serie(logs, instant(3, 4)).semaines, 0)
+    func testDimancheEtLundiSuffisent() {
+        // Cas réel : la séance du dimanche et celle du lundi ne sont plus coupées par la semaine calendaire
+        let s = serie(jours([6, 7]), instant(0, 7))
+        XCTAssertEqual(s.etat, .normale)
+        XCTAssertEqual(s.jours, 2)
     }
 
-    func testSemaineManqueeCasseLaSerieApresMardi() {
-        let logs = semaines(3, 2) + [seance(3, 0)]
-        XCTAssertEqual(serie(logs, instant(4, 3)).semaines, 0, "mercredi : trop tard pour rattraper")
-        XCTAssertEqual(serie(logs, instant(4, 3)).etat, .eteinte)
+    func testEteinteAvecUneSeanceDonneSaDateLimite() {
+        // Cas réel : une seule séance (dimanche) ; la suivante doit venir avant samedi pour l'allumer
+        let s = serie(jours([6]), instant(0, 8))
+        XCTAssertEqual(s.etat, .eteinte)
+        XCTAssertEqual(s.echeance, D.date(jour(0, 12)))
+        XCTAssertTrue(RappelSerie.moments(s, now: instant(0, 8), cal: cal).isEmpty, "éteinte : pas de rappel")
+        XCTAssertNil(serie(jours([0, 3, 9, 12]), instant(0, 17)).echeance, "séance d'avant l'extinction : ne compte plus")
+        XCTAssertNil(serie(jours([6]), instant(0, 13)).echeance, "plus aucune séance sur 7 jours")
     }
 
-    func testBraiseRattrapableJusquAuMardiSoir() {
-        let logs = semaines(3, 2) + [seance(3, 0)]
-        let s = serie(logs, instant(4, 0))
-        XCTAssertEqual(s.etat, .braise)
-        XCTAssertEqual(s.semaines, 3, "la série à sauver reste affichée")
-        XCTAssertEqual(s.rattrapageAvant, cal.date(byAdding: .day, value: 2, to: D.date(jour(4, 0))))
-        // Une séance le mardi rallume la série : elle compte pour la semaine manquée, pas pour la semaine en cours
-        let r = serie(logs + [seance(4, 1)], instant(4, 3))
-        XCTAssertEqual(r.semaines, 4)
-        XCTAssertEqual(r.cetteSemaine, 0)
-        XCTAssertNotEqual(r.etat, .braise)
+    func testUneSeanceParJour() {
+        XCTAssertEqual(serie([seance(0, 3), seance(0, 3, etapes: 2, faites: 2)], instant(0, 3)).etat, .eteinte)
     }
 
-    func testGlaconGagneSauveUneSemaine() {
-        // 2 semaines à 3 séances : 1 glaçon gagné
-        let logs = semaines(2, 3) + semaines(1, 0)
-        XCTAssertEqual(serie(logs, instant(2, 3)).glacons, 1)
-        let s = serie(logs, instant(3, 3))
-        XCTAssertEqual(s.semaines, 2, "semaine 3 manquée, sauvée par le glaçon")
-        XCTAssertEqual(s.glacons, 0)
-        XCTAssertEqual(s.etat, .glace)
+    func testDangerPuisRattrapageD3() {
+        let d = serie(jours([0, 3]), instant(0, 8))
+        XCTAssertEqual(d.etat, .faible, "la flamme a décroché : en danger 2 jours")
+        XCTAssertEqual(d.echeance, D.date(jour(0, 9)))
+        XCTAssertTrue(d.sansFilet, "aucun glaçon ensuite")
+        // Une séance la sauve, ne compte que pour la période ratée : 2 nouvelles séances dans les 7 jours
+        let r = serie(jours([0, 3, 9]), instant(0, 9))
+        XCTAssertEqual(r.etat, .normale)
+        XCTAssertEqual(r.frise[23], .rattrapage, "mardi de la semaine en cours")
+        XCTAssertEqual(r.manque, 2)
+        XCTAssertEqual(r.echeance, D.date(jour(0, 16)))
+        XCTAssertEqual(SerieFete.entre(d, r)?.titre, L("Flamme sauvée"))
+        // Une seule nouvelle séance : la flamme s'éteint
+        let e = serie(jours([0, 3, 9, 12]), instant(0, 17))
+        XCTAssertEqual(e.etat, .braise)
+        XCTAssertEqual(e.jours, 0)
+        XCTAssertEqual(e.record, 16)
+        XCTAssertNil(e.depuis)
     }
 
-    func testGlaconAcheteEtReserveLimitee() {
-        let logs = semaines(2, 2)
-        let s = serie(logs, instant(3, 3), achats: [instant(1, 1), instant(1, 2), instant(1, 3)])
-        XCTAssertEqual(s.glacons, 1, "3 achetés, au plus 2 en réserve, 1 utilisé pour la semaine 2")
-        XCTAssertEqual(s.semaines, 2)
+    func testRattrapageUneFoisSur14JoursD2() {
+        let logs = jours([0, 3, 9, 11, 13])
+        let s = serie(logs, instant(0, 14))
+        XCTAssertEqual(s.echeance, D.date(jour(0, 18)))
+        XCTAssertTrue(s.sansFilet, "rattrapage utilisé il y a moins de 14 jours, aucun glaçon : en rouge la veille")
+        XCTAssertEqual(serie(logs, instant(0, 19)).etat, .braise, "pas de 2e rattrapage : éteinte directement")
     }
 
-    func testAbsenceEtDechargeProtegentLaSerie() {
-        // Semaine 2 manquée, semaine 3 : séances le mercredi et le jeudi (trop tard pour rattraper)
-        let logs = semaines(2, 2) + [seance(3, 2), seance(3, 3)]
-        let abs = Absence(start: jour(2, 0), end: jour(2, 4), kind: "vacances")
-        XCTAssertEqual(serie(logs, instant(3, 4), absences: [abs]).semaines, 3, "semaine d'absence : la série tient sans grandir")
-        XCTAssertEqual(serie(logs, instant(3, 4), decharges: [jour(2, 0)]).semaines, 3)
-        XCTAssertEqual(serie(logs, instant(3, 4)).semaines, 1, "sans protection : la série repart de zéro")
+    func testGlaconCinqJoursEtUnSeulParArretD1() {
+        let logs = jours([0, 3, 9, 11, 13])
+        let g = serie(logs, instant(0, 19), achats: [instant(0, 1)])
+        XCTAssertEqual(g.etat, .glace)
+        XCTAssertEqual(g.echeance, D.date(jour(0, 23)), "5 jours de protection")
+        XCTAssertEqual(g.jours, 19, "glacée : la flamme ne grandit pas")
+        let fin = serie(logs, instant(0, 25), achats: [instant(0, 1), instant(0, 1)])
+        XCTAssertEqual(fin.etat, .braise, "un seul glaçon par arrêt")
+        XCTAssertEqual(fin.glacons, 1)
+        // Une séance pendant le glaçon la rallume
+        let r = serie(logs + jours([21]), instant(0, 21), achats: [instant(0, 1)])
+        XCTAssertEqual(r.etat, .normale)
+        XCTAssertEqual(r.manque, 2)
+        XCTAssertEqual(SerieFete.entre(g, r)?.titre, L("Flamme rallumée"))
     }
 
-    func testDechargeProposeeToutesLes12Semaines() {
-        let s = serie(semaines(12, 2), instant(12, 1))
-        XCTAssertEqual(s.semaines, 12)
-        XCTAssertEqual(s.dechargeProposee, jour(12, 0))
-        XCTAssertNil(serie(semaines(12, 2), instant(12, 1), decharges: [jour(12, 0)]).dechargeProposee)
-        XCTAssertNil(serie(semaines(11, 2), instant(11, 1)).dechargeProposee)
+    func testAbsenceEtDechargeMettentEnPause() {
+        let abs = Absence(start: jour(0, 4), end: jour(0, 10), kind: "vacances")
+        let a = serie(jours([0, 3]), instant(0, 11), absences: [abs])
+        XCTAssertEqual(a.etat, .normale)
+        XCTAssertEqual(a.jours, 5, "les jours d'absence ne comptent pas")
+        XCTAssertEqual(a.echeance, D.date(jour(0, 14)))
+        XCTAssertEqual(a.frise[18], .pause, "vendredi de la semaine d'avant")
+        let d = serie(jours([0, 3]), instant(0, 11), decharges: [jour(1, 0)])
+        XCTAssertEqual(d.etat, .normale)
+        XCTAssertEqual(d.jours, 7)
+        XCTAssertEqual(serie(jours([0, 3]), instant(0, 11)).etat, .braise, "sans pause : éteinte")
     }
 
-    func testHaloApresQuatreSeancesEtLegendaire() {
-        XCTAssertEqual(serie(semaines(2, 4), instant(2, 1)).etat, .halo)
-        let l = serie(semaines(52, 2), instant(52, 1))
-        XCTAssertEqual(l.semaines, 52)
+    func testDechargeProposeeTous84Jours() {
+        let logs = jours(Array(stride(from: 0, through: 85, by: 2)))
+        let s = serie(logs, instant(0, 85))
+        XCTAssertEqual(s.jours, 86)
+        XCTAssertEqual(s.dechargeProposee, jour(0, 91), "le lundi suivant")
+        XCTAssertNil(serie(logs, instant(0, 85), decharges: [jour(0, 91)]).dechargeProposee)
+        XCTAssertNil(serie(logs, instant(0, 82)).dechargeProposee)
+    }
+
+    func testFlammeDoreeEtGlaconsGagnes() {
+        XCTAssertEqual(serie(jours([0, 1, 2, 3, 8]), instant(0, 8)).etat, .halo, "4 séances la semaine dernière")
+        XCTAssertEqual(serie(jours([0, 2, 4, 7, 9, 11, 14]), instant(0, 14)).glacons, 1, "2 semaines à 3 séances : un glaçon")
+    }
+
+    func testPaliersEnJours() {
+        let a = serie(jours(Array(stride(from: 0, through: 20, by: 2))), instant(0, 20))
+        XCTAssertEqual(a.jours, 21)
+        XCTAssertEqual(a.palier, 0)
+        XCTAssertEqual(a.taille, 2)
+        let b = serie(jours(Array(stride(from: 0, through: 21, by: 2))), instant(0, 21))
+        XCTAssertEqual(b.palier, 1, "22e jour : flamme rouge")
+        XCTAssertEqual(b.taille, 0)
+        let l = serie(jours(Array(stride(from: 0, through: 369, by: 2))), instant(0, 369))
+        XCTAssertGreaterThanOrEqual(l.jours, Series.legendaire)
         XCTAssertEqual(l.palier, 17)
     }
 
-    func testRappelDuSamediSeulementSIlManqueDesSeances() {
-        let s = serie(semaines(2, 2) + [seance(2, 0)], instant(2, 2))
-        let m = RappelSerie.moments(s, absente: false, now: instant(2, 2), cal: cal)
-        XCTAssertEqual(m.map(\.0), ["samedi"])
-        XCTAssertEqual(m.first?.1, cal.date(bySettingHour: 19, minute: 3, second: 0, of: D.date(jour(2, 5))))
-        let ok = serie(semaines(2, 2) + [seance(2, 0), seance(2, 1)], instant(2, 2))
-        XCTAssertTrue(RappelSerie.moments(ok, absente: false, now: instant(2, 2), cal: cal).isEmpty)
-        XCTAssertTrue(RappelSerie.moments(s, absente: true, now: instant(2, 2), cal: cal).isEmpty)
+    func testRappelsLaVeilleEtLeJourJ() {
+        let s = serie(jours([0, 3]), instant(0, 4))
+        let m = RappelSerie.moments(s, now: instant(0, 4), cal: cal)
+        XCTAssertEqual(m.map(\.0), ["veille", "jour"])
+        XCTAssertEqual(m.first?.1, cal.date(bySettingHour: 19, minute: 3, second: 0, of: D.date(jour(0, 6))))
+        XCTAssertTrue(RappelSerie.moments(serie([], instant(0, 4)), now: instant(0, 4), cal: cal).isEmpty, "pas de flamme : pas de rappel")
     }
 
     func testBonusDeSemaineEtPlafond() {
@@ -134,39 +165,51 @@ final class SerieTests: XCTestCase {
         XCTAssertEqual(Rewards.compute(grosses, glaconsAchetes: 1, prevues: { $0.entries.count }).xp, 700)
     }
 
-    func testSeuilsDesRangsAuRythmeMaximal() {
+    func testTableDesNiveauxC() {
         XCTAssertEqual(Rewards.xpAt(level: 1), 0)
-        XCTAssertEqual(Rewards.xpAt(level: 4), 1_000, "Apprenti en 1 semaine")
-        XCTAssertEqual(Rewards.xpAt(level: 7), 3_000)
-        XCTAssertEqual(Rewards.xpAt(level: 40), 52_000, "Champion en 1 an")
-        XCTAssertEqual(Rewards.xpAt(level: 60), 104_000, "Légende en 2 ans")
-        XCTAssertEqual(Rewards.xpAt(level: 80), 156_000, "Titan en 3 ans au plus tôt")
-        XCTAssertGreaterThanOrEqual(Double(Rewards.xpAt(level: 80)) / Double(Series.plafondSemaine), 156)
-        // Niveaux réguliers dans un rang, toujours croissants
-        for n in 1..<100 { XCTAssertGreaterThan(Rewards.xpAt(level: n + 1), Rewards.xpAt(level: n), "niveau \(n)") }
-        XCTAssertLessThanOrEqual(abs(Rewards.cost(4) - Rewards.cost(5)), 1, "niveaux réguliers dans un rang")
+        XCTAssertEqual(Rewards.cost(1), 300)
+        XCTAssertEqual(Rewards.cost(2), 310)
+        XCTAssertEqual(Rewards.cost(100), 5_145)
+        // Chaque niveau demande plus que le précédent, et l'écart grandit
+        for n in 1..<99 {
+            XCTAssertGreaterThan(Rewards.cost(n + 1), Rewards.cost(n), "niveau \(n)")
+            // (arrondi à l'XP près : l'écart peut perdre 1 d'un niveau à l'autre)
+            XCTAssertGreaterThanOrEqual(Rewards.cost(n + 2) - Rewards.cost(n + 1), Rewards.cost(n + 1) - Rewards.cost(n) - 1, "niveau \(n)")
+        }
+        XCTAssertEqual(Rewards.xpAt(level: 101), 208_001, "≈ 208 000 XP au bout du niveau 100")
+        // Champion (niveau 40) en ≈ 26 semaines au plafond
+        XCTAssertEqual(Double(Rewards.xpAt(level: 40)) / Double(Series.plafondSemaine), 26.4, accuracy: 0.1)
+    }
+
+    func testAllerRetourDeLExport() {
+        let a = Store()
+        a.data = DataFile()
+        var logs = Store.seancesDeTest(jours: 40).enumerated().filter { $0.offset % 3 == 0 }.map(\.element)
+        logs[2].entries[0].fast = true
+        logs[3].start = Date().addingTimeInterval(-20 * 86_400)
+        a.data.logs = logs
+        a.data.achatsGlacons = [Date().addingTimeInterval(-10 * 86_400)]
+        a.data.decharges = [Series.cle(Date().addingTimeInterval(-30 * 86_400))]
+        a.data.ramps = ["rowing|37": Ramp(target: 40, inc: 2.5, since: "2026-11-02")]
+        let json = a.exportJSON([.seances])
+        let b = Store()
+        b.data = DataFile()
+        XCTAssertEqual(b.importJSON(json), logs.count)
+        XCTAssertEqual(b.serie, a.serie, "même flamme")
+        XCTAssertEqual(b.progression.xp, a.progression.xp, "mêmes XP")
+        XCTAssertEqual(b.data.ramps, a.data.ramps)
+        _ = b.importJSON(json)
+        XCTAssertEqual(b.data.achatsGlacons.count, 1, "import sans doublon")
+        XCTAssertEqual(b.data.decharges.count, 1)
     }
 
     func testAchatDeGlaconNeFaitJamaisPerdreDeNiveau() {
         let s = Store()
         s.data = DataFile()
-        s.data.logs = (0..<4).map { seance(0, $0) }   // 410 XP : niveau 2 (333), 77 XP dans le niveau
+        s.data.logs = (0..<4).map { seance(0, $0) }   // 410 XP : niveau 2 (300), 110 XP dans le niveau
         XCTAssertFalse(s.peutAcheterGlacon())
         XCTAssertFalse(s.acheterGlacon())
         XCTAssertTrue(s.data.achatsGlacons.isEmpty)
-    }
-
-    func testFeteApresLaSeanceQuiGardeLaSemaine() {
-        let base = semaines(2, 2) + [seance(2, 0)]
-        let avant = serie(base, instant(2, 3)), apres = serie(base + [seance(2, 3)], instant(2, 3))
-        XCTAssertEqual(SerieFete.entre(avant, apres)?.titre, String(localized: "\(3) semaine(s) d'affilée"))
-        XCTAssertNil(SerieFete.entre(apres, apres), "3e séance : pas de nouvel écran de série")
-        // 4e semaine : nouvelle couleur
-        let b4 = semaines(3, 2) + [seance(3, 0)]
-        XCTAssertEqual(SerieFete.entre(serie(b4, instant(3, 3)), serie(b4 + [seance(3, 3)], instant(3, 3)))?.titre, L("Nouvelle couleur"))
-        // Braise rallumée le mardi
-        let br = semaines(3, 2) + [seance(3, 0)]
-        XCTAssertEqual(SerieFete.entre(serie(br, instant(4, 1)), serie(br + [seance(4, 1)], instant(4, 1)))?.titre, L("Série rallumée"))
     }
 
     func testFlammeFormeEtPaliers() {

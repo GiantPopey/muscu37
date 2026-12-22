@@ -136,6 +136,12 @@ enum Edition {
         if let i = plan.firstIndex(where: { $0.id == racine }) { plan[i].sauf = nil }
     }
 
+    /// Exercice ajouté pour la séance du jour seulement (absent de l'étape du programme) : le retirer « dans le programme » n'a pas de sens
+    static func duJourSeulement(_ x: String, _ b: Block, _ plan: [Block]) -> Bool {
+        guard b.only != nil else { return false }
+        return !(plan.first { $0.id == b.base }?.ex.contains(x) ?? false)
+    }
+
     /// Exercices de l'étape du programme absents de sa version du jour
     static func retires(_ b: Block, _ plan: [Block]) -> [String] {
         guard let r = b.base, let o = plan.first(where: { $0.id == r }) else { return [] }

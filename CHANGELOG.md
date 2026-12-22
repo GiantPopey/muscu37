@@ -3,6 +3,29 @@
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec son empreinte SHA-256.
 
+## [2.13.1] – 2026-12-22
+### Corrections
+- Retirer un exercice ajouté « pour la séance d'aujourd'hui seulement » ne propose plus « Dans le programme » (il n'y est pas) : une seule proposition, au glisser d'Au programme comme dans Modifier.
+- Flamme pas encore allumée (ou éteinte) avec une séance sur les 7 derniers jours : « Encore une séance d'ici samedi 26 pour l'allumer ».
+- Titre de la flamme : « Allumée depuis 3 jours », et dessous « Depuis le 20 décembre · flamme orange · couleur suivante dans 19 jours ».
+- « aucune séance » au lieu de « 0 séance » (en anglais « no workouts ») ; bouton d'achat d'un glaçon en bleu, comme les glaçons de la frise.
+
+## [2.13.0] – 2026-12-22
+### Nouveautés
+- La série devient la **flamme sur 7 jours glissants** : 2 séances valides (une par jour au plus) sur les 7 derniers jours la gardent allumée, et elle grandit d'un jour chaque jour. La séance du dimanche et celle du lundi comptent ensemble (avant, la semaine calendaire les séparait).
+- Sous 2 séances, la flamme est **en danger 2 jours** : une séance la sauve (une fois tous les 14 jours), puis il faut 2 nouvelles séances dans les 7 jours. Sinon un **glaçon** la protège 5 jours (un seul par arrêt), sinon elle s'éteint. Absences et semaine de décharge acceptée la mettent en pause.
+- Écran de la flamme refait d'après les maquettes : jours, couleur et prochaine couleur, « Flamme · n séances sur 7 jours » avec l'échéance (« Garde ta flamme : une séance d'ici vendredi 25 », en rouge la veille quand plus aucun filet ne reste), « Bonus de la semaine » (lundi → dimanche) séparé, glaçons, frise des 28 derniers jours, règles.
+- Flamme glacée : le bloc reste fixe, des flocons gros et petits tombent devant. En danger : la flamme pâlie bouge à peine et le badge clignote.
+- Rappels la veille de l'échéance (19 h) et le jour même (12 h).
+- Fin de séance : une carte dit pourquoi la séance ne compte pas pour la flamme (étapes faites, étape validée trop vite, étiquette « Trop rapide »), ou que la flamme est sauvée et quelle est la prochaine échéance.
+- Niveaux : nouvelle table, chaque niveau demande un peu plus que le précédent (300 XP au niveau 1, ≈ 5 100 au niveau 100, 208 000 en tout). Les rangs gardent leurs niveaux et arrivent plus tôt.
+- Couleurs de la flamme tous les 21 jours (légendaire à 364), barres Framboise à 28 jours de flamme, Volcan à 182, Aurore à 364 ; décharge proposée tous les 84 jours.
+- Export « Séances, charges et XP » : emporte aussi les glaçons achetés, les décharges et les remontées de charge ; l'import garde les étapes trop rapides, l'heure des séances et le plafond d'XP (même flamme et mêmes XP après un aller-retour).
+- Une absence peut commencer au plus 2 jours dans le passé.
+### Tests
+- Moteur de la flamme (allumage, dimanche + lundi, une séance par jour, danger et rattrapage, rattrapage une fois sur 14 jours, glaçon 5 jours et un seul par arrêt, pauses, décharge, flamme dorée, paliers, rappels), table des niveaux, aller-retour de l'export.
+- Parcours robot de la feuille de la flamme allumée, en danger et glacée ; la fin de séance du parcours complet affiche l'explication.
+
 ## [2.12.0] – 2026-12-21
 ### Nouveautés
 - Le tempo appris des séries automatiques est copié dans les sauvegardes automatiques et l'export : une restauration repart de ce tempo (au lieu de 4 s) et l'app continue d'apprendre. À l'import, seuls les exercices pas encore appris sur ce téléphone le reprennent.
