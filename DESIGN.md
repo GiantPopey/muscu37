@@ -74,7 +74,7 @@ Repris d'Anti-UI Slop (Uizze, MIT/Apache-2.0), points utiles pour une app SwiftU
 - Tempo d'un exercice : Réinitialiser › « Tempo d'un exercice » (liste, s/rép. à droite) ; feuille Résultat : « Tempo appris : x s/rép. · Réinitialiser » sous le sous-titre.
 - Exporter / Réinitialiser : « Séances, charges et XP » avec « Tempo appris compris » en dessous ; ligne « Réglages » (engrenage) « Sons, relances, séries auto… ».
 
-## Règles de progression validées le 22/12 (prochain lot, pas encore codées)
+## Règles de progression validées le 22/12 (codées en 2.13)
 Marqueurs : ✚ nouveau, ✎ modifié. « Flamme » remplace « série » dans tout le texte de l'app.
 
 ### Séance valide
@@ -104,7 +104,9 @@ Marqueurs : ✚ nouveau, ✎ modifié. « Flamme » remplace « série » dans t
 
 ### Écran de la flamme
 - Deux lignes séparées : « Flamme : n séances sur les 7 derniers jours » et « Bonus de la semaine : n séances · +100 XP à 3, +250 XP à 4 ».
-- Frise des 28 derniers jours ; états : allumée, en danger (pointillé), glacée, éteinte.
+- Frise des 4 dernières semaines (lundi → dimanche), aujourd'hui en pointillé : séance, rattrapage (↺), glaçon, pause.
+- Animations : allumée, les pointes vacillent ; en danger, flamme pâlie qui bouge à peine et badge qui clignote ; glacée, bloc et flamme fixes, flocons gros et petits qui tombent ; tout s'arrête avec « Réduire les animations ».
+- Moteur (Serie.swift) : jours comptés = jours sans pause ; décrochage vérifié en fin de journée (jamais aujourd'hui) ; après un rattrapage ou un dégel, les séances d'avant ne comptent plus et 7 jours de grâce laissent le temps de faire 2 séances.
 
 ### Sauvegardes
 - ✚ L'export « Séances, charges et XP » emporte aussi les glaçons achetés, les décharges et la remontée des charges ; import sans doublon ; anciens exports lisibles ; test aller-retour (même flamme, mêmes XP).

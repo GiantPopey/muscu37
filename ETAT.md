@@ -16,6 +16,7 @@ Mis à jour le 20/12/2026. À relire au début de chaque session de travail, et 
 - 2.9.5 : muscles principaux sous le titre de chaque étape, « Nouveau record ! » en fin d'étape dans le coach, échauffement libre (chrono sans anneau, conseillé 5 à 10 min, aucun signal), vélo à son heure réelle dans Santé.
 - Chaîne de livraison (20/12) : compilation candidate sans CodeQL (CodeQL Swift le lundi seulement), captures du robot nommées par la CI (`scripts/outils/nommer_captures.py`), 3 essais pour récupérer le code, Dependabot pip chaque semaine pour les outils de la CI.
 - Vitrine du README (6 captures du robot) et modèles GitHub « Signaler un bug » / « Proposer une idée » (20/12).
+- 2.13 (codée le 22/12, branche feat/flamme-glissante) : flamme sur 7 jours glissants (danger 2 jours, rattrapage une fois sur 14 jours, glaçon 5 jours un seul par arrêt, pauses), écran de la flamme refait, flocons, fin de séance expliquée, table des niveaux C, export des glaçons/décharges/remontées.
 - Détail : CHANGELOG.md.
 
 ## Prochain lot (décidé le 18/12)

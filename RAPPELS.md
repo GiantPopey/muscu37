@@ -68,12 +68,12 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 - [ ] Bandeau « Nouveau record ! » (et sa notification) : pas encore vu fonctionner sur l'iPhone.
 - [ ] « Au programme » plus épuré (trop touffu depuis les muscles à chaque étape) : les pistes A, B et C du 20/12 n'ont pas convaincu Yen. Proposer de nouvelles pistes, en maquettes.
 
-## Prochain lot (décidé le 22/12)
-- Flamme en 7 jours glissants, table des niveaux C, XP par niveau, achats sans baisse de niveau, export des glaçons/décharges/remontée : voir DESIGN.md « Règles de progression validées le 22/12 ». Maquettes à faire avant le code.
-- Aide-mémoire : vérifier les noms de types et les règles avant chaque envoi ; tests sans fenêtres de temps courtes.
-- Essai des tests du robot sur deux simulateurs en parallèle, pendant le premier passage du lot.
+## Lot en cours (22/12)
+- 2.13 codée sur feat/flamme-glissante : flamme en 7 jours glissants, table des niveaux C, écran de la flamme et flocons, fin de séance, export des glaçons/décharges/remontées. PR brouillon pour les tests ; publication au « Build ».
+- Essai des tests du robot sur deux simulateurs en parallèle : à faire pendant ce passage.
 
 ## Erreurs ouvertes (à vérifier sur l'iPhone après installation)
+- **À vérifier après la 2.13 — Flamme sur 7 jours.** Après l'installation, la flamme est recalculée sur tout l'historique : le nombre de jours et l'échéance paraissent justes ? La séance du dimanche compte avec celle du lundi ; écran de la flamme (frise, bonus de la semaine, glaçons) ; flocons sur la flamme glacée ; carte de fin de séance ; rappels la veille et le jour de l'échéance ; niveau recalculé (nouvelle table).
 - **À vérifier après la 2.12 — Retirer / ajouter un exercice.** Glisser une ligne d'Au programme vers la gauche (Tempo, Retirer), « aujourd'hui seulement » puis « Modifiée aujourd'hui » pour remettre ; dans Modifier, le « − », ↺ et « Ajouter un 2e exercice » ; « Je n'y arrive plus » met bien la série en pause.
 - **À vérifier après la 2.12 — Réglages et tempo d'un exercice.** Ligne « Réglages » dans Exporter / Réinitialiser et restauration d'une copie ; tempo d'un exercice depuis Réinitialiser, la feuille Résultat et le glissement.
 - **À vérifier après la 2.12 — Tempo.** Le tempo appris est dans les copies automatiques et l'export (restauration : il repart de là) ; le bord droit du coach ne le fausse plus ; « Réinitialiser le tempo appris » (Réglages › Échauffement et séance) remet 4 s ; un exercice nouveau part du tempo de sa partie du corps (haut, bas, abdos).
