@@ -22,44 +22,79 @@ final class CapturesMaquettesTests: XCTestCase {
         while !(e.exists && e.isHittable) && n < max { app.swipeUp(); n += 1 }
     }
 
-    func testFlammeAllumee() {
+    /// Fentes alternées en 3/7 (Bas A, étape 3) : gauche, droite, série suivante, menu « Fin », abandon
+    func testCoachFentes() {
         continueAfterFailure = true
-        lancer(["-rangs-debloques"])
-        let flamme = app.buttons["serie"].firstMatch
-        XCTAssertTrue(flamme.waitForExistence(timeout: 8))
-        flamme.tap(); sleep(1)
-        shot("f-01-flamme-allumee")
-        app.swipeUp(); sleep(1)
-        shot("f-02-flamme-bas")
-        app.buttons["OK"].firstMatch.tap(); sleep(1)
-        app.buttons["Profil"].tap(); sleep(1)
-        shot("f-03-profil-xp")
-        app.buttons["Terminé"].firstMatch.tap(); sleep(1)
-        app.tabBars.buttons["Rangs"].tap(); sleep(1)
-        shot("f-04-rangs")
+        lancer(["-auto37"])
+        let basA = app.buttons["Bas A"].firstMatch
+        XCTAssertTrue(basA.waitForExistence(timeout: 8))
+        jusqua(basA, 3)
+        basA.tap(); sleep(1)
+        let coach = app.buttons["coach-2"]
+        jusqua(coach, 12)
+        shot("c-00-etape")
+        coach.tap()
+        let passer = app.buttons["etalonnage-passer"]
+        if passer.waitForExistence(timeout: 8) { passer.tap() }
+        let decompte = app.descendants(matching: .any)["decompte-depart"].firstMatch
+        for i in 1...4 {
+            if decompte.waitForExistence(timeout: 4) { decompte.tap() }
+            let fin = app.buttons["serie-finie"]
+            _ = fin.waitForExistence(timeout: 5)
+            shot("c-0\(i)-fentes")
+            if i < 4 { fin.tap() }
+        }
+        app.buttons["terminer-coach"].tap(); sleep(1)
+        shot("c-05-menu-fin")
+        app.buttons["Abandonner sans enregistrer"].firstMatch.tap(); sleep(1)
+        shot("c-06-abandon")
     }
 
-    func testFlammeEteinteEtFin() {
+    /// Repos de 15 s entre deux séries d'un 3/7
+    func testCoachRepos() {
+        continueAfterFailure = true
+        lancer(["-auto37", "-tempo-test"])
+        let coach = app.buttons["coach-1"]
+        XCTAssertTrue(coach.waitForExistence(timeout: 8))
+        jusqua(coach, 10)
+        coach.tap()
+        let decompte = app.descendants(matching: .any)["decompte-depart"].firstMatch
+        if decompte.waitForExistence(timeout: 6) { decompte.tap() }
+        let fin = app.buttons["serie-finie"]
+        _ = fin.waitForExistence(timeout: 5)
+        shot("r-01-serie")
+        fin.tap()
+        _ = app.buttons["passer"].waitForExistence(timeout: 5)
+        shot("r-02-repos")
+    }
+
+    /// Aujourd'hui : étapes faites avant l'enregistrement, puis après, puis séance effacée
+    func testAujourdhui() {
         continueAfterFailure = true
         lancer([])
-        let flamme = app.buttons["serie"].firstMatch
-        XCTAssertTrue(flamme.waitForExistence(timeout: 8))
-        flamme.tap(); sleep(1)
-        shot("f-05-flamme-eteinte")
-        app.buttons["OK"].firstMatch.tap(); sleep(1)
+        XCTAssertTrue(app.buttons["demarrer"].waitForExistence(timeout: 8))
+        shot("t-01-vierge")
         for _ in 0..<2 {
-            let rond = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'resultat-'")).firstMatch
+            let rond = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'resultat-' AND NOT (value CONTAINS 'fait')")).firstMatch
             jusqua(rond)
             rond.tap()
             let ok = app.buttons["enregistrer-resultat"]
-            XCTAssertTrue(ok.waitForExistence(timeout: 5))
-            ok.tap(); sleep(1)
+            if ok.waitForExistence(timeout: 5) { ok.tap(); sleep(1) }
         }
+        shot("t-02-faites")
+        for _ in 0..<4 { app.swipeDown() }
+        sleep(1)
+        shot("t-03-haut-en-cours")
         let fin = app.buttons["terminer"]
-        jusqua(fin, 15)
+        jusqua(fin, 18)
         fin.tap(); sleep(2)
-        shot("f-06-fin-seance")
-        app.swipeUp(); sleep(1)
-        shot("f-07-fin-seance-bas")
+        app.buttons["Terminé"].firstMatch.tap(); sleep(2)
+        for _ in 0..<8 { app.swipeDown() }
+        sleep(1)
+        shot("t-04-haut-enregistree")
+        app.swipeUp(velocity: .slow); sleep(1)
+        shot("t-05-programme-apres")
+        app.swipeUp(velocity: .slow); sleep(1)
+        shot("t-06-programme-apres")
     }
 }
