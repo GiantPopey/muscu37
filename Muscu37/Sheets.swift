@@ -339,6 +339,11 @@ struct StepFeelSheet: View {
         let b = day.blocks(target.week)
         return target.block < b.count ? b[target.block] : nil
     }
+    /// Résultat proposé, d'après les séries vraiment finies : étape arrêtée avant la fin = « En partie », ou « Non fait » sans aucune série
+    private func propose(_ x: String, _ d: Draft) -> ExRes {
+        guard let b = block, b.kind != .cardio else { return ExRes(state: "ok") }
+        return Store.partial(d.times, block: target.block, ex: store.actual(x, d), b: b) ?? ExRes(state: "skip")
+    }
 
     var body: some View {
         let fmt = block.map { P.fmt($0, upper: day.upper, week: target.week) } ?? "37"
@@ -373,12 +378,16 @@ struct StepFeelSheet: View {
                                     Text("\(nf(d.kg[x + "|" + fmt] ?? store.startKg(real, fmt) ?? 0)) kg").font(.subheadline.monospacedDigit()).foregroundStyle(T.sub)
                                 }
                             }
-                            Picker("Résultat", selection: Binding(get: { states[x] ?? "ok" }, set: { states[x] = $0 })) {
+                            let prevu = propose(x, d).state
+                            let etat = states[x] ?? prevu
+                            Picker("Résultat", selection: Binding(get: { etat }, set: { states[x] = $0 })) {
                                 Text("Tout réussi").tag("ok")
                                 Text("En partie").tag("part")
+                                if prevu == "skip" { Text("Non fait").tag("skip") }
                             }
                             .pickerStyle(.segmented)
-                            FeelChooser(feel: Binding(get: { feels[x] }, set: { feels[x] = $0 }), hints: block?.kind == .cardio ? T.cardioHints : T.feelHints)
+                            .accessibilityIdentifier("resultat-etape-\(x)")
+                            if etat != "skip" { FeelChooser(feel: Binding(get: { feels[x] }, set: { feels[x] = $0 }), hints: block?.kind == .cardio ? T.cardioHints : T.feelHints) }
                             if let b = block, b.kind == .cardio {
                                 CardioFields(data: $cardio, fractionne: b.fractionne, last: store.last(real, fmt)?.entry, foldable: true)
                             }
@@ -402,9 +411,10 @@ struct StepFeelSheet: View {
         var results: [String] = []
         for x in block?.ex ?? [] {
             let k = x + "|" + fmt
-            let s = states[x] ?? "ok"
+            let p = propose(x, dd)
+            let s = states[x] ?? p.state
             let old = dd.res[k]
-            dd.res[k] = ExRes(state: s, last: s == "part" ? (old?.last ?? [7, 6]) : nil, why: nil, feel: feels[x])
+            dd.res[k] = ExRes(state: s, last: s == "part" ? (p.last ?? old?.last ?? [7, 6]) : nil, why: nil, feel: s == "skip" ? nil : feels[x])
             if block?.kind == .cardio { cardio.copyCardio(to: &dd.res[k]!) }
             results.append(s)
         }

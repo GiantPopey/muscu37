@@ -17,6 +17,7 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 - Frise de la flamme : le rattrapage est en orange.
 - Échauffement d'une étape de Force : une montée progressive sur l'exercice, en une ligne (10 rép. à 40 %, 6 à 60 %, 3 à 80 % de ta charge), en plus des autres conseils.
 ### Corrections
+- Étape arrêtée avec « Je n'y arrive plus » : l'écran « Comment c'était ? » propose « En partie » (ou « Non fait ») d'après les séries finies, au lieu de « Tout réussi », qui pouvait faire monter la charge à tort.
 - Échauffement proposé une seule fois par partie du corps, même si une étape a été cochée à la main ou si l'échauffement a été interrompu après 3 minutes.
 - Charges d'approche de l'échauffement : elles suivent la charge changée quand le coach est réduit.
 - « Recommencer la séance » effaçait tout sans confirmation : remplacé par l'abandon restaurable.

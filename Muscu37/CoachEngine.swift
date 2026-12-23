@@ -448,7 +448,7 @@ final class CoachEngine {
     /// Toucher l'écran pendant le décompte : la série part tout de suite
     func skipLead() { if leadIn != nil { leadIn = Date() } }
 
-    /// « Je n'y arrive plus » : l'étape s'arrête, les séries restantes sont « En partie »
+    /// « Je n'y arrive plus » : l'étape s'arrête ; la fiche de fin propose le résultat d'après les séries finies
     func stopStep() {
         if let p = pauseStart { addPaused(Date().timeIntervalSince(p)) }
         pauseStart = nil

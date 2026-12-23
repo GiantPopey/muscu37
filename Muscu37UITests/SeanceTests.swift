@@ -89,6 +89,50 @@ final class SeanceUITests: XCTestCase {
         XCTAssertFalse(texte("En partie").exists, "L'étape est de nouveau à faire")
     }
 
+    /// « Je n'y arrive plus » : la fiche de fin propose « En partie » (séries finies) et « Non fait » (aucune série), sans rien toucher
+    func testArreterLEtapeNoteCeQuiEstFait() {
+        lancer(["-auto37"])
+        let basA = app.buttons["Bas A"].firstMatch
+        jusqua(basA, 3)
+        basA.tap()
+        let coach = app.buttons["coach-2"]
+        jusqua(coach)
+        coach.tap()
+        let passer = app.buttons["etalonnage-passer"], fini = app.buttons["serie-finie"]
+        XCTAssertTrue(passer.waitForExistence(timeout: 8))
+        passer.tap()
+        XCTAssertTrue(un("decompte-depart").waitForExistence(timeout: 4))
+        un("decompte-depart").tap()
+        XCTAssertTrue(fini.waitForExistence(timeout: 5))
+        fini.tap()
+        XCTAssertTrue(un("changement-cote").waitForExistence(timeout: 5))
+        un("changement-cote").tap()
+        XCTAssertTrue(fini.waitForExistence(timeout: 5))
+        fini.tap()
+        XCTAssertTrue(app.buttons["passer"].waitForExistence(timeout: 5))
+        app.buttons["passer"].tap()
+        if passer.waitForExistence(timeout: 2) { passer.tap() }
+        let stop = app.buttons["je-n-y-arrive-plus"]
+        XCTAssertTrue(stop.waitForExistence(timeout: 5))
+        stop.tap()
+        let arreter = app.alerts.buttons["Arrêter l'étape"]
+        XCTAssertTrue(arreter.waitForExistence(timeout: 5))
+        arreter.tap()
+        let continuer = app.buttons["continuer-ressenti"]
+        XCTAssertTrue(continuer.waitForExistence(timeout: 6))
+        XCTAssertTrue(app.buttons["En partie"].firstMatch.isSelected, "Une série finie : « En partie »")
+        shot("arreter-01-fiche")
+        jusqua(app.buttons["Non fait"].firstMatch, 4)
+        XCTAssertTrue(app.buttons["Non fait"].firstMatch.isSelected, "Aucune série : « Non fait »")
+        shot("arreter-02-non-fait")
+        continuer.tap()
+        XCTAssertTrue(continuer.waitForNonExistence(timeout: 5))
+        sleep(1)
+        jusqua(coach, 6)
+        XCTAssertTrue(texte("En partie").waitForExistence(timeout: 5))
+        shot("arreter-03-etape")
+    }
+
     /// Coach réduit : la carte « Séance en cours » est là ; abandonner demande confirmation ; « Restaurer » remet tout
     func testAbandonnerPuisRestaurer() {
         lancer()
