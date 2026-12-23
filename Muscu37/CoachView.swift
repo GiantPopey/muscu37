@@ -45,11 +45,11 @@ struct CoachView: View {
                     // Navigation entre les séries : barre en segments juste en dessous et glisser à gauche ou à droite
                     let teinte = engine.hot ? Color.white : T.sub, compte = engine.compte
                     VStack(spacing: 2) {
-                        HStack(spacing: 6) {
+                        HStack(spacing: has37 ? 5 : 6) {
                             Text(engine.free ? String(localized: "Minuteur") : (engine.inWarmup ? String(localized: "Échauffement") : String(localized: "Étape \(engine.blockIndex + 1)")))
                                 .sectionLabel(teinte)
                                 .lineLimit(1).minimumScaleFactor(0.5).allowsTightening(true)
-                            if compte != nil { chrono(teinte) }
+                            if compte != nil { chrono(teinte, icone: !has37) }
                         }
                         // Séries finies de l'étape, sans les repos
                         if let compte {
@@ -209,8 +209,9 @@ struct CoachView: View {
         .modifier(FinDuCoach(ouvert: $showEnd))
     }
 
-    private func chrono(_ teinte: Color) -> some View {
-        SessionClock(dayId: engine.dayId, week: engine.week, tint: teinte).lineLimit(1).fixedSize()
+    /// Avec « Auto », la place manque : le temps sans son icône, pour garder « Étape 3 » en entier
+    private func chrono(_ teinte: Color, icone: Bool = true) -> some View {
+        SessionClock(dayId: engine.dayId, week: engine.week, tint: teinte, icone: icone).lineLimit(1).fixedSize()
     }
 
     /// « Ensuite : Tirage horizontal », puis la charge à préparer pendant le repos, la série et le côté
@@ -628,12 +629,16 @@ struct SessionClock: View {
     let dayId: String
     let week: String
     var tint = T.sub
+    var icone = true
     var body: some View {
         if let start = store.draft(dayId, week).started {
             // Sans l'inactivité (séance restaurée plus tard)
             let coupe = store.draft(dayId, week).coupures.reduce(0) { $0 + $1.duree }
             TimelineView(.periodic(from: .now, by: 1)) { tl in
-                Label(hms(tl.date.timeIntervalSince(start) - coupe), systemImage: "stopwatch")
+                HStack(spacing: 5) {
+                    if icone { Image(systemName: "stopwatch") }
+                    Text(hms(tl.date.timeIntervalSince(start) - coupe))
+                }
                     .font(.caption.weight(.semibold).monospacedDigit()).foregroundStyle(tint)
             }
         }

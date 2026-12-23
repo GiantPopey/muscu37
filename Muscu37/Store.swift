@@ -489,7 +489,7 @@ final class Store {
             // Captures des écrans rares : retour après une pause, séance continuée sans l'appli, charges à revoir
             if args.contains("-retour") { data.logs = Array(Store.seancesDeTest(jours: 30).prefix(6)) }
             if args.contains("-charges") || args.contains("-rattrapage") {
-                let b = P.defaultDays[0].blocks("A")[0], f = P.fmt(b, upper: true, week: "A"), t = Date().addingTimeInterval(-3600)
+                let b = P.defaultDays[0].plan[0], f = P.fmt(b, upper: true, week: "A"), t = Date().addingTimeInterval(-3600)
                 data.cycleWeek = "A"
                 if args.contains("-charges") {
                     data.logs = [LogItem(id: "test-charges", date: D.string(t.addingTimeInterval(-2 * 86_400)), day: "sam", week: "B",

@@ -1004,7 +1004,7 @@
 "1 réussi" = "1 completed";
 "%lld réussis" = "%lld completed";
 "Oui, garder mes %lld min" = "Yes, keep my %lld min";
-"%lld min de vélo faites sur %lld. La séance continue dans les deux cas." = "%lld min of cycling done out of %lld. The workout continues either way.";
+"%lld min de vélo sur %lld. La séance continue dans les deux cas." = "%lld min of cycling out of %lld. The workout continues either way.";
 "sans les pauses" = "without pauses";
 "Étape %lld arrêtée" = "Step %lld stopped";
 "Continuer la séance" = "Continue the workout";

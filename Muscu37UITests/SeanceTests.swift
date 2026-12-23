@@ -4,12 +4,12 @@ import XCTest
 final class SeanceUITests: XCTestCase {
     private var app: XCUIApplication!
 
-    private func lancer(_ extra: [String] = []) {
+    private func lancer(_ extra: [String] = [], attendre: String = "demarrer") {
         continueAfterFailure = false
         app = XCUIApplication()
         app.launchArguments = ["-uitest", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"] + extra
         app.launch()
-        XCTAssertTrue(app.buttons["demarrer"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons[attendre].waitForExistence(timeout: 10))
     }
     private func shot(_ name: String) {
         let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
@@ -149,6 +149,8 @@ final class SeanceUITests: XCTestCase {
         // Mini-barre glissée vers la gauche : « Arrêter » demande quoi terminer, rien n'est enregistré sans réponse
         let mini = app.buttons["mini-coach"], bord = mini.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5))
         bord.press(forDuration: 0.05, thenDragTo: bord.withOffset(CGVector(dx: -110, dy: 0)))
+        sleep(1)
+        shot("abandon-01a-glissee")
         app.buttons["arreter-seance"].tap()
         XCTAssertTrue(app.buttons["Abandonner l'étape"].firstMatch.waitForExistence(timeout: 5))
         shot("abandon-01b-arreter")
@@ -268,10 +270,11 @@ final class SeanceUITests: XCTestCase {
         XCTAssertTrue(app.buttons["fait"].waitForExistence(timeout: 8))
         app.buttons["fait"].tap()
         app.buttons["fermer-coach"].tap()
-        let basA = app.buttons["Bas A"].firstMatch
+        // Haut B : toutes les charges de sa 1re étape sont connues
+        let autre = app.buttons["Haut B"].firstMatch
         XCTAssertTrue(app.buttons["reprendre"].waitForExistence(timeout: 6))
-        jusqua(basA, 3)
-        basA.tap()
+        jusqua(autre, 3)
+        autre.tap()
         enHaut()
         app.buttons["demarrer"].tap()
         let abandonner = app.buttons["L'abandonner (restaurable 24 h)"].firstMatch
@@ -279,14 +282,14 @@ final class SeanceUITests: XCTestCase {
         XCTAssertTrue(texte("Haut A est en cours").exists)
         shot("conflit-01-question")
         abandonner.tap()
-        XCTAssertTrue(app.buttons["terminer-coach"].waitForExistence(timeout: 8), "Bas A démarre")
+        XCTAssertTrue(app.buttons["terminer-coach"].waitForExistence(timeout: 8), "Haut B démarre")
         app.buttons["fermer-coach"].tap()
         XCTAssertTrue(app.buttons["restaurer-seance"].waitForExistence(timeout: 6), "Haut A est restaurable")
     }
 
     /// Écrans rares : séance continuée sans l'appli (cocher puis continuer), retour après une pause, charges à revoir
     func testSeanceContinueeSansLAppli() {
-        lancer(["-rattrapage"])
+        lancer(["-rattrapage"], attendre: "rattrapage-continuer")
         let continuer = app.buttons["rattrapage-continuer"], etape = app.switches["rattrapage-1"]
         XCTAssertTrue(etape.waitForExistence(timeout: 8))
         etape.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()

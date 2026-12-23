@@ -20,7 +20,7 @@ struct FinDuCoach: ViewModifier {
                 Button("Non, effacer l'étape", role: .destructive) { engine.abandonnerEtape(garder: false) }
                 Button("Annuler", role: .cancel) {}
             } message: {
-                Text(velo > 0 ? String(localized: "\(velo) min de vélo faites sur \(engine.minutesPrevues). La séance continue dans les deux cas.")
+                Text(velo > 0 ? String(localized: "\(velo) min de vélo sur \(engine.minutesPrevues). La séance continue dans les deux cas.")
                      : engine.seriesFinies == 1 ? L("1 série faite. La séance continue dans les deux cas.")
                      : String(localized: "\(engine.seriesFinies) séries faites. La séance continue dans les deux cas."))
             }
@@ -98,7 +98,7 @@ struct MiniCoachBar: View {
             .accessibilityIdentifier("mini-coach")
             .offset(x: offset)
             .simultaneousGesture(
-                DragGesture(minimumDistance: 14)
+                DragGesture(minimumDistance: 14, coordinateSpace: .global)   // la barre suit le doigt : mesurer dans son repère la faisait revenir
                     .onChanged { v in
                         guard abs(v.translation.width) > abs(v.translation.height) else { return }
                         if startOffset == nil { startOffset = offset }
@@ -337,10 +337,10 @@ struct SessionSummarySheet: View {
     private func stat(_ v: String, _ l: String) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(v).font(T.display(26)).foregroundStyle(T.ink).monospacedDigit()
-            Text(l).font(.caption2.weight(.bold)).textCase(.uppercase).foregroundStyle(T.sub).lineLimit(1).minimumScaleFactor(0.7)
+            Text(l).font(.system(size: 10, weight: .bold)).textCase(.uppercase).foregroundStyle(T.sub).lineLimit(1).minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12).card()
+        .padding(.vertical, 12).padding(.horizontal, 10).card()
     }
 
     private func timingRow(_ t: BlockTiming, day: Day) -> some View {
@@ -505,14 +505,14 @@ struct ReturnSheet: View {
                 Label("Charges baissées pour aujourd'hui. Tu peux toujours les modifier.", systemImage: "checkmark.circle.fill")
                     .font(.subheadline.bold()).foregroundStyle(T.ok)
             } else if !advices.isEmpty {
-                HStack(spacing: 8) {
-                    Button("Garder mes charges") { applied = false; dismiss() }.buttonStyle(SecondaryButton())
+                VStack(spacing: 8) {
                     Button("Appliquer le conseil") {
                         store.applyDetrain(advices, day: day.id, week: week, days: days)
                         applied = true
                         Haptics.success()
                     }
                     .buttonStyle(PrimaryButton())
+                    Button("Garder mes charges") { applied = false; dismiss() }.buttonStyle(SecondaryButton())
                 }
             }
             Text("Basé sur les études sur l'arrêt de l'entraînement : presque aucune perte les 3-4 premières semaines, puis environ 2 % par semaine.")
