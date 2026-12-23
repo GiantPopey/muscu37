@@ -259,7 +259,8 @@ extension Store {
     /// Charge proposée par défaut : la dernière notée (exercice non sauté), sinon la charge de départ.
     /// Après une longue pause, remonte vers l'ancienne charge par paliers (le ressenti peut accélérer ou freiner).
     func startKg(_ ex: String, _ fmt: String) -> Double? {
-        guard let l = last(ex, fmt) else { return P.defaults[ex] }
+        // 0 kg : charge jamais notée, pas une vraie charge
+        guard let l = last(ex, fmt), l.entry.kg > 0 else { return P.defaults[ex] }
         let kg = l.entry.kg
         guard let r = data.ramps[ex + "|" + fmt], kg < r.target, l.date >= r.since else { return kg }
         if l.entry.feel == 0 { return r.target }

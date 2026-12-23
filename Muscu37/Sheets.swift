@@ -575,7 +575,7 @@ struct CatchUpSheet: View {
                                     HStack {
                                         Text(P.name(store.actual(x, draft))).font(.caption).foregroundStyle(T.sub)
                                         Spacer()
-                                        TextField("kg", value: Binding(get: { kg[x + "|" + f] ?? 0 }, set: { kg[x + "|" + f] = Store.clampKg($0) }),
+                                        TextField("kg", value: Binding<Double?>(get: { kg[x + "|" + f] }, set: { kg[x + "|" + f] = $0.flatMap { Store.clampKg($0) } }),
                                                   format: .number.precision(.fractionLength(0...1)))
                                             .keyboardType(.decimalPad)
                                             .multilineTextAlignment(.trailing)
@@ -612,7 +612,7 @@ struct CatchUpSheet: View {
                     let f = P.fmt(blocks[i], upper: d.upper, week: c.week)
                     for x in blocks[i].ex {
                         let k = x + "|" + f
-                        kg[k] = draft.kg[k] ?? store.startKg(store.actual(x, draft), f) ?? 0
+                        kg[k] = draft.kg[k] ?? store.startKg(store.actual(x, draft), f)
                     }
                 }
             }

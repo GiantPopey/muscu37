@@ -135,6 +135,12 @@ final class SeanceTests: XCTestCase {
         XCTAssertEqual(s.placeSuivante(day: P.day("lun"), week: "A", block: 0), 2)
     }
 
+    /// Charge inconnue notée 0 : elle ne devient pas la charge proposée la fois suivante
+    func testChargeInconnueNonReprise() {
+        s.data.logs = [LogItem(id: "x", date: "2026-12-01", day: "lun", week: "A", entries: [Entry(ex: "facePull", fmt: "cl", kg: 0, ok: true, step: 4, res: "ok")])]
+        XCTAssertEqual(s.startKg("facePull", "cl"), P.defaults["facePull"])
+    }
+
     /// Vélo abandonné : les minutes pédalées sont gardées, en partie
     func testVeloGardeEnPartie() {
         let day = P.day("lun"), i = day.blocks("A").firstIndex { $0.kind == .cardio }!, b = day.blocks("A")[i], t = Date()
