@@ -33,7 +33,7 @@ Le second Claude sert : le dire à Yen à chaque fois, avec ses tokens et leur p
 Moins de robot (validées le 2026-12-24)
 14. Un parcours du robot par usage important (15 à 20) ; le reste devient un test de logique. Aucun parcours retiré sans test qui le remplace, et liste montrée à Yen avant.
 15. Tests par image : l'écran est affiché seul et comparé à l'image validée (titre coupé, bouton caché).
-16. Pendant le codage, table « fichier modifié → tests à lancer ». Le test global reste complet au « Build ».
+16. Pendant le codage, table « fichier modifié → tests à lancer » : `python3 scripts/outils/tests_a_lancer.py` donne la liste pour `inputs[seuls]`. Un fichier = un sujet, 400 lignes au plus (contrôlé à chaque commit). Le test global reste complet au « Build ».
 17. Un test signalé « instable » deux fois est réparé ou remplacé avant la version suivante.
 18. Lots de 10 points au plus.
 Ordre : réduire le robot d'abord, puis 1 ou 2 Mac (au lieu de 4). Adhésion Apple à 99 $ : en reparler après 3 versions.
@@ -42,7 +42,8 @@ Leçons des 11 lancements rouges de la 2.14 (6 = robot imprécis, 3 = vrai défa
 - Toucher, faire défiler, écrire : jamais à la main dans un test. Do instead: fonctions communes (élément entier et au-dessus des boutons fixes et de la barre d'onglets, clavier ouvert, valeur relue après saisie). À écrire avec la règle 14.
 - Même test rouge 3 fois de suite (créer un exercice, charge d'approche) : corrigé à l'aveugle. Do instead: après 2 échecs, regarder la vidéo ou la capture avant toute correction.
 - Texte attendu en dur dans un test de logique : le Mac de test est en anglais. Do instead: comparer des nombres, ou `L("…")`.
-- `body` trop long : la compilation abandonne. Do instead: découper en fonctions ; contrôle automatique à écrire avec la règle 14.
+- Expression trop complexe dans un `body` : la compilation abandonne (ce n'est pas la taille du fichier). Do instead: découper en fonctions ; la CI liste les pages à plus d'une seconde de compilation (`lents.txt`), à découper avant l'échec.
+- Découpage de fichiers : déplacer sans réécrire, puis `python3 scripts/outils/verifier_deplacement.py` (mêmes lignes avant et après).
 - Attente de 3 s trop courte sur un Mac lent. Do instead: 8 s au moins.
 Suivi : chaque minute jusqu'à ce qu'un Mac soit alloué, puis toutes les 5 min ; écrire à Yen dès qu'un Mac est alloué ou qu'une demande est annulée.
 Commit de documents seuls après le test global : le contrôle sauté ne s'appelle plus « tests » et main refuse la fusion ; toujours code et documents dans le même envoi, jusqu'à la refonte (un job « tests » final sur Linux qui résume les parts).
