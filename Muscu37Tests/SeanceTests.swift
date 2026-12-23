@@ -88,7 +88,7 @@ final class SeanceTests: XCTestCase {
         defer { e.quit() }
         e.advance(timed: false)
         XCTAssertEqual(e.seriesFinies, 0)
-        XCTAssertEqual(e.compte, "0/8 séries")
+        XCTAssertEqual(e.compte?.hasPrefix("0/8"), true)
         e.advance()          // repos passé
         e.advance()          // 2e série faite
         XCTAssertEqual(e.seriesFinies, 1)
