@@ -207,6 +207,8 @@ final class SeanceUITests: XCTestCase {
         jusqua(creer, 20)
         creer.tap()
         let nom = app.textFields["nouvel-exercice-nom"]
+        // Juste après un défilement, le premier toucher peut seulement arrêter la page
+        if !nom.waitForExistence(timeout: 4) { creer.tap() }
         XCTAssertTrue(nom.waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["nouvel-exercice-creer"].isEnabled, "Il faut un nom")
         nom.tap()

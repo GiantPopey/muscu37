@@ -256,9 +256,10 @@ final class EchauffementTests: XCTestCase {
         while !kg.isHittable && n < 6 { app.swipeUp(velocity: .slow); n += 1 }
         kg.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
-        // Au bout du champ : le curseur se place après le nombre, et la touche « effacer » l'enlève
-        kg.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)).tap()
-        kg.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 5) + "50")
+        // Double toucher : le nombre est sélectionné, la saisie le remplace
+        kg.doubleTap()
+        kg.typeText("50")
+        shot("echauffement-04b-saisie")
         app.buttons["OK"].firstMatch.tap()
         XCTAssertEqual(kg.value as? String, "50")
         app.buttons["mini-coach"].tap()
