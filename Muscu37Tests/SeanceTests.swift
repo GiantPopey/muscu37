@@ -18,8 +18,8 @@ final class SeanceTests: XCTestCase {
         s.save()
     }
 
-    private func marque(_ b: Int, _ x: String, _ l: String, _ fin: Date?) -> TimeMark {
-        TimeMark(b: b, x: x, l: l, w: true, warm: false, s: (fin ?? Date()).addingTimeInterval(-30), e: fin)
+    private func marque(_ b: Int, _ x: String, _ l: String, _ fin: Date?, _ i: Int? = nil) -> TimeMark {
+        TimeMark(b: b, x: x, l: l, w: true, warm: false, s: (fin ?? Date()).addingTimeInterval(-30), e: fin, i: i)
     }
     /// Première étape 3/7 de Haut A
     private func etape37() -> (i: Int, b: Block) {
@@ -69,7 +69,7 @@ final class SeanceTests: XCTestCase {
         let now = Date()
         var d = Draft()
         d.started = now
-        d.times = [marque(i, b.ex[0], "3 a", now), marque(i, b.ex[0], "4 a", now), marque(i, b.ex[0], "5 a", nil)]
+        d.times = [marque(i, b.ex[0], "3 a", now, 0), marque(i, b.ex[0], "4 a", now, 2), marque(i, b.ex[0], "5 a", nil, 4)]
         s.setDraft(d, "lun", "A")
         s.garderEtape(day: "lun", week: "A", block: i)
         d = s.draft("lun", "A")
@@ -79,6 +79,51 @@ final class SeanceTests: XCTestCase {
         let at = s.reprendreEtape(day: P.day("lun"), week: "A", block: i)
         XCTAssertEqual(P.steps(b, fmt: "37")[at].reps, 5)
         XCTAssertTrue(s.draft("lun", "A").res.isEmpty)
+    }
+
+    /// Bord droit : la série sautée ne compte pas ; une série finie le reste en revenant en arrière, et compte une fois si on la refait
+    func testSerieSauteePasComptee() {
+        let e = CoachEngine.shared
+        e.start(day: "lun", week: "A", block: 0, warm: false)
+        defer { e.quit() }
+        e.advance(timed: false)
+        XCTAssertEqual(e.seriesFinies, 0)
+        XCTAssertEqual(e.compte, "0/8 séries")
+        e.advance()          // repos passé
+        e.advance()          // 2e série faite
+        XCTAssertEqual(e.seriesFinies, 1)
+        XCTAssertEqual(e.faites, [2])
+        e.jump(to: 2)
+        XCTAssertEqual(e.seriesFinies, 1)
+        e.advance()
+        XCTAssertEqual(e.seriesFinies, 1)
+        let b = P.day("lun").blocks("A")[0]
+        XCTAssertEqual(Store.partial(s.draft("lun", "A").times, block: 0, ex: b.ex[1], b: b)?.last, [1])
+        XCTAssertNil(Store.partial(s.draft("lun", "A").times, block: 0, ex: b.ex[0], b: b))
+    }
+
+    /// 3/7 avec la série de 5 sautée : « En partie », jamais « Tout réussi »
+    func testCycleAvecUneSerieSautee() {
+        let n = Date(), b = Block(kind: .k37, ex: ["rowing"])
+        let l = [3, 4, 6, 7, 3, 4, 5, 6, 7].map { marque(0, "rowing", "\($0) répétitions", n) }
+        XCTAssertEqual(Store.partial(l, block: 0, ex: "rowing", b: b), ExRes(state: "part", last: [6, 7]))
+        // Refaite après coup : elle reprend sa place
+        let places = [3, 4, 6, 7, 3, 4, 5, 6, 7].enumerated().map { k, r in marque(0, "rowing", "\(r) répétitions", n, k < 2 ? k * 2 : (k + 1) * 2) }
+        XCTAssertEqual(Store.partial(places + [marque(0, "rowing", "5 répétitions", n, 4)], block: 0, ex: "rowing", b: b)?.state, "ok")
+    }
+
+    /// Vélo abandonné : les minutes pédalées sont gardées, en partie
+    func testVeloGardeEnPartie() {
+        let day = P.day("lun"), i = day.blocks("A").firstIndex { $0.kind == .cardio }!, b = day.blocks("A")[i], t = Date()
+        var d = Draft()
+        d.started = t
+        d.times = [TimeMark(b: i, x: b.ex[0], l: "", w: false, warm: false, s: t.addingTimeInterval(-12 * 60), e: t)]
+        s.setDraft(d, "lun", "A")
+        s.garderEtape(day: "lun", week: "A", block: i)
+        let r = s.draft("lun", "A").res[b.ex[0] + "|" + P.fmt(b, upper: true, week: "A")]
+        XCTAssertEqual(r?.state, "part")
+        XCTAssertEqual(r?.mins, 12)
+        XCTAssertEqual(s.draft("lun", "A").gardees, [i])
     }
 
     /// Une partie du corps ne s'échauffe qu'une fois : étape faite ou cochée, ou échauffement interrompu après 3 min

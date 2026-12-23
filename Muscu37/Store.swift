@@ -116,6 +116,8 @@ struct TimeMark: Codable, Hashable {
     var warm: Bool
     var s: Date
     var e: Date?
+    /// Place de la série dans l'étape (sans l'échauffement) : une série refaite compte une fois, une série sautée jamais
+    var i: Int? = nil
 }
 
 /// Temps d'inactivité pendant une séance (app fermée, séance abandonnée puis restaurée) : ni durée, ni calories
@@ -483,6 +485,21 @@ final class Store {
             if ProcessInfo.processInfo.arguments.contains("-velo") {
                 data.program = P.defaultDays.map { var d = $0; d.plan = [P.cardio(fractionne: true)]; return d }
                 data.cardioAjoute = true
+            }
+            // Captures des écrans rares : retour après une pause, séance continuée sans l'appli, charges à revoir
+            if args.contains("-retour") { data.logs = Array(Store.seancesDeTest(jours: 30).prefix(6)) }
+            if args.contains("-charges") || args.contains("-rattrapage") {
+                let b = P.defaultDays[0].blocks("A")[0], f = P.fmt(b, upper: true, week: "A"), t = Date().addingTimeInterval(-3600)
+                data.cycleWeek = "A"
+                if args.contains("-charges") {
+                    data.logs = [LogItem(id: "test-charges", date: D.string(t.addingTimeInterval(-2 * 86_400)), day: "sam", week: "B",
+                                         entries: b.ex.map { Entry(ex: $0, fmt: f, kg: 40, ok: true, step: 0, res: "ok", feel: 0) })]
+                } else {
+                    var d = Draft()
+                    d.started = t; d.touche = t
+                    for x in b.ex { d.res[x + "|" + f] = ExRes(state: "ok") }
+                    data.drafts[Store.today() + "lunA"] = d
+                }
             }
             save()
         } else {

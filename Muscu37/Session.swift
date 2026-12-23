@@ -1,5 +1,32 @@
 import SwiftUI
 
+/// Bouton « Fin » du coach et « Arrêter » de la mini-barre : l'étape seulement, ou toute la séance. Toucher à côté : l'étape continue
+struct FinDuCoach: ViewModifier {
+    @Binding var ouvert: Bool
+    @State private var garder = false
+    @State private var engine = CoachEngine.shared
+
+    func body(content: Content) -> some View {
+        let velo = engine.minutesVelo
+        content
+            .confirmationDialog("Que veux-tu terminer ?", isPresented: $ouvert, titleVisibility: .visible) {
+                Button("Abandonner l'étape") {
+                    if engine.seriesFinies > 0 || engine.minutesVelo > 0 { garder = true } else { engine.abandonnerEtape(garder: false) }
+                }
+                Button("Terminer et enregistrer la séance") { engine.finishSession() }
+            }
+            .alert(String(localized: "Enregistrer l'étape \(engine.blockIndex + 1) ?"), isPresented: $garder) {
+                Button(velo > 0 ? String(localized: "Oui, garder mes \(velo) min") : L("Oui, garder les séries faites")) { engine.abandonnerEtape(garder: true) }
+                Button("Non, effacer l'étape", role: .destructive) { engine.abandonnerEtape(garder: false) }
+                Button("Annuler", role: .cancel) {}
+            } message: {
+                Text(velo > 0 ? String(localized: "\(velo) min de vélo faites sur \(engine.minutesPrevues). La séance continue dans les deux cas.")
+                     : engine.seriesFinies == 1 ? L("1 série faite. La séance continue dans les deux cas.")
+                     : String(localized: "\(engine.seriesFinies) séries faites. La séance continue dans les deux cas."))
+            }
+    }
+}
+
 // MARK: Mini-barre du coach réduit (façon lecteur Apple Music)
 
 struct MiniCoachBar: View {
@@ -7,11 +34,12 @@ struct MiniCoachBar: View {
     /// Glisser vers la gauche, comme dans Messages : le bouton « Arrêter » apparaît derrière la barre
     @State private var offset: CGFloat = 0
     @State private var startOffset: CGFloat?
+    @State private var fin = false
     private let reveal: CGFloat = 96
 
     var body: some View {
         ZStack(alignment: .trailing) {
-            // Arrêter garde ce qui est fait (les séries terminées sont enregistrées)
+            // Arrêter pose la même question que « Fin » dans le coach
             Button { stop() } label: {
                 VStack(spacing: 2) {
                     Image(systemName: "stop.fill").font(.headline)
@@ -46,7 +74,7 @@ struct MiniCoachBar: View {
                     Spacer(minLength: 6)
                     if engine.isRest {
                         TimelineView(.periodic(from: .now, by: 0.5)) { tl in
-                            Text(mmss(engine.remaining(tl.date))).font(.title3.weight(.bold).monospacedDigit()).foregroundStyle(T.ink)
+                            Text(mmss(engine.chrono(tl.date))).font(.title3.weight(.bold).monospacedDigit()).foregroundStyle(T.ink)
                         }
                         Button { engine.togglePause() } label: {
                             Image(systemName: engine.isPaused ? "play.fill" : "pause.fill").font(.headline)
@@ -85,12 +113,13 @@ struct MiniCoachBar: View {
         }
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityAction(named: Text("Arrêter la séance")) { stop() }
+        .modifier(FinDuCoach(ouvert: $fin))
     }
 
     private func stop() {
-        Haptics.success()
+        Haptics.tap()
         withAnimation(.snappy) { offset = 0 }
-        if engine.free { engine.quit() } else { engine.finishSession() }
+        if engine.free { engine.quit() } else { fin = true }
     }
 }
 
@@ -248,8 +277,9 @@ struct SessionSummarySheet: View {
                     Text("\(day.titleL) · \(D.label(log.date))").font(.title.weight(.heavy))
                     HStack(spacing: 10) {
                         stat(log.duree.map { hms($0) } ?? "—", String(localized: "durée totale"))
-                        stat(log.active.map { hms($0) } ?? "—", String(localized: "temps actif"))
-                        stat("\(log.entries.filter { $0.result != "skip" }.count)", String(localized: "exercices"))
+                        stat(log.active.map { hms($0) } ?? "—", String(localized: "sans les pauses"))
+                        let n = log.entries.filter { $0.result != "skip" }.count
+                        stat("\(n)", n == 1 ? L("exercice") : String(localized: "exercices"))
                     }
                     FlammeNote(log: log)
                     // Muscles réellement travaillés, et ceux prévus mais pas faits
@@ -307,7 +337,7 @@ struct SessionSummarySheet: View {
     private func stat(_ v: String, _ l: String) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(v).font(T.display(26)).foregroundStyle(T.ink).monospacedDigit()
-            Text(l).font(.caption2.weight(.bold)).textCase(.uppercase).foregroundStyle(T.sub)
+            Text(l).font(.caption2.weight(.bold)).textCase(.uppercase).foregroundStyle(T.sub).lineLimit(1).minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12).card()

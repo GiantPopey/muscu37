@@ -57,11 +57,14 @@ private struct Buttons: View {
                     Label(s.paused == nil ? String(localized: "Pause") : String(localized: "Reprendre"), systemImage: s.paused == nil ? "pause.fill" : "play.fill")
                         .frame(maxWidth: .infinity)
                 }
-                Button(intent: CoachPlusIntent()) {
-                    Text("+15 s").frame(maxWidth: .infinity)
+                // Échauffement : un chrono qui monte n'a pas de « +15 s », et « Fait » le termine, comme dans le coach
+                if s.up != true {
+                    Button(intent: CoachPlusIntent()) {
+                        Text("+15 s").frame(maxWidth: .infinity)
+                    }
                 }
                 Button(intent: CoachSkipIntent()) {
-                    Label("Passer", systemImage: "forward.fill").frame(maxWidth: .infinity)
+                    Label(s.up == true ? String(localized: "Fait") : String(localized: "Passer"), systemImage: s.up == true ? "checkmark" : "forward.fill").frame(maxWidth: .infinity)
                 }
             }
             .font(.subheadline.bold())

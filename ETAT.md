@@ -18,7 +18,7 @@ Mis à jour le 22/12/2026. À relire au début de chaque session de travail, et 
 - Vitrine du README (6 captures du robot) et modèles GitHub « Signaler un bug » / « Proposer une idée » (20/12).
 - 2.13 (codée le 22/12, branche feat/flamme-glissante) : flamme sur 7 jours glissants (danger 2 jours, rattrapage une fois sur 14 jours, glaçon 5 jours un seul par arrêt, pauses), écran de la flamme refait, flocons, fin de séance expliquée, table des niveaux C, export des glaçons/décharges/remontées.
 - 2.13.1 : retirer un exercice ajouté pour aujourd'hui seulement ne propose plus « Dans le programme ».
-- 2.14 (codée le 22/12, branche feat/seance-restaurable, publication au « Build ») : compte à rebours, côtés gauche/droite et repos, « Fin » d'une étape, abandon restaurable 24 h, inactivité déduite, séance finie affichée 24 h, import par fichier ou « Coller », glaçon au rang, rattrapage orange.
+- 2.14 (codée le 22/12, branche feat/seance-restaurable, publication au « Build ») : compte à rebours, côtés gauche/droite et repos, « Fin » d'une étape, abandon restaurable 24 h, inactivité déduite, séance finie affichée 24 h, import par fichier ou « Coller », glaçon au rang, rattrapage orange ; revue des boutons et des pages du 23/12 (30 points validés sur maquettes : séries comptées sans les repos, série sautée jamais comptée, confirmations, Progrès réordonné).
 - Détail : CHANGELOG.md.
 
 ## Prochain lot (décidé le 18/12)

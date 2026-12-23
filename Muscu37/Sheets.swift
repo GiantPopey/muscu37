@@ -58,7 +58,7 @@ struct ResultSheet: View {
                     }
                     option("ok", isCardio ? L("Fait") : L("Toutes les séries réussies"), isCardio ? L("Jusqu'au bout") : fmt == "37" ? L("3-4-5-6-7 sur les 2 cycles") : L("Toutes les séries prévues"))
                     option("part", L("En partie"), isCardio ? L("Arrêté avant la fin : note tes minutes") : L("Tu indiques où tu t'es arrêté"))
-                    option("skip", L("Pas fait aujourd'hui"), L("L'étape reste enregistrable, la charge ne change pas"))
+                    option("skip", L("Non fait"), L("L'étape reste enregistrable, la charge ne change pas"))
 
                     if state == "part" && !isCardio { partial }
                     if state == "skip" { reasons }
@@ -341,7 +341,15 @@ struct StepFeelSheet: View {
     }
     /// Résultat proposé, d'après les séries vraiment finies : étape arrêtée avant la fin = « En partie », ou « Non fait » sans aucune série
     private func propose(_ x: String, _ d: Draft) -> ExRes {
-        guard let b = block, b.kind != .cardio else { return ExRes(state: "ok") }
+        guard let b = block else { return ExRes(state: "ok") }
+        if b.kind == .cardio {
+            // Vélo arrêté avant la fin : les minutes pédalées
+            let m = Store.minutesVelo(d.times, block: target.block)
+            if m >= Int(P.minutes(b)) { return ExRes(state: "ok") }
+            var r = ExRes(state: m > 0 ? "part" : "skip")
+            r.mins = m > 0 ? m : nil
+            return r
+        }
         return Store.partial(d.times, block: target.block, ex: store.actual(x, d), b: b) ?? ExRes(state: "skip")
     }
 
@@ -351,7 +359,9 @@ struct StepFeelSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    Text("Étape \(target.block + 1) terminée").sectionLabel()
+                    let arretee = (block?.ex ?? []).contains { propose($0, d).state != "ok" }
+                    Text(arretee ? String(localized: "Étape \(target.block + 1) arrêtée") : String(localized: "Étape \(target.block + 1) terminée")).sectionLabel()
+                        .accessibilityIdentifier("etape-finie")
                     Text("Comment c'était ?").font(.largeTitle.weight(.heavy))
                     Text(block?.kind == .cardio ? L("Pense à ton souffle sur l'ensemble du vélo.") : L("Pense à la dernière série, la plus dure."))
                         .font(.subheadline).foregroundStyle(T.sub)
@@ -388,8 +398,10 @@ struct StepFeelSheet: View {
                             .pickerStyle(.segmented)
                             .accessibilityIdentifier("resultat-etape-\(x)")
                             if etat != "skip" { FeelChooser(feel: Binding(get: { feels[x] }, set: { feels[x] = $0 }), hints: block?.kind == .cardio ? T.cardioHints : T.feelHints) }
-                            if let b = block, b.kind == .cardio {
-                                CardioFields(data: $cardio, fractionne: b.fractionne, last: store.last(real, fmt)?.entry, foldable: true)
+                            if let b = block, b.kind == .cardio, etat != "skip" {
+                                CardioFields(data: $cardio, fractionne: b.fractionne, last: store.last(real, fmt)?.entry, foldable: true,
+                                             arrete: etat == "part" ? Int(P.minutes(b)) : nil)
+                                    .onAppear { if cardio.mins == nil { cardio.mins = propose(x, d).mins } }
                             }
                         }
                     }
@@ -415,7 +427,12 @@ struct StepFeelSheet: View {
             let s = states[x] ?? p.state
             let old = dd.res[k]
             dd.res[k] = ExRes(state: s, last: s == "part" ? (p.last ?? old?.last ?? [7, 6]) : nil, why: nil, feel: s == "skip" ? nil : feels[x])
-            if block?.kind == .cardio { cardio.copyCardio(to: &dd.res[k]!) }
+            if block?.kind == .cardio && s != "skip" {
+                // « Tout réussi » : la durée prévue
+                var c = cardio
+                if s == "ok" { c.mins = nil }
+                c.copyCardio(to: &dd.res[k]!)
+            }
             results.append(s)
         }
         var xp = 0
@@ -578,19 +595,22 @@ struct CatchUpSheet: View {
                     }
                 }
                 Section {
-                    Button(busy ? L("Enregistrement…") : L("Enregistrer la séance")) { save() }
-                        .font(.headline)
-                        .disabled(!fits || busy)
-                        .accessibilityIdentifier("rattrapage-enregistrer")
-                    Button("Rien de plus · enregistrer la séance") { picked = []; save() }
-                        .disabled(busy)
+                    VStack(spacing: 10) {
+                        Button("Continuer la séance") { save(fin: false) }
+                            .buttonStyle(PrimaryButton())
+                            .accessibilityIdentifier("rattrapage-continuer")
+                        Button(busy ? L("Enregistrement…") : L("Terminer et enregistrer la séance")) { save(fin: true) }
+                            .buttonStyle(PrimaryButton(color: T.ink))
+                            .accessibilityIdentifier("rattrapage-enregistrer")
+                    }
+                    .disabled(!fits || busy).opacity(fits ? 1 : 0.4)
                 }
+                .listRowBackground(Color.clear).listRowInsets(EdgeInsets())
             }
             .navigationTitle("Tu as continué sans l'appli ?")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Plus tard") { dismiss() } }
-            }
+            // Des étapes sont cochées : pas de fermeture par glissement, elles seraient perdues
+            .interactiveDismissDisabled(!picked.isEmpty)
             .onAppear {
                 for i in c.blocks where i < blocks.count {
                     let f = P.fmt(blocks[i], upper: d.upper, week: c.week)
@@ -603,14 +623,18 @@ struct CatchUpSheet: View {
         }
     }
 
-    private func save() {
+    /// fin : la séance est enregistrée ; sinon elle continue, avec les étapes cochées et leurs charges
+    private func save(fin: Bool) {
+        guard fin || !picked.isEmpty else { dismiss(); return }
         busy = true
         let from = store.draft(c.day, c.week).lastActivity ?? Date().addingTimeInterval(-c.away)
         let chosen = Array(picked)
         Task { @MainActor in
             let confirmed = chosen.isEmpty ? false : await Sante.shared.effortConfirmed(from: from, to: Date())
             store.declare(day: c.day, week: c.week, blocks: chosen, kg: kg, confirmed: confirmed)
-            let log = store.finishSession(day: P.day(c.day), week: c.week)
+            // L'étape du coach vient d'être cochée : « Reprendre » mène à la suivante
+            if let k = store.data.coach, chosen.contains(k.block) { store.data.coach = nil; store.save() }
+            let log = fin ? store.finishSession(day: P.day(c.day), week: c.week) : nil
             dismiss()
             onSaved(log)
         }
@@ -649,10 +673,13 @@ struct CardioFields<D: CardioData>: View {
     var planned: Int? = nil
     /// Fin d'étape : repliés derrière une ligne, pour ne pas faire un questionnaire
     var foldable = false
+    /// Vélo arrêté avant la fin : la durée reste visible, sur ce nombre de minutes prévues
+    var arrete: Int? = nil
     @State private var open = false
 
     var body: some View {
         if foldable && !open {
+            if let p = arrete { duree(p).padding(.horizontal, 14).card() }
             Button { withAnimation(.snappy) { open = true } } label: {
                 Label("Ajouter mes chiffres (facultatif)", systemImage: "plus.circle")
                     .font(.subheadline.bold()).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
@@ -662,8 +689,13 @@ struct CardioFields<D: CardioData>: View {
         } else { fields }
     }
 
+    private func duree(_ p: Int) -> some View {
+        field(L("Durée"), $data.mins, p, unit: String(localized: "min sur \(p)"), id: "minutes", format: IntegerFormatStyle<Int>())
+    }
+
     private var fields: some View {
         VStack(spacing: 0) {
+            if let p = arrete { duree(p) }
             if let p = planned { field(L("Durée"), $data.mins, p, unit: "min", id: "minutes", format: IntegerFormatStyle<Int>()) }
             field(L("Calories"), $data.kcal, last?.kcal, unit: "kcal", id: "kcal", format: IntegerFormatStyle<Int>())
             field(fractionne ? L("Résistance minutes fortes") : L("Résistance"), resist(0), last?.resist?.first, unit: L("niv."), id: "resistance", format: IntegerFormatStyle<Int>())
@@ -695,7 +727,7 @@ struct CardioFields<D: CardioData>: View {
                 .background(RoundedRectangle(cornerRadius: 8).fill(T.bg))
                 .accessibilityLabel(Text(title))
                 .accessibilityIdentifier(id)
-            Text(unit).font(.caption).foregroundStyle(T.sub).frame(width: 30, alignment: .leading)
+            Text(unit).font(.caption).foregroundStyle(T.sub).fixedSize().frame(minWidth: 30, alignment: .leading)
         }
         .padding(.vertical, 8)
     }

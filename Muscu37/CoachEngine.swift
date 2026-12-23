@@ -108,6 +108,8 @@ final class CoachEngine {
         guard let e = end else { return 0 }
         return max(0, e.timeIntervalSince(now))
     }
+    /// Temps à afficher : l'échauffement monte depuis 0:00, le reste descend
+    func chrono(_ now: Date = Date()) -> Double { inWarmup ? (restTotal - remaining(now)).rounded(.down) : remaining(now) }
 
     // MARK: Démarrage
 
@@ -142,6 +144,7 @@ final class CoachEngine {
         self.at = min(max(at, 0), steps.count)
         self.end = end
         self.paused = paused
+        pauseStart = paused == nil ? nil : Date()
         finished = nil
         stillThere = false
         minimized = false
@@ -184,12 +187,13 @@ final class CoachEngine {
 
     // MARK: Actions
 
-    /// timed : false pour le bord droit (on saute la série, sa durée ne dit rien du tempo)
+    /// timed : false pour le bord droit et le glissement (la série est sautée : ni comptée, ni utile au tempo)
     func advance(timed: Bool = true) {
         if inWarmup { warmMarkFromChrono() }
         if timed { noteTempo() }
         if let p = pauseStart { addPaused(Date().timeIntervalSince(p)) }
         pauseStart = nil
+        closeMark(done: timed)
         end = nil
         paused = nil
         at += 1
@@ -199,13 +203,12 @@ final class CoachEngine {
     func skipRest() { if isRest { advance() } }
 
     /// Va directement à une série de l'étape, en avant ou en arrière.
-    /// La série en cours n'est pas comptée ; en revenant en arrière, les séries refaites ne comptent qu'une fois.
+    /// La série en cours n'est pas comptée ; celles déjà finies le restent (refaites, elles ne comptent qu'une fois).
     func jump(to i: Int) {
         guard i >= 0, i < steps.count, i != at else { return }
         if let p = pauseStart { addPaused(Date().timeIntervalSince(p)) }
         pauseStart = nil
         closeMark(done: false)
-        if i < at { forgetMarks(i, at - 1) }
         end = nil
         paused = nil
         at = i
@@ -245,7 +248,6 @@ final class CoachEngine {
         if let p = pauseStart { addPaused(Date().timeIntervalSince(p)) }
         pauseStart = nil
         closeMark(done: false)
-        if i < at { forgetMarks(i, at - 1) }
         end = nil
         paused = nil
         at = i
@@ -307,6 +309,8 @@ final class CoachEngine {
     /// Ferme le coach. La séance reste en cours : ce qui est fait est gardé.
     func quit() {
         resetCountdown()
+        if let p = pauseStart { addPaused(Date().timeIntervalSince(p)) }
+        pauseStart = nil
         closeMark(done: false)
         Notif.cancel("coach")
         Notif.cancel("presence")
@@ -328,16 +332,36 @@ final class CoachEngine {
         ended = log
     }
 
-    /// Séries finies de l'étape (celle en cours ne compte jamais ; un côté à la fois : les deux côtés font une série)
-    var seriesFinies: Int {
-        let m = store.draft(dayId, week).times.filter { $0.b == blockIndex && $0.w && !$0.warm && $0.e != nil }
-        return Dictionary(grouping: m, by: \.x).reduce(0) { $0 + (P.unCote($1.key) ? $1.value.count / 2 : $1.value.count) }
+    private var marquesFinies: [TimeMark] { store.draft(dayId, week).times.filter { $0.b == blockIndex && $0.w && !$0.warm && $0.e != nil } }
+    /// Séries finies de l'étape (celle en cours ne compte jamais)
+    var seriesFinies: Int { Self.series(marquesFinies.map(\.x)) }
+    /// Un côté à la fois : les deux côtés font une série
+    static func series(_ exs: [String]) -> Int {
+        Dictionary(grouping: exs, by: { $0 }).reduce(0) { $0 + $1.value.count / (P.unCote($1.key) ? 2 : 1) }
     }
+    private var chauffe: Int { steps.prefix { $0.warm }.count }
+    /// Places des séries finies (cases noires de la barre) : une série sautée reste claire
+    var faites: Set<Int> { Set(marquesFinies.compactMap(\.i).map { $0 + chauffe }) }
+    /// En-tête : « 1/8 séries » sans compter les repos ; « 2/6 minutes fortes » en vélo fractionné
+    var compte: String? {
+        guard !free, !inWarmup else { return nil }
+        let total = Self.series(steps.filter { $0.work && !$0.warm }.map(\.ex))
+        if total > 0 { return String(localized: "\(seriesFinies)/\(total) séries") }
+        let fortes = steps.indices.filter { steps[$0].hard }
+        return fortes.isEmpty ? nil : String(localized: "\(fortes.filter { $0 < at }.count)/\(fortes.count) minutes fortes")
+    }
+    /// Minutes de vélo pédalées dans l'étape (0 pour les autres exercices)
+    var minutesVelo: Int {
+        guard steps.contains(where: \.isSegment) else { return 0 }
+        return Store.minutesVelo(store.draft(dayId, week).times, block: blockIndex, now: pauseStart ?? Date())
+    }
+    /// Minutes de vélo prévues
+    var minutesPrevues: Int { steps.filter(\.isSegment).reduce(0) { $0 + $1.secs } / 60 }
 
     /// Abandonne l'étape seulement : ses séries finies sont gardées, ou elle est effacée. La séance continue dans les deux cas.
-    /// Sans aucune série finie, rien ne change : l'étape reste « À faire ».
+    /// Sans aucune série finie (ni minute de vélo), rien ne change : l'étape reste « À faire ».
     func abandonnerEtape(garder: Bool) {
-        let i = blockIndex, finies = seriesFinies
+        let i = blockIndex, finies = max(seriesFinies, minutesVelo)
         quit()
         guard !free, finies > 0 else { return }
         if garder { store.garderEtape(day: dayId, week: week, block: i) } else { store.effacerEtape(day: dayId, week: week, block: i) }
@@ -596,7 +620,7 @@ final class CoachEngine {
     private func openMark(_ s: Step) {
         guard !free else { return }
         var d = store.draft(dayId, week)
-        d.times.append(TimeMark(b: blockIndex, x: s.ex, l: s.label, w: s.work, warm: s.warm, s: Date(), e: nil))
+        d.times.append(TimeMark(b: blockIndex, x: s.ex, l: s.label, w: s.work, warm: s.warm, s: Date(), e: nil, i: s.warm ? nil : at - chauffe))
         if d.times.count > 600 { d.times.removeFirst(d.times.count - 600) }
         store.setDraft(d, dayId, week)
     }
@@ -606,7 +630,12 @@ final class CoachEngine {
         guard !free, !dayId.isEmpty else { return }
         var d = store.draft(dayId, week)
         guard let i = d.times.lastIndex(where: { $0.e == nil }) else { return }
-        if !done && d.times[i].w { d.times.remove(at: i) } else { d.times[i].e = Date() }
+        let m = d.times[i]
+        if !done && m.w { d.times.remove(at: i) } else {
+            d.times[i].e = Date()
+            // Série refaite : seule la dernière fois compte
+            if m.w && !m.warm && m.i != nil { d.times.removeAll { $0.b == m.b && $0.i == m.i && $0.w && !$0.warm && $0.s != m.s } }
+        }
         store.setDraft(d, dayId, week)
     }
 
@@ -621,19 +650,12 @@ final class CoachEngine {
         store.setDraft(d, dayId, week)
     }
 
-    private func forgetMarks(_ a: Int, _ b: Int) {
-        guard !free, a <= b, b < steps.count else { return }
-        var d = store.draft(dayId, week)
-        for s in steps[a...b] where s.work {
-            if let k = d.times.lastIndex(where: { $0.b == blockIndex && $0.x == s.ex && $0.l == s.label && $0.w }) { d.times.remove(at: k) }
-        }
-        store.setDraft(d, dayId, week)
-    }
-
     private func addPaused(_ secs: Double) {
         guard !free, secs > 0 else { return }
         var d = store.draft(dayId, week)
         d.pausedSecs += secs
+        // Vélo : la pause ne compte pas dans les minutes pédalées
+        if step?.isSegment == true, let i = d.times.lastIndex(where: { $0.e == nil }) { d.times[i].s += secs }
         store.setDraft(d, dayId, week)
     }
 

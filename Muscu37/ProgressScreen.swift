@@ -15,8 +15,6 @@ struct ProgressScreen: View {
     @State private var exKey = ""
     /// Vélo : ce que montre la courbe (calories, résistance, durée ou distance)
     @State private var cardioMetric = "kcal"
-    @State private var importText = ""
-    @State private var importMsg = ""
     @State private var nutrition: Sante.Nutrition?
     /// Calendrier : vue (0 jour … 3 année) et date affichée ; les apports de Santé suivent le jour affiché en vue Jour
     @State private var calView = 2
@@ -25,7 +23,6 @@ struct ProgressScreen: View {
     private var apportsDuJour: Bool { Calendar.current.isDateInToday(jourApports) }
     @State private var toDelete: LogItem?
     @State private var editLog: LogItem?
-    @State private var exportSheet = false
 
     var body: some View {
         NavigationStack {
@@ -33,15 +30,14 @@ struct ProgressScreen: View {
                 Section { CalendarCard(view: $calView, anchor: $calAnchor) }
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
-                if Sante.enabled { nutritionSection }
-                CardioSection()
+                loadSection
                 VolumeSection()
+                CardioSection()
                 weightSection
                 weighInSection
                 recentWeightsSection
-                loadSection
+                if Sante.enabled { nutritionSection }
                 historySection
-                backupSection
             }
             .pageHeader(title: "Progrès")
             .scrollDismissesKeyboard(.interactively)
@@ -234,7 +230,9 @@ struct ProgressScreen: View {
             ForEach(store.sortedLogs) { l in
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(D.label(l.date)) · \(P.day(l.day).titleL) · sem. \(l.week)")
-                    Text("\(l.entries.filter { $0.result != "skip" }.count) exercices faits · \(l.entries.filter { $0.result == "ok" }.count) réussis").font(.caption).foregroundColor(.secondary)
+                    let ok = l.entries.filter { $0.result == "ok" }.count
+                    Text(exercicesFaits(l.entries.filter { $0.result != "skip" }.count) + " · " + (ok == 1 ? L("1 réussi") : String(localized: "\(ok) réussis")))
+                        .font(.caption).foregroundColor(.secondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
@@ -247,15 +245,6 @@ struct ProgressScreen: View {
             }
         } header: {
             Text("Séances enregistrées")
-        }
-    }
-
-    private var backupSection: some View {
-        Section {
-            Button { exportSheet = true } label: { Label("Exporter mes données…", systemImage: "square.and.arrow.up") }
-                .sheet(isPresented: $exportSheet) { ExportSheet().environment(store) }
-        } footer: {
-            Text("Importer et réinitialiser : Profil › Mes données.")
         }
     }
 
@@ -426,7 +415,7 @@ struct CalendarCard: View {
                     .font(.headline).foregroundStyle(T.sub)
             } else if let plan {
                 Text(plan.titleL).font(.headline)
-                Text(anchor >= Calendar.current.startOfDay(for: Date()) ? L("Prévue") : L("Pas faite")).font(.subheadline).foregroundStyle(T.sub)
+                Text(anchor >= Calendar.current.startOfDay(for: Date()) ? L("Prévue") : L("Non faite")).font(.subheadline).foregroundStyle(T.sub)
             } else {
                 Text("Repos").font(.headline).foregroundStyle(T.sub)
             }

@@ -101,7 +101,13 @@ extension Store {
         guard i < blocks.count else { return }
         let b = blocks[i], f = P.fmt(b, upper: dd.upper, week: week)
         var d = draft(day, week)
-        for x in b.ex { d.res[x + "|" + f] = Store.partial(d.times, block: i, ex: actual(x, d), b: b) ?? ExRes(state: "skip") }
+        for x in b.ex {
+            // Vélo : pas de séries, on garde les minutes pédalées
+            if b.kind == .cardio {
+                d.res[x + "|" + f] = ExRes(state: "part")
+                d.res[x + "|" + f]?.mins = max(1, Store.minutesVelo(d.times, block: i))
+            } else { d.res[x + "|" + f] = Store.partial(d.times, block: i, ex: actual(x, d), b: b) ?? ExRes(state: "skip") }
+        }
         d.gardees.removeAll { $0 == i }
         if b.ex.contains(where: { d.res[$0 + "|" + f]?.state != "ok" }) { d.gardees.append(i) }
         setDraft(d, day, week)
@@ -130,8 +136,8 @@ extension Store {
         d.gardees.removeAll { $0 == i }
         setDraft(d, day.id, week)
         let st = P.steps(b, fmt: f), series = st.indices.filter { st[$0].work }
-        let faites = d.times.filter { $0.b == i && $0.w && !$0.warm && $0.e != nil }.count
-        return faites < series.count ? series[faites] : 0
+        let faites = Set(d.times.filter { $0.b == i && $0.w && !$0.warm && $0.e != nil }.compactMap(\.i))
+        return series.first { !faites.contains($0) } ?? 0
     }
 
     /// Étapes faites d'une séance pas encore enregistrée
@@ -242,24 +248,37 @@ extension Store {
 
     /// Résultat d'un exercice d'après les séries chronométrées (séance interrompue)
     static func partial(_ marks: [TimeMark], block: Int, ex: String, b: Block) -> ExRes? {
-        var done = marks.filter { $0.b == block && $0.w && !$0.warm && $0.x == ex && $0.e != nil }
+        // Dans l'ordre de l'étape : une série refaite plus tard garde sa place
+        let done = marks.filter { $0.b == block && $0.w && !$0.warm && $0.x == ex && $0.e != nil }.sorted { ($0.i ?? 0) < ($1.i ?? 0) }
         // Un côté à la fois : une série est finie quand les deux côtés sont faits
-        if P.unCote(ex) && done.count % 2 == 1 { done.removeLast() }
-        guard !done.isEmpty else { return nil }
+        let cotes = P.unCote(ex) ? 2 : 1
         if b.kind == .k37 {
-            var cycles: [Int] = []
-            var prev = 0
+            var cycles: [[Int]] = []
             for m in done {
                 let n = Int(String(m.l.prefix { $0.isNumber })) ?? 0
-                if cycles.isEmpty || n < prev { cycles.append(n) } else { cycles[cycles.count - 1] = n }
-                prev = n
+                if let prev = cycles.last?.last, n >= prev { cycles[cycles.count - 1].append(n) } else { cycles.append([n]) }
             }
-            let full = cycles.count >= 2 && cycles.prefix(2).allSatisfy { $0 >= 7 }
-            return ExRes(state: full ? "ok" : "part", last: full ? nil : Array(cycles.prefix(2)))
+            // 3-4-5-6-7 : dernière série réussie = 2 + séries finies (une série sautée compte en moins)
+            var last: [Int] = []
+            for c in cycles.prefix(2) {
+                var finies = 0
+                for n in Set(c) where c.filter({ $0 == n }).count >= cotes { finies += 1 }
+                last.append(2 + finies)
+            }
+            while last.last == 2 { last.removeLast() }
+            guard !last.isEmpty else { return nil }
+            let full = last.count == 2 && last.allSatisfy { $0 >= 7 }
+            return ExRes(state: full ? "ok" : "part", last: full ? nil : last)
         }
         let n = b.kind == .heavy ? 4 : b.sets
-        let sets = P.unCote(ex) ? done.count / 2 : done.count
+        let sets = done.count / cotes
+        guard sets > 0 else { return nil }
         return sets >= n ? ExRes(state: "ok") : ExRes(state: "part", last: [sets])
+    }
+
+    /// Minutes de vélo vraiment pédalées dans l'étape
+    static func minutesVelo(_ marks: [TimeMark], block: Int, now: Date = Date()) -> Int {
+        Int((marks.filter { $0.b == block && !$0.warm }.reduce(0.0) { $0 + max(0, ($1.e ?? now).timeIntervalSince($1.s)) } / 60).rounded())
     }
 
     /// Durées par étape à partir des chronos

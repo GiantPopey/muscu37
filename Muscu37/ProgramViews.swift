@@ -9,6 +9,8 @@ struct ProgramEditor: View {
     @State private var dayId = "lun"
     @State private var adding: AddTarget?
     @State private var confirmReset = false
+    /// « Revenir au programme d'usine » : appliqué seulement par « Enregistrer »
+    @State private var usine = false
     /// Nouvelle étape choisie : pour cette séance seulement, ou dans le programme ?
     @State private var newStep: String?
     /// Exercice retiré (« − ») ou ajouté à une étape : même question
@@ -67,17 +69,19 @@ struct ProgramEditor: View {
                         .accessibilityIdentifier("ajouter-etape")
                     }
                     Section {
-                        Button("Rétablir le programme d'origine", role: .destructive) { confirmReset = true }
+                        Button("Revenir au programme d'usine", role: .destructive) { confirmReset = true }
+                            .accessibilityIdentifier("programme-usine")
                     }
                 }
             }
             .environment(\.editMode, .constant(.active))
-            .navigationTitle("Modifier le programme")
+            .navigationTitle("Programme")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Annuler") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Enregistrer") {
+                        if usine && days == P.defaultDays { store.resetProgram(); dismiss(); return }
                         store.setProgram(days.map { d in var d = d; d.plan = Edition.nettoyer(d.plan, avant: store.draftDate(d.id, store.week)); return d })
                         dismiss()
                     }
@@ -108,16 +112,17 @@ struct ProgramEditor: View {
             }
             .confirmationDialog(changeTitle, isPresented: Binding(get: { change != nil }, set: { if !$0 { change = nil } }), titleVisibility: .visible) {
                 Button("Pour la séance d'aujourd'hui seulement") { appliquer(jour) }
-                if !retraitDuJour { Button("Dans le programme") { appliquer(nil) } }
+                if !retraitDuJour {
+                    Button(change?.ajout == false ? L("Retirer du programme") : L("Dans le programme"), role: change?.ajout == false ? .destructive : nil) { appliquer(nil) }
+                }
                 Button("Annuler", role: .cancel) { change = nil }
             } message: {
                 Text(changeMessage)
             }
-            .confirmationDialog("Revenir au programme d'origine ? Tes séances enregistrées sont gardées.", isPresented: $confirmReset, titleVisibility: .visible) {
-                Button("Rétablir", role: .destructive) {
-                    store.resetProgram()
-                    days = store.program
-                }
+            .confirmationDialog("Revenir au programme d'usine ?", isPresented: $confirmReset, titleVisibility: .visible) {
+                Button("Revenir au programme d'usine", role: .destructive) { days = P.defaultDays; usine = true }
+            } message: {
+                Text("Celui livré avec l'appli, sans tes changements. Il ne s'applique qu'avec « Enregistrer ». Tes séances enregistrées sont gardées.")
             }
             .onAppear {
                 if days.isEmpty {

@@ -523,6 +523,8 @@ struct SessionSettingsView: View {
                 .accessibilityIdentifier("reglage-tempo")
                 Button("Réinitialiser le tempo appris", role: .destructive) { confirmReset = true }
                     .accessibilityIdentifier("reinitialiser-tempo")
+                NavigationLink("Tempo d'un exercice") { TempoExercicesView() }
+                    .accessibilityIdentifier("tempo-exercice")
             } footer: {
                 Text("Chaque série 3/7 dure ses répétitions × ton tempo (+5 % par série) : la voix compte, le repos s'enchaîne. Le tempo s'ajuste seul d'après tes séries ; « − » et « + » le décalent de 0,5 s. L'interrupteur « Auto » du coach est la même option.")
             }

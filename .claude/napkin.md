@@ -78,6 +78,8 @@
    Do instead: `git clone --depth 1` ou WebFetch du fichier brut ; inspecter avant toute installation, rien sans accord.
 
 ## Domain Behavior Guardrails
+1. **[2026-12-23] Marques de séries : chaque `TimeMark` porte sa place `i` dans l'étape**
+   Do instead: compter les séries par `CoachEngine.seriesFinies` / `faites` (jamais `at`, ni le nombre de marques) ; une série refaite remplace la marque de même `i`, une série sautée n'en laisse pas. Tout nouveau test qui crée des marques pour « reprendre » donne `i`.
 1. **[2026-12-21] Maquettes : partir d'une vraie capture, pas de mémoire**
    Do instead: reconstituer l'écran à partir d'une capture du robot (mêmes éléments : ronds 3-7, « Muscles travaillés », « Puis »), le dessin de l'exercice produit par scripts/animations/render.py, et comparer côte à côte avant d'envoyer.
 2. **[2026-12-20] Un geste sur une vue qui bouge avec le doigt se mesure dans le repère de l'écran**

@@ -52,7 +52,7 @@ final class ParcoursTests: XCTestCase {
         app.buttons["fermer-coach"].tap()
         XCTAssertTrue(app.buttons["mini-coach"].waitForExistence(timeout: 6))
         shot("04b-mini-coach")
-        XCTAssertTrue(demarrer.waitForExistence(timeout: 6))
+        XCTAssertTrue(app.buttons["reprendre"].waitForExistence(timeout: 6))
 
         // 3. Résultat d'un exercice : en partie, avec ressenti
         let rond = byId("resultat-")
@@ -98,6 +98,7 @@ final class ParcoursTests: XCTestCase {
         let fin = app.buttons["terminer"]
         scrollTo(fin)
         fin.tap()
+        app.alerts.buttons["Terminer et enregistrer"].tap()
         XCTAssertTrue(app.staticTexts["seance-enregistree"].waitForExistence(timeout: 6))
         // Moins de la moitié des étapes : la fin de séance dit pourquoi elle ne compte pas pour la flamme
         XCTAssertTrue(app.descendants(matching: .any)["flamme-ne-compte-pas"].firstMatch.exists, "explication de la séance qui ne compte pas")
@@ -267,5 +268,10 @@ final class EchauffementTests: XCTestCase {
         XCTAssertNotEqual(ligne.label, avant)
         XCTAssertTrue(ligne.label.contains("20 kg") && ligne.label.contains("30 kg") && ligne.label.contains("40 kg"), ligne.label)
         shot("echauffement-05-charge-changee")
+        // Coach réduit : la mini-barre monte aussi, comme le coach (elle descendait depuis 60 min)
+        app.buttons["fermer-coach"].tap()
+        XCTAssertTrue(app.buttons["mini-coach"].waitForExistence(timeout: 6))
+        XCTAssertFalse(texte(app, "59:").exists)
+        shot("echauffement-06-mini-barre")
     }
 }

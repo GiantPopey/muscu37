@@ -45,7 +45,7 @@ enum Volume {
     static let low = 10.0, high = 20.0
 }
 
-/// Section « Volume par muscle » de Progrès : barres par muscle, zone 10–20 séries
+/// Section « Volume prévu par muscle » de Progrès : barres par muscle, zone 10–20 séries
 struct VolumeSection: View {
     @Environment(Store.self) private var store
     @State private var week = Store.shared.week
@@ -70,7 +70,7 @@ struct VolumeSection: View {
             .font(.subheadline.bold())
             .accessibilityIdentifier("volume-tous")
         } header: {
-            Text("Volume par muscle · séries par semaine")
+            Text("Volume prévu par muscle · séries par semaine")
         } footer: {
             Text("Prévu par ton programme. Une série compte 1 pour un muscle principal et 0,5 pour un muscle en soutien ; un cycle 3/7 vaut 2 séries. Repère des études : 10 à 20 séries par muscle et par semaine, réparties sur au moins 2 séances.")
         }

@@ -3,7 +3,7 @@
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec son empreinte SHA-256.
 
-## [2.14.0] – 2026-12-22
+## [2.14.0] – 2026-12-23
 ### Nouveautés
 - 3/7 en « Auto » : la voix compte à rebours au début de chaque répétition (« 3, 2, dernière »), et l'écran dit la même chose (« Encore 2 », « Dernière ! »).
 - Exercices à un côté : pastille « Gauche » (framboise) ou « Droite » (bleu), côté annoncé par la voix, 2 s pour changer de jambe ou de bras. En Force et en classique aussi, chaque série se fait à gauche puis à droite. Case « Un côté à la fois » à la création d'un exercice ; « Rotation à la poulie » rejoint la liste.
@@ -16,7 +16,18 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 - Glaçon : achetable dès 300 XP gagnés dans le rang (le niveau peut baisser, jamais le rang) ; le bouton se remplit de bleu à mesure.
 - Frise de la flamme : le rattrapage est en orange.
 - Échauffement d'une étape de Force : une montée progressive sur l'exercice, en une ligne (10 rép. à 40 %, 6 à 60 %, 3 à 80 % de ta charge), en plus des autres conseils.
+- Coach : l'en-tête compte les séries finies de l'étape, sans les repos (« 1/8 séries », « 2/6 minutes fortes » au vélo) ; la charge suivante est écrite pendant le repos ; « Fin » partout.
+- Aujourd'hui : un seul bouton pour la séance en cours (« Reprendre », puis « Enregistrer » quand toutes les étapes sont notées). Séance enregistrée : durée réelle et muscles vraiment travaillés.
+- « Tu as continué sans l'appli ? » : « Continuer la séance » garde les étapes cochées et leurs charges.
+- Vélo arrêté avant la fin : les minutes pédalées sont gardées, « En partie ».
+- Progrès : charges sous le calendrier, « Volume prévu par muscle » ; exporter reste dans Profil. « Tempo d'un exercice » est dans Réglages › Échauffement et séance.
+- « Revenir au programme d'usine » ne s'applique qu'avec « Enregistrer ».
 ### Corrections
+- Série sautée (bord droit, glissement) : elle n'est plus comptée comme faite ; revenir en arrière ne retire plus les séries finies.
+- « Arrêter » de la mini-barre pose la question de « Fin » au lieu d'enregistrer la séance ; « Terminer et enregistrer » demande confirmation s'il reste des étapes.
+- « % fait » compte aussi les étapes cochées à la main. Mini-barre et écran verrouillé de l'échauffement : le chrono monte, « Pause » et « Fait » seulement.
+- Charge d'un exercice remplacé : le coach montre celle que tu as notée.
+- Boutons renommés : « Retirer du programme », « L'abandonner (restaurable 24 h) », « Non fait » partout, « Étape 3 arrêtée ».
 - Étape arrêtée avec « Je n'y arrive plus » : l'écran « Comment c'était ? » propose « En partie » (ou « Non fait ») d'après les séries finies, au lieu de « Tout réussi », qui pouvait faire monter la charge à tort.
 - Échauffement proposé une seule fois par partie du corps, même si une étape a été cochée à la main ou si l'échauffement a été interrompu après 3 minutes.
 - Charges d'approche de l'échauffement : elles suivent la charge changée quand le coach est réduit.
@@ -24,7 +35,8 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 - Les séries à un côté faites en classique étaient comptées pour moitié à la clôture automatique.
 ### Tests
 - Côtés et repos, étape gardée, effacée et reprise, abandon et restauration, inactivité déduite, séance affichée 24 h, exercice à un côté exporté, règle d'achat du glaçon.
-- Parcours robot : fentes et « Fin », abandon et restauration, séance enregistrée et « Refaire », import, création d'un exercice, achat d'un glaçon.
+- Série sautée ou refaite, cycle avec une série sautée, vélo gardé en partie.
+- Parcours robot : compte des séries, autre séance en cours, séance continuée sans l'appli, retour après une pause, charges à revoir, programme d'usine, fentes et « Fin », abandon et restauration, séance enregistrée et « Refaire », import, création d'un exercice, achat d'un glaçon.
 
 ## [2.13.1] – 2026-12-22
 ### Corrections

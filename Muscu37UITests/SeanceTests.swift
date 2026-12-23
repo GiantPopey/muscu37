@@ -120,6 +120,7 @@ final class SeanceUITests: XCTestCase {
         arreter.tap()
         let continuer = app.buttons["continuer-ressenti"]
         XCTAssertTrue(continuer.waitForExistence(timeout: 6))
+        XCTAssertEqual(app.staticTexts["etape-finie"].label.uppercased(), "ÉTAPE 3 ARRÊTÉE")
         XCTAssertTrue(app.buttons["En partie"].firstMatch.isSelected, "Une série finie : « En partie »")
         shot("arreter-01-fiche")
         jusqua(app.buttons["Non fait"].firstMatch, 4)
@@ -144,6 +145,16 @@ final class SeanceUITests: XCTestCase {
         let menu = app.buttons["seance-en-cours-menu"]
         XCTAssertTrue(menu.waitForExistence(timeout: 6), "Carte visible même coach réduit")
         shot("abandon-01-en-cours")
+        XCTAssertFalse(app.buttons["demarrer"].exists, "Un seul bouton : « Reprendre »")
+        // Mini-barre glissée vers la gauche : « Arrêter » demande quoi terminer, rien n'est enregistré sans réponse
+        let mini = app.buttons["mini-coach"], bord = mini.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5))
+        bord.press(forDuration: 0.05, thenDragTo: bord.withOffset(CGVector(dx: -110, dy: 0)))
+        app.buttons["arreter-seance"].tap()
+        XCTAssertTrue(app.buttons["Abandonner l'étape"].firstMatch.waitForExistence(timeout: 5))
+        shot("abandon-01b-arreter")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+        XCTAssertTrue(menu.waitForExistence(timeout: 5))
+        XCTAssertTrue(mini.exists)
         menu.tap()
         let abandonner = app.buttons["Abandonner la séance"].firstMatch
         XCTAssertTrue(abandonner.waitForExistence(timeout: 5))
@@ -178,6 +189,15 @@ final class SeanceUITests: XCTestCase {
         sleep(2)
         jusqua(fin, 18)
         fin.tap()
+        // Il reste des étapes : confirmation ; « Continuer la séance » n'enregistre rien
+        let confirmer = app.alerts.buttons["Terminer et enregistrer"]
+        XCTAssertTrue(confirmer.waitForExistence(timeout: 5))
+        shot("finie-00-confirmer")
+        app.alerts.buttons["Continuer la séance"].tap()
+        XCTAssertTrue(confirmer.waitForNonExistence(timeout: 5))
+        fin.tap()
+        XCTAssertTrue(confirmer.waitForExistence(timeout: 5))
+        confirmer.tap()
         XCTAssertTrue(app.staticTexts["seance-enregistree"].waitForExistence(timeout: 6))
         app.buttons["Terminé"].firstMatch.tap()
         sleep(1)
@@ -190,6 +210,7 @@ final class SeanceUITests: XCTestCase {
         jusqua(suivante, 4)
         XCTAssertTrue(suivante.label.contains("Bas A"))
         XCTAssertFalse(fin.exists)
+        XCTAssertFalse(app.buttons["Modifier"].exists, "Pas de « Modifier » le programme à côté d'une séance enregistrée")
         app.swipeUp(velocity: .slow)
         XCTAssertTrue(texte("Toutes les séries réussies").exists, "Résultat affiché")
         shot("finie-02-cochee")
@@ -213,6 +234,95 @@ final class SeanceUITests: XCTestCase {
         XCTAssertTrue(app.buttons["reprendre"].waitForExistence(timeout: 6))
         XCTAssertFalse(app.buttons["seance-du-jour"].exists, "La liste repart à zéro")
         shot("finie-04-refaire")
+    }
+
+    /// En-tête du coach : séries finies sans les repos ; bord droit = série sautée, jamais comptée ; une série finie le reste en revenant en arrière
+    func testCompteDesSeries() {
+        lancer()
+        app.buttons["demarrer"].tap()
+        XCTAssertTrue(app.buttons["fait"].waitForExistence(timeout: 8))
+        let compte = app.staticTexts["compte-series"], droite = app.buttons["bord-suivant"], gauche = app.buttons["bord-precedent"]
+        XCTAssertEqual(compte.label, "0/8 séries")
+        droite.tap()
+        XCTAssertTrue(app.buttons["passer"].waitForExistence(timeout: 5))
+        XCTAssertEqual(compte.label, "0/8 séries", "Série sautée : pas comptée")
+        XCTAssertTrue(texte(" kg · Série 1/4").exists, "La charge suivante pendant le repos")
+        app.buttons["passer"].tap()
+        XCTAssertTrue(app.buttons["fait"].waitForExistence(timeout: 5))
+        app.buttons["fait"].tap()
+        XCTAssertTrue(app.buttons["passer"].waitForExistence(timeout: 5))
+        XCTAssertEqual(compte.label, "1/8 séries")
+        shot("compte-01-sautee-puis-faite")
+        gauche.tap()
+        XCTAssertTrue(app.buttons["fait"].waitForExistence(timeout: 5))
+        XCTAssertEqual(compte.label, "1/8 séries", "Revenir en arrière ne retire rien")
+        app.buttons["fait"].tap()
+        XCTAssertTrue(app.buttons["passer"].waitForExistence(timeout: 5))
+        XCTAssertEqual(compte.label, "1/8 séries", "Refaite : comptée une fois")
+    }
+
+    /// Autre séance en cours : la question nomme les deux séances et propose de l'abandonner sans la perdre
+    func testAutreSeanceEnCours() {
+        lancer()
+        app.buttons["demarrer"].tap()
+        XCTAssertTrue(app.buttons["fait"].waitForExistence(timeout: 8))
+        app.buttons["fait"].tap()
+        app.buttons["fermer-coach"].tap()
+        let basA = app.buttons["Bas A"].firstMatch
+        XCTAssertTrue(app.buttons["reprendre"].waitForExistence(timeout: 6))
+        jusqua(basA, 3)
+        basA.tap()
+        enHaut()
+        app.buttons["demarrer"].tap()
+        let abandonner = app.buttons["L'abandonner (restaurable 24 h)"].firstMatch
+        XCTAssertTrue(abandonner.waitForExistence(timeout: 5))
+        XCTAssertTrue(texte("Haut A est en cours").exists)
+        shot("conflit-01-question")
+        abandonner.tap()
+        XCTAssertTrue(app.buttons["terminer-coach"].waitForExistence(timeout: 8), "Bas A démarre")
+        app.buttons["fermer-coach"].tap()
+        XCTAssertTrue(app.buttons["restaurer-seance"].waitForExistence(timeout: 6), "Haut A est restaurable")
+    }
+
+    /// Écrans rares : séance continuée sans l'appli (cocher puis continuer), retour après une pause, charges à revoir
+    func testSeanceContinueeSansLAppli() {
+        lancer(["-rattrapage"])
+        let continuer = app.buttons["rattrapage-continuer"], etape = app.switches["rattrapage-1"]
+        XCTAssertTrue(etape.waitForExistence(timeout: 8))
+        etape.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        shot("rattrapage-01-cochee")
+        jusqua(continuer, 6)
+        shot("rattrapage-02-boutons")
+        continuer.tap()
+        XCTAssertTrue(app.buttons["reprendre"].waitForExistence(timeout: 6), "La séance continue")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '% fait' AND NOT label CONTAINS ' 0 %'")).firstMatch.exists)
+        shot("rattrapage-03-continue")
+        let rond = app.buttons["resultat-poulPecs"]
+        jusqua(rond, 6)
+        XCTAssertTrue(texte("Toutes les séries réussies").exists, "L'étape cochée est gardée")
+    }
+
+    func testRetourApresUnePause() {
+        lancer(["-retour"])
+        XCTAssertTrue(texte("jours sans séance").waitForExistence(timeout: 8))
+        shot("retour-01-pause")
+        app.buttons["Plus tard"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["demarrer"].waitForExistence(timeout: 5))
+    }
+
+    func testChargesARevoir() {
+        lancer(["-charges"])
+        let carte = app.buttons.matching(NSPredicate(format: "label CONTAINS 'à revoir'")).firstMatch
+        jusqua(carte, 4)
+        shot("charges-01-carte")
+        carte.tap()
+        let garder = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Garder'")).firstMatch
+        XCTAssertTrue(garder.waitForExistence(timeout: 5))
+        shot("charges-02-fiche")
+        garder.tap()
+        XCTAssertTrue(texte("Charge gardée").waitForExistence(timeout: 5))
+        app.buttons["Terminé"].firstMatch.tap()
+        XCTAssertTrue(carte.waitForNonExistence(timeout: 5))
     }
 
     /// Importer : le sélecteur de fichiers s'ouvre ; « Coller » lit une sauvegarde sans l'afficher
@@ -243,7 +353,7 @@ final class SeanceUITests: XCTestCase {
         let moins = app.buttons["retirer-poulPecs"]
         XCTAssertTrue(moins.waitForExistence(timeout: 5))
         moins.tap()
-        app.buttons["Dans le programme"].firstMatch.tap()
+        app.buttons["Retirer du programme"].firstMatch.tap()
         let ajouter = app.buttons.matching(NSPredicate(format: "label CONTAINS '2e exercice'")).firstMatch
         XCTAssertTrue(ajouter.waitForExistence(timeout: 5))
         ajouter.tap()

@@ -7,7 +7,6 @@ struct CoachView: View {
     @State private var engine = CoachEngine.shared
     @State private var showMemo = false
     @State private var showEnd = false
-    @State private var garderEtape = false
     @State private var muscles: String?
     /// Série touchée dans la barre en segments
     @State private var picked: Int?
@@ -44,11 +43,19 @@ struct CoachView: View {
                     .accessibilityIdentifier("fermer-coach")
                     Spacer(minLength: 2)
                     // Navigation entre les séries : barre en segments juste en dessous et glisser à gauche ou à droite
+                    let teinte = engine.hot ? Color.white : T.sub, compte = engine.compte
                     VStack(spacing: 2) {
-                        Text(engine.free ? String(localized: "Minuteur") : (engine.inWarmup ? String(localized: "Échauffement") : String(localized: "Étape \(engine.blockIndex + 1) · \(min(engine.at + 1, engine.steps.count))/\(engine.steps.count)")))
-                            .sectionLabel(engine.hot ? .white : T.sub)
-                            .lineLimit(1).minimumScaleFactor(0.5).allowsTightening(true)
-                        if !engine.free { SessionClock(dayId: engine.dayId, week: engine.week, tint: engine.hot ? .white : T.sub).lineLimit(1).fixedSize() }
+                        HStack(spacing: 6) {
+                            Text(engine.free ? String(localized: "Minuteur") : (engine.inWarmup ? String(localized: "Échauffement") : String(localized: "Étape \(engine.blockIndex + 1)")))
+                                .sectionLabel(teinte)
+                                .lineLimit(1).minimumScaleFactor(0.5).allowsTightening(true)
+                            if compte != nil { chrono(teinte) }
+                        }
+                        // Séries finies de l'étape, sans les repos
+                        if let compte {
+                            Text(compte).font(.footnote.weight(.semibold).monospacedDigit()).foregroundStyle(engine.hot ? .white : T.ink)
+                                .lineLimit(1).minimumScaleFactor(0.7).accessibilityIdentifier("compte-series")
+                        } else if !engine.free { chrono(teinte) }
                     }
                     .layoutPriority(1)
                     Spacer(minLength: 2)
@@ -71,7 +78,7 @@ struct CoachView: View {
                     .foregroundStyle(T.ink)
                     .accessibilityLabel("Mémo de la méthode")
                     if !engine.free {
-                        Button(has37 ? String(localized: "Fin") : String(localized: "Terminer")) { showEnd = true }
+                        Button("Fin") { showEnd = true }
                             .font(.subheadline.weight(.heavy)).lineLimit(1).fixedSize()
                             .padding(.horizontal, 12).frame(height: 44)
                             .background(Capsule().fill(T.card))
@@ -197,23 +204,32 @@ struct CoachView: View {
             Button("Arrêter l'étape", role: .destructive) { engine.stopStep() }
             Button("Reprendre la série", role: .cancel) { if engine.autoWork && engine.paused != nil { engine.togglePause() } }
         } message: {
-            Text("Les séries restantes de l'étape seront notées « En partie », et la charge ne montera pas la prochaine fois.")
+            Text("Un exercice commencé sera noté « En partie ». Un exercice sans série finie sera noté « Non fait ».")
         }
-        // Toucher à côté : l'étape continue
-        .confirmationDialog("Que veux-tu terminer ?", isPresented: $showEnd, titleVisibility: .visible) {
-            Button("Abandonner l'étape") {
-                if engine.seriesFinies > 0 { garderEtape = true } else { engine.abandonnerEtape(garder: false) }
-            }
-            Button("Terminer et enregistrer la séance") { engine.finishSession() }
-        }
-        .alert(String(localized: "Enregistrer l'étape \(engine.blockIndex + 1) ?"), isPresented: $garderEtape) {
-            Button("Oui, garder les séries faites") { engine.abandonnerEtape(garder: true) }
-            Button("Non, effacer l'étape", role: .destructive) { engine.abandonnerEtape(garder: false) }
-            Button("Annuler", role: .cancel) {}
-        } message: {
-            Text(engine.seriesFinies == 1 ? L("1 série faite. La séance continue dans les deux cas.")
-                 : String(localized: "\(engine.seriesFinies) séries faites. La séance continue dans les deux cas."))
-        }
+        .modifier(FinDuCoach(ouvert: $showEnd))
+    }
+
+    private func chrono(_ teinte: Color) -> some View {
+        SessionClock(dayId: engine.dayId, week: engine.week, tint: teinte).lineLimit(1).fixedSize()
+    }
+
+    /// « Ensuite : Tirage horizontal », puis la charge à préparer pendant le repos, la série et le côté
+    private func ensuite(_ n: Step) -> Text {
+        let debut = String(localized: "Ensuite : ")
+        if n.isSegment { return Text(debut + n.label + " · " + mmss(Double(n.secs))) }
+        var t = Text(debut + P.name(n.ex) + "\n")
+        if let kg = charge(n), kg > 0 { t = t + Text(nf(kg) + " kg").foregroundColor(T.accent) + Text(" · ") }
+        t = t + Text(n.court ?? n.label)
+        if let c = n.cote { t = t + Text(" · " + c.nom.lowercased()).foregroundColor(c.couleur) }
+        return t
+    }
+
+    /// Charge de la série : notée pour cette séance, sinon la dernière
+    private func charge(_ s: Step) -> Double? {
+        let d = store.draft(engine.dayId, engine.week), blocks = P.day(engine.dayId).blocks(engine.week)
+        // Exercice remplacé : la charge est rangée sous le nom de l'exercice prévu
+        let prevu = engine.blockIndex < blocks.count ? blocks[engine.blockIndex].ex.first { store.actual($0, d) == s.ex } : nil
+        return s.kg ?? d.kg[(prevu ?? s.ex) + "|" + currentFmt()] ?? store.startKg(s.ex, currentFmt())
     }
 
     /// 0 → 1 à mesure qu'on écarte la page
@@ -369,9 +385,7 @@ struct CoachView: View {
                 if let c = s.cote { CotePastille(cote: c, taille: 22) }
             }
             .padding(.horizontal, 16)
-            let k = s.ex + "|" + currentFmt()
-            let kg = s.kg ?? store.draft(engine.dayId, engine.week).kg[k] ?? store.startKg(s.ex, currentFmt())
-            if let kg { Text("\(nf(kg)) kg").font(.title2.weight(.semibold).monospacedDigit()).foregroundStyle(T.sub) }
+            if let kg = charge(s) { Text("\(nf(kg)) kg").font(.title2.weight(.semibold).monospacedDigit()).foregroundStyle(T.sub) }
             if Anatomy.known(s.ex) {
                 Button { muscles = s.ex } label: {
                     Label("Muscles travaillés", systemImage: "figure.arms.open").font(.subheadline.weight(.bold))
@@ -473,15 +487,14 @@ struct CoachView: View {
             Text(engine.free ? String(localized: "Minuteur") : s.label).font(T.display(s.isSegment ? 64 : 44)).textCase(.uppercase)
                 .foregroundStyle(tint).lineLimit(1).minimumScaleFactor(0.5).padding(.horizontal, 20)
             if let n = engine.nextWork {
-                (Text(String(localized: "Ensuite : ") + (n.isSegment ? n.label + " · " + mmss(Double(n.secs)) : P.name(n.ex) + " · " + (n.court ?? n.label)))
-                 + Text(n.cote.map { " · " + $0.nom.lowercased() } ?? "").foregroundColor(n.cote?.couleur))
+                ensuite(n)
                     .font(.subheadline.weight(.bold)).foregroundStyle(engine.hot ? .white : T.ink)
-                    .multilineTextAlignment(.center).lineLimit(2).padding(.horizontal, 24)
+                    .multilineTextAlignment(.center).lineLimit(3).padding(.horizontal, 24)
             }
             TimelineView(.animation(paused: engine.isPaused)) { tl in
                 let left = engine.remaining(tl.date)
                 // Échauffement : un simple chrono qui monte, sans anneau ni objectif
-                let up = engine.inWarmup, shown = up ? (engine.restTotal - left).rounded(.down) : left
+                let up = engine.inWarmup, shown = engine.chrono(tl.date)
                 let frac = left / max(engine.restTotal, 1)
                 // Décompte des 5 dernières secondes : le chiffre bat à chaque seconde
                 let last = !up && left > 0 && left <= 5
@@ -652,7 +665,7 @@ struct MemoView: View {
                             }
                         }
                         .frame(height: 120, alignment: .bottom)
-                        Text("5 séries de **3, 4, 5, 6 puis 7** répétitions, **même charge**, **15 s** de repos entre chaque. Soit 25 répétitions.")
+                        Text("5 séries de **3, 4, 5, 6 puis 7** répétitions, **même charge**, **15 s** de repos (15 à 30 s aux fentes). Un côté à la fois : gauche, puis droite, puis repos.")
                     }
                     card(L("2 · Une étape superset")) {
                         ForEach(Array([(L("≈ 2 min"), L("Cycle 1 · exercice A"), 0), ("30 s", L("Change de poste"), 2), (L("≈ 2 min"), L("Cycle 1 · exercice B"), 1),
@@ -728,7 +741,7 @@ struct MemoView: View {
     }
 }
 
-/// Barre de progression de l'étape : la part faite est rouge dès le début et avance pendant les repos
+/// Barre de progression de l'étape : noir = fini, rouge = en cours, clair = à faire ou sauté
 struct StepProgressBar: View {
     @State private var engine = CoachEngine.shared
     /// Version fine pour la mini-barre (pas de zone de toucher)
@@ -737,7 +750,7 @@ struct StepProgressBar: View {
     var body: some View {
         // Une case par série (les repos n'ont pas de case) : faite, en cours, à faire
         let works = engine.seriesIndices
-        let current = engine.currentSeries
+        let current = engine.currentSeries, faites = engine.faites
         // Cardio : chaque morceau prend une largeur proportionnelle à sa durée (en minutes)
         let weight = { (i: Int) in CGFloat(engine.steps[i].isSegment ? max(1, engine.steps[i].secs / 60) : 1) }
         let total = works.map(weight).reduce(0, +)
@@ -745,7 +758,7 @@ struct StepProgressBar: View {
         GeometryReader { geo in HStack(spacing: gap) {
             ForEach(works, id: \.self) { i in
                 Capsule()
-                    .fill(color(i, current))
+                    .fill(color(i, current, faites))
                     .frame(height: compact ? 3 : (i == current ? 8 : 6))
                     .frame(width: max(2, (geo.size.width - gap * CGFloat(works.count - 1)) * weight(i) / max(total, 1)))
                     .frame(minHeight: compact ? 3 : 28)
@@ -753,7 +766,7 @@ struct StepProgressBar: View {
                     .onTapGesture { Haptics.tap(); onPick(i) }
                     .accessibilityElement()
                     .accessibilityLabel(engine.steps[i].warm ? Text("Échauffement") : Text(P.name(engine.steps[i].ex) + ", " + engine.steps[i].label))
-                    .accessibilityValue(i < current ? Text("Faite") : (i == current ? Text("En cours") : Text("À faire")))
+                    .accessibilityValue(i == current ? Text("En cours") : (faites.contains(i) || (i < current && !engine.steps[i].work) ? Text("Faite") : Text("À faire")))
                     .accessibilityAddTraits(.isButton)
                     .accessibilityIdentifier("serie-\(i)")
             }
@@ -762,10 +775,10 @@ struct StepProgressBar: View {
         .animation(.snappy, value: current)
     }
 
-    /// Faite, en cours, à faire ; en fractionné, la minute forte reste framboise et la facile encre
-    private func color(_ i: Int, _ current: Int) -> Color {
+    /// Faite, en cours, à faire (ou sautée) ; en fractionné, la minute forte reste framboise et la facile encre
+    private func color(_ i: Int, _ current: Int, _ faites: Set<Int>) -> Color {
         let s = engine.steps[i]
-        guard s.isSegment else { return i < current ? T.ink : (i == current ? T.accent : Color(hex: 0xE4E4E0)) }
+        guard s.isSegment else { return i == current ? T.accent : (faites.contains(i) || (s.warm && i < current) ? T.ink : Color(hex: 0xE4E4E0)) }
         return (engine.hot && !compact ? .white : (s.hard ? T.accent : T.ink)).opacity(i == current ? 1 : (i < current ? 0.25 : 0.45))
     }
 }
@@ -778,13 +791,14 @@ struct SeriesSheet: View {
     var body: some View {
         let s = engine.steps.indices.contains(index) ? engine.steps[index] : nil
         let current = engine.currentSeries
-        let redo = index < current || (index == current && index == engine.at)
+        let faite = engine.faites.contains(index) || (index < current && s?.work != true)
+        let redo = faite || (index == current && index == engine.at)
         VStack(alignment: .leading, spacing: 12) {
             if let s {
-                let status: LocalizedStringKey = index < current ? "Faite" : (index == current ? "En cours" : "À faire")
+                let status: LocalizedStringKey = index == current ? "En cours" : (faite ? "Faite" : "À faire")
                 Text(status)
                     .font(.caption.weight(.heavy)).textCase(.uppercase)
-                    .foregroundStyle(index < current ? T.ok : (index == current ? T.accent : T.sub))
+                    .foregroundStyle(index == current ? T.accent : (faite ? T.ok : T.sub))
                 Text(s.warm ? s.label : P.name(s.ex)).font(T.display(30)).foregroundStyle(T.ink).lineLimit(2).minimumScaleFactor(0.7)
                 if s.work || s.isSegment { Text(s.label).font(.headline).foregroundStyle(T.ink) }
                 Spacer(minLength: 0)

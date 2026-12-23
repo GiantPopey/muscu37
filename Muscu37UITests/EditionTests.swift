@@ -74,7 +74,7 @@ final class EditionTests: XCTestCase {
         XCTAssertTrue(moins.waitForExistence(timeout: 5), "↺ remet l'exercice")
         XCTAssertFalse(remettre.exists)
         moins.tap()
-        app.buttons["Dans le programme"].firstMatch.tap()
+        app.buttons["Retirer du programme"].firstMatch.tap()
         XCTAssertFalse(moins.waitForExistence(timeout: 2), "Dans le programme : l'exercice est parti")
         let ajouter = app.buttons.matching(NSPredicate(format: "label CONTAINS '2e exercice'")).firstMatch
         XCTAssertTrue(ajouter.waitForExistence(timeout: 5))
@@ -90,7 +90,7 @@ final class EditionTests: XCTestCase {
         XCTAssertTrue(app.buttons["retirer-shrugs"].waitForExistence(timeout: 5), "Shrugs ajouté à l'étape")
         // Exercice ajouté pour aujourd'hui seulement : le « − » ne propose que « aujourd'hui seulement »
         app.buttons["retirer-shrugs"].tap()
-        app.buttons["Dans le programme"].firstMatch.tap()
+        app.buttons["Retirer du programme"].firstMatch.tap()
         XCTAssertFalse(app.buttons["retirer-shrugs"].waitForExistence(timeout: 2), "Shrugs retiré du programme")
         ajouter.tap()
         n = 0
@@ -101,14 +101,45 @@ final class EditionTests: XCTestCase {
         XCTAssertTrue(app.buttons["retirer-shrugs"].waitForExistence(timeout: 5), "Shrugs ajouté pour aujourd'hui")
         app.buttons["retirer-shrugs"].tap()
         XCTAssertTrue(aujourdhui.waitForExistence(timeout: 5), "Le « − » pose la question")
-        XCTAssertFalse(app.buttons["Dans le programme"].exists, "Pas de « Dans le programme » pour un exercice ajouté aujourd'hui")
+        XCTAssertFalse(app.buttons["Retirer du programme"].exists, "Pas de « Retirer du programme » pour un exercice ajouté aujourd'hui")
         shot("edition-06-retrait-du-jour")
         aujourdhui.tap()
         XCTAssertFalse(app.buttons["retirer-shrugs"].waitForExistence(timeout: 2), "Shrugs retiré pour aujourd'hui")
         app.navigationBars.buttons["Annuler"].firstMatch.tap()
     }
 
-    /// Tempo d'un exercice : par glissement (C), dans « Résultat » (B), et depuis Réinitialiser (A)
+    /// « Revenir au programme d'usine » : « Annuler » garde le programme modifié, « Enregistrer » l'applique
+    func testProgrammeDUsine() {
+        let modifier = app.buttons["Modifier"].firstMatch, moins = app.buttons["retirer-poulPecs"]
+        let usine = app.buttons["programme-usine"]
+        func ouvrir() { scrollTo(modifier, max: 6); modifier.tap(); XCTAssertTrue(app.navigationBars["Programme"].waitForExistence(timeout: 5)) }
+        func demanderUsine() {
+            scrollTo(usine, max: 15)
+            usine.tap()
+            let oui = app.sheets.buttons["Revenir au programme d'usine"].firstMatch
+            let popover = app.buttons.matching(NSPredicate(format: "label == %@ AND identifier != 'programme-usine'", "Revenir au programme d'usine")).firstMatch
+            XCTAssertTrue(popover.waitForExistence(timeout: 5) || oui.exists)
+            shot("usine-01-question")
+            (popover.exists ? popover : oui).tap()
+        }
+        ouvrir()
+        XCTAssertTrue(moins.waitForExistence(timeout: 5))
+        moins.tap()
+        app.buttons["Retirer du programme"].firstMatch.tap()
+        app.navigationBars.buttons["Enregistrer"].firstMatch.tap()
+        ouvrir()
+        demanderUsine()
+        app.navigationBars.buttons["Annuler"].firstMatch.tap()
+        ouvrir()
+        XCTAssertFalse(moins.waitForExistence(timeout: 2), "« Annuler » : le programme modifié est intact")
+        demanderUsine()
+        app.navigationBars.buttons["Enregistrer"].firstMatch.tap()
+        ouvrir()
+        XCTAssertTrue(moins.waitForExistence(timeout: 5), "« Enregistrer » : le programme d'usine est revenu")
+        shot("usine-02-revenu")
+    }
+
+    /// Tempo d'un exercice : par glissement (C), dans « Résultat » (B), et depuis Réglages › Échauffement et séance (A)
     func testTempoDUnExercice() {
         ouvrirLigne("poulPecs")
         let tempo = app.buttons["glisser-tempo"].firstMatch
@@ -138,6 +169,15 @@ final class EditionTests: XCTestCase {
         scrollTo(reset, max: 15)
         reset.tap()
         XCTAssertTrue(app.switches["donnees-reglages"].waitForExistence(timeout: 5), "Ligne « Réglages »")
+        app.navigationBars.buttons["Annuler"].firstMatch.tap()
+        // Le tempo d'un exercice est rangé avec les autres réglages de la séance
+        let reglages = app.buttons["reglages"]
+        var n = 0
+        while !(reglages.exists && reglages.isHittable) && n < 12 { app.swipeDown(); n += 1 }
+        reglages.tap()
+        let seance = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Échauffement et séance'")).firstMatch
+        XCTAssertTrue(seance.waitForExistence(timeout: 5))
+        seance.tap()
         let ligne = app.buttons["tempo-exercice"]
         scrollTo(ligne)
         ligne.tap()
