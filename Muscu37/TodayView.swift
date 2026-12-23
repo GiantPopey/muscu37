@@ -38,7 +38,7 @@ struct TodayView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     if let a = store.data.abandon, a.valable() { abandonnee(a) }
-                    if let o = ouverte { ongoing(o) }
+                    if let o = ouverte { questionFin(ongoing(o)) }
                     hero(day: day, week: week, blocks: blocks, done: doneCount, saved: savedToday, duree: savedLog?.duree, enCours: ouverte?.day == dayId)
                     if savedLog == nil, let l = store.doneLogs.last { lastLine(l) }
                     musclesRow(day: day, week: week, draft: draft,
@@ -67,12 +67,7 @@ struct TodayView: View {
 
                     if let l = savedLog { enregistree(l) }
 
-                    HStack {
-                        Text("Au programme").sectionLabel()
-                        Spacer()
-                        // Séance enregistrée : on la corrige par sa ligne, pas le programme par erreur
-                        if savedLog == nil { Button("Modifier") { showEditor = true }.font(.subheadline.bold()) }
-                    }
+                    auProgramme(modifiable: savedLog == nil)
                     ForEach(Array(blocks.enumerated()), id: \.element.id) { i, b in
                         StepCard(index: i, block: b, day: day, week: week, saved: saved) { x in
                             // Séance déjà enregistrée : on la modifie, sans recommencer un brouillon qui l'écraserait
@@ -119,14 +114,6 @@ struct TodayView: View {
             AdviceSheet(dayId: dayId, week: week).environment(store).presentationDetents([.large])
         }
         .conflictDialog(ui: ui, store: store)
-        .alert(String(localized: "Terminer \(P.day(aFinir?.day ?? dayId).titleL) ?"), isPresented: Binding(get: { aFinir != nil }, set: { if !$0 { aFinir = nil } }), presenting: aFinir) { a in
-            Button("Terminer et enregistrer") { finish(day: P.day(a.day), week: a.week) }
-            Button("Continuer la séance", role: .cancel) {}
-        } message: { a in
-            let n = store.etapesFaites(day: a.day, week: a.week, store.draft(a.day, a.week)), total = P.day(a.day).blocks(a.week).count
-            Text((n == 0 ? String(localized: "Aucune étape finie sur \(total).") : n == 1 ? String(localized: "1 étape finie sur \(total).") : String(localized: "\(n) étapes finies sur \(total)."))
-                 + " " + L("Les séries déjà faites sont gardées, le reste sera noté « Non fait »."))
-        }
         .profileSheet(tab: 0, ui: ui, store: store)
         .sheet(item: $editLog) { l in LogEditor(log: l).environment(store) }
         .sheet(isPresented: $showEditor) {
@@ -397,6 +384,27 @@ struct TodayView: View {
             Text(l).font(.caption2.weight(.bold)).textCase(.uppercase).foregroundStyle(T.sub)
         }
         .padding(.trailing, 14)
+    }
+
+    /// Séance enregistrée : on la corrige par sa ligne, pas le programme par erreur
+    private func auProgramme(modifiable: Bool) -> some View {
+        HStack {
+            Text("Au programme").sectionLabel()
+            Spacer()
+            if modifiable { Button("Modifier") { showEditor = true }.font(.subheadline.bold()) }
+        }
+    }
+
+    private func questionFin(_ carte: some View) -> some View {
+        carte
+            .alert(String(localized: "Terminer \(P.day(aFinir?.day ?? dayId).titleL) ?"), isPresented: Binding(get: { aFinir != nil }, set: { if !$0 { aFinir = nil } }), presenting: aFinir) { a in
+                Button("Terminer et enregistrer") { finish(day: P.day(a.day), week: a.week) }
+                Button("Continuer la séance", role: .cancel) {}
+            } message: { a in
+                let n = store.etapesFaites(day: a.day, week: a.week, store.draft(a.day, a.week)), total = P.day(a.day).blocks(a.week).count
+                let finies = n == 0 ? String(localized: "Aucune étape finie sur \(total).") : n == 1 ? String(localized: "1 étape finie sur \(total).") : String(localized: "\(n) étapes finies sur \(total).")
+                Text(finies + " " + L("Les séries déjà faites sont gardées, le reste sera noté « Non fait »."))
+            }
     }
 
     /// Il reste des étapes : on confirme avant d'enregistrer
