@@ -83,7 +83,7 @@
 1. **[2026-12-21] Maquettes : partir d'une vraie capture, pas de mémoire**
    Do instead: reconstituer l'écran à partir d'une capture du robot (mêmes éléments : ronds 3-7, « Muscles travaillés », « Puis »), le dessin de l'exercice produit par scripts/animations/render.py, et comparer côte à côte avant d'envoyer.
 2. **[2026-12-20] Un geste sur une vue qui bouge avec le doigt se mesure dans le repère de l'écran**
-   Do instead: `DragGesture(coordinateSpace: .global)` dès que la vue a un `.offset` lié au glissement ; un test robot qui échoue « parfois » sur un geste est un bug à chercher, pas un test instable.
+   Do instead: `DragGesture(coordinateSpace: .global)` dès que la vue a un `.offset` lié au glissement ; sur un `Button`, `.highPriorityGesture` (en `.simultaneousGesture`, la mini-barre ne bougeait pas, 23/12) ; un test robot qui échoue « parfois » sur un geste est un bug à chercher, pas un test instable.
 3. **[2026-12-20] Un seul `.fileImporter` / `.fileExporter` par écran**
    Do instead: SwiftUI ignore un second sélecteur dans la même hiérarchie (ex. dans une Section sous un parent qui en a déjà un) : réutiliser celui du parent avec un mode (`pickFolder`) et les types qui changent ; tester son ouverture au robot (bouton « Annuler »).
 4. **[2026-12-19] Vélo = cœur et poumons, jamais des muscles**

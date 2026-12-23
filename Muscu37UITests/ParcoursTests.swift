@@ -135,6 +135,8 @@ final class ParcoursTests: XCTestCase {
         XCTAssertTrue(app.buttons["Jour"].isSelected, "Toucher un jour de la semaine ouvre la vue Jour")
         let poids = app.textFields["Poids en kg"]
         scrollTo(poids)
+        // À moitié sous la barre d'onglets, le toucher irait à la barre : on remonte la case
+        if poids.frame.maxY > app.frame.height - 160 { app.swipeUp(velocity: .slow) }
         poids.tap()
         poids.typeText("95.4")
         app.buttons["Ajouter"].tap()
