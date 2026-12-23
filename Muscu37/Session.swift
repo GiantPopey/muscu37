@@ -97,7 +97,8 @@ struct MiniCoachBar: View {
             .accessibilityLabel("Rouvrir le coach")
             .accessibilityIdentifier("mini-coach")
             .offset(x: offset)
-            .simultaneousGesture(
+            // Prioritaire sur le bouton : dès 14 pt, c'est un glissement ; en dessous, le toucher rouvre le coach
+            .highPriorityGesture(
                 DragGesture(minimumDistance: 14, coordinateSpace: .global)   // la barre suit le doigt : mesurer dans son repère la faisait revenir
                     .onChanged { v in
                         guard abs(v.translation.width) > abs(v.translation.height) else { return }
