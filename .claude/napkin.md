@@ -28,9 +28,25 @@ Après chaque version
 
 Contrôle
 13. Un second Claude (agent neuf, qui n'a pas suivi le travail) vérifie les règles 1 à 12 avant le test global et avant la publication, sur les vrais lancements GitHub et non sur un résumé. Écart = arrêt, correction, et Yen est prévenu. Son verdict figure dans le message de livraison.
-Suivi : chaque minute jusqu'à ce qu'un Mac soit alloué, puis toutes les 5 min jusqu'à la fin.
+Le second Claude sert : le dire à Yen à chaque fois, avec ses tokens et leur part du code + build de la version.
+
+Moins de robot (validées le 2026-12-24)
+14. Un parcours du robot par usage important (15 à 20) ; le reste devient un test de logique. Aucun parcours retiré sans test qui le remplace, et liste montrée à Yen avant.
+15. Tests par image : l'écran est affiché seul et comparé à l'image validée (titre coupé, bouton caché).
+16. Pendant le codage, table « fichier modifié → tests à lancer ». Le test global reste complet au « Build ».
+17. Un test signalé « instable » deux fois est réparé ou remplacé avant la version suivante.
+18. Lots de 10 points au plus.
+Ordre : réduire le robot d'abord, puis 1 ou 2 Mac (au lieu de 4). Adhésion Apple à 99 $ : en reparler après 3 versions.
+
+Leçons des 11 lancements rouges de la 2.14 (6 = robot imprécis, 3 = vrai défaut de la mini-barre, 1 compilation, 1 langue)
+- Toucher, faire défiler, écrire : jamais à la main dans un test. Do instead: fonctions communes (élément entier et au-dessus des boutons fixes et de la barre d'onglets, clavier ouvert, valeur relue après saisie). À écrire avec la règle 14.
+- Même test rouge 3 fois de suite (créer un exercice, charge d'approche) : corrigé à l'aveugle. Do instead: après 2 échecs, regarder la vidéo ou la capture avant toute correction.
+- Texte attendu en dur dans un test de logique : le Mac de test est en anglais. Do instead: comparer des nombres, ou `L("…")`.
+- `body` trop long : la compilation abandonne. Do instead: découper en fonctions ; contrôle automatique à écrire avec la règle 14.
+- Attente de 3 s trop courte sur un Mac lent. Do instead: 8 s au moins.
+Suivi : chaque minute jusqu'à ce qu'un Mac soit alloué, puis toutes les 5 min ; écrire à Yen dès qu'un Mac est alloué ou qu'une demande est annulée.
 Commit de documents seuls après le test global : le contrôle sauté ne s'appelle plus « tests » et main refuse la fusion ; toujours code et documents dans le même envoi, jusqu'à la refonte (un job « tests » final sur Linux qui résume les parts).
-État : 4 Mac, 2e essai et relance par part à installer juste après la 2.14 (d'ici là, un seul Mac).
+État : règles 14 à 18 validées, liste des parcours à faire valider ; 2e essai et relance par part à installer dans le même chantier.
 
 ## User Directives (Highest Priority)
 1. **[2026-12-20] Rappels à chaque livraison**

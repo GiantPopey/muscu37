@@ -6,7 +6,7 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 - [ ] **Dire « grill me » avant de commencer.** Claude te pose les questions numérotées, avec sa réponse recommandée, jusqu'à ce que tout soit clair. Il ne code qu'ensuite. Si tu oublies, Claude te le propose.
 
 ## À faire maintenant
-- [ ] **Juste après la 2.14 : installer la nouvelle organisation des tests** (4 Mac, 2e essai, relance par part, contrôle par un second Claude). Règles en tête de `.claude/napkin.md`, validées le 23/12. Bilan après 3 versions.
+- [ ] **Chantier tests (validé le 24/12)** : réduire le robot (règles 14 à 18 de `.claude/napkin.md`), puis 1 ou 2 Mac, 2e essai, relance par part. Bilan après 3 versions, et reparler de l'adhésion Apple.
 - Au prochain lot : bilan des envois et des tests (annulés, minutes de Mac perdues) depuis la règle « un seul envoi par lot ».
 - [x] **Après l'installation de la 2.10** : Profil › Sauvegarde automatique › « Dossier des copies » › iCloud Drive › créer « Muscu37 » › Ouvrir. Puis faire une séance et vérifier qu'une copie apparaît dans « Restaurer une sauvegarde ».
 - SideStore « -22410 » à la connexion : choisir le serveur Anisette n° 5 « SideStore (New) » (fonctionne le 19/12), puis se reconnecter.
@@ -79,7 +79,7 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 - **23/12 — « Je n'y arrive plus » suivi de « Continuer » notait « Tout réussi ».** Corrigé en 2.14 : la fiche propose le résultat des séries finies. À vérifier.
 - **22/12, v2.13.1 — Échauffement du bas proposé deux fois, charge d'approche pas mise à jour coach réduit.** Corrigé en 2.14, avec une montée progressive pour la Force. À vérifier.
 - **À vérifier après la 2.13 — Flamme sur 7 jours.** Après l'installation, la flamme est recalculée sur tout l'historique : le nombre de jours et l'échéance paraissent justes ? La séance du dimanche compte avec celle du lundi ; écran de la flamme (frise, bonus de la semaine, glaçons) ; flocons sur la flamme glacée ; carte de fin de séance ; rappels la veille et le jour de l'échéance ; niveau recalculé (nouvelle table).
-- **22/12, v2.13.0 — Retirer un exercice ajouté « pour aujourd'hui seulement » proposait aussi « Dans le programme ».** Corrigé en 2.13.1 (une seule proposition, au glisser comme dans Modifier). À vérifier. Le reste de retirer / ajouter : ~~vérifié le 22/12~~.
+- **22/12, v2.13.0 — Retirer un exercice ajouté « pour aujourd'hui seulement » proposait aussi « Dans le programme ».** Corrigé en 2.13.1 (une seule proposition, au glisser comme dans Modifier). Fermé le 24/12 : vérifié sur l'iPhone. Le reste de retirer / ajouter : ~~vérifié le 22/12~~.
 - ~~À vérifier après la 2.12 — Réglages et tempo d'un exercice, pause de « Je n'y arrive plus ».~~ Fermée le 22/12 : vérifiée sur l'iPhone.
 - **À vérifier après la 2.12 — Tempo.** Le tempo appris est dans les copies automatiques et l'export (restauration : il repart de là) ; le bord droit du coach ne le fausse plus ; « Réinitialiser le tempo appris » (Réglages › Échauffement et séance) remet 4 s ; un exercice nouveau part du tempo de sa partie du corps (haut, bas, abdos).
 - **À vérifier après la 2.11 — Séries automatiques en 3/7.** Étalonnage (Démarrer / Passer), décompte de 3 s, voix qui compte, animation au tempo, pause par l'animation, « Série finie », « Je n'y arrive plus », interrupteur « Auto » ↔ réglage ; calories estimées dans Santé.
