@@ -205,10 +205,11 @@ final class SeanceUITests: XCTestCase {
         ajouter.tap()
         let creer = app.buttons["Créer mon exercice"].firstMatch
         jusqua(creer, 20)
+        // Jusqu'au bout de la page : sinon le bouton peut être à moitié sous la barre de recherche flottante d'iOS 26
+        app.swipeUp()
+        shot("creer-00-bibliotheque")
         creer.tap()
         let nom = app.textFields["nouvel-exercice-nom"]
-        // Juste après un défilement, le premier toucher peut seulement arrêter la page
-        if !nom.waitForExistence(timeout: 4) { creer.tap() }
         XCTAssertTrue(nom.waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["nouvel-exercice-creer"].isEnabled, "Il faut un nom")
         nom.tap()
