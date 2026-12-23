@@ -29,6 +29,7 @@ Après chaque version
 Contrôle
 13. Un second Claude (agent neuf, qui n'a pas suivi le travail) vérifie les règles 1 à 12 avant le test global et avant la publication, sur les vrais lancements GitHub et non sur un résumé. Écart = arrêt, correction, et Yen est prévenu. Son verdict figure dans le message de livraison.
 Suivi : chaque minute jusqu'à ce qu'un Mac soit alloué, puis toutes les 5 min jusqu'à la fin.
+Commit de documents seuls après le test global : le contrôle sauté ne s'appelle plus « tests » et main refuse la fusion ; toujours code et documents dans le même envoi, jusqu'à la refonte (un job « tests » final sur Linux qui résume les parts).
 État : 4 Mac, 2e essai et relance par part à installer juste après la 2.14 (d'ici là, un seul Mac).
 
 ## User Directives (Highest Priority)

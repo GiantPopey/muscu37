@@ -27,6 +27,8 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 - « Arrêter » de la mini-barre pose la question de « Fin » au lieu d'enregistrer la séance ; « Terminer et enregistrer » demande confirmation s'il reste des étapes.
 - « % fait » compte aussi les étapes cochées à la main. Mini-barre et écran verrouillé de l'échauffement : le chrono monte, « Pause » et « Fait » seulement.
 - Glisser la mini-barre pour « Arrêter » : la barre suit enfin le doigt. Retour après une pause : boutons du conseil l'un sous l'autre.
+- Coach fermé tout seul après une longue absence : cette fermeture ne compte plus comme une action (durée juste, « Tu as continué sans l'appli ? » s'affiche).
+- Étape gardée « En partie » puis notée réussie à la main : elle passe à « Validé ».
 - Exercice coché sans charge connue : la case reste vide, plus de « 0 kg » repris la fois suivante.
 - Charge d'un exercice remplacé : le coach montre celle que tu as notée.
 - Boutons renommés : « Retirer du programme », « L'abandonner (restaurable 24 h) », « Non fait » partout, « Étape 3 arrêtée ».

@@ -307,11 +307,16 @@ final class CoachEngine {
     }
 
     /// Ferme le coach. La séance reste en cours : ce qui est fait est gardé.
-    func quit() {
+    /// auto : fermé sans toi après une longue absence ; ce n'est pas une action, l'absence continue de courir
+    func quit(auto: Bool = false) {
         resetCountdown()
-        if let p = pauseStart { addPaused(Date().timeIntervalSince(p)) }
+        if auto && !free {
+            store.fermerSansAction(day: dayId, week: week, pause: pauseStart)
+        } else {
+            if let p = pauseStart { addPaused(Date().timeIntervalSince(p)) }
+            closeMark(done: false)
+        }
         pauseStart = nil
-        closeMark(done: false)
         Notif.cancel("coach")
         Notif.cancel("presence")
         stopTimer()
@@ -394,6 +399,7 @@ final class CoachEngine {
         if s.work {
             end = nil
             paused = nil
+            pauseStart = nil
             restTotal = 0
             seriesStart = Date()
             if autoStep {
@@ -698,7 +704,7 @@ final class CoachEngine {
                 stillThere = true
                 Haptics.presence()
             }
-            if stillThere && idle > Double(Prefs.idleMinutes) * 60 + 20 * 60 { quit() }
+            if stillThere && idle > Double(Prefs.idleMinutes) * 60 + 20 * 60 { quit(auto: true) }
             return
         }
         guard isRest, paused == nil, let e = end else { return }

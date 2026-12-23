@@ -1,6 +1,6 @@
 # État du projet · Muscu 3/7
 
-Mis à jour le 22/12/2026. À relire au début de chaque session de travail, et à mettre à jour avant chaque « Build ».
+Mis à jour le 23/12/2026. À relire au début de chaque session de travail, et à mettre à jour avant chaque « Build ».
 
 ## Livré (dernière version : 2.13.1)
 - 2.0 → 2.1 : nouvelle interface, programme modifiable, coach + Live Activity, rangs, calendrier, relances, FR/EN, file de séances.

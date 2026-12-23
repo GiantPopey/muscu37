@@ -701,7 +701,7 @@ final class Store {
     static let openWindow: TimeInterval = 6 * 3600
 
     /// Clé du brouillon : la séance ouverte de ce jour de programme (commencée il y a moins de 24 h), sinon celle d'aujourd'hui
-    private func draftKey(_ day: String, _ week: String) -> String {
+    func draftKey(_ day: String, _ week: String) -> String {
         let k = Store.today() + day + week
         if data.drafts[k] != nil { return k }
         return data.drafts.first { $0.key.count == 10 + day.count + week.count && $0.key.hasSuffix(day + week) && $0.value.isOpen() }?.key ?? k

@@ -52,6 +52,16 @@ extension Store {
             .count >= Rewards.maxPaidPer24h
     }
 
+    /// Coach fermé tout seul : la série ouverte est retirée, un repos ou un vélo en pause s'arrête au début de la pause.
+    /// Écrit sans passer par `setDraft` : ni heure de dernière action, ni inactivité déduite
+    func fermerSansAction(day: String, week: String, pause: Date?) {
+        let cle = draftKey(day, week)
+        guard var d = data.drafts[cle], let i = d.times.lastIndex(where: { $0.e == nil }) else { return }
+        if let pause, !d.times[i].w { d.times[i].e = max(pause, d.times[i].s) } else { d.times.remove(at: i) }
+        data.drafts[cle] = d
+        save()
+    }
+
     /// Les étapes cochées tiennent-elles dans le temps d'absence ? (au moins la moitié de leur durée prévue)
     static func declarable(planned: [Double], away: TimeInterval) -> Bool { planned.reduce(0, +) * 0.5 <= away }
 

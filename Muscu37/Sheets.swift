@@ -225,6 +225,8 @@ struct ResultSheet: View {
             c.mins = c.mins ?? plannedMinutes
             c.copyCardio(to: &dd.res[key]!)
         }
+        // Étape gardée en partie, puis notée réussie à la main : elle n'est plus à reprendre
+        if let b = block, b.ex.allSatisfy({ dd.res[$0 + "|" + fmt]?.state == "ok" }) { dd.gardees.removeAll { $0 == target.block } }
         store.setDraft(dd, target.day, target.week)
         Haptics.tap()
         dismiss()

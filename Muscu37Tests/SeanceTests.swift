@@ -135,6 +135,37 @@ final class SeanceTests: XCTestCase {
         XCTAssertEqual(s.placeSuivante(day: P.day("lun"), week: "A", block: 0), 2)
     }
 
+    /// Le coach se ferme seul après une longue absence : ce n'est pas une action
+    func testFermetureAutomatiqueNEstPasUneAction() throws {
+        func il(_ y: Double) -> Date { Date().addingTimeInterval(-y * 60) }
+        func brouillon(_ ouverte: TimeMark) {
+            var d = Draft()
+            d.started = il(80)
+            d.times = [marque(0, "devInc", "x", il(62), 0), ouverte]
+            d.touche = il(62)
+            s.data.drafts = [D.string(il(80)) + "lunA": d]
+        }
+        // Série ouverte et téléphone oublié
+        brouillon(TimeMark(b: 0, x: "tirageHoriz", l: "x", w: true, warm: false, s: il(62), e: nil, i: 2))
+        s.fermerSansAction(day: "lun", week: "A", pause: nil)
+        XCTAssertEqual(s.draft("lun", "A").times.count, 1)
+        XCTAssertEqual(try XCTUnwrap(s.catchUp()).away, 62 * 60, accuracy: 5, "L'absence court toujours")
+        // Repos en pause, puis une étape faite sans l'appli : 20 min + sa durée prévue
+        brouillon(TimeMark(b: 0, x: "", l: "", w: false, warm: false, s: il(62), e: nil, i: 1))
+        s.fermerSansAction(day: "lun", week: "A", pause: il(60))
+        s.declare(day: "lun", week: "A", blocks: [1], kg: [:], confirmed: false)
+        let l = s.buildLog(day: P.day("lun"), week: "A", s.draft("lun", "A"))
+        XCTAssertEqual(l.duree ?? 0, (20 + P.minutes(P.day("lun").blocks("A")[1])) * 60, accuracy: 5)
+        // Le moteur passe bien par là
+        s.data.drafts = [:]
+        let e = CoachEngine.shared
+        e.start(day: "lun", week: "A", block: 0, warm: false)
+        let avant = s.draft("lun", "A").touche
+        e.quit(auto: true)
+        XCTAssertEqual(s.draft("lun", "A").touche, avant)
+        XCTAssertFalse(e.active)
+    }
+
     /// Charge inconnue notée 0 : elle ne devient pas la charge proposée la fois suivante
     func testChargeInconnueNonReprise() {
         s.data.logs = [LogItem(id: "x", date: "2026-12-01", day: "lun", week: "A", entries: [Entry(ex: "facePull", fmt: "cl", kg: 0, ok: true, step: 4, res: "ok")])]

@@ -229,8 +229,10 @@ struct TodayView: View {
         guard catchUp == nil, returnDays == nil, let c = store.catchUp() else { return }
         // Le coach se ferme, sa place est gardée pour « Reprendre où j'en étais »
         if CoachEngine.shared.active {
-            let place = store.data.coach
-            CoachEngine.shared.quit()
+            var place = store.data.coach
+            // Un repos en pause n'a plus lieu d'être après une longue absence : on reprend à la série suivante
+            if CoachEngine.shared.step?.isSegment != true, place?.paused != nil { place?.paused = nil; place?.end = .distantPast }
+            CoachEngine.shared.quit(auto: true)
             store.data.coach = place
             store.save()
         }
