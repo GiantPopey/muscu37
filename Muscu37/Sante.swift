@@ -130,6 +130,10 @@ final class Sante {
     /// Clé de métadonnée qui relie un entraînement de Santé à sa séance (identifiant de la séance)
     nonisolated static let cleSeance = "MuscuLog"
 
+    /// Moments sans musculation : le vélo (il a son propre entraînement) et l'inactivité
+    nonisolated static func pauses(_ l: LogItem) -> [DateInterval] {
+        bikeIntervals(l) + (l.coupures ?? []).map { DateInterval(start: $0.s, end: max($0.s, $0.e)) }
+    }
     /// Plages du vélo dans une séance (son propre entraînement « Vélo » dans Santé)
     nonisolated static func bikeIntervals(_ l: LogItem) -> [DateInterval] {
         guard let e = l.end else { return [] }

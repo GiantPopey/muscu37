@@ -3,7 +3,9 @@ import SwiftUI
 struct TodayView: View {
     @Environment(Store.self) private var store
     @Environment(UIState.self) private var ui
-    @State private var dayId: String = Store.shared.nextDayId()
+    @State private var dayId: String = Store.shared.jourAffiche()
+    /// Séance proposée la dernière fois : revenir d'un autre onglet garde celle choisie, sauf si la proposition a changé
+    @State private var proposee = Store.shared.jourAffiche()
     @State private var returnDays: Int?
     @State private var resultFor: ResultTarget?
     @State private var showAdvice = false
@@ -12,35 +14,44 @@ struct TodayView: View {
     @State private var confirmWeek = false
     @State private var msg = ""
     @State private var catchUp: CatchUp?
+    /// « Reprendre » touché dans « Tu as continué sans l'appli ? » : le coach s'ouvre une fois la feuille fermée
+    @State private var reprise = false
+    @State private var confirmAbandon = false
+    @State private var confirmRestaurer = false
+    /// Séance à terminer alors qu'il reste des étapes : on confirme
+    @State private var aFinir: (day: String, week: String)?
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
-        let week = store.week
+        // Séance de ce jour déjà enregistrée (et pas de nouvelle séance en cours) : elle reste affichée, cochée, pendant 24 h
+        let ouverte = store.openSession()
+        let savedLog = ouverte?.day == dayId ? nil : store.todayLog(dayId)
+        // La dernière séance du programme fait changer la semaine : la séance affichée garde la sienne
+        let week = savedLog?.week ?? (ouverte?.day == dayId ? ouverte?.week : nil) ?? store.week
         let day = P.day(dayId)
-        let blocks = day.blocks(week)
+        let blocks = day.blocks(week, on: savedLog?.date)
         let draft = store.draft(dayId, week)
+        let saved = savedLog.map { store.brouillon(de: $0) }
         let advices = store.advices(day: day, week: week)
-        // Séance de ce jour déjà enregistrée aujourd'hui (et pas de nouvelle séance en cours)
-        let savedLog = store.openSession()?.day == dayId ? nil : store.todayLog(dayId)
-        let savedToday = savedLog.map { l in Set(l.entries.compactMap(\.step)).count }
+        let savedToday = savedLog.map { l in Set(l.entries.filter { $0.result != "skip" }.compactMap(\.step)).count }
         let doneCount = blocks.enumerated().filter { store.stepDone($0.element, fmt: P.fmt($0.element, upper: day.upper, week: week), draft) }.count
         NavigationStack {
           ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    // Coach en route : la mini-barre du bas suffit, pas de deuxième carte
-                    if !CoachEngine.shared.active, let o = store.openSession() { ongoing(o) }
-                    hero(day: day, week: week, blocks: blocks, done: doneCount, saved: savedToday)
-                    if let l = store.doneLogs.last { lastLine(l) }
+                    if let a = store.data.abandon, a.valable() { abandonnee(a) }
+                    if let o = ouverte { questionFin(ongoing(o)) }
+                    hero(day: day, week: week, blocks: blocks, done: doneCount, saved: savedToday, duree: savedLog?.duree, enCours: ouverte?.day == dayId)
+                    if savedLog == nil, let l = store.doneLogs.last { lastLine(l) }
                     musclesRow(day: day, week: week, draft: draft,
-                               done: doneCount == blocks.count || store.data.logs.contains { $0.day == dayId && $0.date == Store.today() })
+                               done: doneCount == blocks.count, faite: savedLog)
                     Picker("Jour", selection: $dayId) {
                         // Les séances dans l'ordre du programme (l'app propose la suivante, quel que soit le jour)
                         ForEach(P.days) { d in Text(d.titleL).tag(d.id) }
                     }
                     .pickerStyle(.segmented)
 
-                    if !advices.isEmpty && !draft.advised {
+                    if savedLog == nil && !advices.isEmpty && !draft.advised {
                         Button { showAdvice = true } label: {
                             HStack(spacing: 12) {
                                 Image(systemName: "arrow.up.arrow.down.circle.fill").font(.title2).foregroundStyle(T.accent)
@@ -56,42 +67,23 @@ struct TodayView: View {
                         .buttonStyle(.plain)
                     }
 
-                    // Séance déjà enregistrée aujourd'hui : elle reste modifiable
-                    if let l = savedLog {
-                        Button { editLog = l } label: {
-                            HStack(spacing: 12) {
-                                Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(T.ok)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("Séance enregistrée").font(.headline).foregroundStyle(T.ink)
-                                    Text("\(l.entries.filter { $0.result != "skip" }.count) exercices faits · toucher pour modifier")
-                                        .font(.caption).foregroundStyle(T.sub)
-                                }
-                                Spacer()
-                                Image(systemName: "square.and.pencil").foregroundStyle(T.accent)
-                            }
-                            .padding(14).card()
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("seance-du-jour")
-                    }
+                    if let l = savedLog { enregistree(l) }
 
-                    HStack {
-                        Text("Au programme").sectionLabel()
-                        Spacer()
-                        Button("Modifier") { showEditor = true }.font(.subheadline.bold())
-                    }
+                    auProgramme(modifiable: savedLog == nil)
                     ForEach(Array(blocks.enumerated()), id: \.element.id) { i, b in
-                        StepCard(index: i, block: b, day: day, week: week) { x in
+                        StepCard(index: i, block: b, day: day, week: week, saved: saved) { x in
                             // Séance déjà enregistrée : on la modifie, sans recommencer un brouillon qui l'écraserait
-                            if let l = store.todayLog(dayId), store.openSession()?.day != dayId { editLog = l; return }
+                            if let l = savedLog { editLog = l; return }
                             resultFor = ResultTarget(day: dayId, week: week, block: i, ex: x)
                         }
                     }
 
-                    Button("Terminer et enregistrer") { finish(day: day, week: week) }
-                        .buttonStyle(PrimaryButton(color: T.ink))
-                        .padding(.top, 6)
-                        .accessibilityIdentifier("terminer")
+                    if savedLog == nil {
+                        Button("Terminer et enregistrer") { demanderFin(dayId, week) }
+                            .buttonStyle(PrimaryButton(color: T.ink))
+                            .padding(.top, 6)
+                            .accessibilityIdentifier("terminer")
+                    }
                     if !msg.isEmpty {
                         Text(msg).font(.footnote).foregroundStyle(T.sub)
                     }
@@ -137,13 +129,14 @@ struct TodayView: View {
                 .environment(store)
                 .presentationDetents([.large])
         }
-        .sheet(item: $catchUp) { c in
-            CatchUpSheet(c: c) { log in if let log { CoachEngine.shared.ended = log } }
+        .sheet(item: $catchUp, onDismiss: reprendreSeance) { c in
+            CatchUpSheet(c: c) { log in if let log { CoachEngine.shared.ended = log } else { reprise = true } }
                 .environment(store)
                 .presentationDetents([.large])
         }
         .onAppear {
-            if store.openSession() == nil { dayId = store.nextDayId() }
+            let j = store.jourAffiche()
+            if j != proposee { proposee = j; dayId = j }
             if store.needsReturnPrompt, let d = store.daysSinceLast() {
                 store.markReturnAsked()
                 returnDays = d
@@ -151,22 +144,109 @@ struct TodayView: View {
             checkCatchUp()
         }
         .onChange(of: phase) { _, p in if p == .active { checkCatchUp() } }
+        // Séance enregistrée (coach, mini-barre…) : l'écran reste sur elle
+        .onChange(of: store.data.logs.count) { proposee = store.jourAffiche(); dayId = proposee }
+    }
+
+    /// « Séance enregistrée » (toucher pour modifier), et la séance suivante, prête à démarrer
+    private func enregistree(_ l: LogItem) -> some View {
+        let n = l.entries.filter { $0.result != "skip" }.count
+        let next = store.nextDayId()
+        let faits = exercicesFaits(n)
+        let quand = l.end.flatMap { Calendar.current.isDateInYesterday($0) ? $0.formatted(date: .omitted, time: .shortened) : nil }
+        return VStack(spacing: 0) {
+            Button { editLog = l } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(T.ok)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Séance enregistrée").font(.headline).foregroundStyle(T.ink)
+                        Text(quand.map { String(localized: "Hier, \($0) · \(faits)") } ?? faits + L(" · toucher pour modifier"))
+                            .font(.caption).foregroundStyle(T.sub)
+                    }
+                    Spacer()
+                    Image(systemName: "square.and.pencil").foregroundStyle(T.accent)
+                }
+                .padding(14).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("seance-du-jour")
+            if next != dayId {
+                Divider().padding(.horizontal, 14)
+                // Rien ne démarre tout seul : l'écran montre seulement la suivante ; l'onglet ramène à celle-ci
+                Button { withAnimation(.snappy) { dayId = next } } label: {
+                    HStack {
+                        Text("Séance suivante : \(P.day(next).titleL)").font(.subheadline.weight(.bold))
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.subheadline.bold())
+                    }
+                    .foregroundStyle(T.accent).padding(14).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("seance-suivante")
+            }
+        }
+        .card()
+    }
+
+    /// Séance abandonnée il y a moins de 24 h
+    private func abandonnee(_ a: Abandon) -> some View {
+        let n = store.etapesFaites(day: a.day, week: a.week, a.draft, on: String(a.cle.prefix(10)))
+        let heure = a.date.formatted(date: .omitted, time: .shortened)
+        let etapes = n == 0 ? L("étape en cours") : n == 1 ? L("1 étape faite") : String(localized: "\(n) étapes faites")
+        return HStack(spacing: 8) {
+            Image(systemName: "clock.arrow.circlepath").font(.title3.bold()).foregroundStyle(T.accent)
+                .frame(width: 44, height: 44).background(Circle().fill(T.accentSoft))
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Séance abandonnée").font(.headline).lineLimit(1).minimumScaleFactor(0.8)
+                Text("\(P.day(a.day).titleL) · \(etapes) · à \(heure)").font(.caption).foregroundStyle(T.sub)
+            }
+            Spacer(minLength: 4)
+            Button("Restaurer") { if store.openSession() == nil { restaurer() } else { confirmRestaurer = true } }
+                .buttonStyle(CapsuleRouge())
+                .accessibilityIdentifier("restaurer-seance")
+        }
+        .padding(12).card()
+        // Une seule séance à la fois
+        .alert("Une séance est déjà en cours", isPresented: $confirmRestaurer) {
+            Button("L'enregistrer et restaurer") {
+                if let o = store.openSession() { finish(day: P.day(o.day), week: o.week) }
+                restaurer()
+            }
+            Button("Annuler", role: .cancel) {}
+        } message: {
+            Text("Elle sera enregistrée, puis \(P.day(a.day).titleL) reprendra là où tu l'as laissée.")
+        }
+    }
+
+    private func restaurer() {
+        guard let d = store.restaurerSeance() else { return }
+        Haptics.success()
+        withAnimation(.snappy) { dayId = d }
     }
 
     /// Séance restée ouverte pendant une longue absence : proposer de noter ce qui a été fait
     private func checkCatchUp() {
         guard catchUp == nil, returnDays == nil, let c = store.catchUp() else { return }
-        if CoachEngine.shared.active { CoachEngine.shared.quit() }
+        // Le coach se ferme, sa place est gardée pour « Reprendre où j'en étais »
+        if CoachEngine.shared.active {
+            var place = store.data.coach
+            // Un repos en pause n'a plus lieu d'être après une longue absence : on reprend à la série suivante
+            if let pas = CoachEngine.shared.step, !pas.isSegment, !pas.warm, place?.paused != nil { place?.paused = nil; place?.end = .distantPast }
+            CoachEngine.shared.quit(auto: true)
+            store.data.coach = place
+            store.save()
+        }
         dayId = c.day
         catchUp = CatchUp(day: c.day, week: c.week, away: c.away, blocks: c.blocks)
     }
 
     /// Muscles du jour : une ligne repliée ; l'image s'ouvre au toucher
-    private func musclesRow(day: Day, week: String, draft: Draft, done: Bool) -> some View {
-        let exs = day.blocks(week).flatMap(\.ex).map { store.actual($0, draft) }
+    private func musclesRow(day: Day, week: String, draft: Draft, done: Bool, faite: LogItem?) -> some View {
+        // Séance enregistrée : seulement les muscles vraiment travaillés
+        let exs = faite.map { l in l.entries.filter { $0.result != "skip" }.map(\.ex) } ?? day.blocks(week).flatMap(\.ex).map { store.actual($0, draft) }
         let m = Anatomy.muscles(exs)
         // Séance faite : muscles travaillés ; sinon muscles à travailler
-        return MusclesRow(title: done ? L("Muscles travaillés aujourd'hui") : L("Muscles à travailler aujourd'hui"), primary: m.primary, support: m.support,
+        return MusclesRow(title: faite != nil ? L("Muscles travaillés") : done ? L("Muscles travaillés aujourd'hui") : L("Muscles à travailler aujourd'hui"), primary: m.primary, support: m.support,
                           cardio: Anatomy.cardio(exs))
             .accessibilityIdentifier("muscles-du-jour")
     }
@@ -178,36 +258,58 @@ struct TodayView: View {
         // Le vélo n'a pas de séries : il compte pour une unité, faite quand l'étape est validée
         let blocks = d.blocks(o.week)
         func f(_ b: Block) -> String { P.fmt(b, upper: d.upper, week: o.week) }
-        let total = blocks.reduce(0) { n, b in n + (b.kind == .cardio ? 1 : P.steps(b, fmt: f(b)).filter { $0.work && !$0.warm }.count) }
-        let bikes = blocks.filter { $0.kind == .cardio && store.stepDone($0, fmt: f($0), o.draft) }.count
-        let pct = total > 0 ? Int((Double(o.draft.doneSets + bikes) / Double(total) * 100).rounded()) : 0
-        return HStack(spacing: 12) {
+        var total = 0, faites = 0
+        for (i, b) in blocks.enumerated() {
+            let n = b.kind == .cardio ? 1 : P.steps(b, fmt: f(b)).filter { $0.work }.count
+            let reussie = b.ex.allSatisfy { x in ["ok", b.kind == .cardio ? "part" : "ok"].contains(o.draft.res[x + "|" + f(b)]?.state) }
+            total += n
+            // Étape cochée à la main : toutes ses séries comptent, même sans le coach
+            faites += reussie ? n : min(n, o.draft.times.filter { $0.b == i && $0.w && !$0.warm && $0.e != nil }.count)
+        }
+        let pct = total > 0 ? Int((Double(faites) / Double(total) * 100).rounded()) : 0
+        // Toutes les étapes sont notées : il ne reste qu'à enregistrer
+        let finie = !CoachEngine.shared.active && store.etapesFaites(day: o.day, week: o.week, o.draft) == blocks.count
+        return HStack(spacing: 8) {
             Image(systemName: "timer").font(.title3.bold()).foregroundStyle(T.accent)
                 .frame(width: 44, height: 44).background(Circle().fill(T.accentSoft))
             VStack(alignment: .leading, spacing: 2) {
-                Text("Séance en cours · \(d.titleL)").font(.headline)
-                Text("\(min(pct, 100)) % fait").font(.caption).foregroundStyle(T.sub)
+                Text(finie ? L("Séance finie") : L("Séance en cours")).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
+                Text("\(d.titleL) · \(min(pct, 100)) % fait").font(.caption).foregroundStyle(T.sub).lineLimit(1)
             }
-            Spacer()
+            .frame(maxWidth: .infinity, alignment: .leading)
             Menu {
-                Button("Terminer et enregistrer") {
-                    if let l = store.finishSession(day: d, week: o.week) { CoachEngine.shared.ended = l }
-                }
-                Button("Recommencer la séance", role: .destructive) {
-                    CoachEngine.shared.quit()
-                    store.abandonSession(day: o.day, week: o.week)
-                }
+                Button("Terminer et enregistrer") { demanderFin(o.day, o.week) }
+                Button("Abandonner la séance", role: .destructive) { confirmAbandon = true }
             } label: {
-                Image(systemName: "ellipsis").font(.headline).frame(width: 36, height: 36)
+                Image(systemName: "ellipsis").font(.headline).frame(width: 28, height: 44).contentShape(Rectangle())
             }
             .foregroundStyle(T.sub)
-            Button("Reprendre") { resume(o) }
-                .font(.subheadline.weight(.heavy))
-                .padding(.horizontal, 14).frame(height: 40)
-                .background(Capsule().fill(T.accent)).foregroundStyle(.white)
-                .accessibilityIdentifier("reprendre")
+            .accessibilityLabel("Autres actions")
+            .accessibilityIdentifier("seance-en-cours-menu")
+            Button(finie ? L("Enregistrer") : L("Reprendre")) { if finie { finish(day: d, week: o.week) } else { resume(o) } }
+                .buttonStyle(CapsuleRouge())
+                .accessibilityIdentifier(finie ? "enregistrer-finie" : "reprendre")
         }
         .padding(12).card()
+        .alert(String(localized: "Abandonner \(d.titleL) ?"), isPresented: $confirmAbandon) {
+            Button("Abandonner la séance", role: .destructive) {
+                CoachEngine.shared.abandonSession(day: o.day, week: o.week)
+                withAnimation(.snappy) { dayId = store.jourAffiche() }
+            }
+            Button("Annuler", role: .cancel) {}
+        } message: {
+            let n = store.etapesFaites(day: o.day, week: o.week, o.draft)
+            if o.draft.res.isEmpty && o.draft.doneSets == 0 { Text("Aucune série faite pour l'instant.") }
+            else if n == 0 { Text("Tes séries faites ne seront pas enregistrées. Tu pourras restaurer la séance pendant 24 h.") }
+            else if n == 1 { Text("1 étape faite ne sera pas enregistrée. Tu pourras restaurer la séance pendant 24 h.") }
+            else { Text("\(n) étapes faites ne seront pas enregistrées. Tu pourras restaurer la séance pendant 24 h.") }
+        }
+    }
+
+    private func reprendreSeance() {
+        guard reprise else { return }
+        reprise = false
+        if let o = store.openSession() { resume(o) }
     }
 
     private func resume(_ o: (day: String, week: String, draft: Draft)) {
@@ -221,10 +323,10 @@ struct TodayView: View {
         let d = P.day(o.day)
         let blocks = d.blocks(o.week)
         let i = blocks.indices.first { !store.stepDone(blocks[$0], fmt: P.fmt(blocks[$0], upper: d.upper, week: o.week), o.draft) } ?? 0
-        e.start(day: o.day, week: o.week, block: i, warm: false)
+        e.start(day: o.day, week: o.week, block: i, at: store.placeSuivante(day: d, week: o.week, block: i), warm: false)
     }
 
-    private func hero(day: Day, week: String, blocks: [Block], done draftDone: Int, saved: Int?) -> some View {
+    private func hero(day: Day, week: String, blocks: [Block], done draftDone: Int, saved: Int?, duree: TimeInterval?, enCours: Bool) -> some View {
         let done = saved.map { min($0, blocks.count) } ?? draftDone
         let heavyFmt = (week == "A") == day.upper ? "4×5" : "4×8"
         return ZStack(alignment: .bottomLeading) {
@@ -245,21 +347,25 @@ struct TodayView: View {
                 Spacer(minLength: 0)
                 Text(day.titleL.uppercased()).font(T.display(64)).foregroundStyle(T.ink).lineLimit(1).minimumScaleFactor(0.6)
                 HStack(alignment: .bottom) {
-                    stat("\(P.dayMinutes(day, week: week))", "min")
+                    // Séance enregistrée : sa vraie durée, pas celle prévue
+                    stat(duree.map { "\(max(1, Int(($0 / 60).rounded())))" } ?? "\(P.dayMinutes(day, week: week))", "min")
                     stat("\(done)/\(blocks.count)", L("étapes"))
                     Spacer()
+                    // Séance en cours : un seul bouton, « Reprendre », en haut de la page
+                    if !enCours {
                     Button {
                         let i = blocks.indices.first { !store.stepDone(blocks[$0], fmt: P.fmt(blocks[$0], upper: day.upper, week: week), store.draft(dayId, week)) } ?? 0
                         launchCoach(store: store, ui: ui, day: day, week: week, block: i)
                     } label: {
                         // Séance déjà enregistrée : on peut en refaire une, gardée à côté de la première
-                        Label(saved != nil ? L("Refaire") : (done == 0 ? L("Démarrer") : L("Continuer")),
+                        Label(saved != nil ? L("Refaire") : L("Démarrer"),
                               systemImage: saved != nil ? "arrow.clockwise" : "play.fill")
                             .font(.subheadline.weight(.heavy)).textCase(.uppercase)
                             .padding(.horizontal, 18).padding(.vertical, 13)
                             .background(Capsule().fill(T.accent)).foregroundStyle(.white)
                     }
                     .accessibilityIdentifier("demarrer")
+                    }
                 }
             }
             .padding(18)
@@ -281,6 +387,8 @@ struct TodayView: View {
             } message: {
                 Text("Le format de la Force change (4×5 ↔ 4×8). D'habitude, la semaine change toute seule à la fin du programme.")
             }
+            // Séance déjà faite : sa semaine ne change plus
+            .disabled(saved != nil)
             .padding(16)
             .accessibilityHint("Inverse les semaines A et B")
         }
@@ -294,6 +402,34 @@ struct TodayView: View {
         .padding(.trailing, 14)
     }
 
+    /// Séance enregistrée : on la corrige par sa ligne, pas le programme par erreur
+    private func auProgramme(modifiable: Bool) -> some View {
+        HStack {
+            Text("Au programme").sectionLabel()
+            Spacer()
+            if modifiable { Button("Modifier") { showEditor = true }.font(.subheadline.bold()) }
+        }
+    }
+
+    private func questionFin(_ carte: some View) -> some View {
+        carte
+            .alert(String(localized: "Terminer \(P.day(aFinir?.day ?? dayId).titleL) ?"), isPresented: Binding(get: { aFinir != nil }, set: { if !$0 { aFinir = nil } }), presenting: aFinir) { a in
+                Button("Terminer et enregistrer") { finish(day: P.day(a.day), week: a.week) }
+                Button("Continuer la séance", role: .cancel) {}
+            } message: { a in
+                let n = store.etapesFaites(day: a.day, week: a.week, store.draft(a.day, a.week)), total = P.day(a.day).blocks(a.week).count
+                let finies = n == 0 ? String(localized: "Aucune étape finie sur \(total).") : n == 1 ? String(localized: "1 étape finie sur \(total).") : String(localized: "\(n) étapes finies sur \(total).")
+                Text(finies + " " + L("Les séries déjà faites sont gardées, le reste sera noté « Non fait »."))
+            }
+    }
+
+    /// Il reste des étapes : on confirme avant d'enregistrer
+    private func demanderFin(_ day: String, _ week: String) {
+        let d = store.draft(day, week)
+        if store.etapesFaites(day: day, week: week, d) < P.day(day).blocks(week).count, !d.res.isEmpty || d.doneSets > 0 { aFinir = (day, week) }
+        else { finish(day: P.day(day), week: week) }
+    }
+
     private func finish(day: Day, week: String) {
         if CoachEngine.shared.active && CoachEngine.shared.dayId == day.id { CoachEngine.shared.quit() }
         guard let log = store.finishSession(day: day, week: week) else {
@@ -302,7 +438,6 @@ struct TodayView: View {
         }
         msg = ""
         Haptics.success()
-        dayId = store.nextDayId()
         CoachEngine.shared.ended = log
     }
 }
@@ -318,7 +453,7 @@ extension TodayView {
         let quand = n == 0 ? L("aujourd'hui") : n == 1 ? L("hier") : String(localized: "il y a \(n) jours")
         return Button { editLog = l } label: {
             (Text("Dernière : ") + Text(d.titleL).foregroundColor(T.ink).bold()
-             + Text(" · \(quand) · ") + Text(String(localized: "\(faites) étapes sur \(total)")))
+             + Text(" · \(quand) · ") + Text(faites == 1 ? String(localized: "1 étape sur \(total)") : String(localized: "\(faites) étapes sur \(total)")))
                 .font(.subheadline).foregroundStyle(T.sub)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 6).padding(.top, -6)
@@ -327,6 +462,9 @@ extension TodayView {
         .accessibilityIdentifier("derniere-seance")
     }
 }
+
+/// « 1 exercice fait », « 6 exercices faits »
+func exercicesFaits(_ n: Int) -> String { n == 1 ? L("1 exercice fait") : String(localized: "\(n) exercices faits") }
 
 struct Avatar: View {
     @Environment(Store.self) private var store
@@ -483,15 +621,15 @@ extension View {
             .toolbar(.hidden, for: .navigationBar)
     }
 
-    /// « Une séance est déjà en cours » : l'enregistrer ou l'effacer avant d'en lancer une autre
+    /// Une autre séance est en cours : l'enregistrer ou l'abandonner avant d'en lancer une autre
     func conflictDialog(ui: UIState, store: Store) -> some View {
-        confirmationDialog("Une séance est déjà en cours", isPresented: Binding(get: { ui.conflict != nil }, set: { if !$0 { ui.conflict = nil } }),
+        confirmationDialog(String(localized: "\(P.day(ui.conflict?.openDay ?? "").titleL) est en cours"), isPresented: Binding(get: { ui.conflict != nil }, set: { if !$0 { ui.conflict = nil } }),
                            titleVisibility: .visible, presenting: ui.conflict) { c in
             Button("L'enregistrer") { resolveConflict(c, save: true, store: store) }
-            Button("L'effacer", role: .destructive) { resolveConflict(c, save: false, store: store) }
+            Button("L'abandonner (restaurable 24 h)", role: .destructive) { resolveConflict(c, save: false, store: store) }
             Button("Annuler", role: .cancel) {}
         } message: { c in
-            Text("\(P.day(c.openDay).titleL) n'est pas terminée. Avant de commencer \(P.day(c.day).titleL), tu veux l'enregistrer ou l'effacer ?")
+            Text("Que veux-tu en faire avant de démarrer \(P.day(c.day).titleL) ?")
         }
     }
 
@@ -539,6 +677,8 @@ struct StepCard: View {
     let block: Block
     let day: Day
     let week: String
+    /// Séance déjà enregistrée : ses résultats et ses charges, en lecture seule (toucher une ligne ouvre la modification)
+    var saved: Draft? = nil
     let onResult: (String) -> Void
     @State private var muscles = false
     /// Rangée ouverte par un glissement (une seule à la fois)
@@ -549,7 +689,7 @@ struct StepCard: View {
 
     var body: some View {
         let fmt = P.fmt(block, upper: day.upper, week: week)
-        let d = store.draft(day.id, week)
+        let d = saved ?? store.draft(day.id, week)
         let res = block.ex.map { d.res[$0 + "|" + fmt]?.state }
         let done = !res.isEmpty && res.allSatisfy { $0 != nil }
         let skipped = res.filter { $0 == "skip" }.count
@@ -565,7 +705,7 @@ struct StepCard: View {
                     .accessibilityIdentifier("modifiee-\(index)")
                 }
                 Spacer()
-                status(done: done, skipped: skipped, all: res.count)
+                status(done: done, skipped: skipped, all: res.count, part: res.contains("part") || (saved == nil && d.gardees.contains(index)))
             }
             // Muscles principaux de l'étape, d'un coup d'œil avant le coach ; toucher : la planche de l'étape
             let exs = block.ex.map { store.actual($0, d) }
@@ -590,14 +730,19 @@ struct StepCard: View {
                 ForEach(block.ex, id: \.self) { x in
                     let real = store.actual(x, d)
                     let tempo: (() -> Void)? = fmt == "37" && Tempo.connu(real) ? { tempoDe = real } : nil
+                    if saved != nil {
+                        ExerciseLine(x: x, fmt: fmt, dayId: day.id, week: week, saved: saved, onResult: { onResult(x) })
+                    } else {
                     Glissable(ouvert: Binding(get: { ouverte == x }, set: { ouverte = $0 ? x : nil }), haut: x == block.ex.first,
                               tempo: tempo,
                               retirer: { retrait = x }) {
                         ExerciseLine(x: x, fmt: fmt, dayId: day.id, week: week, onResult: { onResult(x) })
                     }
+                    }
                     if x != block.ex.last { Divider().padding(.leading, 56) }
                 }
-                if !done {
+                // Étape gardée en partie : on peut la reprendre où elle s'est arrêtée
+                if saved == nil && (!done || d.gardees.contains(index)) {
                     Button {
                         launchCoach(store: store, ui: ui, day: day, week: week, block: index)
                     } label: {
@@ -620,7 +765,7 @@ struct StepCard: View {
             Button("Pour la séance d'aujourd'hui seulement") { retirer(aujourdhui: true) }
             // Exercice ajouté pour aujourd'hui seulement : pas dans le programme, une seule proposition
             if !(retrait.map { Edition.duJourSeulement($0, block, day.plan) } ?? false) {
-                Button("Dans le programme") { retirer(aujourdhui: false) }
+                Button("Retirer du programme", role: .destructive) { retirer(aujourdhui: false) }
             }
             Button("Annuler", role: .cancel) { retrait = nil }
         } message: {
@@ -648,11 +793,12 @@ struct StepCard: View {
         store.editer(day.id, week: week) { p, date in Edition.retirer(x, de: block.id, &p, jour: aujourdhui ? date : nil) }
     }
 
-    private func status(done: Bool, skipped: Int, all: Int) -> some View {
+    private func status(done: Bool, skipped: Int, all: Int, part: Bool) -> some View {
         let (text, fg, bg): (String, Color, Color) = !done
             ? (L("À faire"), T.sub, T.skipSoft)
+            : part ? (L("En partie"), T.part, T.partSoft)
             : (skipped == 0 ? (L("Validé"), T.ok, T.okSoft)
-               : (skipped == all ? (L("Non faite"), T.sub, T.skipSoft) : (String(localized: "Terminé · \(skipped) non fait"), T.part, T.partSoft)))
+               : (skipped == all ? (L("Non fait"), T.sub, T.skipSoft) : (String(localized: "Terminé · \(skipped) non fait"), T.part, T.partSoft)))
         return Text(text).font(.caption.weight(.heavy)).foregroundStyle(fg)
             .padding(.horizontal, 9).padding(.vertical, 3)
             .background(Capsule().fill(bg))
@@ -718,13 +864,14 @@ struct ExerciseLine: View {
     let fmt: String
     let dayId: String
     let week: String
+    var saved: Draft? = nil
     let onResult: () -> Void
     private var key: String { x + "|" + fmt }
     private var missingId: String { dayId + "|" + week + "|" + key }
     private var cardio: Bool { fmt.hasPrefix("cardio") }
 
     var body: some View {
-        let d = store.draft(dayId, week)
+        let d = saved ?? store.draft(dayId, week)
         let real = store.actual(x, d)
         let last = store.last(real, fmt)
         let r = d.res[key]
@@ -752,6 +899,11 @@ struct ExerciseLine: View {
             Spacer(minLength: 4)
             // Cardio : pas de charge ; calories et résistance se notent en fin d'étape
             if !cardio {
+            if saved != nil {
+                Text(kg.wrappedValue.map { nf($0) } ?? "–").font(.body.monospacedDigit().weight(.semibold))
+                    .frame(width: 58, alignment: .trailing)
+                    .padding(6).background(RoundedRectangle(cornerRadius: 8).fill(T.bg))
+            } else {
             TextField("kg", value: kg, format: .number.precision(.fractionLength(0...1)))
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
@@ -762,6 +914,7 @@ struct ExerciseLine: View {
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(T.accent, lineWidth: missing ? 2.5 : 0))
                 .accessibilityLabel(missing ? Text("Charge à renseigner pour \(P.name(real))") : Text("Charge de \(P.name(real))"))
                 .accessibilityIdentifier("kg-\(x)")
+            }
             Text("kg").font(.caption).foregroundStyle(missing ? T.accent : T.sub)
             }
         }
@@ -772,6 +925,8 @@ struct ExerciseLine: View {
                     .offset(y: 6)
             }
         }
+        .contentShape(Rectangle())
+        .onTapGesture { if saved != nil { onResult() } }
         .id(missingId)
     }
 
@@ -779,6 +934,7 @@ struct ExerciseLine: View {
         var s: String
         switch r?.state {
         case "ok": s = cardio ? r.map { Self.cardioNote($0) } ?? L("Fait") : L("Toutes les séries réussies")
+        case "part" where cardio && r?.mins != nil: s = L("En partie") + " · " + (r.map { Self.cardioNote($0) } ?? "")
         case "part": s = L("En partie") + (r?.last.map { " · " + $0.map(String.init).joined(separator: " / ") } ?? "")
         case "skip": s = L("Non fait") + (r?.why.map { " · " + L($0).lowercased() } ?? "")
         default:
@@ -789,7 +945,7 @@ struct ExerciseLine: View {
         }
         if swapped { s = String(localized: "Remplace \(P.name(x)) · ") + s }
         if cardio { return s }
-        if P.uni.contains(x) && r == nil { s += L(" · 1 côté à la fois") }
+        if P.unCote(x) && r == nil { s += L(" · 1 côté à la fois") }
         return s
     }
 }
@@ -869,18 +1025,18 @@ struct CoachStart: Equatable {
         return
     }
     if open == nil { Sante.shared.startLive() }
-    e.start(day: day.id, week: week, block: block)
+    e.start(day: day.id, week: week, block: block, at: store.reprendreEtape(day: day, week: week, block: block))
 }
 
-/// Réponse à « une séance est déjà en cours » : l'enregistrer ou l'effacer, puis lancer la nouvelle
+/// Réponse à « … est en cours » : l'enregistrer ou l'abandonner, puis lancer la nouvelle
 @MainActor func resolveConflict(_ c: CoachStart, save: Bool, store: Store) {
     let e = CoachEngine.shared
     if e.active && e.dayId == c.openDay {
-        if save { e.finishSession() } else { e.abandonSession() }
+        if save { e.finishSession() } else { e.abandonSession(day: c.openDay, week: c.openWeek) }
     } else if save {
         store.finishSession(day: P.day(c.openDay), week: c.openWeek)
     } else {
-        store.abandonSession(day: c.openDay, week: c.openWeek)
+        e.abandonSession(day: c.openDay, week: c.openWeek)
     }
     Sante.shared.startLive()
     e.start(day: c.day, week: c.week, block: c.block)

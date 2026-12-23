@@ -14,11 +14,22 @@ final class ProgramTests: XCTestCase {
         XCTAssertEqual(s.last?.label.hasPrefix("7 "), true)
     }
 
-    func testUnilateralCycleHasNoFifteenSecondRest() {
-        let b = Block(kind: .k37, ex: ["poulFess"])
-        let s = P.steps(b, fmt: "37")
+    /// Un côté à la fois : gauche puis droite sans repos, puis un vrai repos entre les séries
+    func testUnCoteALaFois() {
+        let s = P.steps(Block(kind: .k37, ex: ["poulFess"]), fmt: "37")
         XCTAssertEqual(s.filter { $0.work }.count, 20)            // 2 cycles × 5 × 2 côtés
-        XCTAssertEqual(s.filter { !$0.work }.map(\.secs), [150])
+        XCTAssertEqual(s.filter { $0.work }.map(\.cote), (0..<10).flatMap { _ in [Cote.gauche, .droite] })
+        XCTAssertEqual(s.filter { !$0.work }.map(\.secs), [15, 15, 15, 15, 150, 15, 15, 15, 15])
+        // Fentes : repos de plus en plus longs, 49 étapes de coach avec les mollets
+        let f = P.steps(Block(kind: .k37, ex: ["fentesHack", "molletsSuperSquat"]), fmt: "37")
+        XCTAssertEqual(f.filter { !$0.work }.prefix(4).map(\.secs), [15, 20, 25, 30])
+        XCTAssertEqual(f.count, 49)
+        // Classique : la série devient gauche, « Fait », droite ; pas de séries automatiques
+        let c = P.steps(Block(kind: .classic, ex: ["facePull", "rotPoulieBasse"], sets: 3, reps: "12", rest: 60, sw: 15), fmt: "cl")
+        XCTAssertEqual(c.filter { $0.work }.count, 9)
+        XCTAssertEqual(c.filter { $0.cote != nil }.count, 6)
+        XCTAssertTrue(c.allSatisfy { $0.reps == nil })
+        XCTAssertNil(P.steps(Block(kind: .k37, ex: ["adduct"]), fmt: "37").first?.cote, "Adducteurs : les deux jambes ensemble")
     }
 
     func testHeavyFormatAlternatesBetweenWeeks() {
@@ -493,6 +504,10 @@ final class ProgramDataTests: XCTestCase {
         let up = P.warmupTips(region: "haut", exercises: ["devInc", "devMach", "poulPecs", "triceps"], first: "devInc", kg: 20)
         XCTAssertEqual(up.first, String(localized: "Pompes inclinées, 1 × 10"))
         XCTAssertEqual(up.count, 3)
+        // Étape de Force : une montée progressive en plus des deux autres conseils (40, 60 puis 80 % de la charge)
+        let force = P.warmupTips(region: "bas", exercises: ["squat"], first: "squat", kg: 100, force: [(ex: "squat", kg: 100)])
+        XCTAssertGreaterThan(force.count, 1)
+        for c in ["40", "60", "80"] { XCTAssertTrue(force.last?.contains(c) == true, c) }
     }
 
     func testWarmupOncePerBodyPart() {

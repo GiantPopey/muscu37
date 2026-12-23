@@ -147,7 +147,7 @@ struct MuscleChips: View {
             .font(.caption.weight(.semibold)).foregroundStyle(T.sub)
             ChipFlow(items: Anatomy.families(primary).map { ($0, 0) } + Anatomy.families(support).filter { !Anatomy.families(primary).contains($0) }.map { ($0, 1) })
             if !missed.isEmpty {
-                Text("Pas fait aujourd'hui").sectionLabel().padding(.top, 4)
+                Text("Non fait").sectionLabel().padding(.top, 4)
                 ChipFlow(items: Anatomy.families(missed).map { ($0, 2) })
             }
         }

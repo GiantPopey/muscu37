@@ -45,6 +45,7 @@ final class SeriesAutoTests: XCTestCase {
         decompte.tap()
         let reps = app.staticTexts["repetitions"]
         XCTAssertTrue(reps.waitForExistence(timeout: 4), "Série automatique : répétitions affichées")
+        XCTAssertTrue(reps.label.hasPrefix("Encore") || reps.label == "Dernière !", "Compte à rebours : \(reps.label)")
         XCTAssertTrue(app.buttons["serie-finie"].exists)
         XCTAssertTrue(app.buttons["je-n-y-arrive-plus"].exists)
         shot("auto-03-serie")

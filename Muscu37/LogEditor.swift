@@ -55,9 +55,16 @@ struct LogEditor: View {
                     Text("Une séance enregistrée garde au plus l'XP qu'elle avait : décocher en retire, cocher ou corriger n'en ajoute pas. (Avant l'enregistrement, le rattrapage proposé au retour en rapporte encore.) Un exercice ajouté en plus compte dans l'historique et les charges, sans XP.")
                 }
             }
-            .navigationTitle("\(D.label(log.date)) · \(day.titleL)")
+            .navigationTitle(day.titleL)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                // Sur deux lignes : la date tient entre les deux boutons
+                ToolbarItem(placement: .principal) {
+                    VStack(spacing: 0) {
+                        Text(day.titleL).font(.headline)
+                        Text(D.label(log.date)).font(.caption).foregroundStyle(T.sub)
+                    }
+                }
                 ToolbarItem(placement: .cancellationAction) { Button("Annuler") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Enregistrer") {
@@ -142,7 +149,7 @@ struct EntryEditor: View {
                 })) {
                     Text("Fait").tag("ok")
                     Text("En partie").tag("part")
-                    Text("Pas fait").tag("skip")
+                    Text("Non fait").tag("skip")
                 }
                 .pickerStyle(.segmented)
                 if entry.result != "skip", entry.fmt.hasPrefix("cardio") {

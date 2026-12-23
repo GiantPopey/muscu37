@@ -59,6 +59,8 @@ struct Block: Codable, Hashable, Identifiable {
     }
 }
 
+enum Cote: Hashable { case gauche, droite }
+
 struct Step: Hashable {
     var work: Bool
     var ex: String
@@ -72,6 +74,9 @@ struct Step: Hashable {
     var hard: Bool = false
     /// Série 3/7 : nombre de répétitions (séries automatiques)
     var reps: Int? = nil
+    /// Exercice fait un côté à la fois : côté de cette série, et son texte sans le côté (affiché à part, en couleur)
+    var cote: Cote? = nil
+    var court: String? = nil
     /// Morceau minuté d'une étape de cardio (un repos qui porte l'exercice)
     var isSegment: Bool { !work && !ex.isEmpty }
 }
@@ -191,7 +196,27 @@ enum P {
         "tricepsSupination": 10, "elevLatHalt": 6, "rotPoulieBasse": 10, "shrugsBarre": 40, "superSquat": 40,
         "fentesHack": 20, "molletsSuperSquat": 40, "abduct": 30, "vLateral": 5
     ]
-    static let uni: Set<String> = ["elevLat", "poulFess", "fentesHack", "rotPoulieBasse", "vLateral"]
+    /// Exercices faits un côté à la fois ; ceux de l'utilisateur sont tenus à jour par le Store
+    static let uni: Set<String> = ["elevLat", "poulFess", "fentesHack", "rotPoulie", "rotPoulieBasse", "vLateral"]
+    static var uniCustom: Set<String> = []
+    static func unCote(_ x: String) -> Bool { uni.contains(x) || uniCustom.contains(x) }
+    /// Exercices durs à un côté : en 3/7, le repos s'allonge avec les séries (après 3, 4, 5 et 6 répétitions) ; 15 s sinon
+    static let reposCroissant: Set<String> = ["fentesHack"]
+    /// « la jambe gauche », « le bras droit »… : ce que la voix annonce
+    static func membre(_ x: String, _ c: Cote) -> String {
+        switch x {
+        case "fentesHack", "poulFess": return c == .gauche ? L("la jambe gauche") : L("la jambe droite")
+        case "elevLat": return c == .gauche ? L("le bras gauche") : L("le bras droit")
+        default: return c == .gauche ? L("le côté gauche") : L("le côté droit")
+        }
+    }
+    static func changeDe(_ x: String) -> String {
+        switch x {
+        case "fentesHack", "poulFess": return L("Change de jambe")
+        case "elevLat": return L("Change de bras")
+        default: return L("Change de côté")
+        }
+    }
     static let bigSteps: Set<String> = ["squat", "rdl", "presse", "legExt", "legCurl", "hipThrust", "superSquat", "fentesHack", "molletsSuperSquat", "shrugsBarre"]
 
     /// Groupes musculaires de la bibliothèque d'exercices.
@@ -302,13 +327,15 @@ enum P {
     static func minutes(_ b: Block) -> Double {
         switch b.kind {
         case .k37:
-            if b.ex.count > 1 { return b.ex.contains(where: { uni.contains($0) }) ? 11 : 10.5 }
-            return uni.contains(b.ex.first ?? "") ? 7.5 : 7
+            // Un côté à la fois : deux fois plus de séries ; repos plus longs pour les exercices durs
+            let cotes = b.ex.reduce(0.0) { $0 + (reposCroissant.contains($1) ? 3.5 : unCote($1) ? 2.5 : 0) }
+            return (b.ex.count > 1 ? 10.5 : 7) + cotes
         case .heavy:
             return b.ex.count > 1 ? 14 : (["squat", "superSquat"].contains(b.ex.first ?? "") ? 15 : 14)
         case .classic:
-            if b.ex.count > 1 { return b.ex.contains("shrugs") ? 7 : 8 }
-            return b.rest >= 120 ? 8 : 5
+            let cotes = b.ex.contains(where: unCote) ? 1.5 : 0
+            if b.ex.count > 1 { return (b.ex.contains("shrugs") ? 7 : 8) + cotes }
+            return (b.rest >= 120 ? 8 : 5) + cotes
         // Vélo tranquille : durée choisie (`reps`, en minutes) ; fractionné : 4 + 2 × répétitions + 4
         case .cardio: return b.fractionne ? Double(8 + 2 * b.intervals) : Double(Int(b.reps) ?? 20)
         }
@@ -363,8 +390,10 @@ enum P {
     static let warmAdvice = 300, warmMin = 180
 
     /// Conseils d'échauffement : 3 au plus, simples, pour les muscles travaillés dans cette partie de la séance.
-    /// `exercises` : exercices de la partie (haut ou bas) ; `first` et `kg` : premier exercice et sa charge, pour les séries d'approche
-    static func warmupTips(region: String, exercises: [String], first: String?, kg: Double?) -> [String] {
+    /// `exercises` : exercices de la partie (haut ou bas) ; `first` et `kg` : premier exercice et sa charge, pour les séries d'approche.
+    /// `force` : étape de Force, une montée progressive par exercice, en plus des autres conseils
+    static func warmupTips(region: String, exercises: [String], first: String?, kg: Double?,
+                           force: [(ex: String, kg: Double?)] = []) -> [String] {
         // Familles de muscles, de la plus sollicitée à la moins sollicitée
         let family: [String: String] = ["pec_haut": "pecs", "pec_mil": "pecs", "pec_bas": "pecs",
             "dorsaux": "dos", "traps": "dos", "delt_post": "dos", "infra": "dos",
@@ -387,9 +416,16 @@ enum P {
         if t.isEmpty { t = [region == "bas" ? tip["jambes"]! : tip["epaules"]!] }
         // Deux conseils ciblés, puis les séries d'approche sur le premier exercice
         t = Array(t.prefix(first == nil ? 3 : 2))
+        func part(_ x: String, _ kg: Double, _ p: Double) -> String { let st = step(x); return nf(max(0, ((kg * p) / st).rounded() * st)) }
+        guard force.isEmpty else {
+            return t + force.map { e -> String in
+                let x = e.ex
+                guard let kg = e.kg, kg > 0 else { return String(localized: "\(name(x)) : 3 séries de plus en plus lourdes avant la vraie charge") }
+                return String(localized: "\(name(x)) : 10 rép. à \(part(x, kg, 0.4)) kg, 6 à \(part(x, kg, 0.6)) kg, 3 à \(part(x, kg, 0.8)) kg")
+            }
+        }
         if let first, let kg, kg > 0 {
-            let st = step(first)
-            func r(_ p: Double) -> String { nf(max(0, ((kg * p) / st).rounded() * st)) }
+            func r(_ p: Double) -> String { part(first, kg, p) }
             t.append(String(localized: "\(name(first)) : 8 rép. à ~\(r(0.5)) kg, puis 4 à ~\(r(0.7)) kg"))
         } else if let first {
             t.append(String(localized: "\(name(first)) : 2 séries légères avant la vraie"))
@@ -400,17 +436,17 @@ enum P {
     static func steps(_ b: Block, fmt: String) -> [Step] {
         var s: [Step] = []
         guard let first = b.ex.first else { return s }
-        func w(_ x: String, _ l: String, _ n: Int? = nil) { s.append(Step(work: true, ex: x, label: l, secs: 0, reps: n)) }
+        // Un côté à la fois : la série se fait à gauche, puis à droite, sans repos entre les deux
+        func w(_ x: String, _ l: String, _ n: Int? = nil) {
+            guard unCote(x) else { s.append(Step(work: true, ex: x, label: l, secs: 0, reps: n)); return }
+            s.append(Step(work: true, ex: x, label: l + L(" · gauche"), secs: 0, reps: n, cote: .gauche, court: l))
+            s.append(Step(work: true, ex: x, label: l + L(" · droite"), secs: 0, reps: n, cote: .droite, court: l))
+        }
         func r(_ sec: Int, _ l: String) { s.append(Step(work: false, ex: "", label: l, secs: sec)) }
         func cycle(_ x: String) {
             for (i, n) in [3, 4, 5, 6, 7].enumerated() {
-                if uni.contains(x) {
-                    w(x, String(localized: "\(n) rép. · côté gauche"), n)
-                    w(x, String(localized: "\(n) rép. · côté droit"), n)
-                } else {
-                    w(x, String(localized: "\(n) répétitions"), n)
-                    if i < 4 { r(15, L("Repos")) }
-                }
+                w(x, unCote(x) ? String(localized: "\(n) rép.") : String(localized: "\(n) répétitions"), n)
+                if i < 4 { r(reposCroissant.contains(x) ? 15 + 5 * i : 15, L("Repos")) }
             }
         }
         // Cardio : minuteurs enchaînés (allure tranquille, ou fractionné) ; la fin du dernier valide l'étape

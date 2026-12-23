@@ -7,6 +7,31 @@
 - Each item includes date + "Do instead".
 - No secrets, tokens or personal data: this repository is public.
 
+## RÈGLES DE LIVRAISON : À LIRE EN PREMIER (validées le 2026-12-23)
+Pendant le codage
+1. Compilation, tests unitaires (tous) et parcours modifiés (robot) tournent en même temps, sur 1 à 4 Mac selon la taille du lot (1 ou 2 pour une petite correction). Branche `tmp/…`, jamais le test global.
+2. Un défaut trouvé se vérifie avec le seul test concerné (`inputs[seuls]`).
+3. Corrections regroupées par cause, envoyées en une fois.
+4. Une idée qui arrive quand le lot est prêt va dans la version suivante, sauf demande contraire de Yen.
+
+Au « Build »
+5. Un seul test global, réparti sur 4 Mac (gratuits, 5 au plus ; pas de Mac payant).
+6. Les parcours modifiés passent en premier.
+7. Le test global va jusqu'au bout, puis tous les échecs sont corrigés ensemble.
+8. Un test raté a droit à un 2e essai ; s'il passe, il est signalé « instable », jamais caché.
+9. Seule la part ratée est relancée si la correction ne touche que les tests ; si l'appli change, test global refait.
+
+Après chaque version
+10. Donner attente, durée, nombre d'échecs et causes, comparés à la version d'avant.
+11. Chaque échec évitable devient une règle ou un contrôle automatique.
+12. Bilan après 3 versions : garder, changer ou retirer des règles ; reparler du Mac payant si l'attente dépasse 30 min par version.
+
+Contrôle
+13. Un second Claude (agent neuf, qui n'a pas suivi le travail) vérifie les règles 1 à 12 avant le test global et avant la publication, sur les vrais lancements GitHub et non sur un résumé. Écart = arrêt, correction, et Yen est prévenu. Son verdict figure dans le message de livraison.
+Suivi : chaque minute jusqu'à ce qu'un Mac soit alloué, puis toutes les 5 min jusqu'à la fin.
+Commit de documents seuls après le test global : le contrôle sauté ne s'appelle plus « tests » et main refuse la fusion ; toujours code et documents dans le même envoi, jusqu'à la refonte (un job « tests » final sur Linux qui résume les parts).
+État : 4 Mac, 2e essai et relance par part à installer juste après la 2.14 (d'ici là, un seul Mac).
+
 ## User Directives (Highest Priority)
 1. **[2026-12-20] Rappels à chaque livraison**
    Do instead: à chaque livraison (IPA envoyée), relire « À rappeler à Yen à chaque livraison » dans RAPPELS.md et lui rappeler chaque point non réglé ; ne plus proposer la roue dentée des réglages (abandonnée).
@@ -63,7 +88,7 @@
 
 ## Shell & Command Reliability
 0. **[2026-12-21] Après un échec de tests : relance ciblée, puis un seul passage complet**
-   Do instead: corriger, pousser, annuler aussitôt le lancement « Livraison » de la PR (`POST …/actions/runs/ID/cancel`), puis `POST …/workflows/livraison.yml/dispatches -f ref=BRANCHE -f 'inputs[seuls]=Muscu37UITests/Classe/testX …'` avec seulement les tests ratés (lus dans tests.txt). Contrôle « tests ciblés » : ne publie rien, ne compte pas pour la fusion. Une fois vert : relancer le lancement annulé (`…/runs/ID/rerun`) pour le passage complet. Surveiller toutes les ~2 min, pas 10.
+   Do instead: corriger, pousser, annuler aussitôt le lancement « Livraison » de la PR (`POST …/actions/runs/ID/cancel`), puis `POST …/workflows/livraison.yml/dispatches -f ref=BRANCHE -f 'inputs[seuls]=Muscu37UITests/Classe/testX …'` avec seulement les tests ratés (lus dans tests.txt). Contrôle « tests ciblés » : ne publie rien, ne compte pas pour la fusion. Une fois vert : relancer le lancement annulé (`…/runs/ID/rerun`) pour le passage complet. Surveiller toutes les ~2 min, pas 10. [2026-12-22] N'annuler qu'une fois le Mac démarré (étapes visibles dans la tâche « tests ») : une tâche annulée en file d'attente est relancée par relance.yml et annule la relance ciblée. S'il ne reste qu'un ou deux échecs dans des tests neufs, laisser simplement tourner le passage complet.
 0. **[2026-12-21] Captures de référence pour une maquette sans gaspiller de Mac**
    Do instead: branche tmp/ partant de main (version déjà publiée, donc rien n'est publié), un seul test de captures, livraison.yml limité à ce test, puis Run workflow › etape = parcours (≈ 8 min).
 1. **[2026-12-18] Sons générés par ElevenLabs (connecteur)**
@@ -78,10 +103,12 @@
    Do instead: `git clone --depth 1` ou WebFetch du fichier brut ; inspecter avant toute installation, rien sans accord.
 
 ## Domain Behavior Guardrails
+1. **[2026-12-23] Marques de séries : chaque `TimeMark` porte sa place `i` dans l'étape**
+   Do instead: compter les séries par `CoachEngine.seriesFinies` / `faites` (jamais `at`, ni le nombre de marques) ; une série refaite remplace la marque de même `i`, une série sautée n'en laisse pas. Tout nouveau test qui crée des marques pour « reprendre » donne `i`.
 1. **[2026-12-21] Maquettes : partir d'une vraie capture, pas de mémoire**
    Do instead: reconstituer l'écran à partir d'une capture du robot (mêmes éléments : ronds 3-7, « Muscles travaillés », « Puis »), le dessin de l'exercice produit par scripts/animations/render.py, et comparer côte à côte avant d'envoyer.
 2. **[2026-12-20] Un geste sur une vue qui bouge avec le doigt se mesure dans le repère de l'écran**
-   Do instead: `DragGesture(coordinateSpace: .global)` dès que la vue a un `.offset` lié au glissement ; un test robot qui échoue « parfois » sur un geste est un bug à chercher, pas un test instable.
+   Do instead: `DragGesture(coordinateSpace: .global)` dès que la vue a un `.offset` lié au glissement ; sur un `Button`, `.highPriorityGesture` (en `.simultaneousGesture`, la mini-barre ne bougeait pas, 23/12) ; un test robot qui échoue « parfois » sur un geste est un bug à chercher, pas un test instable.
 3. **[2026-12-20] Un seul `.fileImporter` / `.fileExporter` par écran**
    Do instead: SwiftUI ignore un second sélecteur dans la même hiérarchie (ex. dans une Section sous un parent qui en a déjà un) : réutiliser celui du parent avec un mode (`pickFolder`) et les types qui changent ; tester son ouverture au robot (bouton « Annuler »).
 4. **[2026-12-19] Vélo = cœur et poumons, jamais des muscles**

@@ -11,7 +11,7 @@ enum Rattrapage {
     static func reschedule(_ store: Store, now: Date = Date()) {
         guard !Store.isUITest else { return }
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: (0..<4).map { prefix + String($0) })
-        guard let o = store.openSession(), let start = o.draft.startedAt else { return }
+        guard let o = store.openSession(), let start = o.draft.ouverteDepuis else { return }
         let deadline = start.addingTimeInterval(Store.openWindow)
         let name = P.day(o.day).titleL
         let time = deadline.formatted(date: .omitted, time: .shortened)

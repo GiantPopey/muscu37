@@ -11,12 +11,18 @@ struct ProfileView: View {
     @State private var library = false
     @State private var camera = false
     @State private var files = false
-    /// Un seul sélecteur de fichiers par écran (SwiftUI ignore un second) : il sert à la photo et au dossier des copies
-    @State private var pickFolder = false
+    /// Un seul sélecteur de fichiers par écran (SwiftUI ignore un second) : photo, dossier des copies ou sauvegarde à importer
+    private enum Choix { case photo, dossier, sauvegarde }
+    @State private var choix = Choix.photo
+    @State private var importMsg = ""
     @State private var backupFolder = Sauvegarde.folder
     @State private var resetSheet = false
     @State private var cropping: CropSource?
     @State private var name = ""
+
+    private func importer(_ texte: String) {
+        importMsg = store.importJSON(texte).map { $0 == 1 ? L("1 séance importée.") : String(localized: "\($0) séances importées.") } ?? L("Texte non reconnu.")
+    }
 
     var body: some View {
         let p = store.progression
@@ -46,7 +52,7 @@ struct ProfileView: View {
                                     Button { camera = true } label: { Label("Prendre une photo", systemImage: "camera") }
                                 }
                                 Button { library = true } label: { Label("Choisir dans Photos", systemImage: "photo.on.rectangle") }
-                                Button { pickFolder = false; files = true } label: { Label("Choisir un fichier", systemImage: "folder") }
+                                Button { choix = .photo; files = true } label: { Label("Choisir un fichier", systemImage: "folder") }
                                 if store.data.profile.hasPhoto {
                                     Divider()
                                     Button(role: .destructive) {
@@ -99,7 +105,8 @@ struct ProfileView: View {
                     .accessibilityIdentifier("reglages")
                 }
                 SanteSection()
-                BackupSection(folder: backupFolder) { pickFolder = true; files = true }
+                BackupSection(folder: backupFolder, message: importMsg, pickFolder: { choix = .dossier; files = true },
+                              pickFile: { choix = .sauvegarde; files = true }, importer: importer)
                 Section {
                     Button("Réinitialiser des données…", role: .destructive) { resetSheet = true }
                         .accessibilityIdentifier("reinitialiser")
@@ -115,14 +122,18 @@ struct ProfileView: View {
             .onAppear { name = store.data.profile.name }
             .photosPicker(isPresented: $library, selection: $photo, matching: .images)
             .fullScreenCover(isPresented: $camera) { CameraPicker { setPhoto($0) }.ignoresSafeArea() }
-            .fileImporter(isPresented: $files, allowedContentTypes: pickFolder ? [.folder] : [.image]) { r in
+            .fileImporter(isPresented: $files, allowedContentTypes: choix == .dossier ? [.folder] : choix == .photo ? [.image] : [.json, .text]) { r in
                 guard case let .success(url) = r else { return }
-                if pickFolder {
+                if choix == .dossier {
                     if Sauvegarde.remember(url) { backupFolder = Sauvegarde.folder }
                     return
                 }
                 let ok = url.startAccessingSecurityScopedResource()
                 defer { if ok { url.stopAccessingSecurityScopedResource() } }
+                if choix == .sauvegarde {
+                    importer((try? Data(contentsOf: url, options: .mappedIfSafe)).flatMap { String(data: $0, encoding: .utf8) } ?? "")
+                    return
+                }
                 if let d = try? Data(contentsOf: url), let img = UIImage(data: d) { setPhoto(img) }
             }
             .onChange(of: photo) { _, item in
@@ -229,29 +240,30 @@ struct SettingsPage: View {
 /// Exporter et importer une sauvegarde
 struct BackupSection: View {
     let folder: URL?
+    /// Résultat du dernier import
+    let message: String
     let pickFolder: () -> Void
+    let pickFile: () -> Void
+    let importer: (String) -> Void
     @Environment(Store.self) private var store
     @State private var exportSheet = false
-    @State private var importText = ""
-    @State private var importMsg = ""
 
     var body: some View {
         Section {
             // On choisit ce qu'on exporte
             Button { exportSheet = true } label: { Label("Exporter mes données…", systemImage: "square.and.arrow.up") }
                 .sheet(isPresented: $exportSheet) { ExportSheet().environment(store) }
-            TextField("Colle ici une sauvegarde (app web ou iPhone)", text: $importText, axis: .vertical)
-                .lineLimit(2...6)
-            Button("Importer la sauvegarde") {
-                if let n = store.importJSON(importText) {
-                    importMsg = String(localized: "\(n) séances importées.")
-                    importText = ""
-                } else {
-                    importMsg = L("Texte non reconnu.")
-                }
+            Button(action: pickFile) { Label("Importer un fichier…", systemImage: "square.and.arrow.down") }
+                .accessibilityIdentifier("importer-fichier")
+            HStack {
+                Label("Sauvegarde copiée", systemImage: "doc.on.clipboard")
+                Spacer()
+                // Bouton d'Apple : lit le presse-papiers sans demande d'autorisation, sans rien afficher
+                PasteButton(payloadType: String.self) { t in importer(t.first ?? "") }
+                    .labelStyle(.titleOnly).buttonBorderShape(.capsule).tint(T.accent)
+                    .accessibilityIdentifier("importer-coller")
             }
-            .disabled(importText.isEmpty)
-            if !importMsg.isEmpty { Text(importMsg).font(.footnote).foregroundStyle(T.sub) }
+            if !message.isEmpty { Text(message).font(.footnote).foregroundStyle(T.sub).accessibilityIdentifier("importer-message") }
         } header: {
             Text("Mes données")
         } footer: {
@@ -511,6 +523,8 @@ struct SessionSettingsView: View {
                 .accessibilityIdentifier("reglage-tempo")
                 Button("Réinitialiser le tempo appris", role: .destructive) { confirmReset = true }
                     .accessibilityIdentifier("reinitialiser-tempo")
+                NavigationLink("Tempo d'un exercice") { TempoExercicesView() }
+                    .accessibilityIdentifier("tempo-exercice")
             } footer: {
                 Text("Chaque série 3/7 dure ses répétitions × ton tempo (+5 % par série) : la voix compte, le repos s'enchaîne. Le tempo s'ajuste seul d'après tes séries ; « − » et « + » le décalent de 0,5 s. L'interrupteur « Auto » du coach est la même option.")
             }

@@ -52,7 +52,7 @@ final class ParcoursTests: XCTestCase {
         app.buttons["fermer-coach"].tap()
         XCTAssertTrue(app.buttons["mini-coach"].waitForExistence(timeout: 6))
         shot("04b-mini-coach")
-        XCTAssertTrue(demarrer.waitForExistence(timeout: 6))
+        XCTAssertTrue(app.buttons["reprendre"].waitForExistence(timeout: 6))
 
         // 3. Résultat d'un exercice : en partie, avec ressenti
         let rond = byId("resultat-")
@@ -98,6 +98,7 @@ final class ParcoursTests: XCTestCase {
         let fin = app.buttons["terminer"]
         scrollTo(fin)
         fin.tap()
+        app.alerts.buttons["Terminer et enregistrer"].tap()
         XCTAssertTrue(app.staticTexts["seance-enregistree"].waitForExistence(timeout: 6))
         // Moins de la moitié des étapes : la fin de séance dit pourquoi elle ne compte pas pour la flamme
         XCTAssertTrue(app.descendants(matching: .any)["flamme-ne-compte-pas"].firstMatch.exists, "explication de la séance qui ne compte pas")
@@ -134,6 +135,8 @@ final class ParcoursTests: XCTestCase {
         XCTAssertTrue(app.buttons["Jour"].isSelected, "Toucher un jour de la semaine ouvre la vue Jour")
         let poids = app.textFields["Poids en kg"]
         scrollTo(poids)
+        // À moitié sous la barre d'onglets, le toucher irait à la barre : on remonte la case
+        if poids.frame.maxY > app.frame.height - 160 { app.swipeUp(velocity: .slow) }
         poids.tap()
         poids.typeText("95.4")
         app.buttons["Ajouter"].tap()
@@ -240,5 +243,37 @@ final class EchauffementTests: XCTestCase {
         XCTAssertFalse(texte(app, "Échauffement").exists, "L'échauffement est terminé")
         XCTAssertTrue(texte(app, "Développé incliné").exists, "Après l'échauffement vient la première vraie série")
         shot("echauffement-03-premiere-serie")
+    }
+
+    /// Étape de Force : montée progressive ; la charge changée coach réduit change aussi les charges d'approche
+    func testChargesDApprocheSuiventLaCharge() {
+        let app = lancer()
+        let ligne = texte(app, "Développé incliné haltères : 10 rép.")
+        XCTAssertTrue(ligne.waitForExistence(timeout: 5))
+        let avant = ligne.label
+        shot("echauffement-04-force")
+        app.buttons["fermer-coach"].tap()
+        let kg = app.textFields["kg-devInc"]
+        XCTAssertTrue(kg.waitForExistence(timeout: 6))
+        var n = 0
+        while !kg.isHittable && n < 6 { app.swipeUp(velocity: .slow); n += 1 }
+        kg.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        // Double toucher : le nombre est sélectionné, la saisie le remplace
+        kg.doubleTap()
+        kg.typeText("50")
+        shot("echauffement-04b-saisie")
+        app.buttons["OK"].firstMatch.tap()
+        XCTAssertEqual(kg.value as? String, "50")
+        app.buttons["mini-coach"].tap()
+        XCTAssertTrue(ligne.waitForExistence(timeout: 6))
+        XCTAssertNotEqual(ligne.label, avant)
+        XCTAssertTrue(ligne.label.contains("20 kg") && ligne.label.contains("30 kg") && ligne.label.contains("40 kg"), ligne.label)
+        shot("echauffement-05-charge-changee")
+        // Coach réduit : la mini-barre monte aussi, comme le coach (elle descendait depuis 60 min)
+        app.buttons["fermer-coach"].tap()
+        XCTAssertTrue(app.buttons["mini-coach"].waitForExistence(timeout: 6))
+        XCTAssertFalse(texte(app, "59:").exists)
+        shot("echauffement-06-mini-barre")
     }
 }

@@ -107,7 +107,7 @@ struct RootView: View {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(60))
                 if engine.active, !engine.free, !store.draft(engine.dayId, engine.week).isOpen() {
-                    engine.quit()
+                    engine.quit(auto: true)
                     store.closeStaleDrafts()
                 } else if !engine.active {
                     store.closeStaleDrafts()
@@ -136,6 +136,15 @@ struct RootView: View {
             guard let i = v else { return }
             engine.finished = nil
             feelStep = FeelTarget(day: engine.dayId, week: engine.week, block: i)
+        }
+        .onChange(of: engine.arretee) { _, v in
+            guard let e = v else { return }
+            engine.arretee = nil
+            Haptics.tap()
+            let d = store.draft(engine.dayId, engine.week)
+            let titre = !e.gardee ? String(localized: "Étape \(e.block + 1) effacée")
+                : d.gardees.contains(e.block) ? String(localized: "Étape \(e.block + 1) gardée en partie") : String(localized: "Étape \(e.block + 1) gardée")
+            ui.banner = Banner(title: titre, detail: L("La séance continue"), earned: false, icone: e.gardee && d.gardees.contains(e.block) ? "minus" : "checkmark")
         }
         .onChange(of: engine.ended) { _, v in
             guard let l = v else { return }
@@ -190,7 +199,7 @@ struct RootView: View {
             let end = l.timing?.first { $0.step == x.step }?.end ?? e
             if m > 0 { Task { await Sante.shared.saveBike(end: end, minutes: m, kcal: x.kcal, km: x.km, logId: l.id) } }
         }
-        let bikes = Sante.bikeIntervals(l)
+        let bikes = Sante.pauses(l)
         // L'entraînement en direct a déjà écrit la séance
         if l.live == true { return }
         let d = P.day(l.day)

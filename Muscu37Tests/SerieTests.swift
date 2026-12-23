@@ -203,13 +203,21 @@ final class SerieTests: XCTestCase {
         XCTAssertEqual(b.data.decharges.count, 1)
     }
 
-    func testAchatDeGlaconNeFaitJamaisPerdreDeNiveau() {
+    /// Un achat peut faire baisser le niveau, jamais le rang : il faut 300 XP gagnés dans le rang
+    func testAchatDeGlaconNeFaitJamaisPerdreDeRang() {
         let s = Store()
         s.data = DataFile()
-        s.data.logs = (0..<4).map { seance(0, $0) }   // 410 XP : niveau 2 (300), 110 XP dans le niveau
-        XCTAssertFalse(s.peutAcheterGlacon())
-        XCTAssertFalse(s.acheterGlacon())
-        XCTAssertTrue(s.data.achatsGlacons.isEmpty)
+        var p = Progression()
+        p.xp = 299
+        XCTAssertFalse(s.peutAcheterGlacon(p, Serie()))
+        p.xp = 440; p.level = 2
+        XCTAssertTrue(s.peutAcheterGlacon(p, Serie()), "rang 1 : le niveau peut baisser")
+        // Début du rang 2, puis 300 XP plus loin
+        p.level = Ranks.list[1].from
+        p.xp = Rewards.xpAt(level: p.level) + 299
+        XCTAssertFalse(s.peutAcheterGlacon(p, Serie()))
+        p.xp += 1
+        XCTAssertTrue(s.peutAcheterGlacon(p, Serie()))
     }
 
     func testFlammeFormeEtPaliers() {

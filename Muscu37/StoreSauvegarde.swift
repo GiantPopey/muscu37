@@ -15,7 +15,8 @@ extension Store {
                            reglages: parts.contains(.reglages) ? Reglages.lire() : nil,
                            achatsGlacons: parts.contains(.seances) ? data.achatsGlacons : nil,
                            decharges: parts.contains(.seances) ? data.decharges : nil,
-                           ramps: parts.contains(.seances) ? data.ramps : nil)
+                           ramps: parts.contains(.seances) ? data.ramps : nil,
+                           uniEx: parts.contains(.programme) ? data.uniEx : nil)
         guard let d = try? JSONEncoder().encode(e) else { return "{}" }
         return String(decoding: d, as: UTF8.self)
     }
@@ -66,6 +67,7 @@ extension Store {
         x.xpCap = l.xpCap.map { min(max($0, 0), 10_000) }
         x.order = l.order.map { Array($0.prefix(30).filter { (0...30).contains($0) }) }
         x.warm = l.warm.flatMap { (0...7_200).contains($0) ? $0 : nil }
+        x.coupures = l.coupures.map { $0.prefix(20).filter { bornes.contains($0.s) && bornes.contains($0.e) && $0.s <= $0.e } }
         return x
     }
     private static func clean(_ w: Weigh) -> Weigh? {
@@ -93,6 +95,7 @@ extension Store {
               let e = try? JSONDecoder().decode(ExportFile.self, from: d) else { return nil }
         if let c = e.customEx {
             for (k, v) in Store.cleanCustom(c) where data.customEx.count < 200 { data.customEx[k] = v }
+            data.uniEx = Array(Set(data.uniEx).union(e.uniEx ?? []).intersection(data.customEx.keys))
             applyProgram()
         }
         let logs = (e.logs ?? []).prefix(5000).compactMap { Store.clean($0) }

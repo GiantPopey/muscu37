@@ -9,6 +9,8 @@ struct ProgramEditor: View {
     @State private var dayId = "lun"
     @State private var adding: AddTarget?
     @State private var confirmReset = false
+    /// « Revenir au programme d'usine » : appliqué seulement par « Enregistrer »
+    @State private var usine = false
     /// Nouvelle étape choisie : pour cette séance seulement, ou dans le programme ?
     @State private var newStep: String?
     /// Exercice retiré (« − ») ou ajouté à une étape : même question
@@ -67,17 +69,19 @@ struct ProgramEditor: View {
                         .accessibilityIdentifier("ajouter-etape")
                     }
                     Section {
-                        Button("Rétablir le programme d'origine", role: .destructive) { confirmReset = true }
+                        Button("Revenir au programme d'usine", role: .destructive) { confirmReset = true }
+                            .accessibilityIdentifier("programme-usine")
                     }
                 }
             }
             .environment(\.editMode, .constant(.active))
-            .navigationTitle("Modifier le programme")
+            .navigationTitle("Programme")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Annuler") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Enregistrer") {
+                        if usine && days == P.defaultDays { store.resetProgram(); dismiss(); return }
                         store.setProgram(days.map { d in var d = d; d.plan = Edition.nettoyer(d.plan, avant: store.draftDate(d.id, store.week)); return d })
                         dismiss()
                     }
@@ -108,16 +112,17 @@ struct ProgramEditor: View {
             }
             .confirmationDialog(changeTitle, isPresented: Binding(get: { change != nil }, set: { if !$0 { change = nil } }), titleVisibility: .visible) {
                 Button("Pour la séance d'aujourd'hui seulement") { appliquer(jour) }
-                if !retraitDuJour { Button("Dans le programme") { appliquer(nil) } }
+                if !retraitDuJour {
+                    Button(change?.ajout == false ? L("Retirer du programme") : L("Dans le programme"), role: change?.ajout == false ? .destructive : nil) { appliquer(nil) }
+                }
                 Button("Annuler", role: .cancel) { change = nil }
             } message: {
                 Text(changeMessage)
             }
-            .confirmationDialog("Revenir au programme d'origine ? Tes séances enregistrées sont gardées.", isPresented: $confirmReset, titleVisibility: .visible) {
-                Button("Rétablir", role: .destructive) {
-                    store.resetProgram()
-                    days = store.program
-                }
+            .confirmationDialog("Revenir au programme d'usine ?", isPresented: $confirmReset, titleVisibility: .visible) {
+                Button("Revenir au programme d'usine", role: .destructive) { days = P.defaultDays; usine = true }
+            } message: {
+                Text("Celui livré avec l'appli, sans tes changements. Il ne s'applique qu'avec « Enregistrer ». Tes séances enregistrées sont gardées.")
             }
             .onAppear {
                 if days.isEmpty {
@@ -306,7 +311,7 @@ struct ExerciseLibrary: View {
     @State private var query = ""
     @State private var group = L("Tous")
     @State private var creating = false
-    @State private var newName = ""
+    @State private var cree: String?
 
     private var all: [String] {
         var ids: [String] = []
@@ -368,18 +373,45 @@ struct ExerciseLibrary: View {
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } } }
-            .alert("Nouvel exercice", isPresented: $creating) {
-                TextField("Nom de l'exercice", text: $newName)
-                Button("Créer") {
-                    if let id = store.addCustom(newName) {
-                        onPick(id)
+            // Choisi une fois la fiche refermée : une question posée pendant la fermeture ne s'afficherait pas
+            .sheet(isPresented: $creating, onDismiss: { if let id = cree { onPick(id); dismiss() } }) {
+                NouvelExercice { cree = $0 }.environment(store).presentationDetents([.medium])
+            }
+        }
+    }
+}
+
+/// Créer un exercice : son nom, et s'il se fait un côté à la fois
+struct NouvelExercice: View {
+    @Environment(Store.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    let onCree: (String) -> Void
+    @State private var nom = ""
+    @State private var unCote = false
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("Nom de l'exercice", text: $nom).accessibilityIdentifier("nouvel-exercice-nom")
+                    Toggle("Un côté à la fois", isOn: $unCote).tint(T.accent).accessibilityIdentifier("nouvel-exercice-cote")
+                } footer: {
+                    Text("Il rejoindra ta bibliothèque, avec une icône d'haltère. Un côté à la fois : le coach fait la gauche, puis la droite, à chaque série.")
+                }
+            }
+            .navigationTitle("Nouvel exercice")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Annuler") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Créer") {
+                        guard let id = store.addCustom(nom, unCote: unCote) else { return }
+                        onCree(id)
                         dismiss()
                     }
-                    newName = ""
+                    .disabled(nom.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .accessibilityIdentifier("nouvel-exercice-creer")
                 }
-                Button("Annuler", role: .cancel) { newName = "" }
-            } message: {
-                Text("Il rejoindra ta bibliothèque, avec une icône d'haltère.")
             }
         }
     }

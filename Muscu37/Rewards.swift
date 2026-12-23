@@ -17,6 +17,8 @@ struct Progression: Equatable {
     var perLog: [String: Int] = [:]
 
     var rank: Int { Ranks.rank(forLevel: level) }
+    /// XP gagnés depuis le début du rang : ce qu'un achat peut dépenser sans changer de rang
+    var xpDuRang: Int { xp - Rewards.xpAt(level: Ranks.list[rank - 1].from) }
     var levelProgress: Double { Double(xp - levelStart) / Double(max(levelEnd - levelStart, 1)) }
     /// Avancement vers le rang suivant (0…1), en XP
     var nextRankProgress: Double {
@@ -44,6 +46,7 @@ enum Rewards {
     /// XP cumulés au début de chaque niveau (index = niveau, jusqu'à 101 = fin du niveau 100)
     private static let debut: [Int] = (1...100).reduce(into: [0, 0]) { $0.append($0.last! + cost($1)) }
     static func xpAt(level n: Int) -> Int { debut[min(max(n, 1), 101)] }
+    static func niveau(_ xp: Int) -> Int { (1...100).last { xp >= xpAt(level: $0) } ?? 1 }
 
     /// XP d'une étape : terminée (+20), et tout réussi (+20)
     /// Clé de comparaison d'un vélo : exercice, type (tranquille / fractionné) et durée prévue
@@ -121,8 +124,7 @@ enum Rewards {
         }
         // Glaçons achetés
         p.xp = max(0, p.xp - glaconsAchetes * Series.prixGlacon)
-        var lv = 1
-        while lv < 100 && p.xp >= xpAt(level: lv + 1) { lv += 1 }
+        let lv = niveau(p.xp)
         p.level = lv
         p.levelStart = xpAt(level: lv)
         p.levelEnd = xpAt(level: lv + 1)

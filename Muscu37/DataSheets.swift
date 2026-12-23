@@ -20,14 +20,6 @@ struct ResetSheet: View {
                         .disabled(picked.isEmpty)
                         .accessibilityIdentifier("effacer-selection")
                 }
-                Section {
-                    NavigationLink { TempoExercicesView() } label: {
-                        Label { Text("Tempo d'un exercice").foregroundStyle(T.ink) } icon: { Image(systemName: "metronome.fill").foregroundStyle(T.accent) }
-                    }
-                    .accessibilityIdentifier("tempo-exercice")
-                } footer: {
-                    Text("Remet un seul exercice à son tempo de départ ; le reste ne change pas.")
-                }
             }
             .navigationTitle("Réinitialiser")
             .navigationBarTitleDisplayMode(.inline)
@@ -94,7 +86,7 @@ private struct PartRow: View {
     }
 }
 
-/// Réinitialiser › Tempo d'un exercice : les exercices déjà mesurés en 3/7, chacun remis à zéro après confirmation
+/// Réglages › Échauffement et séance › Tempo d'un exercice : les exercices déjà mesurés en 3/7, chacun remis à zéro après confirmation
 struct TempoExercicesView: View {
     @State private var e = Tempo.echantillons()
     @State private var choisi: String?

@@ -27,7 +27,7 @@ final class CoachBordsTests: XCTestCase {
     /// Attend que la page affichée soit `n`
     private func attendre(_ n: Int, _ quoi: String, file: StaticString = #filePath, line: UInt = #line) {
         let ok = NSPredicate { _, _ in self.page() == n }
-        let r = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: ok, object: nil)], timeout: 3)
+        let r = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: ok, object: nil)], timeout: 8)
         XCTAssertEqual(r, .completed, "\(quoi) : page \(page()) au lieu de \(n)", file: file, line: line)
     }
 

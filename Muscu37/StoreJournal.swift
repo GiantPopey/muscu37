@@ -13,10 +13,10 @@ extension Store {
 
     /// Efface les données choisies. Les pesées lues dans Santé ne sont jamais effacées (elles restent dans Santé de toute façon).
     func reset(_ parts: Set<DataPart>) {
-        if parts.contains(.seances) { Tempo.remplacer([:]); data.logs = []; data.ramps = [:]; data.summary = nil; data.seenLevel = 0; data.cycleWeek = nil; data.achatsGlacons = []; data.decharges = [] }
-        if parts.contains(.enCours) { data.drafts = [:]; data.coach = nil }
+        if parts.contains(.seances) { Tempo.remplacer([:]); data.logs = []; data.ramps = [:]; data.summary = nil; data.seenLevel = 0; data.cycleWeek = nil; data.achatsGlacons = []; data.decharges = []; data.abandon = nil }
+        if parts.contains(.enCours) { data.drafts = [:]; data.coach = nil; data.abandon = nil }
         if parts.contains(.pesees) { data.weights.removeAll { $0.source != "sante" } }
-        if parts.contains(.programme) { data.program = nil; data.customEx = [:]; data.flip = false; applyProgram() }
+        if parts.contains(.programme) { data.program = nil; data.customEx = [:]; data.uniEx = []; data.flip = false; applyProgram() }
         if parts.contains(.rappels) { data.rappels = []; RappelPlanner.reschedule([]) }
         if parts.contains(.absences) { data.absences = []; data.pauseUntil = nil; Absences.reschedule(self); Relances.reschedule(self) }
         if parts.contains(.profil) {
@@ -79,8 +79,9 @@ extension Store {
     }
 
     /// Dernière séance enregistrée aujourd'hui pour ce jour du programme
-    func todayLog(_ day: String) -> LogItem? {
-        data.logs.filter { $0.day == day && $0.date == Store.today() }.max { ($0.start ?? .distantPast) < ($1.start ?? .distantPast) }
+    /// Séance de ce jour de programme encore affichée : faite aujourd'hui, ou finie depuis moins de 24 h
+    func todayLog(_ day: String, now: Date = Date()) -> LogItem? {
+        data.logs.filter { $0.day == day && ($0.date == D.string(now) || $0.recente(now)) }.max { ($0.start ?? .distantPast) < ($1.start ?? .distantPast) }
     }
 
     /// Séance prévue ce jour-là : les jours d'entraînement du programme (lun, mar, jeu, sam),

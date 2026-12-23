@@ -11,6 +11,7 @@ struct Banner: Identifiable, Equatable {
     var seconds: Double = 3
     /// Grande fête (étape terminée) : confettis et jackpot ; sinon (exercice) un tic et une petite vibration
     var party = false
+    var icone = "checkmark"
 
     /// Exercice validé depuis l'écran Aujourd'hui
     static func exercise(_ name: String, state: String) -> Banner {
@@ -44,10 +45,10 @@ struct BannerView: View {
     let banner: Banner
     var body: some View {
         HStack(spacing: 14) {
-            Image(systemName: "checkmark")
+            Image(systemName: banner.icone)
                 .font(.system(size: 18, weight: .heavy)).foregroundStyle(.white)
                 .frame(width: 36, height: 36)
-                .background(Circle().fill(Color(hex: 0x28AA5F)))
+                .background(Circle().fill(Color(hex: banner.icone == "minus" ? 0xC98A00 : 0x28AA5F)))
             VStack(alignment: .leading, spacing: 2) {
                 Text(banner.title).font(.headline).foregroundStyle(.white).lineLimit(1)
                 Text(banner.detail).font(.subheadline.weight(.medium))
