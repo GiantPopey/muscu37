@@ -39,6 +39,8 @@ extension Store {
     /// Séance restée ouverte sans action depuis au moins 30 min, pas encore rattrapée, avec des étapes non notées
     func catchUp(_ now: Date = Date()) -> (day: String, week: String, away: TimeInterval, blocks: [Int])? {
         guard let o = openSession(), o.draft.declaredAt == nil, let last = o.draft.lastActivity else { return nil }
+        // Un vélo ou un repos tourne encore : ce n'est pas une absence (l'échauffement, chrono libre d'une heure, n'est pas une preuve)
+        if let c = data.coach, c.day == o.day, c.week == o.week, let e = c.end, e > now, !(c.warm == true && c.at == 0) { return nil }
         let away = now.timeIntervalSince(last)
         guard away >= 30 * 60, away < Store.openWindow else { return nil }
         let d = P.day(o.day)

@@ -231,7 +231,7 @@ struct TodayView: View {
         if CoachEngine.shared.active {
             var place = store.data.coach
             // Un repos en pause n'a plus lieu d'être après une longue absence : on reprend à la série suivante
-            if CoachEngine.shared.step?.isSegment != true, place?.paused != nil { place?.paused = nil; place?.end = .distantPast }
+            if let pas = CoachEngine.shared.step, !pas.isSegment, !pas.warm, place?.paused != nil { place?.paused = nil; place?.end = .distantPast }
             CoachEngine.shared.quit(auto: true)
             store.data.coach = place
             store.save()

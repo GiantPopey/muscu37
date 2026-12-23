@@ -156,6 +156,14 @@ final class SeanceTests: XCTestCase {
         s.declare(day: "lun", week: "A", blocks: [1], kg: [:], confirmed: false)
         let l = s.buildLog(day: P.day("lun"), week: "A", s.draft("lun", "A"))
         XCTAssertEqual(l.duree ?? 0, (20 + P.minutes(P.day("lun").blocks("A")[1])) * 60, accuracy: 5)
+        // Vélo de 40 min qui tourne encore : pas d'absence ; échauffement oublié : absence
+        brouillon(TimeMark(b: 5, x: "velo", l: "", w: false, warm: false, s: il(31), e: nil, i: 0))
+        func coach(_ warm: Bool) -> CoachSave { CoachSave(date: Store.today(), day: "lun", week: "A", block: 5, at: 0, end: il(-9), paused: nil, free: nil, warm: warm) }
+        s.data.coach = coach(false)
+        XCTAssertNil(s.catchUp())
+        s.data.coach = coach(true)
+        XCTAssertNotNil(s.catchUp())
+        s.data.coach = nil
         // Le moteur passe bien par là
         s.data.drafts = [:]
         let e = CoachEngine.shared
