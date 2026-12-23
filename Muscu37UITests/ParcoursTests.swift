@@ -254,8 +254,10 @@ final class EchauffementTests: XCTestCase {
         XCTAssertTrue(kg.waitForExistence(timeout: 6))
         var n = 0
         while !kg.isHittable && n < 6 { app.swipeUp(velocity: .slow); n += 1 }
+        kg.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
         // Au bout du champ : le curseur se place après le nombre, et la touche « effacer » l'enlève
-        kg.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
+        kg.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)).tap()
         kg.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 5) + "50")
         app.buttons["OK"].firstMatch.tap()
         XCTAssertEqual(kg.value as? String, "50")

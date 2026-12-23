@@ -69,6 +69,8 @@ final class VeloTests: XCTestCase {
         XCTAssertTrue(chiffres.waitForExistence(timeout: 6))
         XCTAssertFalse(app.textFields["kcal"].exists, "Champs repliés par défaut")
         shot("velo-06a-fin-etape-repliee")
+        // Collée au bouton « Continuer », la ligne peut perdre le toucher du robot : on la remonte d'abord
+        app.swipeUp()
         chiffres.tap()
         let kcal = app.textFields["kcal"]
         XCTAssertTrue(kcal.waitForExistence(timeout: 4))
