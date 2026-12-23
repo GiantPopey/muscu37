@@ -7,6 +7,30 @@
 - Each item includes date + "Do instead".
 - No secrets, tokens or personal data: this repository is public.
 
+## RÈGLES DE LIVRAISON : À LIRE EN PREMIER (validées le 2026-12-23)
+Pendant le codage
+1. Compilation, tests unitaires (tous) et parcours modifiés (robot) tournent en même temps, sur 1 à 4 Mac selon la taille du lot (1 ou 2 pour une petite correction). Branche `tmp/…`, jamais le test global.
+2. Un défaut trouvé se vérifie avec le seul test concerné (`inputs[seuls]`).
+3. Corrections regroupées par cause, envoyées en une fois.
+4. Une idée qui arrive quand le lot est prêt va dans la version suivante, sauf demande contraire de Yen.
+
+Au « Build »
+5. Un seul test global, réparti sur 4 Mac (gratuits, 5 au plus ; pas de Mac payant).
+6. Les parcours modifiés passent en premier.
+7. Le test global va jusqu'au bout, puis tous les échecs sont corrigés ensemble.
+8. Un test raté a droit à un 2e essai ; s'il passe, il est signalé « instable », jamais caché.
+9. Seule la part ratée est relancée si la correction ne touche que les tests ; si l'appli change, test global refait.
+
+Après chaque version
+10. Donner attente, durée, nombre d'échecs et causes, comparés à la version d'avant.
+11. Chaque échec évitable devient une règle ou un contrôle automatique.
+12. Bilan après 3 versions : garder, changer ou retirer des règles ; reparler du Mac payant si l'attente dépasse 30 min par version.
+
+Contrôle
+13. Un second Claude (agent neuf, qui n'a pas suivi le travail) vérifie les règles 1 à 12 avant le test global et avant la publication, sur les vrais lancements GitHub et non sur un résumé. Écart = arrêt, correction, et Yen est prévenu. Son verdict figure dans le message de livraison.
+Suivi : chaque minute jusqu'à ce qu'un Mac soit alloué, puis toutes les 5 min jusqu'à la fin.
+État : 4 Mac, 2e essai et relance par part à installer juste après la 2.14 (d'ici là, un seul Mac).
+
 ## User Directives (Highest Priority)
 1. **[2026-12-20] Rappels à chaque livraison**
    Do instead: à chaque livraison (IPA envoyée), relire « À rappeler à Yen à chaque livraison » dans RAPPELS.md et lui rappeler chaque point non réglé ; ne plus proposer la roue dentée des réglages (abandonnée).

@@ -6,6 +6,7 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 - [ ] **Dire « grill me » avant de commencer.** Claude te pose les questions numérotées, avec sa réponse recommandée, jusqu'à ce que tout soit clair. Il ne code qu'ensuite. Si tu oublies, Claude te le propose.
 
 ## À faire maintenant
+- [ ] **Juste après la 2.14 : installer la nouvelle organisation des tests** (4 Mac, 2e essai, relance par part, contrôle par un second Claude). Règles en tête de `.claude/napkin.md`, validées le 23/12. Bilan après 3 versions.
 - Au prochain lot : bilan des envois et des tests (annulés, minutes de Mac perdues) depuis la règle « un seul envoi par lot ».
 - [x] **Après l'installation de la 2.10** : Profil › Sauvegarde automatique › « Dossier des copies » › iCloud Drive › créer « Muscu37 » › Ouvrir. Puis faire une séance et vérifier qu'une copie apparaît dans « Restaurer une sauvegarde ».
 - SideStore « -22410 » à la connexion : choisir le serveur Anisette n° 5 « SideStore (New) » (fonctionne le 19/12), puis se reconnecter.
