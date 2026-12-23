@@ -297,7 +297,9 @@ final class SeanceUITests: XCTestCase {
         shot("rattrapage-01-rien")
         let cocher = { (k: Int) in
             let e = self.app.switches["rattrapage-\(k)"]
-            self.jusqua(e, 5)
+            // Au-dessus des boutons fixes : dessous, le toucher irait au bouton
+            var n = 0
+            while !(e.exists && e.frame.maxY < self.app.buttons["rattrapage-enregistrer"].frame.minY - 80) && n < 6 { self.app.swipeUp(velocity: .slow); n += 1 }
             e.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
         }
         cocher(1)
@@ -313,11 +315,12 @@ final class SeanceUITests: XCTestCase {
         for k in 2...5 { cocher(k) }
         XCTAssertTrue(continuer.waitForNonExistence(timeout: 3), "Tout est coché : il ne reste qu'à enregistrer")
         shot("rattrapage-03-tout")
-        for k in 2...5 { let e = app.switches["rattrapage-\(k)"]; if !e.exists || !e.isHittable { app.swipeDown() }; cocher(k) }
+        cocher(5)
         XCTAssertTrue(continuer.waitForExistence(timeout: 3))
+        XCTAssertEqual(continuer.label, "Reprendre à l'étape 6")
         continuer.tap()
-        XCTAssertTrue(app.staticTexts["compte-series"].waitForExistence(timeout: 8), "Le coach s'ouvre directement")
-        XCTAssertTrue(texte("Étape 3").exists || texte("ÉTAPE 3").exists)
+        XCTAssertTrue(app.buttons["terminer-coach"].waitForExistence(timeout: 8), "Le coach s'ouvre directement")
+        XCTAssertTrue(texte("Allure tranquille").exists || texte("ALLURE TRANQUILLE").exists, "à la première étape qui reste")
         shot("rattrapage-04-coach")
         app.buttons["fermer-coach"].tap()
         let charge = app.textFields["kg-curlBarre"]
