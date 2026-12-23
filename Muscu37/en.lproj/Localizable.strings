@@ -476,7 +476,6 @@
 "demain %@" = "tomorrow %@";
 "Ta séance %@ n'est pas enregistrée. Note ce que tu as fait avant %@ : après, les étapes non notées et leurs XP seront perdues." = "Your %1$@ workout isn't saved. Log what you did before %2$@: after that, unlogged steps and their XP will be lost.";
 "Dernière heure : enregistre ta séance %@ avant %@. Sinon, les étapes non notées et leurs XP seront perdues." = "Last hour: save your %1$@ workout before %2$@. Otherwise, unlogged steps and their XP will be lost.";
-"Ta séance %@ est restée ouverte %@ sans action. Coche les étapes que tu as faites sans l'appli." = "Your %1$@ workout stayed open for %2$@ with no activity. Tick the steps you did without the app.";
 "Chaque étape cochée rapporte 20 XP, sans bonus « parfait » ni record." = "Each ticked step earns 20 XP, with no “perfect” bonus and no record.";
 "Étapes non notées" = "Unlogged steps";
 "Trop d'étapes pour %@ d'absence : décoche-en une." = "Too many steps for %@ away: untick one.";
@@ -615,7 +614,6 @@
 "Vacances et blessures" = "Holidays and injuries";
 "On alterne des **cycles complets**, jamais série par série. Le changement de poste sert de repos." = "Alternate **full cycles**, never set by set. Switching stations is your rest.";
 "Un exercice lourd en début de séance. Le format alterne à chaque tour du programme (semaine A, puis semaine B) :" = "A heavy exercise at the start of the session. The format alternates with each round of the programme (week A, then week B):";
-"La séance n'est pas encore close : chaque étape cochée ici rapporte 20 XP, sans bonus « parfait » ni record (sauf si ta montre confirme l'effort). Une fois la séance enregistrée, cocher n'ajoute plus d'XP." = "The session isn't closed yet: each step checked here gives 20 XP, without the “perfect” bonus or records (unless your watch confirms the effort). Once the session is saved, checking adds no XP.";
 
 "Entraînement en direct" = "Live workout";
 "Pendant la séance, un entraînement « Musculation » tourne sur l'iPhone, comme quand Strava enregistre : ta Concentration Fitness s'active si elle est réglée sur « Entraînement ». Il s'arrête à la fin de la séance et s'écrit dans Santé. Demande iOS 26 et Santé activée. Ne lance pas Strava en même temps, sinon la séance compte deux fois." = "During the session, a “Strength training” workout runs on the iPhone, like when Strava records: your Fitness Focus turns on if it's set to “Workout”. It stops at the end of the session and is saved to Health. Requires iOS 26 and Health turned on. Don't run Strava at the same time, or the session counts twice.";
@@ -1020,3 +1018,7 @@
 "Que veux-tu en faire avant de démarrer %@ ?" = "What do you want to do with it before starting %@?";
 "Volume prévu par muscle · séries par semaine" = "Planned volume per muscle · sets per week";
 "exercice" = "exercise";
+"Ta séance %@ est restée ouverte %@ sans action. Coche ce que tu as fait sans l'appli, avec tes charges." = "Your %@ workout stayed open for %@ with no action. Tick what you did without the app, with your loads.";
+"Chaque étape cochée rapporte 20 XP." = "Each ticked step earns 20 XP.";
+"Reprendre où j'en étais" = "Resume where I was";
+"Reprendre à l'étape %lld" = "Resume at step %lld";

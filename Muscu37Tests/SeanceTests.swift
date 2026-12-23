@@ -112,6 +112,29 @@ final class SeanceTests: XCTestCase {
         XCTAssertEqual(Store.partial(places + [marque(0, "rowing", "5 répétitions", n, 4)], block: 0, ex: "rowing", b: b)?.state, "ok")
     }
 
+    /// 14 h 00 – 14 h 20, une étape faite sans l'appli, retour à 15 h 20, fin à 15 h 50 : 20 min + durée prévue + 30 min
+    func testDureeAvecEtapeCocheePendantLAbsence() throws {
+        let fin = Date(), t0 = fin.addingTimeInterval(-110 * 60), retour = t0.addingTimeInterval(80 * 60)
+        func duree(_ blocs: [Int]) -> TimeInterval {
+            s.data.drafts = [:]
+            var d = Draft()
+            d.started = t0
+            d.times = [marque(0, "devInc", "x", t0.addingTimeInterval(20 * 60), 0)]
+            d.touche = t0.addingTimeInterval(20 * 60)
+            s.data.drafts[D.string(t0) + "lunA"] = d
+            s.declare(day: "lun", week: "A", blocks: blocs, kg: [:], confirmed: false, now: retour)
+            var l = s.buildLog(day: P.day("lun"), week: "A", s.draft("lun", "A"))
+            l.end = fin
+            return l.duree ?? 0
+        }
+        let b = P.day("lun").blocks("A")
+        XCTAssertEqual(duree([1]), (50 + P.minutes(b[1])) * 60, accuracy: 2)
+        XCTAssertEqual(duree([]), 50 * 60, accuracy: 2, "Rien de fait : l'absence ne compte pas")
+        XCTAssertEqual(duree([1, 2, 3, 4, 5]), 110 * 60, accuracy: 2, "Jamais plus que l'absence")
+        // Reprise à la série qui suit la dernière finie
+        XCTAssertEqual(s.placeSuivante(day: P.day("lun"), week: "A", block: 0), 2)
+    }
+
     /// Vélo abandonné : les minutes pédalées sont gardées, en partie
     func testVeloGardeEnPartie() {
         let day = P.day("lun"), i = day.blocks("A").firstIndex { $0.kind == .cardio }!, b = day.blocks("A")[i], t = Date()

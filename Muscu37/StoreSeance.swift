@@ -5,20 +5,25 @@ extension Draft {
     static let inactif: TimeInterval = 30 * 60
 
     /// Plus de 30 min sans action depuis `avant` : ce temps est déduit, depuis la dernière série finie jusqu'à maintenant.
-    /// Sauf si des étapes viennent d'être déclarées faites pendant l'absence : le temps compte.
+    /// Des étapes viennent d'être déclarées faites pendant l'absence : `Store.declare` compte leur durée prévue.
     mutating func deduire(depuis avant: Draft, jusque: Date?, now: Date = Date()) {
         if declared.count > avant.declared.count {
             coupures.removeAll { now.timeIntervalSince($0.e) < Draft.inactif }
             return
         }
-        guard avant.started != nil, let action = avant.lastActivity else { return }
-        let fin = min(jusque ?? action, now)
-        guard now.timeIntervalSince(max(action, fin)) >= Draft.inactif else { return }
-        let debut = max(avant.times.compactMap(\.e).max() ?? action, fin == action ? .distantPast : fin, coupures.last?.e ?? .distantPast)
-        guard debut < now else { return }
+        guard avant.started != nil, let action = avant.lastActivity,
+              now.timeIntervalSince(max(action, min(jusque ?? action, now))) >= Draft.inactif,
+              let debut = avant.debutAbsence(jusque: jusque, now: now), debut < now else { return }
         coupures.append(Coupure(s: debut, e: now))
         // Une pause du coach pendant ce temps n'est pas déduite deux fois
         pausedSecs = max(avant.pausedSecs, pausedSecs - now.timeIntervalSince(debut))
+    }
+
+    /// Dernière série finie, ou fin du repos ou du vélo qui tournait encore
+    func debutAbsence(jusque: Date?, now: Date) -> Date? {
+        guard let action = lastActivity else { return nil }
+        let fin = min(jusque ?? action, now)
+        return max(times.compactMap(\.e).max() ?? action, fin == action ? .distantPast : fin, coupures.last?.e ?? .distantPast)
     }
 }
 
@@ -55,6 +60,8 @@ extension Store {
         var d = draft(day, week)
         guard d.declaredAt == nil else { return }
         let dd = P.day(day), all = dd.blocks(week)
+        let fin = data.coach.flatMap { $0.day == day && $0.week == week ? $0.end : nil }
+        let absence = d.debutAbsence(jusque: fin, now: now)
         for i in blocks where i < all.count {
             let b = all[i], f = P.fmt(b, upper: dd.upper, week: week)
             for x in b.ex {
@@ -66,7 +73,14 @@ extension Store {
         d.declared = blocks.sorted()
         d.declaredAt = now
         d.confirmed = confirmed
-        setDraft(d, day, week)
+        setDraft(d, day, week, now: now)
+        // Durée : les étapes cochées comptent pour leur durée prévue, le reste de l'absence est déduit
+        guard !blocks.isEmpty, let absence else { return }
+        let reprise = absence.addingTimeInterval(blocks.filter { $0 < all.count }.reduce(0) { $0 + P.minutes(all[$1]) * 60 })
+        guard reprise < now else { return }
+        d = draft(day, week)
+        d.coupures.append(Coupure(s: reprise, e: now))
+        setDraft(d, day, week, now: now)
     }
 
     /// Décocher un exercice : on efface son résultat ET les séries que le coach avait notées,
@@ -135,9 +149,16 @@ extension Store {
         for x in b.ex { d.res[x + "|" + f] = nil }
         d.gardees.removeAll { $0 == i }
         setDraft(d, day.id, week)
-        let st = P.steps(b, fmt: f), series = st.indices.filter { st[$0].work }
-        let faites = Set(d.times.filter { $0.b == i && $0.w && !$0.warm && $0.e != nil }.compactMap(\.i))
-        return series.first { !faites.contains($0) } ?? 0
+        return placeSuivante(day: day, week: week, block: i)
+    }
+
+    /// Série qui suit la dernière finie de l'étape (0 si rien n'est fait)
+    func placeSuivante(day: Day, week: String, block i: Int) -> Int {
+        let blocks = day.blocks(week)
+        guard i < blocks.count else { return 0 }
+        let st = P.steps(blocks[i], fmt: P.fmt(blocks[i], upper: day.upper, week: week))
+        let faites = draft(day.id, week).times.filter { $0.b == i && $0.w && !$0.warm && $0.e != nil }.compactMap(\.i)
+        return st.indices.first { st[$0].work && $0 > faites.max() ?? -1 } ?? 0
     }
 
     /// Étapes faites d'une séance pas encore enregistrée

@@ -10,7 +10,7 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 - Vrai repos entre les séries à un côté : 15 s, et 15, 20, 25 puis 30 s pour les fentes.
 - « Fin » dans le coach : « Abandonner l'étape » (garder les séries faites, ou effacer cette étape seulement) ou « Terminer et enregistrer la séance ». Une étape gardée en partie se reprend à la première série pas encore faite.
 - « Séance en cours » reste visible quand le coach est réduit ; « Abandonner la séance » demande confirmation, puis « Restaurer » remet tout pendant 24 h, même le lendemain.
-- Plus de 30 min sans action (app fermée, séance restaurée plus tard) : ce temps ne compte ni dans la durée, ni dans les calories, ni dans Santé, sauf si tu déclares des étapes faites entre-temps.
+- Plus de 30 min sans action (app fermée, séance restaurée plus tard) : ce temps ne compte ni dans la durée, ni dans les calories, ni dans Santé, sauf la durée prévue des étapes que tu déclares faites entre-temps.
 - Séance enregistrée : elle reste affichée, cochée, pendant 24 h, avec « Séance suivante » et « Refaire » (même semaine A ou B).
 - Import : « Importer un fichier… » ou « Coller », sans champ de texte.
 - Glaçon : achetable dès 300 XP gagnés dans le rang (le niveau peut baisser, jamais le rang) ; le bouton se remplit de bleu à mesure.
@@ -18,7 +18,7 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 - Échauffement d'une étape de Force : une montée progressive sur l'exercice, en une ligne (10 rép. à 40 %, 6 à 60 %, 3 à 80 % de ta charge), en plus des autres conseils.
 - Coach : l'en-tête compte les séries finies de l'étape, sans les repos (« 1/8 séries », « 2/6 minutes fortes » au vélo) ; la charge suivante est écrite pendant le repos ; « Fin » partout.
 - Aujourd'hui : un seul bouton pour la séance en cours (« Reprendre », puis « Enregistrer » quand toutes les étapes sont notées). Séance enregistrée : durée réelle et muscles vraiment travaillés.
-- « Tu as continué sans l'appli ? » : « Continuer la séance » garde les étapes cochées et leurs charges.
+- « Tu as continué sans l'appli ? » : boutons toujours visibles, charges dans des cases ; « Reprendre » garde les étapes cochées et rouvre le coach au bon endroit ; tout coché, il ne reste que « Terminer et enregistrer ». Durée : les étapes cochées comptent pour leur durée prévue, le reste de l'absence est déduit.
 - Vélo arrêté avant la fin : les minutes pédalées sont gardées, « En partie ».
 - Progrès : charges sous le calendrier, « Volume prévu par muscle » ; exporter reste dans Profil. « Tempo d'un exercice » est dans Réglages › Échauffement et séance.
 - « Revenir au programme d'usine » ne s'applique qu'avec « Enregistrer ».

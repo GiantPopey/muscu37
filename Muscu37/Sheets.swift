@@ -559,9 +559,8 @@ struct CatchUpSheet: View {
         NavigationStack {
             List {
                 Section {
-                    Text("Ta séance \(d.titleL) est restée ouverte \(dur) sans action. Coche les étapes que tu as faites sans l'appli.")
-                    Text("La séance n'est pas encore close : chaque étape cochée ici rapporte 20 XP, sans bonus « parfait » ni record (sauf si ta montre confirme l'effort). Une fois la séance enregistrée, cocher n'ajoute plus d'XP.")
-                        .font(.caption).foregroundStyle(T.sub)
+                    Text("Ta séance \(d.titleL) est restée ouverte \(dur) sans action. Coche ce que tu as fait sans l'appli, avec tes charges.")
+                    Text("Chaque étape cochée rapporte 20 XP.").font(.caption).foregroundStyle(T.sub)
                 }
                 Section("Étapes non notées") {
                     ForEach(c.blocks.filter { $0 < blocks.count }, id: \.self) { i in
@@ -571,7 +570,7 @@ struct CatchUpSheet: View {
                                 Text(b.ex.map { P.name(store.actual($0, draft)) }.joined(separator: " + ")).font(.subheadline.weight(.bold))
                             }
                             .accessibilityIdentifier("rattrapage-\(i)")
-                            if picked.contains(i) {
+                            if picked.contains(i) && b.kind != .cardio {
                                 ForEach(b.ex, id: \.self) { x in
                                     HStack {
                                         Text(P.name(store.actual(x, draft))).font(.caption).foregroundStyle(T.sub)
@@ -580,7 +579,10 @@ struct CatchUpSheet: View {
                                                   format: .number.precision(.fractionLength(0...1)))
                                             .keyboardType(.decimalPad)
                                             .multilineTextAlignment(.trailing)
-                                            .frame(width: 64)
+                                            .font(.body.monospacedDigit().weight(.semibold))
+                                            .frame(width: 58).padding(6)
+                                            .background(RoundedRectangle(cornerRadius: 8).fill(T.bg))
+                                            .accessibilityIdentifier("rattrapage-kg-\(x)")
                                         Text("kg").font(.caption).foregroundStyle(T.sub)
                                     }
                                 }
@@ -594,18 +596,12 @@ struct CatchUpSheet: View {
                             .foregroundStyle(T.accent)
                     }
                 }
-                Section {
-                    VStack(spacing: 10) {
-                        Button("Continuer la séance") { save(fin: false) }
-                            .buttonStyle(PrimaryButton())
-                            .accessibilityIdentifier("rattrapage-continuer")
-                        Button(busy ? L("Enregistrement…") : L("Terminer et enregistrer la séance")) { save(fin: true) }
-                            .buttonStyle(PrimaryButton(color: T.ink))
-                            .accessibilityIdentifier("rattrapage-enregistrer")
-                    }
-                    .disabled(!fits || busy).opacity(fits ? 1 : 0.4)
-                }
-                .listRowBackground(Color.clear).listRowInsets(EdgeInsets())
+            }
+            .scrollDismissesKeyboard(.interactively)
+            // Toujours visibles, quelle que soit la longueur de la liste
+            .safeAreaInset(edge: .bottom) { boutons.disabled(!fits || busy).opacity(fits ? 1 : 0.4) }
+            .toolbar {
+                ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("OK") { hideKeyboard() } }
             }
             .navigationTitle("Tu as continué sans l'appli ?")
             .navigationBarTitleDisplayMode(.inline)
@@ -623,17 +619,35 @@ struct CatchUpSheet: View {
         }
     }
 
+    /// Tout est coché : il ne reste qu'à enregistrer
+    private var boutons: some View {
+        let suite = c.blocks.first { !picked.contains($0) }
+        return VStack(spacing: 9) {
+            if let suite {
+                Button(picked.isEmpty ? L("Reprendre où j'en étais") : String(localized: "Reprendre à l'étape \(suite + 1)")) { save(fin: false) }
+                    .buttonStyle(PrimaryButton())
+                    .accessibilityIdentifier("rattrapage-continuer")
+            }
+            Button(busy ? L("Enregistrement…") : L("Terminer et enregistrer")) { save(fin: true) }
+                .buttonStyle(PrimaryButton(color: suite == nil ? T.accent : T.ink))
+                .accessibilityIdentifier("rattrapage-enregistrer")
+        }
+        .padding(.horizontal, 16).padding(.vertical, 8)
+        .background(Color(uiColor: .systemGroupedBackground))
+    }
+
     /// fin : la séance est enregistrée ; sinon elle continue, avec les étapes cochées et leurs charges
     private func save(fin: Bool) {
-        guard fin || !picked.isEmpty else { dismiss(); return }
+        // Rien de fait pendant l'absence : le coach reprend à sa place, et ce temps est déduit
+        guard fin || !picked.isEmpty else { dismiss(); onSaved(nil); return }
         busy = true
         let from = store.draft(c.day, c.week).lastActivity ?? Date().addingTimeInterval(-c.away)
         let chosen = Array(picked)
         Task { @MainActor in
             let confirmed = chosen.isEmpty ? false : await Sante.shared.effortConfirmed(from: from, to: Date())
             store.declare(day: c.day, week: c.week, blocks: chosen, kg: kg, confirmed: confirmed)
-            // L'étape du coach vient d'être cochée : « Reprendre » mène à la suivante
-            if let k = store.data.coach, chosen.contains(k.block) { store.data.coach = nil; store.save() }
+            // Des étapes sont cochées : le coach reprend à la première qui reste
+            if !chosen.isEmpty { store.data.coach = nil; store.save() }
             let log = fin ? store.finishSession(day: P.day(c.day), week: c.week) : nil
             dismiss()
             onSaved(log)

@@ -14,6 +14,8 @@ struct TodayView: View {
     @State private var confirmWeek = false
     @State private var msg = ""
     @State private var catchUp: CatchUp?
+    /// « Reprendre » touché dans « Tu as continué sans l'appli ? » : le coach s'ouvre une fois la feuille fermée
+    @State private var reprise = false
     @State private var confirmAbandon = false
     @State private var confirmRestaurer = false
     /// Séance à terminer alors qu'il reste des étapes : on confirme
@@ -127,8 +129,8 @@ struct TodayView: View {
                 .environment(store)
                 .presentationDetents([.large])
         }
-        .sheet(item: $catchUp) { c in
-            CatchUpSheet(c: c) { log in if let log { CoachEngine.shared.ended = log } }
+        .sheet(item: $catchUp, onDismiss: reprendreSeance) { c in
+            CatchUpSheet(c: c) { log in if let log { CoachEngine.shared.ended = log } else { reprise = true } }
                 .environment(store)
                 .presentationDetents([.large])
         }
@@ -225,7 +227,13 @@ struct TodayView: View {
     /// Séance restée ouverte pendant une longue absence : proposer de noter ce qui a été fait
     private func checkCatchUp() {
         guard catchUp == nil, returnDays == nil, let c = store.catchUp() else { return }
-        if CoachEngine.shared.active { CoachEngine.shared.quit() }
+        // Le coach se ferme, sa place est gardée pour « Reprendre où j'en étais »
+        if CoachEngine.shared.active {
+            let place = store.data.coach
+            CoachEngine.shared.quit()
+            store.data.coach = place
+            store.save()
+        }
         dayId = c.day
         catchUp = CatchUp(day: c.day, week: c.week, away: c.away, blocks: c.blocks)
     }
@@ -296,6 +304,12 @@ struct TodayView: View {
         }
     }
 
+    private func reprendreSeance() {
+        guard reprise else { return }
+        reprise = false
+        if let o = store.openSession() { resume(o) }
+    }
+
     private func resume(_ o: (day: String, week: String, draft: Draft)) {
         let e = CoachEngine.shared
         if e.active { e.minimized = false; return }
@@ -307,7 +321,7 @@ struct TodayView: View {
         let d = P.day(o.day)
         let blocks = d.blocks(o.week)
         let i = blocks.indices.first { !store.stepDone(blocks[$0], fmt: P.fmt(blocks[$0], upper: d.upper, week: o.week), o.draft) } ?? 0
-        e.start(day: o.day, week: o.week, block: i, warm: false)
+        e.start(day: o.day, week: o.week, block: i, at: store.placeSuivante(day: d, week: o.week, block: i), warm: false)
     }
 
     private func hero(day: Day, week: String, blocks: [Block], done draftDone: Int, saved: Int?, duree: TimeInterval?, enCours: Bool) -> some View {

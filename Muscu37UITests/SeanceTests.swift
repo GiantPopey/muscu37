@@ -292,17 +292,46 @@ final class SeanceUITests: XCTestCase {
         lancer(["-rattrapage"], attendre: "rattrapage-continuer")
         let continuer = app.buttons["rattrapage-continuer"], etape = app.switches["rattrapage-1"]
         XCTAssertTrue(etape.waitForExistence(timeout: 8))
-        etape.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
-        shot("rattrapage-01-cochee")
-        jusqua(continuer, 6)
-        shot("rattrapage-02-boutons")
+        XCTAssertTrue(continuer.isHittable && app.buttons["rattrapage-enregistrer"].isHittable, "Les boutons se voient sans défiler")
+        XCTAssertEqual(continuer.label, "Reprendre où j'en étais")
+        shot("rattrapage-01-rien")
+        let cocher = { (k: Int) in
+            let e = self.app.switches["rattrapage-\(k)"]
+            self.jusqua(e, 5)
+            e.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        }
+        cocher(1)
+        XCTAssertEqual(continuer.label, "Reprendre à l'étape 3")
+        let kg = app.textFields["rattrapage-kg-curlBarre"]
+        XCTAssertTrue(kg.waitForExistence(timeout: 3))
+        kg.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        kg.doubleTap()
+        kg.typeText("25")
+        app.buttons["OK"].firstMatch.tap()
+        shot("rattrapage-02-une-etape")
+        for k in 2...5 { cocher(k) }
+        XCTAssertTrue(continuer.waitForNonExistence(timeout: 3), "Tout est coché : il ne reste qu'à enregistrer")
+        shot("rattrapage-03-tout")
+        for k in 2...5 { let e = app.switches["rattrapage-\(k)"]; if !e.exists || !e.isHittable { app.swipeDown() }; cocher(k) }
+        XCTAssertTrue(continuer.waitForExistence(timeout: 3))
         continuer.tap()
-        XCTAssertTrue(app.buttons["reprendre"].waitForExistence(timeout: 6), "La séance continue")
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '% fait' AND NOT label CONTAINS ' 0 %'")).firstMatch.exists)
-        shot("rattrapage-03-continue")
-        let rond = app.buttons["resultat-poulPecs"]
-        jusqua(rond, 6)
-        XCTAssertTrue(texte("Toutes les séries réussies").exists, "L'étape cochée est gardée")
+        XCTAssertTrue(app.staticTexts["compte-series"].waitForExistence(timeout: 8), "Le coach s'ouvre directement")
+        XCTAssertTrue(texte("Étape 3").exists || texte("ÉTAPE 3").exists)
+        shot("rattrapage-04-coach")
+        app.buttons["fermer-coach"].tap()
+        let charge = app.textFields["kg-curlBarre"]
+        jusqua(charge, 6)
+        XCTAssertEqual(charge.value as? String, "25", "La charge saisie est gardée")
+        shot("rattrapage-05-gardee")
+    }
+
+    /// Rien fait pendant l'absence : un seul toucher rouvre le coach
+    func testReprendreSansRienCocher() {
+        lancer(["-rattrapage"], attendre: "rattrapage-continuer")
+        app.buttons["rattrapage-continuer"].tap()
+        XCTAssertTrue(app.staticTexts["compte-series"].waitForExistence(timeout: 8))
+        XCTAssertTrue(texte("Étape 2").exists || texte("ÉTAPE 2").exists, "1re étape pas encore faite")
     }
 
     func testRetourApresUnePause() {
