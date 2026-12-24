@@ -1,18 +1,57 @@
 import SwiftUI
 import UIKit
 
+/// Décisions des bords et des glissements, sans écran (testées dans CoachGestesTests)
+enum Geste {
+    /// Un doigt qui bouge de 16 pt au plus reste un toucher
+    static func toucher(_ t: CGSize) -> Bool { hypot(t.width, t.height) <= 16 }
+    /// Le doigt bouge : vrai si la page doit le suivre
+    static func suit(_ t: CGSize, sens: inout Bool?) -> Bool {
+        // Nouveau geste : on oublie le sens d'un geste précédent interrompu (sinon les touchers suivants passaient pour des glissements)
+        if t == .zero { sens = nil }
+        return abs(t.width) > 16 || abs(t.height) > 16 || sens != nil
+    }
+    static func horizontal(_ t: CGSize) -> Bool { abs(t.width) > abs(t.height) }
+    /// Glissement assez long, ou lancé assez vite, pour changer de page
+    static func tourne(_ t: CGSize, prevu: CGSize) -> Bool { abs(t.width) > 110 || abs(prevu.width) > 260 }
+    /// … pour réduire le coach
+    static func reduit(_ drag: CGFloat, prevu: CGSize) -> Bool { drag > 140 || prevu.height > 400 }
+
+    /// Toucher un bord : vrai si la page tourne maintenant. Pendant qu'une page tourne (depuis `depuis` secondes), le toucher attend dans la file.
+    static func accepte(_ forward: Bool, enCours: inout Bool, depuis: TimeInterval, file: inout [Bool], possible: Bool) -> Bool {
+        // Une page tourne en 0,16 s : au-delà d'une demi-seconde, l'état est considéré comme bloqué et remis à zéro
+        if enCours && depuis > 0.5 { enCours = false; file = [] }
+        if enCours { file.append(forward); return false }
+        return possible
+    }
+    /// Toucher suivant de la file : un toucher sans page possible est sauté, pas toute la file
+    static func suivant(_ file: inout [Bool], possible: (Bool) -> Bool) -> Bool? {
+        while !file.isEmpty {
+            let f = file.removeFirst()
+            if possible(f) { return f }
+        }
+        return nil
+    }
+}
+
+extension CoachEngine {
+    /// Page d'arrivée : en avant, comme « Fait » / « Passer » (les repos ne sont jamais sautés en silence) ; en arrière, la page précédente
+    func target(forward: Bool) -> Int? {
+        if forward { return at + 1 < steps.count ? at + 1 : nil }
+        return at > 0 ? at - 1 : nil
+    }
+    /// Change de page depuis un bord ou un glissement (la série sautée n'est pas comptée)
+    func tourner(forward: Bool) {
+        if forward { advance(timed: false) } else if let i = target(forward: false) { jump(to: i) }
+    }
+}
+
 /// Tourner les pages du coach : bords, glissements, touchers rapides
 extension CoachView {
     /// 0 → 1 à mesure qu'on écarte la page
     var progress: CGFloat { min(abs(dx) / 260, 1) }
 
-    /// Page d'arrivée : en avant, comme « Fait » / « Passer » (les repos ne sont jamais sautés en silence) ; en arrière, la page précédente
-    func target(forward: Bool) -> Int? {
-        if forward {
-            return engine.at + 1 < engine.steps.count ? engine.at + 1 : nil
-        }
-        return engine.at > 0 ? engine.at - 1 : nil
-    }
+    func target(forward: Bool) -> Int? { engine.target(forward: forward) }
 
     /// Change de page : la page actuelle part en s'inclinant, la suivante arrive depuis la profondeur
     func turn(forward: Bool) {
@@ -23,19 +62,15 @@ extension CoachView {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) {
             var t = Transaction(); t.disablesAnimations = true
             withTransaction(t) {
-                if forward { engine.advance(timed: false) }
-                else if let i = target(forward: false) { engine.jump(to: i) }
+                engine.tourner(forward: forward)
                 dx = 0
                 enter = 0.92
             }
             withAnimation(.spring(response: 0.38, dampingFraction: 0.82)) { enter = 1 }
             turning = false
             // Touchers faits pendant l'animation : on les rejoue un par un
-            // Une file et non un compteur : droite puis gauche ne s'annulent plus ; un toucher sans page possible est sauté, pas toute la file
-            while let f = queued.first {
-                queued.removeFirst()
-                if target(forward: f) != nil { turn(forward: f); break }
-            }
+            // Une file et non un compteur : droite puis gauche ne s'annulent plus
+            if let f = Geste.suivant(&queued, possible: { target(forward: $0) != nil }) { turn(forward: f) }
         }
     }
 
@@ -43,7 +78,7 @@ extension CoachView {
     func dragChanged(_ v: DragGesture.Value) {
         guard !engine.free else { return }
         // Le sens est fixé au début du geste : horizontal (changer de page) ou vers le bas (réduire)
-        if horizontal == nil { horizontal = abs(v.translation.width) > abs(v.translation.height) }
+        if horizontal == nil { horizontal = Geste.horizontal(v.translation) }
         if horizontal == true {
             // Pas de page avant la première / après la dernière : résistance
             let can = target(forward: v.translation.width < 0) != nil
@@ -57,26 +92,23 @@ extension CoachView {
         defer { horizontal = nil }
         guard !engine.free else { return }
         if horizontal == true {
-            let w = v.translation.width, pw = v.predictedEndTranslation.width
+            let w = v.translation.width
             // On peut rebrousser chemin : en dessous du seuil, la page revient en place
-            if (abs(w) > 110 || abs(pw) > 260) && target(forward: w < 0) != nil {
+            if Geste.tourne(v.translation, prevu: v.predictedEndTranslation) && target(forward: w < 0) != nil {
                 turn(forward: w < 0)
             } else {
                 withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { dx = 0 }
             }
         } else if horizontal == false {
-            if drag > 140 || v.predictedEndTranslation.height > 400 { engine.minimized = true }
+            if Geste.reduit(drag, prevu: v.predictedEndTranslation) { engine.minimized = true }
             withAnimation(.snappy) { drag = 0 }
         }
     }
 
     /// Toucher un bord : tourne la page. Pendant qu'une page tourne, le toucher suivant attend son tour au lieu d'être perdu.
     func edgeTap(forward: Bool) {
-        // Une page tourne en 0,16 s : au-delà d'une demi-seconde, l'état est considéré comme bloqué et remis à zéro
-        if turning && Date().timeIntervalSince(turnStart) > 0.5 { turning = false; queued = [] }
-        if turning { queued.append(forward); return }
-        guard target(forward: forward) != nil else { return }
-        turn(forward: forward)
+        if Geste.accepte(forward, enCours: &turning, depuis: Date().timeIntervalSince(turnStart), file: &queued,
+                         possible: target(forward: forward) != nil) { turn(forward: forward) }
     }
 
     /// Bande invisible le long d'un bord : un toucher tourne la page, un glissement qui y commence déplace la page
@@ -89,13 +121,11 @@ extension CoachView {
             .highPriorityGesture(
                 DragGesture(minimumDistance: 0, coordinateSpace: .global)
                     .onChanged { v in
-                        // Nouveau geste : on oublie le sens d'un geste précédent interrompu (sinon les touchers suivants passaient pour des glissements)
-                        if v.translation == .zero { horizontal = nil }
-                        if abs(v.translation.width) > 16 || abs(v.translation.height) > 16 || horizontal != nil { dragChanged(v) }
+                        if Geste.suit(v.translation, sens: &horizontal) { dragChanged(v) }
                     }
                     .onEnded { v in
                         // Toucher ou glissement : décidé par ce geste-ci seulement
-                        if hypot(v.translation.width, v.translation.height) <= 16 {
+                        if Geste.toucher(v.translation) {
                             horizontal = nil
                             if dx != 0 { withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { dx = 0 } }
                             edgeTap(forward: forward)

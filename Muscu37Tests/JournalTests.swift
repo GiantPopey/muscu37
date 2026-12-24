@@ -2,6 +2,7 @@ import XCTest
 @testable import Muscu37
 import HealthKit
 import UIKit
+@testable import Muscu37
 
 final class AbsenceTests: XCTestCase {
     /// Une absence couvre ses jours, bornes comprises
