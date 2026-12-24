@@ -11,7 +11,7 @@ def items(L,ind):
     out=[];buf=[];i=0;pre=' '*ind
     while i<len(L):
         l=L[i];m=re.match('^'+pre+r'(?! )'+DECL,l)
-        if not m or (ind==0 and l.startswith('import')): buf.append(l);i+=1;continue
+        if not m or (ind==0 and re.match(r'(@\w+ )?import ',l)): buf.append(l);i+=1;continue
         # fin de la déclaration : équilibre des accolades/parenthèses/crochets hors chaînes et commentaires
         d=0;j=i;seen=False
         while True:
@@ -23,7 +23,7 @@ def items(L,ind):
         out.append((m[2] or m[1],m[1],buf+L[i:j]));buf=[];i=j
     return out,buf
 def top(f):
-    L=rd(f);k=max(i for i,l in enumerate(L) if l.startswith('import'))
+    L=rd(f);k=max(i for i,l in enumerate(L) if re.match(r'(@\w+ )?import ',l))
     its,rest=items(L[k+1:],0); return [l for l in L[:k+1]],its,rest
 def write(f,head,blocks):
     t='\n'.join(head)+'\n\n'+'\n\n'.join('\n'.join(b).strip('\n') for b in blocks)+'\n'
