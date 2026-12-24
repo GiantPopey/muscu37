@@ -33,9 +33,15 @@ Le second Claude sert : le dire à Yen à chaque fois, avec ses tokens et leur p
 Moins de robot (validées le 2026-12-24)
 14. Un parcours du robot par usage important (15 à 20) ; le reste devient un test de logique. Aucun parcours retiré sans test qui le remplace, et liste montrée à Yen avant.
 15. Tests par image : l'écran est affiché seul et comparé à l'image validée (titre coupé, bouton caché).
-16. Pendant le codage, table « fichier modifié → tests à lancer » : `python3 scripts/outils/tests_a_lancer.py` donne la liste pour `inputs[seuls]`. Un fichier = un sujet, 400 lignes au plus (contrôlé à chaque commit). Le test global reste complet au « Build ».
+16. Pendant le codage, table « fichier modifié → tests à lancer » : `python3 scripts/outils/tests_a_lancer.py` donne la liste pour `inputs[seuls]`. Un fichier = un sujet. Le test global reste complet au « Build ».
 17. Un test signalé « instable » deux fois est réparé ou remplacé avant la version suivante.
 18. Lots de 10 points au plus.
+19. Plafond de 400 lignes par fichier (appli et tests ; envoi bloqué au-delà), alerte à 350. Dès l'alerte ou le plafond, un relecteur propose le découpage : `python3 scripts/outils/decouper.py Fichier.swift`, puis relecture par sujet (jamais une coupe au hasard).
+
+Plusieurs agents (validées le 2026-12-24)
+20. Lots indépendants seulement (fichiers différents), 3 agents au plus. Claude principal = chef d'orchestre : il répartit, relit, assemble, tranche ; un choix qui change l'appli va à Yen.
+21. Chaque agent a sa copie du projet, sa branche `tmp/<lot>` et son propre Mac ; il lance ses tests quand il veut. Personne n'arrête ni n'attend le test d'un autre (un groupe par demande, rapports préfixés `<lot>--` dans la release « tests »). GitHub gratuit : 5 Mac en même temps au plus.
+22. Après l'assemblage, un test commun, puis le second Claude (règle 13). Donner à Yen les tokens de chaque agent et le temps gagné.
 Ordre : réduire le robot d'abord, puis 1 ou 2 Mac (au lieu de 4). Adhésion Apple à 99 $ : en reparler après 3 versions.
 
 Leçons des 11 lancements rouges de la 2.14 (6 = robot imprécis, 3 = vrai défaut de la mini-barre, 1 compilation, 1 langue)
@@ -47,7 +53,7 @@ Leçons des 11 lancements rouges de la 2.14 (6 = robot imprécis, 3 = vrai défa
 - Attente de 3 s trop courte sur un Mac lent. Do instead: 8 s au moins.
 Suivi : chaque minute jusqu'à ce qu'un Mac soit alloué, puis toutes les 5 min ; écrire à Yen dès qu'un Mac est alloué ou qu'une demande est annulée.
 Commit de documents seuls après le test global : le contrôle sauté ne s'appelle plus « tests » et main refuse la fusion ; toujours code et documents dans le même envoi, jusqu'à la refonte (un job « tests » final sur Linux qui résume les parts).
-État : règles 14 à 18 validées, liste des parcours à faire valider ; 2e essai et relance par part à installer dans le même chantier.
+État : règles 14 à 22 et liste des parcours validées (16 gardés, 35 remplacés mais encore lancés la nuit pendant 3 versions) ; 2e essai et relance par part à installer dans le même chantier.
 
 ## User Directives (Highest Priority)
 1. **[2026-12-20] Rappels à chaque livraison**
@@ -93,7 +99,7 @@ Commit de documents seuls après le test global : le contrôle sauté ne s'appel
 5. **[2026-12-19] Tout nouvel écran a son parcours robot, avec captures**
    Do instead: ajouter un test UI (argument de lancement `-uitest` + réglage dédié, ex. `-velo`) qui ouvre l'écran, l'assert et prend des captures ; les vérifier en zoom avant le « Build ». Le vélo est resté 3 versions sans test : ses bugs ne sont apparus que sur l'iPhone.
 6. **[2026-12-14] Pas de compilateur Swift ici : la CI compile**
-   Do instead: robot jamais en parallèle (essai 22/12 : pas plus rapide, tests de toucher et de minuteur en échec) ; données de test du robot : dernière séance à plus de 7 jours → poser `pauseAsked` (sinon la feuille « Retour après une pause » cache tout) ; moteur logique nouveau (flamme, 22/12) : le porter en Python dans /tmp et rejouer chaque scénario de test et chaque donnée du robot avant l'envoi ; pas de `if let (a, b) = …` (écrire `if let r = …`), pas d'affectation dans un `body` (la sortir dans une fonction) ; après tout changement de signature, `grep -rn "nom(" Muscu37 Muscu37Tests Muscu37UITests` (tests compris : `warmup(region:minutes:)` oublié dans LogicTests a cassé la CI le 19/12) ; `verifier_syntaxe.py` avant chaque envoi ; pas de longues chaînes filter/map avec 5 conditions et interpolation (« unable to type-check in reasonable time », 19/12) : boucles simples, mais il ne voit ni les types ni le placement des attributs (`@discardableResult` au-dessus d'un `static let` est passé, 18/12) ; relire les attributs à la main ; dans une fermeture d'un test, écrire `self.app` (refusé sinon, 21/12) ; avant d'appeler un type de l'app, vérifier son nom par grep (pas de compilateur local : `Recap` n'existait pas, c'était `RecapDimanche`) ; glisser une rangée : `coordinate.press(forDuration:thenDragTo:)` depuis un texte, pas `swipeLeft()` (qui a touché le rond) ; erreurs dans `tests.txt` du release `tests`.
+   Do instead: robot jamais en parallèle (essai 22/12 : pas plus rapide, tests de toucher et de minuteur en échec) ; données de test du robot : dernière séance à plus de 7 jours → poser `pauseAsked` (sinon la feuille « Retour après une pause » cache tout) ; moteur logique nouveau (flamme, 22/12) : le porter en Python dans /tmp et rejouer chaque scénario de test et chaque donnée du robot avant l'envoi ; pas de `if let (a, b) = …` (écrire `if let r = …`), pas d'affectation dans un `body` (la sortir dans une fonction) ; après tout changement de signature, `grep -rn "nom(" Muscu37 Muscu37Tests Muscu37UITests` (tests compris : `warmup(region:minutes:)` oublié dans un test a cassé la CI le 19/12) ; `verifier_syntaxe.py` avant chaque envoi ; pas de longues chaînes filter/map avec 5 conditions et interpolation (« unable to type-check in reasonable time », 19/12) : boucles simples, mais il ne voit ni les types ni le placement des attributs (`@discardableResult` au-dessus d'un `static let` est passé, 18/12) ; relire les attributs à la main ; dans une fermeture d'un test, écrire `self.app` (refusé sinon, 21/12) ; avant d'appeler un type de l'app, vérifier son nom par grep (pas de compilateur local : `Recap` n'existait pas, c'était `RecapDimanche`) ; glisser une rangée : `coordinate.press(forDuration:thenDragTo:)` depuis un texte, pas `swipeLeft()` (qui a touché le rond) ; erreurs dans `tests.txt` du release `tests`.
 7. **[2026-12-18] Données : un ancien build ne lit pas un nouveau fichier**
    Do instead: une valeur d'enum inconnue fait échouer tout `DataFile` et `load()` repart à vide puis `save()` écrase. Tout ajout de cas d'enum stocké = décodage tolérant + jamais d'écrasement d'un fichier illisible.
 8. **[2026-12-15] Test UI en échec : lire les rapports avant de corriger**

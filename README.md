@@ -45,7 +45,7 @@ Sans Mac, avec un identifiant Apple gratuit : voir **[INSTALL.md](INSTALL.md)**.
 | Fichier | Rôle |
 |---|---|
 | `Muscu37/Program.swift`, `ProgrammeModele.swift` | Programme par défaut, exercices, icônes, formats et étapes du coach ; types du programme |
-| `Muscu37/Store.swift`, `Modeles.swift` | Enregistrement et programme modifiable ; types des données |
+| `Muscu37/Store.swift`, `Modeles.swift`, `ModelesFichier.swift` | Enregistrement et programme modifiable ; types des données |
 | `Muscu37/StoreFile.swift`, `StoreConseils.swift` | File des séances, abandon et restauration ; charges conseillées |
 | `Muscu37/StoreSeance.swift`, `StoreJournal.swift`, `StoreSauvegarde.swift` | Rattrapage et records d'étape ; journal, absences, pesées ; export, import validé, restauration |
 | `Muscu37/Sauvegarde.swift`, `Recap.swift` | Copies automatiques dans un dossier choisi ; récap du dimanche soir |
@@ -61,7 +61,7 @@ Sans Mac, avec un identifiant Apple gratuit : voir **[INSTALL.md](INSTALL.md)**.
 | `Muscu37/SettingsView.swift`, `ProfileView.swift`, `ReglagesSauvegarde.swift` | Santé, son du minuteur, motivation ; profil ; sauvegarde |
 | `Muscu37/Sound.swift`, `Muscu37/Sons/` | Sonneries, décompte, sons de récompense, niveau et rang |
 | `Muscu37/Anatomy.swift`, `MusclesViews.swift` | Muscles travaillés et poses ; planches anatomiques et fiches |
-| `scripts/outils/tests_a_lancer.py` | Table « fichier modifié → parcours du robot à lancer » |
+| `scripts/outils/tests_a_lancer.py`, `decouper.py` | Table « fichier modifié → parcours du robot », plafond de lignes ; proposition de découpage |
 | `Muscu37/en.lproj`, `fr.lproj` | Traductions (anglais) et messages de relance par langue |
 | `Muscu37/Relances.swift`, `*.lproj/Relances.json` | Messages de relance et « Tu es toujours là ? » (3 tons) |
 | `Muscu37/Sante.swift` | Connexion à Santé |

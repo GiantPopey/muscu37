@@ -10,9 +10,9 @@ def lignes(t):
         l = l.strip().replace("private ", "")
         if l and l != "}" and not re.match(r"import |//|extension \w+ \{$", l): yield l
 avant, apres = collections.Counter(), collections.Counter()
-for f in git("ls-tree", "-r", "--name-only", ref, "Muscu37").split("\n"):
+for f in git("ls-tree", "-r", "--name-only", ref, "Muscu37", "Muscu37Tests", "Muscu37UITests").split("\n"):
     if f.endswith(".swift"): avant.update(lignes(git("show", f"{ref}:{f}")))
-for f in glob.glob("Muscu37/**/*.swift", recursive=True): apres.update(lignes(open(f).read()))
+for f in glob.glob("Muscu37*/**/*.swift", recursive=True): apres.update(lignes(open(f).read()))
 for l, n in (avant - apres).items(): print("perdue  ", n, l[:140])
 for l, n in (apres - avant).items(): print("ajoutée ", n, l[:140])
 print(sum(avant.values()), "lignes avant,", sum(apres.values()), "après")

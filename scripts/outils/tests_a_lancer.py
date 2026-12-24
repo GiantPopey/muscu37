@@ -4,6 +4,7 @@ Usage : python3 scripts/outils/tests_a_lancer.py [référence git]  (par défaut
         python3 scripts/outils/tests_a_lancer.py --verifier      → tout fichier a sa ligne, tout test nommé existe
 Les tests de logique passent toujours tous (24 s). Le test global du « Build » reste complet."""
 import glob, os, re, subprocess, sys
+ALERTE, PLAFOND = 350, 400  # lignes par fichier : le relecteur propose un découpage, puis l'envoi est bloqué
 TABLE = {  # noms de fichiers : parcours
     "TodayView TodaySeance LancementCoach StoreFile Rattrapage": "SeanceUITests/testAbandonnerPuisRestaurer SeanceUITests/testSeanceEnregistreeResteAffichee SeanceUITests/testAutreSeanceEnCours",
     "CatchUpSheet": "SeanceUITests/testSeanceContinueeSansLAppli SeanceUITests/testReprendreSansRienCocher",
@@ -23,7 +24,7 @@ TABLE = {  # noms de fichiers : parcours
     "ProfileView EnTete DataSheets": "AuditBoutonsTests/testPhotoRecadrer AuditBoutonsTests/testReinitialiserEtExporter AuditBoutonsTests/testNiveauOuvreLesRangs",
     "SettingsView Absences Rappels RappelsView Reglages Relances Recap": "AuditBoutonsTests/testReglagesAbsenceEtapeAide SauvegardeTests SeriesAutoTests/testReglageSeriesAuto",
     "ReglagesSauvegarde Sauvegarde StoreSauvegarde": "SauvegardeTests SeanceUITests/testImporter AuditBoutonsTests/testReinitialiserEtExporter",
-    "Store Modeles RootView Muscu37App Theme Localizable": "ParcoursTests SeanceUITests/testAbandonnerPuisRestaurer SauvegardeTests",
+    "Store Modeles ModelesFichier RootView Muscu37App Theme Localizable": "ParcoursTests SeanceUITests/testAbandonnerPuisRestaurer SauvegardeTests",
     # Couverts par la logique, ou pas testables dans le simulateur
     "AnimData Anatomy MusclesViews ExerciseAnim Sound Sante Renouvellement": "",
 }
@@ -36,8 +37,10 @@ if "--verifier" in sys.argv:
     for t in sorted({t for v in CARTE.values() for t in v}):
         c, _, m = t.partition("/")
         if not re.search(rf"class {c}\b", src) or m and not re.search(rf"func {m}\(", src): err.append(f"test introuvable : {t}")
-    err += [f"{f} : {n} lignes, à découper (400 au plus)" for f in glob.glob("Muscu37/*.swift")
-            if (n := sum(1 for _ in open(f))) > 430 and nom(f) != "AnimData"]
+    taille = {f: sum(1 for _ in open(f)) for f in glob.glob("Muscu37*/*.swift") if nom(f) != "AnimData"}  # dessins écrits par un script
+    err += [f"{f} : {n} lignes, plafond {PLAFOND} dépassé. Proposition : python3 scripts/outils/decouper.py {f}" for f, n in taille.items() if n > PLAFOND]
+    for f, n in taille.items():
+        if ALERTE < n <= PLAFOND: print(f"À découper bientôt : {f} ({n} lignes, plafond {PLAFOND})", file=sys.stderr)
     print("\n".join(err) or "Table complète"); sys.exit(bool(err))
 ref = next((a for a in sys.argv[1:] if a[0] != "-"), "origin/main")
 modifies = subprocess.run(["git", "diff", "--name-only", ref, "--", "Muscu37", "Muscu37UITests"], capture_output=True, text=True, check=True).stdout.split()

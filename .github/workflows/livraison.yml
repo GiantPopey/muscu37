@@ -272,8 +272,13 @@ jobs:
           # Journal complet (chronologie des gestes du robot de test) pour diagnostiquer sans deviner
           gzip -c test.log > out/journal-complet.log.gz || true
           # Rapports de ce build seulement : on vide d'abord les anciens (une release GitHub garde au plus 1000 fichiers)
+          # Tests ciblés : préfixe de la branche (« images-- »), pour ne jamais effacer les rapports d'un autre agent
+          PFX=""; case "$GITHUB_REF_NAME" in (tmp/*) PFX="$(printf %s "${GITHUB_REF_NAME#tmp/}" | tr -c 'a-zA-Z0-9' _)--";; esac
           rid=$(gh api "repos/$REPO/releases/tags/tests" -q .id)
-          gh api --paginate "repos/$REPO/releases/$rid/assets?per_page=100" -q '.[].id' | while read a; do gh api -X DELETE "repos/$REPO/releases/assets/$a" >/dev/null || true; done
+          gh api --paginate "repos/$REPO/releases/$rid/assets?per_page=100" -q '.[]|"\(.id) \(.name)"' | while read -r a n; do
+            case "$PFX:$n" in (:*--*) continue;; (:*) ;; (*:"$PFX"*) ;; (*) continue;; esac
+            gh api -X DELETE "repos/$REPO/releases/assets/$a" >/dev/null || true; done
+          [ -n "$PFX" ] && for f in out/*; do mv "$f" "out/$PFX$(basename "$f")"; done
           # Un fichier vide fait refuser tout l'envoi (HTTP 400) : on les retire
           find out -type f -empty -delete
           cd out && gh release upload tests ./* --repo "$REPO" --clobber
