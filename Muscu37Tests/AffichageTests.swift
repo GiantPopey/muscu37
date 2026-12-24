@@ -1,6 +1,7 @@
 import XCTest
 import HealthKit
 import UIKit
+@testable import Muscu37
 
 final class CatchUpTests: XCTestCase {
     private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
