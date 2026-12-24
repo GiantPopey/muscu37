@@ -57,12 +57,16 @@ if "--verifier" in sys.argv:
             err.append(f"langue « {l} » plus longue que l'anglais : l'ajouter à LANGUES (livraison.yml) avec ses images de référence")
     # Un parcours passé à la nuit ne doit emporter aucun bouton : chaque identifiant qu'il touche est touché par un test d'avant publication
     TEXTES = {"chrono", "conseils-echauffement", "serie-detail"}  # rien à toucher : vus dans les images
-    ids = set(re.findall(r'accessibilityIdentifier\("([a-z0-9-]+)"\)', "\n".join(open(f).read() for f in glob.glob("Muscu37/*.swift")))) - TEXTES
     nuit = {t.split("/")[-1] for t in re.findall(r"^Muscu37UITests/(\S+)", open("scripts/outils/robot_nuit.txt").read(), re.M)}
     corps = {m[1]: m[2] for m in re.finditer(r"func (test\w+)\(.*?\{\n(.*?)\n    \}", src, re.S)}
-    avant = "\n".join([c for n, c in corps.items() if n not in nuit] + [open(f).read() for f in glob.glob("Muscu37Tests/*.swift")])
-    for i in sorted(ids):
-        if any(f'"{i}"' in corps.get(n, "") for n in nuit) and f'"{i}"' not in avant: err.append(f"« {i} » n'est plus touché avant publication : l'ajouter à BoutonsTests")
+    garde = src
+    for n in nuit: garde = garde.replace(corps.get(n, "\0"), "")
+    avant = "\n".join([garde] + [open(f).read() for f in glob.glob("Muscu37Tests/*.swift")])
+    app = "\n".join(open(f).read() for f in glob.glob("Muscu37/*.swift"))
+    # shortcut: un identifiant cité compte comme touché ; relire BoutonsTests si un bouton semble oublié
+    for i in sorted({i for n in nuit for i in re.findall(r'\["([a-z][A-Za-z0-9-]+)"\]', corps.get(n, ""))} - TEXTES):
+        cherche = f'"{i}"' if f'"{i}"' in app else f'"{i.rsplit("-", 1)[0]}-'   # « retirer-poulPecs » : écrit "retirer-\\(x)" dans l'appli
+        if cherche in app and cherche not in avant: err.append(f"{cherche} n'est plus touché avant publication : l'ajouter à BoutonsTests")
     print("\n".join(err) or "Table complète"); sys.exit(bool(err))
 ref = next((a for a in sys.argv[1:] if a[0] != "-"), "origin/main")
 modifies = subprocess.run(["git", "diff", "--name-only", ref, "--", "Muscu37", "Muscu37UITests"], capture_output=True, text=True, check=True).stdout.split()

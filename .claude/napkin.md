@@ -15,7 +15,7 @@ Pendant le codage
 4. Une idée qui arrive quand le lot est prêt va dans la version suivante, sauf demande contraire de Yen.
 
 Au « Build »
-5. Un seul test global, réparti sur 4 Mac (gratuits, 5 au plus ; pas de Mac payant).
+5. Un seul test global, sur un seul Mac gratuit (environ 30 min) ; à répartir seulement si sa durée redevient un problème. Pas de Mac payant.
 6. Les parcours modifiés passent en premier.
 7. Le test global va jusqu'au bout, puis tous les échecs sont corrigés ensemble.
 8. Un test raté a droit à un 2e essai ; s'il passe, il est signalé « instable », jamais caché.
@@ -48,10 +48,11 @@ Plusieurs agents (validées le 2026-12-24)
 Leçons du 24/12 (chacune a son contrôle)
 - Base donnée aux agents sans l'avoir compilée : 4 imports perdus, 3 agents bloqués. Do instead: compilation verte sur un Mac AVANT de lancer des agents sur une base ; consignes dans `decouper.py`.
 - Contrôle « tests » vert sans test complet (étape seule, demande vide). Do instead: à chaque changement de la chaîne, écrire la liste des façons d'être vert (Mac annulé, étape seule, demande vide ou mal écrite, contenu déjà testé, documents seuls) et vérifier chacune ; le second Claude la refait.
-- Parcours retiré du test global avec des boutons que plus rien ne touchait. Do instead: `tests_a_lancer.py --verifier` refuse un bouton orphelin ; l'ajouter à BoutonsTests.
+- Parcours retiré du test global avec des boutons que plus rien ne touchait. Do instead: `tests_a_lancer.py --verifier` refuse un bouton que seuls des parcours de nuit citent ; il voit une citation, pas le toucher : relire BoutonsTests.
+- Titre coupé en français, invisible sur les images anglaises. Do instead: images dans chaque langue plus longue (règle 24) ; petit titre pour toute page de réglages.
 - Rapports GitHub accumulés sans limite. Do instead: tout ce que la chaîne enregistre a une durée de vie écrite dès le départ (3 jours pour les rapports de lots).
 
-Ordre : réduire le robot d'abord, puis 1 ou 2 Mac (au lieu de 4). Adhésion Apple à 99 $ : en reparler après 3 versions.
+Adhésion Apple à 99 $ : en reparler après 3 versions.
 
 Leçons des 11 lancements rouges de la 2.14 (6 = robot imprécis, 3 = vrai défaut de la mini-barre, 1 compilation, 1 langue)
 - Toucher, faire défiler, écrire : jamais à la main dans un test. Do instead: fonctions communes (élément entier et au-dessus des boutons fixes et de la barre d'onglets, clavier ouvert, valeur relue après saisie). À écrire avec la règle 14.
@@ -61,8 +62,7 @@ Leçons des 11 lancements rouges de la 2.14 (6 = robot imprécis, 3 = vrai défa
 - Découpage de fichiers : déplacer sans réécrire, puis `python3 scripts/outils/verifier_deplacement.py` (mêmes lignes avant et après).
 - Attente de 3 s trop courte sur un Mac lent. Do instead: 8 s au moins.
 Suivi : chaque minute jusqu'à ce qu'un Mac soit alloué, puis toutes les 5 min ; écrire à Yen dès qu'un Mac est alloué ou qu'une demande est annulée.
-Commit de documents seuls après le test global : le contrôle sauté ne s'appelle plus « tests » et main refuse la fusion ; toujours code et documents dans le même envoi, jusqu'à la refonte (un job « tests » final sur Linux qui résume les parts).
-État : règles 14 à 23 en place, 2e essai installé. Un seul Mac suffit pour le test global (environ 20 min) : pas de répartition pour l'instant, elle ajouterait des attentes. Reste : relance de la seule part ratée.
+État : règles 14 à 24 en place, 2e essai installé, 18 parcours du robot dans le test global et 33 la nuit. Reste : relance de la seule part ratée. Rapports de nuit : noter le résultat dans les 3 jours (effacés ensuite).
 
 ## User Directives (Highest Priority)
 1. **[2026-12-20] Rappels à chaque livraison**

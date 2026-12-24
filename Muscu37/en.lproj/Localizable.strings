@@ -76,7 +76,7 @@
 "Bas A" = "Lower A";
 "Bas B" = "Lower B";
 "Bas du dos" = "Lower back";
-"Basé sur les études sur l'arrêt de l'entraînement : presque aucune perte les 3-4 premières semaines, puis environ 2 % par semaine." = "Based on detraining studies: almost no loss in the first 3-4 weeks, then about 2% per week.";
+"Basé sur les études sur l'arrêt de l'entraînement : presque aucune perte les 3-4 premières semaines, puis environ 2 % par semaine." = "Based on detraining studies: almost no loss in the first 3-4 weeks, then about 2% per week.";
 "Beaucoup de répétitions avec très peu de repos : plus de travail utile en moins de temps." = "Lots of reps with very little rest: more useful work in less time.";
 "Bip" = "Beep";
 "Bips et vibrations les 5 dernières secondes de chaque repos" = "Beeps and vibrations in the last 5 seconds of each rest";
@@ -898,7 +898,7 @@
 "Séries automatiques en 3/7" = "Automatic sets in 3/7";
 "Tempo" = "Tempo";
 "%@ s/rép." = "%@ s/rep";
-"Chaque série 3/7 dure ses répétitions × ton tempo (+5 % par série) : la voix compte, le repos s'enchaîne. Le tempo s'ajuste seul d'après tes séries ; « − » et « + » le décalent de 0,5 s. L'interrupteur « Auto » du coach est la même option." = "Each 3/7 set lasts its reps × your tempo (+5% per set): the voice counts and the rest follows. The tempo adjusts itself from your sets; “−” and “+” shift it by 0.5 s. The coach's “Auto” switch is the same option.";
+"Chaque série 3/7 dure ses répétitions × ton tempo (+5 % par série) : la voix compte, le repos s'enchaîne. Le tempo s'ajuste seul d'après tes séries ; « − » et « + » le décalent de 0,5 s. L'interrupteur « Auto » du coach est la même option." = "Each 3/7 set lasts its reps × your tempo (+5% per set): the voice counts and the rest follows. The tempo adjusts itself from your sets; “−” and “+” shift it by 0.5 s. The coach's “Auto” switch is the same option.";
 "Reprendre la série " = "Resume the set";
 "Réinitialiser le tempo appris" = "Reset learned tempo";
 "Réinitialiser le tempo appris ?" = "Reset learned tempo?";

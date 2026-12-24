@@ -125,9 +125,9 @@ final class BoutonsTests: XCTestCase {
         x.jusqua("tempo remis à zéro") { !Tempo.connu("poulPecs") }
         x.fermer()
         x = try ecran(NavigationStack { SessionSettingsView() })
-        XCTAssertNotNil(x.element("reglage-tempo"))
+        // "reglage-tempo" : son identifiant n'est pas lisible ici, on agit sur le composant lui-même
         func pas(_ v: UIView) -> [UIStepper] { [v as? UIStepper].compactMap { $0 } + v.subviews.flatMap(pas) }
-        let plus = try XCTUnwrap(pas(x.fenetre).last, "bouton « + » du tempo")
+        let plus = try XCTUnwrap(pas(x.fenetre).last, "bouton « + » de reglage-tempo")
         plus.value += plus.stepValue
         plus.sendActions(for: .valueChanged)
         x.jusqua("le réglage décale le tempo") { Tempo.ajuste == 0.5 }

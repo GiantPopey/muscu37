@@ -260,11 +260,13 @@ struct SessionSettingsView: View {
                 NavigationLink("Tempo d'un exercice") { TempoExercicesView() }
                     .accessibilityIdentifier("tempo-exercice")
             } footer: {
-                Text("Chaque série 3/7 dure ses répétitions × ton tempo (+5 % par série) : la voix compte, le repos s'enchaîne. Le tempo s'ajuste seul d'après tes séries ; « − » et « + » le décalent de 0,5 s. L'interrupteur « Auto » du coach est la même option.")
+                Text("Chaque série 3/7 dure ses répétitions × ton tempo (+5 % par série) : la voix compte, le repos s'enchaîne. Le tempo s'ajuste seul d'après tes séries ; « − » et « + » le décalent de 0,5 s. L'interrupteur « Auto » du coach est la même option.")
             }
 
         }
         .navigationTitle("Échauffement et séance")
+        // Petit titre, comme les autres pages : en grand, il était coupé en français
+        .navigationBarTitleDisplayMode(.inline)
         .alert("Réinitialiser le tempo appris ?", isPresented: $confirmReset) {
             Button("Réinitialiser", role: .destructive) { Tempo.reinitialiser(); tempoAdj = 0 }
             Button("Annuler", role: .cancel) {}

@@ -102,7 +102,7 @@ struct ReturnSheet: View {
                     Button("Garder mes charges") { applied = false; dismiss() }.buttonStyle(SecondaryButton())
                 }
             }
-            Text("Basé sur les études sur l'arrêt de l'entraînement : presque aucune perte les 3-4 premières semaines, puis environ 2 % par semaine.")
+            Text("Basé sur les études sur l'arrêt de l'entraînement : presque aucune perte les 3-4 premières semaines, puis environ 2 % par semaine.")
                 .font(.caption).foregroundStyle(T.sub)
         }
         .padding(16).card()

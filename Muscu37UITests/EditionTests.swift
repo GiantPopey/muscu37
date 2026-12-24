@@ -40,6 +40,10 @@ final class EditionTests: RobotTestCase {
         remettre.tap()
         XCTAssertTrue(app.buttons["resultat-poulPecs"].waitForExistence(timeout: 5), "L'écarté revient")
         XCTAssertFalse(pastille.exists)
+        ouvrirLigne("poulPecs")
+        app.buttons["glisser-tempo"].firstMatch.tap()
+        XCTAssertTrue(app.alerts.buttons["Réinitialiser"].waitForExistence(timeout: 8), "« Tempo » pose sa question")
+        app.alerts.buttons["Annuler"].tap()
     }
 
     /// Modifier : « − » pose la question ; aujourd'hui seulement = barré + ↺ ; dans le programme = parti ; ajout d'un 2e exercice = même question
