@@ -11,14 +11,13 @@ class RobotTestCase: XCTestCase {
         add(a)
     }
 
-    /// Fait défiler jusqu'à ce que l'élément se touche, puis le remonte s'il est à moitié sous la barre d'onglets.
-    /// au-dessus : bouton fixe qui recouvre le bas de la page
-    func scrollTo(_ e: XCUIElement, max: Int = 14, auDessus fixe: XCUIElement? = nil) {
+    /// Fait défiler jusqu'à ce que l'élément se touche, puis le remonte s'il est à moitié sous la barre d'onglets ou la mini-barre du coach
+    func scrollTo(_ cible: XCUIElement, max: Int = 14) {
+        let e = cible.firstMatch
         var n = 0
         while !(e.exists && e.isHittable) && n < max { app.swipeUp(); n += 1 }
         guard e.exists else { return }
-        let barre = app.tabBars.firstMatch
-        let bas = fixe.map(\.frame.minY) ?? (barre.exists && barre.isHittable ? barre.frame.minY : app.frame.maxY - 20)
+        let bas = [app.buttons["mini-coach"].firstMatch, app.tabBars.firstMatch].filter { $0.exists && $0.isHittable }.map(\.frame.minY).min() ?? app.frame.maxY - 20
         let trop = e.frame.maxY + 12 - bas
         // Un élément plus haut que la moitié de l'écran se touche déjà : le remonter le ferait sortir par le haut
         guard trop > 0, e.frame.height < app.frame.height / 2 else { return }

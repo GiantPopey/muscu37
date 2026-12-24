@@ -195,7 +195,7 @@ jobs:
           xcodebuild test-without-building -project Muscu37.xcodeproj -scheme Muscu37 -destination "id=$UDID" \
             -derivedDataPath dd -resultBundlePath result-logique.xcresult $SEL > logique.log 2>&1
           S=$?; cat logique.log >> test.log
-          grep -E "Test Case .*(passed|failed)|error:|\*\* TEST" logique.log > logique.txt
+          grep -E "Test Case .*(passed|failed)|error:|\*\* TEST|^IMAGE À REVOIR" logique.log > logique.txt
           tail -40 logique.txt; exit $S
       - name: "Étape 2 · Parcours (robot sur iPhone simulé)"
         id: parcours
@@ -240,7 +240,7 @@ jobs:
             echo "## Tests de ${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
             echo "| Étape | Résultat | Détail |"
             echo "|---|---|---|"
-            echo "| 1 · Logique (tests unitaires) | $(ic "$L") | $(nb logique.txt) |"
+            echo "| 1 · Logique (tests unitaires) | $(ic "$L") | $(nb logique.txt), $(grep -c '^IMAGE À REVOIR' logique.txt 2>/dev/null || true) image(s) à refaire |"
             echo "| 2 · Parcours (robot sur iPhone simulé) | $(ic "$P") | $(nb parcours.txt), $(grep -c '^INSTABLE' parcours.txt 2>/dev/null || true) instable(s) |"
             echo "| 3 · Fluidité (indicatif, non bloquant) | $(ic "$F") | $(grep -h MESURE fluidite.txt 2>/dev/null | tr '\n' ' ' || true) |"
             echo ""
@@ -249,7 +249,8 @@ jobs:
           echo "Logique : ${L:-non lancée} · Parcours : ${P:-non lancé}"
           # Bloquant : les étapes lancées doivent toutes réussir
           S=0; for o in "$L" "$P"; do [ "$o" = failure ] && S=1; done
-          [ -z "$L$P" ] && S=1
+          # Aucun test lancé (nom mal écrit dans « seuls ») : échec, jamais un faux vert
+          case "$L$P" in (""|skipped|skippedskipped) S=1; echo "::error::Aucun test lancé. Écrire Muscu37Tests/Classe ou Muscu37UITests/Classe.";; esac
           # Lundi et demande « fluidite » : mesure seule, jamais bloquante
           if [ "$GITHUB_EVENT_NAME" = schedule ] || [ "${{ inputs.etape }}" = fluidite ]; then S=0; fi
           echo "STATUS=$S" >> "$GITHUB_ENV"

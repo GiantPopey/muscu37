@@ -42,6 +42,7 @@ Plusieurs agents (validées le 2026-12-24)
 20. Lots indépendants seulement (fichiers différents), 3 agents au plus. Claude principal = chef d'orchestre : il répartit, relit, assemble, tranche ; un choix qui change l'appli va à Yen.
 21. Chaque agent a sa copie du projet, sa branche `tmp/<lot>` et son propre Mac ; il lance ses tests quand il veut. Personne n'arrête ni n'attend le test d'un autre (un groupe par demande, rapports préfixés `<lot>--` dans la release « tests »). GitHub gratuit : 5 Mac en même temps au plus.
 22. Après l'assemblage, un test commun, puis le second Claude (règle 13). Donner à Yen les tokens de chaque agent et le temps gagné.
+23. Une demande ciblée qui ne lance aucun test échoue (écrire `Muscu37Tests/Classe`). Une image différente parce que GitHub a changé d'iPhone ou d'iOS : « IMAGE À REVOIR », non bloquant, références à refaire avec l'image jointe au rapport.
 Ordre : réduire le robot d'abord, puis 1 ou 2 Mac (au lieu de 4). Adhésion Apple à 99 $ : en reparler après 3 versions.
 
 Leçons des 11 lancements rouges de la 2.14 (6 = robot imprécis, 3 = vrai défaut de la mini-barre, 1 compilation, 1 langue)
@@ -53,7 +54,7 @@ Leçons des 11 lancements rouges de la 2.14 (6 = robot imprécis, 3 = vrai défa
 - Attente de 3 s trop courte sur un Mac lent. Do instead: 8 s au moins.
 Suivi : chaque minute jusqu'à ce qu'un Mac soit alloué, puis toutes les 5 min ; écrire à Yen dès qu'un Mac est alloué ou qu'une demande est annulée.
 Commit de documents seuls après le test global : le contrôle sauté ne s'appelle plus « tests » et main refuse la fusion ; toujours code et documents dans le même envoi, jusqu'à la refonte (un job « tests » final sur Linux qui résume les parts).
-État : règles 14 à 22 et liste des parcours validées (16 gardés, 35 remplacés mais encore lancés la nuit pendant 3 versions) ; 2e essai et relance par part à installer dans le même chantier.
+État : règles 14 à 22 et liste des parcours validées (17 gardés, 34 remplacés mais encore lancés la nuit pendant 3 versions) ; 2e essai et relance par part à installer dans le même chantier.
 
 ## User Directives (Highest Priority)
 1. **[2026-12-20] Rappels à chaque livraison**
