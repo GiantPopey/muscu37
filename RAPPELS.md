@@ -77,6 +77,9 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 - [ ] Validé le 24/12, version suivante : coffre de la semaine (3 séances, cosmétique, jamais vide ni payant) ; défi de la semaine personnalisé ; démarrer depuis une notification.
 - [ ] Notification de la flamme validée : glaçon en réserve = rien à faire ; pas de glaçon et assez d'XP = en acheter un ou séance ; sinon séance avant minuit. 3 tons.
 - [ ] Rang : essai Kling Recrue → Apprenti (coût donné à Yen avant de lancer). Niveau simple : animation dans l'appli.
+- [ ] **Répartition (24/12, 20:39)** : 2.15 = simplicité + flamme, 2.16 = récompenses et fêtes. Pas de code avant la validation des visuels (maquettes 1 à 8 et animation 9 envoyées le 24/12).
+- [ ] 2.15, à valider sur visuels : (1) écran « Étape suivante » du coach, deux exercices animés, « 1 · En premier » ; (2) « Comment c'était ? » en une touche par exercice ; (3) poids touchable dans le coach, clavier sur place (clavier gardé, − / + jugés superflus) ; (4) « Au programme », piste A ; (5) réglages courts ; (6) guide de première ouverture, « Passer », revient sauf « Ne plus afficher » ; (7) page de la flamme ; (8) notification.
+- [x] Essai Kling 4.5 Recrue → Apprenti réussi le 24/12 : 4 775 crédits (1,74 $), environ 0,4 Mo dans l'appli. Restent 8 changements de rang (environ 38 200 crédits, 14 $) : attendre l'accord.
 - Limite : rien qui pousse à sauter un repos ou à cocher une série non faite.
 
 ## À rappeler à Yen à chaque livraison, tant que ce n'est pas réglé (décidé le 20/12)
