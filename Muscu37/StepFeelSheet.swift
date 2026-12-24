@@ -26,15 +26,18 @@ struct StepFeelSheet: View {
     /// Résultat proposé, d'après les séries vraiment finies : étape arrêtée avant la fin = « En partie », ou « Non fait » sans aucune série
     private func propose(_ x: String, _ d: Draft) -> ExRes {
         guard let b = block else { return ExRes(state: "ok") }
+        return Self.propose(store.actual(x, d), b, index: target.block, d)
+    }
+    static func propose(_ reel: String, _ b: Block, index: Int, _ d: Draft) -> ExRes {
         if b.kind == .cardio {
             // Vélo arrêté avant la fin : les minutes pédalées
-            let m = Store.minutesVelo(d.times, block: target.block)
+            let m = Store.minutesVelo(d.times, block: index)
             if m >= Int(P.minutes(b)) { return ExRes(state: "ok") }
             var r = ExRes(state: m > 0 ? "part" : "skip")
             r.mins = m > 0 ? m : nil
             return r
         }
-        return Store.partial(d.times, block: target.block, ex: store.actual(x, d), b: b) ?? ExRes(state: "skip")
+        return Store.partial(d.times, block: index, ex: reel, b: b) ?? ExRes(state: "skip")
     }
 
     var body: some View {
