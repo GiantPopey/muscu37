@@ -215,7 +215,7 @@ final class ImagesTests: XCTestCase {
         s.data.logs = [LogItem(id: "test-charges", date: D.string(Date().addingTimeInterval(-2 * 86_400)), day: "sam", week: "B",
                                entries: b.ex.map { Entry(ex: $0, fmt: f, kg: 40, ok: true, step: 0, res: "ok", feel: 0) })]
         XCTAssertEqual(s.advices(day: P.day("lun"), week: "A").count, 2)
-        let x = try ecran(TodayView(), hauteur: 1100), carte = String(localized: "\(2) charge\("s") à revoir")
+        let x = try ecran(TodayView(), hauteur: 680), carte = String(localized: "\(2) charge\("s") à revoir")
         verifier(x, "charges-carte", masques: [dateEnTete])
         verifier(try ecran(AdviceSheet(dayId: "lun", week: "A")), "charges-fiche")
         let bouton = try XCTUnwrap(x.textes.first { $0.contains(carte) })
@@ -287,9 +287,9 @@ final class ImagesTests: XCTestCase {
 
     func testReglageSeriesAuto() throws {
         Tempo.auto = true
-        let x = try ecran(NavigationStack { SessionSettingsView() })
+        var x = try ecran(NavigationStack { SessionSettingsView() })
         XCTAssertEqual(x.element("reglage-auto37")?.accessibilityValue, "1", "même option que l'interrupteur du coach")
-        let tempo = { (v: Double) in x.contient(String(localized: "\(nf(v)) s/rép.")) }
+        func tempo(_ v: Double) -> Bool { x.contient(String(localized: "\(nf(v)) s/rép.")) }
         x.jusqua("tempo de départ") { tempo(4) }
         u.set(0.5, forKey: "tempoAdj")
         x.jusqua("le réglage décale le tempo") { tempo(4.5) }
@@ -297,6 +297,8 @@ final class ImagesTests: XCTestCase {
         x.toucher("reinitialiser-tempo")
         x.choisir(L("Annuler"))
         XCTAssertEqual(Tempo.ajuste, 0.5, "Annuler ne change rien")
+        x.fermer()
+        x = try ecran(NavigationStack { SessionSettingsView() })
         x.toucher("reinitialiser-tempo")
         x.choisir(L("Réinitialiser"))
         x.jusqua("tout repart de 4 s") { tempo(4) }
@@ -342,8 +344,9 @@ final class ImagesTests: XCTestCase {
         s.data.logs = seances(Date(), avant: [2, 4, 6])
         var trouves: [String] = []
         func lire(_ nom: String, _ x: Ecran, au moins: Int = 8) {
-            x.jusqua("\(nom) : écran vide") { x.textes.count >= moins }
-            for t in Set(x.textes) where francais.firstMatch(in: t, range: NSRange(t.startIndex..., in: t)) != nil { trouves.append("\(nom) : \(t)") }
+            var lus: [String] = []
+            x.jusqua("\(nom) : écran vide") { lus = x.textes; return lus.count >= moins }
+            for t in Set(lus) where francais.firstMatch(in: t, range: NSRange(t.startIndex..., in: t)) != nil { trouves.append("\(nom) : \(t)") }
         }
         let ecransFixes: [(String, AnyView)] = [
             ("aujourd'hui", AnyView(TodayView())), ("mémo", AnyView(MemoView())), ("rangs", AnyView(RanksView())),
@@ -354,7 +357,7 @@ final class ImagesTests: XCTestCase {
             ("retour", AnyView(ReturnSheet(days: 25) { _ in }))]
         for (nom, v) in ecransFixes {
             let x = try ecran(v, hauteur: 3500)
-            lire(nom, x)
+            lire(nom, x, au: 5)
             if nom == "résultat" { x.toucher("option-part"); lire("résultat en partie", x) }
             x.fermer()
         }

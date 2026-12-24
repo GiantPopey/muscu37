@@ -36,8 +36,10 @@ final class Ecran {
     /// Réussit dès que la condition est vraie (8 s au plus)
     func jusqua(_ quoi: String, _ ok: () -> Bool, file: StaticString = #filePath, line: UInt = #line) {
         let fin = Date().addingTimeInterval(8)
-        while !ok() && Date() < fin { attendre(0.1) }
-        XCTAssertTrue(ok(), quoi + "\nÀ l'écran : " + textes.joined(separator: " | "), file: file, line: line)
+        while !ok() {
+            guard Date() < fin else { return XCTFail(quoi + "\nÀ l'écran : " + textes.joined(separator: " | "), file: file, line: line) }
+            attendre(0.1)
+        }
     }
 
     // MARK: Textes et boutons
@@ -174,7 +176,9 @@ extension XCTestCase {
         guard d.nombre > Pixels.maximum else { return }
         joindre(obtenue, nom)
         if let c = Pixels.image(carte: d.carte, largeur: d.largeur) { joindre(c, nom + "-ecart") }
-        XCTFail("« \(nom) » a changé : \(d.nombre == .max ? "taille différente (\(obtenue.size), attendu \(r.size))" : "\(d.nombre) points différents")", file: file, line: line)
+        // Un autre modèle d'iPhone ou une autre version d'iOS dessine autrement : références faites sur iPhone 16, iOS 26.2
+        let appareil = "\(ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"] ?? "?"), iOS \(UIDevice.current.systemVersion)"
+        XCTFail("« \(nom) » a changé (\(appareil)) : \(d.nombre == .max ? "taille différente (\(obtenue.size), attendu \(r.size))" : "\(d.nombre) points différents")", file: file, line: line)
     }
 
     private func joindre(_ i: UIImage, _ nom: String) {
