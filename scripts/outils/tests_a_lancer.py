@@ -37,6 +37,8 @@ if "--verifier" in sys.argv:
     for t in sorted({t for v in CARTE.values() for t in v}):
         c, _, m = t.partition("/")
         if not re.search(rf"class {c}\b", src) or m and not re.search(rf"func {m}\(", src): err.append(f"test introuvable : {t}")
+    for t in re.findall(r"^Muscu37UITests/(\w+/\w+)", open("scripts/outils/robot_nuit.txt").read(), re.M):
+        if not re.search(rf"func {t.split('/')[1]}\(", src): err.append(f"robot_nuit.txt, test introuvable : {t}")
     taille = {f: sum(1 for _ in open(f)) for f in glob.glob("Muscu37*/*.swift") if nom(f) != "AnimData"}  # dessins écrits par un script
     err += [f"{f} : {n} lignes, plafond {PLAFOND} dépassé. Proposition : python3 scripts/outils/decouper.py {f}" for f, n in taille.items() if n > PLAFOND]
     for f, n in taille.items():

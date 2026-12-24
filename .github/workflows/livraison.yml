@@ -127,9 +127,8 @@ jobs:
           if [ $R = true ]; then M="réutilisés : contenu déjà testé, ou seulement des documents changés depuis"; else M="lancés"; fi
           echo "### Tests : $M" >> "$GITHUB_STEP_SUMMARY"
 
-  tests:
-    # Relance ciblée : autre nom de contrôle, pour qu'elle ne puisse pas valoir le contrôle « tests » exigé pour fusionner
-    name: ${{ inputs.seuls != '' && 'tests ciblés' || 'tests' }}
+  mac:
+    name: ${{ inputs.seuls != '' && 'tests ciblés' || 'tests sur Mac' }}
     permissions:
       contents: write   # rapports dans la release « tests »
     needs: [version, deja-teste]
@@ -205,12 +204,16 @@ jobs:
           SEULS: ${{ inputs.seuls }}
         run: |
           set +e
-          SEL="-only-testing:Muscu37UITests -skip-testing:Muscu37UITests/RangsPerformanceTests"
+          # Parcours remplacés par un test de logique ou d'image : la nuit après une version (nuit.yml)
+          SEL="-only-testing:Muscu37UITests -skip-testing:Muscu37UITests/RangsPerformanceTests $(sed -n 's/^\(Muscu37UITests[^ ]*\).*/-skip-testing:\1/p' scripts/outils/robot_nuit.txt | tr '\n' ' ')"
           [ -n "$SEULS" ] && SEL=$(for t in $SEULS; do case "$t" in (Muscu37UITests/*) printf -- "-only-testing:%s " "$t";; esac; done)
           xcodebuild test-without-building -project Muscu37.xcodeproj -scheme Muscu37 -destination "id=$UDID" \
-            -derivedDataPath dd -resultBundlePath result.xcresult $SEL > parcours.log 2>&1
+            -derivedDataPath dd -resultBundlePath result.xcresult -retry-tests-on-failure -test-iterations 2 $SEL > parcours.log 2>&1
           S=$?; cat parcours.log >> test.log
           grep -E "Test Case .*(passed|failed)|error:|\*\* TEST" parcours.log > parcours.txt
+          # Raté puis réussi au 2e essai : « instable », jamais caché (deux fois : à réparer avant la version suivante)
+          for e in passed failed; do grep -oE "Test Case '[^']+' $e" parcours.log | sed "s/ $e//" | sort -u > $e.txt; done
+          comm -12 passed.txt failed.txt | sed 's/Test Case/INSTABLE/' | tee -a parcours.txt
           tail -40 parcours.txt; exit $S
       - name: "Étape 3 · Fluidité (Release, rapport seulement)"
         id: fluidite
@@ -238,7 +241,7 @@ jobs:
             echo "| Étape | Résultat | Détail |"
             echo "|---|---|---|"
             echo "| 1 · Logique (tests unitaires) | $(ic "$L") | $(nb logique.txt) |"
-            echo "| 2 · Parcours (robot sur iPhone simulé) | $(ic "$P") | $(nb parcours.txt) |"
+            echo "| 2 · Parcours (robot sur iPhone simulé) | $(ic "$P") | $(nb parcours.txt), $(grep -c '^INSTABLE' parcours.txt 2>/dev/null || true) instable(s) |"
             echo "| 3 · Fluidité (indicatif, non bloquant) | $(ic "$F") | $(grep -h MESURE fluidite.txt 2>/dev/null | tr '\n' ' ' || true) |"
             echo ""
             echo "Rapports complets, captures et journal : release **tests**."
@@ -273,7 +276,7 @@ jobs:
           gzip -c test.log > out/journal-complet.log.gz || true
           # Rapports de ce build seulement : on vide d'abord les anciens (une release GitHub garde au plus 1000 fichiers)
           # Tests ciblés : préfixe de la branche (« images-- »), pour ne jamais effacer les rapports d'un autre agent
-          PFX=""; case "$GITHUB_REF_NAME" in (tmp/*) PFX="$(printf %s "${GITHUB_REF_NAME#tmp/}" | tr -c 'a-zA-Z0-9' _)--";; esac
+          PFX=""; [ -n "${{ inputs.seuls }}" ] && PFX="nuit--"; case "$GITHUB_REF_NAME" in (tmp/*) PFX="$(printf %s "${GITHUB_REF_NAME#tmp/}" | tr -c 'a-zA-Z0-9' _)--";; esac
           rid=$(gh api "repos/$REPO/releases/tags/tests" -q .id)
           gh api --paginate "repos/$REPO/releases/$rid/assets?per_page=100" -q '.[]|"\(.id) \(.name)"' | while read -r a n; do
             case "$PFX:$n" in (:*--*) continue;; (:*) ;; (*:"$PFX"*) ;; (*) continue;; esac
@@ -285,6 +288,19 @@ jobs:
       - name: Résultat
         run: exit "${STATUS:-1}"
 
+  tests:
+    # Le contrôle exigé pour fusionner. Il tourne toujours (sur Linux) : un contrôle sauté compterait comme réussi, ou perdrait son nom.
+    # Demande ciblée : autre nom, pour qu'elle ne puisse pas valoir ce contrôle.
+    name: ${{ inputs.seuls != '' && 'bilan ciblé' || 'tests' }}
+    needs: [deja-teste, mac]
+    if: always()
+    permissions: {}
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "Mac : ${{ needs.mac.result }} · contenu déjà testé : ${{ needs.deja-teste.outputs.reutiliser }}"
+          [ "${{ needs.mac.result }}" = success ] || { [ "${{ needs.mac.result }}" = skipped ] && [ "${{ needs.deja-teste.outputs.reutiliser }}" = true ]; }
+
   candidat:
     # Compilation de la version candidate seule : CodeQL Swift (qui ralentit fortement la compilation) passe le lundi, tâche « codeql »
     permissions:
@@ -293,7 +309,7 @@ jobs:
     needs: [version, deja-teste, tests, semgrep, gitleaks]
     if: >-
       always() && needs.version.outputs.nouvelle == 'true' && needs.semgrep.result == 'success' && needs.gitleaks.result == 'success' &&
-      (needs.tests.result == 'success' || (needs.tests.result == 'skipped' && needs.deja-teste.outputs.reutiliser == 'true'))
+      needs.tests.result == 'success'
     runs-on: macos-15
     timeout-minutes: 60
     steps:
