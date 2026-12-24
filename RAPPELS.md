@@ -73,7 +73,11 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 - [ ] Taille de la flamme : rendre visible qu'elle a grandi ou rapetissé (aujourd'hui, 3 tailles, une par semaine) ; mouvement plus marqué.
 - [ ] Notification la veille ou le jour où la flamme s'éteint, pour proposer un glaçon et garder sa série. Dans les 3 tons (gentil, taquin, coach), en français et en anglais.
 - [ ] Animation de changement de niveau (et de rang) à revoir, par exemple en vidéo avec Kling.
-- [ ] Yen veut des propositions pour rendre l'appli plus simple et plus prenante, comme un casino : liste proposée le 24/12, en attente de son choix.
+- [ ] Validé le 24/12, prochaine version : XP qui défilent en fin de séance ; « Presque » (« Encore 40 XP pour le niveau 14 ») ; flamme qui grandit en direct en fin de séance ; « Au programme » allégé (étape en cours ouverte, les autres sur une ligne).
+- [ ] Validé le 24/12, version suivante : coffre de la semaine (3 séances, cosmétique, jamais vide ni payant) ; défi de la semaine personnalisé ; démarrer depuis une notification.
+- [ ] Notification de la flamme validée : glaçon en réserve = rien à faire ; pas de glaçon et assez d'XP = en acheter un ou séance ; sinon séance avant minuit. 3 tons.
+- [ ] Rang : essai Kling Recrue → Apprenti (coût donné à Yen avant de lancer). Niveau simple : animation dans l'appli.
+- Limite : rien qui pousse à sauter un repos ou à cocher une série non faite.
 
 ## À rappeler à Yen à chaque livraison, tant que ce n'est pas réglé (décidé le 20/12)
 - [ ] Bandeau « Nouveau record ! » (et sa notification) : pas encore vu fonctionner sur l'iPhone.
