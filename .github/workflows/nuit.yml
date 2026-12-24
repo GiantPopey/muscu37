@@ -13,12 +13,13 @@ jobs:
       contents: read
     runs-on: ubuntu-latest
     steps:
+      # 26 h : GitHub démarre parfois en retard
       - name: Une version publiée depuis hier ?
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
           D=$(gh api "repos/$REPO/releases/latest" --jq .published_at)
-          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ $(( $(date +%s) - $(date -d "$D" +%s) )) -gt 86400 ]; then echo "Pas de nouvelle version."; exit 0; fi
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ $(( $(date +%s) - $(date -d "$D" +%s) )) -gt 93600 ]; then echo "Pas de nouvelle version."; exit 0; fi
           T=$(gh api "repos/$REPO/contents/scripts/outils/robot_nuit.txt" --jq .content | base64 -d | grep -oE "^Muscu37UITests[^ ]*" | tr '\n' ' ')
           gh workflow run livraison.yml --repo "$REPO" --ref main -f "seuls=$T"

@@ -72,6 +72,8 @@ jobs:
           [ "${{ inputs.forcer }}" = "true" ] && N=true
           # Relance ciblée : jamais de publication
           [ -n "${{ inputs.seuls }}" ] && N=false
+          # Une seule étape de tests : ce n'est pas le test complet, donc pas de publication non plus
+          case "${{ inputs.etape }}" in (""|toutes) ;; (*) N=false;; esac
           echo "nouvelle=$N" >> "$GITHUB_OUTPUT"
           echo "Version $V — nouvelle version à publier : $N"
       - name: Préparer les espaces de rapports
@@ -251,6 +253,7 @@ jobs:
           S=0; for o in "$L" "$P"; do [ "$o" = failure ] && S=1; done
           # Aucun test lancé (nom mal écrit dans « seuls ») : échec, jamais un faux vert
           case "$L$P" in (""|skipped|skippedskipped) S=1; echo "::error::Aucun test lancé. Écrire Muscu37Tests/Classe ou Muscu37UITests/Classe.";; esac
+          [ "${{ inputs.etape }}" = fluidite ] || cat logique.txt parcours.txt 2>/dev/null | grep -q ' passed ' || S=1
           # Lundi et demande « fluidite » : mesure seule, jamais bloquante
           if [ "$GITHUB_EVENT_NAME" = schedule ] || [ "${{ inputs.etape }}" = fluidite ]; then S=0; fi
           echo "STATUS=$S" >> "$GITHUB_ENV"
@@ -279,7 +282,9 @@ jobs:
           # Tests ciblés : préfixe de la branche (« images-- »), pour ne jamais effacer les rapports d'un autre agent
           PFX=""; [ -n "${{ inputs.seuls }}" ] && PFX="nuit--"; case "$GITHUB_REF_NAME" in (tmp/*) PFX="$(printf %s "${GITHUB_REF_NAME#tmp/}" | tr -c 'a-zA-Z0-9' _)--";; esac
           rid=$(gh api "repos/$REPO/releases/tags/tests" -q .id)
-          gh api --paginate "repos/$REPO/releases/$rid/assets?per_page=100" -q '.[]|"\(.id) \(.name)"' | while read -r a n; do
+          gh api --paginate "repos/$REPO/releases/$rid/assets?per_page=100" -q '.[]|"\(.id) \(.created_at) \(.name)"' | while read -r a d n; do
+            # Rapport d'un lot vieux de plus de 3 jours : retiré, sinon la limite de 1000 fichiers finit par refuser les envois
+            case "$n" in (*--*) [ $(( $(date +%s) - $(date -j -u -f %Y-%m-%dT%H:%M:%SZ "$d" +%s) )) -gt 259200 ] && { gh api -X DELETE "repos/$REPO/releases/assets/$a" >/dev/null || true; continue; };; esac
             case "$PFX:$n" in (:*--*) continue;; (:*) ;; (*:"$PFX"*) ;; (*) continue;; esac
             gh api -X DELETE "repos/$REPO/releases/assets/$a" >/dev/null || true; done
           [ -n "$PFX" ] && for f in out/*; do mv "$f" "out/$PFX$(basename "$f")"; done
@@ -291,8 +296,8 @@ jobs:
 
   tests:
     # Le contrôle exigé pour fusionner. Il tourne toujours (sur Linux) : un contrôle sauté compterait comme réussi, ou perdrait son nom.
-    # Demande ciblée : autre nom, pour qu'elle ne puisse pas valoir ce contrôle.
-    name: ${{ inputs.seuls != '' && 'bilan ciblé' || 'tests' }}
+    # Demande ciblée, ou d'une seule étape : autre nom, pour qu'elle ne puisse pas valoir ce contrôle.
+    name: ${{ (inputs.seuls != '' || (inputs.etape != '' && inputs.etape != 'toutes')) && 'bilan ciblé' || 'tests' }}
     needs: [deja-teste, mac]
     if: always()
     permissions: {}

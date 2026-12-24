@@ -54,7 +54,7 @@ Leçons des 11 lancements rouges de la 2.14 (6 = robot imprécis, 3 = vrai défa
 - Attente de 3 s trop courte sur un Mac lent. Do instead: 8 s au moins.
 Suivi : chaque minute jusqu'à ce qu'un Mac soit alloué, puis toutes les 5 min ; écrire à Yen dès qu'un Mac est alloué ou qu'une demande est annulée.
 Commit de documents seuls après le test global : le contrôle sauté ne s'appelle plus « tests » et main refuse la fusion ; toujours code et documents dans le même envoi, jusqu'à la refonte (un job « tests » final sur Linux qui résume les parts).
-État : règles 14 à 22 et liste des parcours validées (17 gardés, 34 remplacés mais encore lancés la nuit pendant 3 versions) ; 2e essai et relance par part à installer dans le même chantier.
+État : règles 14 à 23 en place, 2e essai installé. Un seul Mac suffit pour le test global (environ 20 min) : pas de répartition pour l'instant, elle ajouterait des attentes. Reste : relance de la seule part ratée.
 
 ## User Directives (Highest Priority)
 1. **[2026-12-20] Rappels à chaque livraison**
