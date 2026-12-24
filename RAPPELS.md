@@ -67,10 +67,13 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 
 ## Prochaine version (idées de Yen du 24/12 ; il en partagera d'autres : attendre la liste complète, puis « grill me » et maquettes)
 - [ ] Bouton « Glaçon · 300 XP » : reflet qui le traverse, comme un miroir de dessin animé, et du volume (comme les icônes d'iPhone).
-- [ ] Achat du glaçon : confirmation avant d'enregistrer (elle existe déjà en 2.14 : vérifier avec Yen s'il la voit).
+- [x] Achat du glaçon : la question « Acheter un glaçon pour 300 XP ? » existe, Yen la voit : ne rien modifier (24/12).
 - [ ] Page de la flamme : ne plus écrire la couleur (« flamme orange »), l'animation la montre déjà. À la place de « couleur suivante dans … jours », une phrase motivante avec la date (« Continue jusqu'au … pour découvrir une nouvelle flamme ! »).
 - [ ] Calendrier des 28 jours : montrer la date du jour et la semaine en cours.
 - [ ] Taille de la flamme : rendre visible qu'elle a grandi ou rapetissé (aujourd'hui, 3 tailles, une par semaine) ; mouvement plus marqué.
+- [ ] Notification la veille ou le jour où la flamme s'éteint, pour proposer un glaçon et garder sa série. Dans les 3 tons (gentil, taquin, coach), en français et en anglais.
+- [ ] Animation de changement de niveau (et de rang) à revoir, par exemple en vidéo avec Kling.
+- [ ] Yen veut des propositions pour rendre l'appli plus simple et plus prenante, comme un casino : liste proposée le 24/12, en attente de son choix.
 
 ## À rappeler à Yen à chaque livraison, tant que ce n'est pas réglé (décidé le 20/12)
 - [ ] Bandeau « Nouveau record ! » (et sa notification) : pas encore vu fonctionner sur l'iPhone.
