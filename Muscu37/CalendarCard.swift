@@ -10,7 +10,8 @@ struct CalendarCard: View {
     @Binding var anchor: Date
     @State private var pickDate = false
     @State private var scroller = false
-    private var cal: Calendar {
+    private var cal: Calendar { Self.cal }
+    private static var cal: Calendar {
         var c = Calendar(identifier: .iso8601)
         c.locale = .current
         c.timeZone = .current
@@ -45,7 +46,11 @@ struct CalendarCard: View {
         .padding(.vertical, 4)
     }
 
-    private var unit: Calendar.Component { [Calendar.Component.day, .weekOfYear, .month, .year][view] }
+    private static let unites: [Calendar.Component] = [.day, .weekOfYear, .month, .year]
+    /// Date affichée après `n` périodes (vue : 0 jour, 1 semaine, 2 mois, 3 année)
+    static func deplacer(_ d: Date, vue: Int, _ n: Int) -> Date { cal.date(byAdding: unites[vue], value: n, to: d) ?? d }
+    /// Période en cours : pas de lien « Revenir à aujourd'hui »
+    static func actuelle(_ d: Date, vue: Int, now: Date = Date()) -> Bool { cal.isDate(d, equalTo: now, toGranularity: unites[vue]) }
 
     /// ‹ période précédente · titre (toucher pour choisir une date) · période suivante ›
     private var navBar: some View {
@@ -61,7 +66,7 @@ struct CalendarCard: View {
                     .frame(maxWidth: .infinity)
                 }
                 // Hors de la période actuelle : un lien discret sous le titre pour y revenir
-                if !cal.isDate(anchor, equalTo: Date(), toGranularity: unit) {
+                if !Self.actuelle(anchor, vue: view) {
                     Button { withAnimation(.snappy) { anchor = Date() } } label: {
                         Label("Revenir à aujourd'hui", systemImage: "arrow.uturn.backward").font(.caption.weight(.heavy))
                     }
@@ -104,7 +109,7 @@ struct CalendarCard: View {
 
     private func move(_ n: Int) {
         Haptics.tap()
-        withAnimation(.snappy) { anchor = cal.date(byAdding: unit, value: n, to: anchor) ?? anchor }
+        withAnimation(.snappy) { anchor = Self.deplacer(anchor, vue: view, n) }
     }
 
     /// Un jour précis : la séance faite (exercices, charges, ressenti) ou ce qui était prévu

@@ -13,17 +13,18 @@ struct ExerciseLibrary: View {
     @State private var creating = false
     @State private var cree: String?
 
-    private var all: [String] {
+    private var all: [String] { Self.liste(group, recherche: query, velos: bikeTypes, perso: store.data.customEx.keys.sorted()) }
+    /// Exercices affichés : groupe choisi, recherche, et les deux types de vélo pour une nouvelle étape
+    static func liste(_ group: String, recherche: String = "", velos: Bool, perso: [String]) -> [String] {
         var ids: [String] = []
         for g in P.groups where group == L("Tous") || g.name == group { ids += g.ex }
-        if group == L("Tous") || group == L("Mes exercices") { ids += store.data.customEx.keys.sorted() }
-        if bikeTypes, let i = ids.firstIndex(of: "velo") { ids.insert(P.veloF, at: i + 1) }
-        let q = query.trimmingCharacters(in: .whitespaces).lowercased()
-        return q.isEmpty ? ids : ids.filter { label($0).lowercased().contains(q) }
+        if group == L("Tous") || group == L("Mes exercices") { ids += perso }
+        if velos, let i = ids.firstIndex(of: "velo") { ids.insert(P.veloF, at: i + 1) }
+        let q = recherche.trimmingCharacters(in: .whitespaces).lowercased()
+        return q.isEmpty ? ids : ids.filter { label($0, velos).lowercased().contains(q) }
     }
 
-    private func label(_ x: String) -> String { bikeTypes ? P.name(x, fmt: "cardio") : P.name(x)
-    }
+    private static func label(_ x: String, _ velos: Bool) -> String { velos ? P.name(x, fmt: "cardio") : P.name(x) }
 
     var body: some View {
         NavigationStack {
@@ -50,7 +51,7 @@ struct ExerciseLibrary: View {
                             } label: {
                                 VStack(alignment: .leading, spacing: 8) {
                                     Image(systemName: P.icon(x)).font(.system(size: 28)).foregroundStyle(T.accent)
-                                    Text(label(x)).font(.footnote.bold()).foregroundStyle(T.ink)
+                                    Text(Self.label(x, bikeTypes)).font(.footnote.bold()).foregroundStyle(T.ink)
                                         .multilineTextAlignment(.leading).lineLimit(3)
                                     Spacer(minLength: 0)
                                 }
