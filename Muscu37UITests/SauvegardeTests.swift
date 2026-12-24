@@ -1,26 +1,12 @@
 import XCTest
 
 /// 2.10 : sauvegarde automatique (dossier et restauration) et récap du dimanche dans les réglages
-final class SauvegardeTests: XCTestCase {
-    private var app: XCUIApplication!
-
+final class SauvegardeTests: RobotTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = true
         app = XCUIApplication()
         app.launchArguments = ["-uitest", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
         app.launch()
-    }
-
-    private func shot(_ name: String) {
-        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        a.name = name
-        a.lifetime = .keepAlways
-        add(a)
-    }
-
-    private func scrollTo(_ e: XCUIElement, max: Int = 10) {
-        var n = 0
-        while !e.isHittable && n < max { app.swipeUp(); n += 1 }
     }
 
     func testSauvegardeEtRecap() {

@@ -1,0 +1,319 @@
+import SwiftUI
+
+struct ResultTarget: Identifiable {
+    var id: String { day + week + "\(block)" + ex }
+    var day: String
+    var week: String
+    var block: Int
+    var ex: String
+}
+
+/// Résultat d'un exercice : réussi, en partie (où on s'est arrêté), pas fait (raison), ressenti, remplacement.
+struct ResultSheet: View {
+    @Environment(Store.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    @Environment(UIState.self) private var ui
+    let target: ResultTarget
+    @State private var state = "ok"
+    @State private var last: [Int] = []
+    @State private var why: String?
+    @State private var feel: Int?
+    @State private var pickSwap = false
+    @State private var loaded = false
+    @State private var tempoReset = false
+    /// Vélo coché sans le coach : durée (prévue par défaut), calories, résistance, distance
+    @State private var cardio = ExRes(state: "ok")
+
+    private var day: Day { P.day(target.day) }
+    private var block: Block? {
+        let b = day.blocks(target.week)
+        return target.block < b.count ? b[target.block] : nil
+    }
+    private var fmt: String { block.map { P.fmt($0, upper: day.upper, week: target.week) } ?? "37" }
+    private var key: String { target.ex + "|" + fmt }
+    private var isCardio: Bool { block?.kind == .cardio }
+    /// Minutes prévues (moitié si fait en partie) : comptées si on laisse la durée vide
+    private var plannedMinutes: Int { block.map { Int(P.minutes($0)) / (state == "part" ? 2 : 1) } ?? 20 }
+
+    var body: some View {
+        let d = store.draft(target.day, target.week)
+        let real = store.actual(target.ex, d)
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(P.name(real)).font(.title2.weight(.heavy))
+                        Text(isCardio ? "Étape \(target.block + 1) · \(P.subtitle(block!, fmt: fmt))"
+                             : "Étape \(target.block + 1) · \(P.fmtLabel(fmt)) · \(nf(d.kg[key] ?? store.startKg(real, fmt) ?? 0)) kg")
+                            .font(.subheadline).foregroundStyle(T.sub)
+                        // Séries automatiques : le tempo appris de l'exercice, et de quoi le remettre à zéro
+                        if fmt == "37" && Tempo.connu(real) {
+                            HStack(spacing: 4) {
+                                Text("Tempo appris : \(nf(Tempo.secondes(real, ajuste: 0))) s/rép. ·").foregroundStyle(T.sub)
+                                Button("Réinitialiser") { tempoReset = true }.fontWeight(.semibold).foregroundStyle(T.accent)
+                                    .accessibilityIdentifier("resultat-tempo")
+                            }
+                            .font(.subheadline).padding(.top, 4)
+                        }
+                    }
+                    option("ok", isCardio ? L("Fait") : L("Toutes les séries réussies"), isCardio ? L("Jusqu'au bout") : fmt == "37" ? L("3-4-5-6-7 sur les 2 cycles") : L("Toutes les séries prévues"))
+                    option("part", L("En partie"), isCardio ? L("Arrêté avant la fin : note tes minutes") : L("Tu indiques où tu t'es arrêté"))
+                    option("skip", L("Non fait"), L("L'étape reste enregistrable, la charge ne change pas"))
+
+                    if state == "part" && !isCardio { partial }
+                    if state == "skip" { reasons }
+                    if state != "skip", let b = block, isCardio {
+                        CardioFields(data: $cardio, fractionne: b.fractionne, last: store.last(real, fmt)?.entry, planned: plannedMinutes, foldable: state != "part")
+                    }
+                    if state != "skip" { feelPicker(real: real) }
+
+                    Button { pickSwap = true } label: {
+                        Label("Remplacer par un autre exercice", systemImage: "arrow.left.arrow.right")
+                            .font(.subheadline.bold()).frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .foregroundStyle(T.accent)
+                    if real != target.ex {
+                        Button("Revenir à \(P.name(target.ex))") {
+                            var dd = store.draft(target.day, target.week)
+                            dd.swap[target.ex] = nil
+                            store.setDraft(dd, target.day, target.week)
+                        }
+                        .font(.subheadline).frame(maxWidth: .infinity)
+                    }
+                }
+                .padding(16)
+            }
+            .background(T.bg)
+            .safeAreaInset(edge: .bottom) {
+                Button("Enregistrer") { save() }
+                    .buttonStyle(PrimaryButton())
+                    .padding(.horizontal, 16).padding(.bottom, 8)
+                    .accessibilityIdentifier("enregistrer-resultat")
+            }
+            .navigationTitle("Résultat")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } }
+                if d.res[key] != nil {
+                    ToolbarItem(placement: .destructiveAction) {
+                        Button("Effacer") {
+                            // Étape décochée : elle ne compte plus, ni dans les progrès ni en XP
+                            store.clearResult(day: target.day, week: target.week, block: target.block, ex: target.ex, key: key)
+                            dismiss()
+                        }
+                    }
+                }
+            }
+            .alert(String(localized: "Réinitialiser le tempo de \(P.name(real)) ?"), isPresented: $tempoReset) {
+                Button("Réinitialiser", role: .destructive) { Tempo.reinitialiser(real) }
+                Button("Annuler", role: .cancel) {}
+            } message: {
+                Text(String(localized: "Il repart de \(nf(Tempo.depart(real))) s par répétition. Les autres exercices ne changent pas."))
+            }
+            .sheet(isPresented: $pickSwap) {
+                ExerciseLibrary(title: L("Remplacer pour cette séance")) { x in
+                    var dd = store.draft(target.day, target.week)
+                    dd.swap[target.ex] = x == target.ex ? nil : x
+                    store.setDraft(dd, target.day, target.week)
+                }
+                .environment(store)
+            }
+            .onAppear {
+                guard !loaded else { return }
+                loaded = true
+                let r = d.res[key]
+                state = r?.state ?? "ok"
+                feel = r?.feel
+                why = r?.why
+                last = r?.last ?? defaultLast()
+                if let r { cardio = r }
+            }
+        }
+    }
+
+    private func defaultLast() -> [Int] {
+        guard let b = block else { return [7, 7] }
+        if b.kind == .k37 { return [7, 6] }
+        return [b.kind == .heavy ? 3 : max(b.sets - 1, 0)]
+    }
+
+    private func option(_ s: String, _ t: String, _ sub: String) -> some View {
+        Button { withAnimation(.snappy) { state = s } } label: {
+            HStack(spacing: 12) {
+                ZStack {
+                    Circle().strokeBorder(state == s ? T.accent : Color(hex: 0xCFCFCA), lineWidth: 2)
+                    if state == s { Circle().fill(T.accent).padding(6) }
+                }
+                .frame(width: 24, height: 24)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(t).font(.headline).foregroundStyle(T.ink)
+                    Text(sub).font(.caption).foregroundStyle(T.sub)
+                }
+                Spacer()
+            }
+            .padding(14)
+            .background(RoundedRectangle(cornerRadius: 14).fill(T.card))
+            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(state == s ? T.accent : .clear, lineWidth: 2))
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("option-\(s)")
+    }
+
+    @ViewBuilder
+    private var partial: some View {
+        if let b = block, b.kind == .k37 {
+            Text("Dernière série réussie, par cycle").font(.subheadline.bold()).padding(.top, 4)
+            ForEach(0..<2, id: \.self) { c in
+                HStack(spacing: 8) {
+                    Text("Cycle \(c + 1)").font(.subheadline).foregroundStyle(T.sub).frame(width: 64, alignment: .leading)
+                    ForEach([3, 4, 5, 6, 7], id: \.self) { n in
+                        let on = c < last.count && n <= last[c]
+                        Button {
+                            while last.count < 2 { last.append(7) }
+                            last[c] = (last[c] == n) ? n - 1 : n
+                        } label: {
+                            Text("\(n)").font(T.display(20))
+                                .frame(width: 44, height: 40)
+                                .background(RoundedRectangle(cornerRadius: 10).fill(on ? T.ink : Color(hex: 0xE4E4E0)))
+                                .foregroundStyle(on ? .white : T.sub)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+        } else if let b = block {
+            let n = b.kind == .heavy ? 4 : b.sets
+            Stepper("Séries réussies : \(last.first ?? 0) sur \(n)", value: Binding(
+                get: { last.first ?? 0 }, set: { last = [min(max($0, 0), n)] }), in: 0...n)
+                .padding(14).card()
+        }
+    }
+
+    private var reasons: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Pourquoi ? (facultatif)").font(.subheadline.bold())
+            FlowRow(items: ["Machine prise", "Douleur", "Manque de temps", "Autre"]) { r in
+                Button { why = (why == r ? nil : r) } label: {
+                    Text(L(r)).font(.subheadline.weight(.semibold))
+                        .padding(.horizontal, 14).frame(height: 38)
+                        .background(Capsule().fill(why == r ? T.ink : Color(hex: 0xE4E4E0)))
+                        .foregroundStyle(why == r ? .white : T.ink)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private func feelPicker(real: String) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Comment c'était ?").font(.subheadline.bold()).padding(.top, 4)
+            FeelChooser(feel: $feel, hints: isCardio ? T.cardioHints : T.feelHints)
+            if let f = feel, !isCardio {
+                AdvicePreview(ex: real, fmt: fmt, kg: store.draft(target.day, target.week).kg[key] ?? store.startKg(real, fmt) ?? 0,
+                              result: state, feel: f)
+            }
+        }
+    }
+
+    private func save() {
+        var dd = store.draft(target.day, target.week)
+        if dd.started == nil { dd.started = Date() }
+        dd.res[key] = ExRes(state: state, last: state == "part" && !isCardio ? last : nil, why: state == "skip" ? why : nil,
+                            feel: state == "skip" ? nil : feel)
+        if isCardio && state != "skip" {
+            var c = cardio
+            c.mins = c.mins ?? plannedMinutes
+            c.copyCardio(to: &dd.res[key]!)
+        }
+        // Étape gardée en partie, puis notée réussie à la main : elle n'est plus à reprendre
+        if let b = block, b.ex.allSatisfy({ dd.res[$0 + "|" + fmt]?.state == "ok" }) { dd.gardees.removeAll { $0 == target.block } }
+        store.setDraft(dd, target.day, target.week)
+        Haptics.tap()
+        dismiss()
+        // Retour visuel une fois la feuille fermée : exercice validé, ou étape terminée
+        let name = P.name(store.actual(target.ex, dd)), st = state, i = target.block, f = fmt
+        let blk = block, u = ui, sto = store, snap = dd
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(400))
+            guard let b = blk, sto.stepDone(b, fmt: f, snap) else { u.celebrate(.exercise(name, state: st)); return }
+            let started = snap.times.contains { $0.b == i && !$0.warm }
+            let fast = Store.tooFast(snap.times, block: i, b: b, fmt: f)
+            let results = b.ex.map { snap.res[$0 + "|" + f]?.state ?? "ok" }
+            let xp = fast || sto.xpCapped() ? 0 : Rewards.stepXP(results)
+            let why = sto.xpCapped() ? L("déjà 2 séances récompensées en 24 h") : (started ? L("étape faite trop vite") : L("étape cochée sans le coach"))
+            u.celebrate(.step(i, xp: xp, reason: xp > 0 ? nil : why, records: sto.newRecords(b, fmt: f, snap)))
+        }
+    }
+}
+
+/// Les 5 niveaux de ressenti
+struct FeelChooser: View {
+    @Binding var feel: Int?
+    var hints = T.feelHints
+    var body: some View {
+        VStack(spacing: 6) {
+            ForEach(0..<5, id: \.self) { i in
+                Button { feel = i } label: {
+                    HStack(spacing: 12) {
+                        RoundedRectangle(cornerRadius: 5).fill(T.feelColors[i]).frame(width: 10, height: 28)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(T.feelLabels[i]).font(.subheadline.bold()).foregroundStyle(T.ink)
+                            Text(hints[i]).font(.caption).foregroundStyle(T.sub)
+                        }
+                        Spacer()
+                        if feel == i { Image(systemName: "checkmark").font(.subheadline.bold()).foregroundStyle(T.accent) }
+                    }
+                    .padding(.horizontal, 12).padding(.vertical, 8)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(T.card))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(feel == i ? T.accent : .clear, lineWidth: 2))
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("ressenti-\(i)")
+            }
+        }
+    }
+}
+
+/// Ce que le ressenti changera pour la prochaine séance
+struct AdvicePreview: View {
+    @Environment(Store.self) private var store
+    let ex: String
+    let fmt: String
+    let kg: Double
+    let result: String
+    let feel: Int
+    var body: some View {
+        var h = store.history(ex, fmt)
+        h.append((date: Store.today(), e: Entry(ex: ex, fmt: fmt, kg: kg, ok: result == "ok", res: result, feel: feel)))
+        let a = Store.advise(ex: ex, fmt: fmt, history: h)
+        let (icon, title, color): (String, String, Color) = {
+            guard let a else { return ("equal", String(localized: "On garde \(nf(kg)) kg la prochaine fois"), T.sub) }
+            return a.to > a.from ? ("arrow.up", String(localized: "Prochaine fois : \(nf(a.to)) kg proposé"), T.ok) : ("arrow.down", String(localized: "Prochaine fois : \(nf(a.to)) kg proposé"), T.accent)
+        }()
+        return HStack(alignment: .top, spacing: 12) {
+            Image(systemName: icon).font(.headline).foregroundStyle(color)
+                .frame(width: 36, height: 36).background(Circle().fill(color.opacity(0.12)))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.subheadline.bold())
+                Text(a?.reason ?? L("La charge reste la même tant que ce n'est pas facile plusieurs fois de suite."))
+                    .font(.caption).foregroundStyle(T.sub)
+            }
+        }
+        .padding(12).card()
+    }
+}
+
+/// Mise en page qui passe à la ligne (raisons, filtres)
+struct FlowRow<Item: Hashable, Content: View>: View {
+    let items: [Item]
+    let content: (Item) -> Content
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) { ForEach(items, id: \.self) { content($0) } }
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) { ForEach(items.prefix((items.count + 1) / 2).map { $0 }, id: \.self) { content($0) } }
+                HStack(spacing: 8) { ForEach(items.dropFirst((items.count + 1) / 2).map { $0 }, id: \.self) { content($0) } }
+            }
+        }
+    }
+}

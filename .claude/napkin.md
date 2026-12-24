@@ -15,7 +15,7 @@ Pendant le codage
 4. Une idée qui arrive quand le lot est prêt va dans la version suivante, sauf demande contraire de Yen.
 
 Au « Build »
-5. Un seul test global, réparti sur 4 Mac (gratuits, 5 au plus ; pas de Mac payant).
+5. Un seul test global, sur un seul Mac gratuit (environ 30 min) ; à répartir seulement si sa durée redevient un problème. Pas de Mac payant.
 6. Les parcours modifiés passent en premier.
 7. Le test global va jusqu'au bout, puis tous les échecs sont corrigés ensemble.
 8. Un test raté a droit à un 2e essai ; s'il passe, il est signalé « instable », jamais caché.
@@ -28,9 +28,41 @@ Après chaque version
 
 Contrôle
 13. Un second Claude (agent neuf, qui n'a pas suivi le travail) vérifie les règles 1 à 12 avant le test global et avant la publication, sur les vrais lancements GitHub et non sur un résumé. Écart = arrêt, correction, et Yen est prévenu. Son verdict figure dans le message de livraison.
-Suivi : chaque minute jusqu'à ce qu'un Mac soit alloué, puis toutes les 5 min jusqu'à la fin.
-Commit de documents seuls après le test global : le contrôle sauté ne s'appelle plus « tests » et main refuse la fusion ; toujours code et documents dans le même envoi, jusqu'à la refonte (un job « tests » final sur Linux qui résume les parts).
-État : 4 Mac, 2e essai et relance par part à installer juste après la 2.14 (d'ici là, un seul Mac).
+Le second Claude sert : le dire à Yen à chaque fois, avec ses tokens et leur part du code + build de la version.
+
+Moins de robot (validées le 2026-12-24)
+14. Un parcours du robot par usage important (15 à 20) ; le reste devient un test de logique. Aucun parcours retiré sans test qui le remplace, et liste montrée à Yen avant.
+15. Tests par image : l'écran est affiché seul et comparé à l'image validée (titre coupé, bouton caché).
+16. Pendant le codage, table « fichier modifié → tests à lancer » : `python3 scripts/outils/tests_a_lancer.py` donne la liste pour `inputs[seuls]`. Un fichier = un sujet. Le test global reste complet au « Build ».
+17. Un test signalé « instable » deux fois est réparé ou remplacé avant la version suivante.
+18. Lots de 10 points au plus.
+19. Taille des fichiers (appli et tests) : signalé à 350 lignes ; à 400, un relecteur propose le découpage (`python3 scripts/outils/decouper.py Fichier.swift`, consignes affichées, à suivre) ; envoi bloqué à 450.
+
+Plusieurs agents (validées le 2026-12-24)
+20. Lots indépendants seulement (fichiers différents), 3 agents au plus. Claude principal = chef d'orchestre : il répartit, relit, assemble, tranche ; un choix qui change l'appli va à Yen.
+21. Chaque agent a sa copie du projet, sa branche `tmp/<lot>` et son propre Mac ; il lance ses tests quand il veut. Personne n'arrête ni n'attend le test d'un autre (un groupe par demande, rapports préfixés `<lot>--` dans la release « tests »). GitHub gratuit : 5 Mac en même temps au plus.
+22. Après l'assemblage, un test commun, puis le second Claude (règle 13). Donner à Yen les tokens de chaque agent et le temps gagné.
+23. Une demande ciblée qui ne lance aucun test échoue (écrire `Muscu37Tests/Classe`). Une image différente parce que GitHub a changé d'iPhone ou d'iOS : « IMAGE À REVOIR », non bloquant, références à refaire avec l'image jointe au rapport.
+24. Une image par langue dès qu'une traduction est plus longue que l'anglais (contrôlé) : la classe ImagesTests est relancée dans cette langue.
+
+Leçons du 24/12 (chacune a son contrôle)
+- Base donnée aux agents sans l'avoir compilée : 4 imports perdus, 3 agents bloqués. Do instead: compilation verte sur un Mac AVANT de lancer des agents sur une base ; consignes dans `decouper.py`.
+- Contrôle « tests » vert sans test complet (étape seule, demande vide). Do instead: à chaque changement de la chaîne, écrire la liste des façons d'être vert (Mac annulé, étape seule, demande vide ou mal écrite, contenu déjà testé, documents seuls) et vérifier chacune ; le second Claude la refait.
+- Parcours retiré du test global avec des boutons que plus rien ne touchait. Do instead: `tests_a_lancer.py --verifier` refuse un bouton que seuls des parcours de nuit citent ; il voit une citation, pas le toucher : relire BoutonsTests.
+- Titre coupé en français, invisible sur les images anglaises. Do instead: images dans chaque langue plus longue (règle 24) ; petit titre pour toute page de réglages.
+- Rapports GitHub accumulés sans limite. Do instead: tout ce que la chaîne enregistre a une durée de vie écrite dès le départ (3 jours pour les rapports de lots).
+
+Adhésion Apple à 99 $ : en reparler après 3 versions.
+
+Leçons des 11 lancements rouges de la 2.14 (6 = robot imprécis, 3 = vrai défaut de la mini-barre, 1 compilation, 1 langue)
+- Toucher, faire défiler, écrire : jamais à la main dans un test. Do instead: fonctions communes (élément entier et au-dessus des boutons fixes et de la barre d'onglets, clavier ouvert, valeur relue après saisie). À écrire avec la règle 14.
+- Même test rouge 3 fois de suite (créer un exercice, charge d'approche) : corrigé à l'aveugle. Do instead: après 2 échecs, regarder la vidéo ou la capture avant toute correction.
+- Texte attendu en dur dans un test de logique : le Mac de test est en anglais. Do instead: comparer des nombres, ou `L("…")`.
+- Expression trop complexe dans un `body` : la compilation abandonne (ce n'est pas la taille du fichier). Do instead: découper en fonctions ; la CI liste les pages à plus d'une seconde de compilation (`lents.txt`), à découper avant l'échec.
+- Découpage de fichiers : déplacer sans réécrire, puis `python3 scripts/outils/verifier_deplacement.py` (mêmes lignes avant et après).
+- Attente de 3 s trop courte sur un Mac lent. Do instead: 8 s au moins.
+Suivi : chaque minute jusqu'à ce qu'un Mac soit alloué, puis toutes les 5 min ; écrire à Yen dès qu'un Mac est alloué ou qu'une demande est annulée.
+État : règles 14 à 24 en place, 2e essai installé, 18 parcours du robot dans le test global et 33 la nuit. Reste : relance de la seule part ratée. Rapports de nuit : noter le résultat dans les 3 jours (effacés ensuite).
 
 ## User Directives (Highest Priority)
 1. **[2026-12-20] Rappels à chaque livraison**
@@ -76,7 +108,7 @@ Commit de documents seuls après le test global : le contrôle sauté ne s'appel
 5. **[2026-12-19] Tout nouvel écran a son parcours robot, avec captures**
    Do instead: ajouter un test UI (argument de lancement `-uitest` + réglage dédié, ex. `-velo`) qui ouvre l'écran, l'assert et prend des captures ; les vérifier en zoom avant le « Build ». Le vélo est resté 3 versions sans test : ses bugs ne sont apparus que sur l'iPhone.
 6. **[2026-12-14] Pas de compilateur Swift ici : la CI compile**
-   Do instead: robot jamais en parallèle (essai 22/12 : pas plus rapide, tests de toucher et de minuteur en échec) ; données de test du robot : dernière séance à plus de 7 jours → poser `pauseAsked` (sinon la feuille « Retour après une pause » cache tout) ; moteur logique nouveau (flamme, 22/12) : le porter en Python dans /tmp et rejouer chaque scénario de test et chaque donnée du robot avant l'envoi ; pas de `if let (a, b) = …` (écrire `if let r = …`), pas d'affectation dans un `body` (la sortir dans une fonction) ; après tout changement de signature, `grep -rn "nom(" Muscu37 Muscu37Tests Muscu37UITests` (tests compris : `warmup(region:minutes:)` oublié dans LogicTests a cassé la CI le 19/12) ; `verifier_syntaxe.py` avant chaque envoi ; pas de longues chaînes filter/map avec 5 conditions et interpolation (« unable to type-check in reasonable time », 19/12) : boucles simples, mais il ne voit ni les types ni le placement des attributs (`@discardableResult` au-dessus d'un `static let` est passé, 18/12) ; relire les attributs à la main ; dans une fermeture d'un test, écrire `self.app` (refusé sinon, 21/12) ; avant d'appeler un type de l'app, vérifier son nom par grep (pas de compilateur local : `Recap` n'existait pas, c'était `RecapDimanche`) ; glisser une rangée : `coordinate.press(forDuration:thenDragTo:)` depuis un texte, pas `swipeLeft()` (qui a touché le rond) ; erreurs dans `tests.txt` du release `tests`.
+   Do instead: robot jamais en parallèle (essai 22/12 : pas plus rapide, tests de toucher et de minuteur en échec) ; données de test du robot : dernière séance à plus de 7 jours → poser `pauseAsked` (sinon la feuille « Retour après une pause » cache tout) ; moteur logique nouveau (flamme, 22/12) : le porter en Python dans /tmp et rejouer chaque scénario de test et chaque donnée du robot avant l'envoi ; pas de `if let (a, b) = …` (écrire `if let r = …`), pas d'affectation dans un `body` (la sortir dans une fonction) ; après tout changement de signature, `grep -rn "nom(" Muscu37 Muscu37Tests Muscu37UITests` (tests compris : `warmup(region:minutes:)` oublié dans un test a cassé la CI le 19/12) ; `verifier_syntaxe.py` avant chaque envoi ; pas de longues chaînes filter/map avec 5 conditions et interpolation (« unable to type-check in reasonable time », 19/12) : boucles simples, mais il ne voit ni les types ni le placement des attributs (`@discardableResult` au-dessus d'un `static let` est passé, 18/12) ; relire les attributs à la main ; dans une fermeture d'un test, écrire `self.app` (refusé sinon, 21/12) ; avant d'appeler un type de l'app, vérifier son nom par grep (pas de compilateur local : `Recap` n'existait pas, c'était `RecapDimanche`) ; glisser une rangée : `coordinate.press(forDuration:thenDragTo:)` depuis un texte, pas `swipeLeft()` (qui a touché le rond) ; erreurs dans `tests.txt` du release `tests`.
 7. **[2026-12-18] Données : un ancien build ne lit pas un nouveau fichier**
    Do instead: une valeur d'enum inconnue fait échouer tout `DataFile` et `load()` repart à vide puis `save()` écrase. Tout ajout de cas d'enum stocké = décodage tolérant + jamais d'écrasement d'un fichier illisible.
 8. **[2026-12-15] Test UI en échec : lire les rapports avant de corriger**

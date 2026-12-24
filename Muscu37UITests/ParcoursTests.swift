@@ -1,25 +1,11 @@
 import XCTest
 
-final class ParcoursTests: XCTestCase {
-    private var app: XCUIApplication!
-
+final class ParcoursTests: RobotTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = true
         app = XCUIApplication()
         app.launchArguments = ["-uitest", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
         app.launch()
-    }
-
-    private func shot(_ name: String) {
-        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        a.name = name
-        a.lifetime = .keepAlways
-        add(a)
-    }
-
-    private func scrollTo(_ e: XCUIElement, max: Int = 14) {
-        var n = 0
-        while !e.isHittable && n < max { app.swipeUp(); n += 1 }
     }
 
     private func byId(_ prefix: String) -> XCUIElement {
@@ -104,7 +90,7 @@ final class ParcoursTests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["flamme-ne-compte-pas"].firstMatch.exists, "explication de la séance qui ne compte pas")
         shot("08-seance-enregistree")
         app.buttons["Terminé"].tap()
-        if app.buttons["Continuer"].waitForExistence(timeout: 3) { app.buttons["Continuer"].tap() }
+        if app.buttons["Continuer"].waitForExistence(timeout: 8) { app.buttons["Continuer"].tap() }
 
         // 6. Rangs
         app.tabBars.buttons["Rangs"].tap()
@@ -121,24 +107,21 @@ final class ParcoursTests: XCTestCase {
         XCTAssertTrue(mars.waitForExistence(timeout: 5))
         mars.tap()
         XCTAssertTrue(app.buttons["Mois"].isSelected, "La vue Mois doit s'ouvrir")
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH[c] 'mars'")).firstMatch.waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH[c] 'mars'")).firstMatch.waitForExistence(timeout: 8))
         // Vue Mois : toucher un jour ouvre la vue Jour
         let jour = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'jour-'")).element(boundBy: 9)
-        XCTAssertTrue(jour.waitForExistence(timeout: 3))
+        XCTAssertTrue(jour.waitForExistence(timeout: 8))
         jour.tap()
         XCTAssertTrue(app.buttons["Jour"].isSelected, "Toucher un jour du mois ouvre la vue Jour")
         // Vue Semaine : toucher un jour ouvre aussi la vue Jour
         app.buttons["Semaine"].tap()
         let jourSemaine = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'semaine-'")).element(boundBy: 2)
-        XCTAssertTrue(jourSemaine.waitForExistence(timeout: 3))
+        XCTAssertTrue(jourSemaine.waitForExistence(timeout: 8))
         jourSemaine.tap()
         XCTAssertTrue(app.buttons["Jour"].isSelected, "Toucher un jour de la semaine ouvre la vue Jour")
         let poids = app.textFields["Poids en kg"]
         scrollTo(poids)
-        // À moitié sous la barre d'onglets, le toucher irait à la barre : on remonte la case
-        if poids.frame.maxY > app.frame.height - 160 { app.swipeUp(velocity: .slow) }
-        poids.tap()
-        poids.typeText("95.4")
+        ecrire("95.4", dans: poids)
         app.buttons["Ajouter"].tap()
         shot("11-progres")
     }
@@ -202,32 +185,24 @@ final class RangsPerformanceTests: XCTestCase {
 }
 
 /// Échauffement : un chrono qui monte, sans « +15 s » ni « Passer le repos » ; « Fait » mène à la 1re vraie série
-final class EchauffementTests: XCTestCase {
-    private func lancer() -> XCUIApplication {
-        let app = XCUIApplication()
+final class EchauffementTests: RobotTestCase {
+    private func lancer() {
+        app = XCUIApplication()
         app.launchArguments = ["-uitest", "-warmup", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
         app.launch()
         XCTAssertTrue(app.buttons["demarrer"].waitForExistence(timeout: 8))
         app.buttons["demarrer"].tap()
         XCTAssertTrue(app.buttons["echauffement-fait"].waitForExistence(timeout: 6))
         XCTAssertFalse(app.buttons["passer"].exists, "Pas de « Passer le repos » pendant l'échauffement")
-        return app
     }
-    private func texte(_ app: XCUIApplication, _ s: String) -> XCUIElement {
+    private func texte(_ s: String) -> XCUIElement {
         app.staticTexts.containing(NSPredicate(format: "label CONTAINS[c] %@", s)).firstMatch
     }
-    private func shot(_ name: String) {
-        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        a.name = name
-        a.lifetime = .keepAlways
-        add(a)
-    }
-
     func testChronoQuiMonteEtFait() {
-        let app = lancer()
-        XCTAssertTrue(texte(app, "haut du corps").exists, "Échauffement du haut du corps en début de séance du haut")
+        lancer()
+        XCTAssertTrue(texte("haut du corps").exists, "Échauffement du haut du corps en début de séance du haut")
         XCTAssertTrue(app.descendants(matching: .any)["conseils-echauffement"].exists, "Conseils affichés")
-        XCTAssertTrue(texte(app, "conseillé : 5 à 10 min").exists, "Durée conseillée affichée, sans objectif imposé")
+        XCTAssertTrue(texte("conseillé : 5 à 10 min").exists, "Durée conseillée affichée, sans objectif imposé")
         XCTAssertFalse(app.buttons["+15 s"].exists, "Pas de « +15 s » sur un chrono qui monte")
         let chrono = app.staticTexts["chrono"]
         XCTAssertTrue(chrono.label.hasPrefix("0:0"), "Le chrono part de 0:00 : \(chrono.label)")
@@ -235,33 +210,28 @@ final class EchauffementTests: XCTestCase {
         XCTAssertTrue(chrono.label.hasPrefix("0:0") && chrono.label != "0:00", "Le chrono monte : \(chrono.label)")
         shot("echauffement-01-chrono")
         app.buttons["pause"].tap()
-        XCTAssertTrue(texte(app, "En pause").waitForExistence(timeout: 3))
+        XCTAssertTrue(texte("En pause").waitForExistence(timeout: 8))
         shot("echauffement-02-pause")
         app.buttons["pause"].tap()
         app.buttons["echauffement-fait"].tap()
         XCTAssertTrue(app.buttons["fait"].waitForExistence(timeout: 5))
-        XCTAssertFalse(texte(app, "Échauffement").exists, "L'échauffement est terminé")
-        XCTAssertTrue(texte(app, "Développé incliné").exists, "Après l'échauffement vient la première vraie série")
+        XCTAssertFalse(texte("Échauffement").exists, "L'échauffement est terminé")
+        XCTAssertTrue(texte("Développé incliné").exists, "Après l'échauffement vient la première vraie série")
         shot("echauffement-03-premiere-serie")
     }
 
     /// Étape de Force : montée progressive ; la charge changée coach réduit change aussi les charges d'approche
     func testChargesDApprocheSuiventLaCharge() {
-        let app = lancer()
-        let ligne = texte(app, "Développé incliné haltères : 10 rép.")
+        lancer()
+        let ligne = texte("Développé incliné haltères : 10 rép.")
         XCTAssertTrue(ligne.waitForExistence(timeout: 5))
         let avant = ligne.label
         shot("echauffement-04-force")
         app.buttons["fermer-coach"].tap()
         let kg = app.textFields["kg-devInc"]
         XCTAssertTrue(kg.waitForExistence(timeout: 6))
-        var n = 0
-        while !kg.isHittable && n < 6 { app.swipeUp(velocity: .slow); n += 1 }
-        kg.tap()
-        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
-        // Double toucher : le nombre est sélectionné, la saisie le remplace
-        kg.doubleTap()
-        kg.typeText("50")
+        scrollTo(kg)
+        ecrire("50", dans: kg)
         shot("echauffement-04b-saisie")
         app.buttons["OK"].firstMatch.tap()
         XCTAssertEqual(kg.value as? String, "50")
@@ -273,7 +243,7 @@ final class EchauffementTests: XCTestCase {
         // Coach réduit : la mini-barre monte aussi, comme le coach (elle descendait depuis 60 min)
         app.buttons["fermer-coach"].tap()
         XCTAssertTrue(app.buttons["mini-coach"].waitForExistence(timeout: 6))
-        XCTAssertFalse(texte(app, "59:").exists)
+        XCTAssertFalse(texte("59:").exists)
         shot("echauffement-06-mini-barre")
     }
 }

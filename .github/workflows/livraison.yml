@@ -46,7 +46,8 @@ permissions:
   contents: read
 concurrency:
   # Un groupe par branche : deux demandes de fusion ouvertes ne s'annulent plus l'une l'autre
-  group: livraison-${{ github.event_name }}-${{ github.head_ref || github.ref }}
+  # Une demande de tests ciblés a son propre groupe : elle attend un autre Mac, elle n'arrête jamais un test déjà lancé
+  group: livraison-${{ github.event_name }}-${{ github.head_ref || github.ref }}${{ inputs.seuls != '' && github.run_id || '' }}
   cancel-in-progress: true
 env:
   GH_TOKEN: ${{ github.token }}
@@ -71,6 +72,8 @@ jobs:
           [ "${{ inputs.forcer }}" = "true" ] && N=true
           # Relance ciblée : jamais de publication
           [ -n "${{ inputs.seuls }}" ] && N=false
+          # Une seule étape de tests : ce n'est pas le test complet, donc pas de publication non plus
+          case "${{ inputs.etape }}" in (""|toutes) ;; (*) N=false;; esac
           echo "nouvelle=$N" >> "$GITHUB_OUTPUT"
           echo "Version $V — nouvelle version à publier : $N"
       - name: Préparer les espaces de rapports
@@ -126,9 +129,8 @@ jobs:
           if [ $R = true ]; then M="réutilisés : contenu déjà testé, ou seulement des documents changés depuis"; else M="lancés"; fi
           echo "### Tests : $M" >> "$GITHUB_STEP_SUMMARY"
 
-  tests:
-    # Relance ciblée : autre nom de contrôle, pour qu'elle ne puisse pas valoir le contrôle « tests » exigé pour fusionner
-    name: ${{ inputs.seuls != '' && 'tests ciblés' || 'tests' }}
+  mac:
+    name: ${{ inputs.seuls != '' && 'tests ciblés' || 'tests sur Mac' }}
     permissions:
       contents: write   # rapports dans la release « tests »
     needs: [version, deja-teste]
@@ -154,7 +156,7 @@ jobs:
           X=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
           sudo xcode-select -s "$X" && xcodebuild -version
       - name: Traductions anglaises complètes
-        run: python3 scripts/outils/verifier_traductions.py --strict
+        run: python3 scripts/outils/verifier_traductions.py --strict && python3 scripts/outils/tests_a_lancer.py --verifier
       - name: Générer le projet
         run: brew install xcodegen && xcodegen generate
       - name: Choisir un iPhone simulé
@@ -176,8 +178,12 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild build-for-testing -project Muscu37.xcodeproj -scheme Muscu37 -destination "id=$UDID" \
-            -derivedDataPath dd CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO > test.log 2>&1 \
+            -derivedDataPath dd CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO \
+            OTHER_SWIFT_FLAGS='$(inherited) -Xfrontend -warn-long-function-bodies=1000 -Xfrontend -warn-long-expression-type-checking=1000' > test.log 2>&1 \
             || { grep -E "error:" test.log | head -40; exit 1; }
+          # Pages lentes à compiler (plus d'une seconde) : à découper avant que la compilation n'abandonne
+          grep -oE "[A-Za-z0-9]+\.swift:[0-9]+:[0-9]+: warning: .* took [0-9]+ms to type-check.*" test.log | sort -u > lents.txt || true
+          echo "Pages lentes à compiler : $(wc -l < lents.txt)"; cat lents.txt
       - name: "Étape 1 · Logique (tests unitaires)"
         id: logique
         if: github.event_name != 'schedule' && (inputs.seuls == '' || contains(inputs.seuls, 'Muscu37Tests/')) && (inputs.etape == '' || inputs.etape == 'toutes' || inputs.etape == 'logique' || inputs.seuls != '')
@@ -190,8 +196,16 @@ jobs:
           [ -n "$SEULS" ] && SEL=$(for t in $SEULS; do case "$t" in (Muscu37Tests/*) printf -- "-only-testing:%s " "$t";; esac; done)
           xcodebuild test-without-building -project Muscu37.xcodeproj -scheme Muscu37 -destination "id=$UDID" \
             -derivedDataPath dd -resultBundlePath result-logique.xcresult $SEL > logique.log 2>&1
-          S=$?; cat logique.log >> test.log
-          grep -E "Test Case .*(passed|failed)|error:|\*\* TEST" logique.log > logique.txt
+          S=$?
+          # Images des écrans dans les autres langues, où les textes sont souvent plus longs (LANGUES contrôlé par tests_a_lancer.py)
+          LANGUES="fr"
+          case "$SEULS" in (""|*Muscu37Tests/ImagesTests*) for l in $LANGUES; do
+            xcodebuild test-without-building -project Muscu37.xcodeproj -scheme Muscu37 -destination "id=$UDID" -testLanguage "$l" -testRegion "$(printf %s "$l" | tr a-z A-Z)" \
+              -derivedDataPath dd -resultBundlePath "result-$l.xcresult" -only-testing:Muscu37Tests/ImagesTests > langue.log 2>&1 || S=1
+            sed "s/\[Muscu37Tests.ImagesTests /[Muscu37Tests.ImagesTests-$l /" langue.log >> logique.log
+          done;; esac
+          cat logique.log >> test.log
+          grep -E "Test Case .*(passed|failed)|error:|\*\* TEST|^IMAGE À REVOIR" logique.log > logique.txt
           tail -40 logique.txt; exit $S
       - name: "Étape 2 · Parcours (robot sur iPhone simulé)"
         id: parcours
@@ -200,12 +214,16 @@ jobs:
           SEULS: ${{ inputs.seuls }}
         run: |
           set +e
-          SEL="-only-testing:Muscu37UITests -skip-testing:Muscu37UITests/RangsPerformanceTests"
+          # Parcours remplacés par un test de logique ou d'image : la nuit après une version (nuit.yml)
+          SEL="-only-testing:Muscu37UITests -skip-testing:Muscu37UITests/RangsPerformanceTests $(sed -n 's/^\(Muscu37UITests[^ ]*\).*/-skip-testing:\1/p' scripts/outils/robot_nuit.txt | tr '\n' ' ')"
           [ -n "$SEULS" ] && SEL=$(for t in $SEULS; do case "$t" in (Muscu37UITests/*) printf -- "-only-testing:%s " "$t";; esac; done)
           xcodebuild test-without-building -project Muscu37.xcodeproj -scheme Muscu37 -destination "id=$UDID" \
-            -derivedDataPath dd -resultBundlePath result.xcresult $SEL > parcours.log 2>&1
+            -derivedDataPath dd -resultBundlePath result.xcresult -retry-tests-on-failure -test-iterations 2 $SEL > parcours.log 2>&1
           S=$?; cat parcours.log >> test.log
           grep -E "Test Case .*(passed|failed)|error:|\*\* TEST" parcours.log > parcours.txt
+          # Raté puis réussi au 2e essai : « instable », jamais caché (deux fois : à réparer avant la version suivante)
+          for e in passed failed; do grep -oE "Test Case '[^']+' $e" parcours.log | sed "s/ $e//" | sort -u > $e.txt; done
+          comm -12 passed.txt failed.txt | sed 's/Test Case/INSTABLE/' | tee -a parcours.txt
           tail -40 parcours.txt; exit $S
       - name: "Étape 3 · Fluidité (Release, rapport seulement)"
         id: fluidite
@@ -232,8 +250,8 @@ jobs:
             echo "## Tests de ${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
             echo "| Étape | Résultat | Détail |"
             echo "|---|---|---|"
-            echo "| 1 · Logique (tests unitaires) | $(ic "$L") | $(nb logique.txt) |"
-            echo "| 2 · Parcours (robot sur iPhone simulé) | $(ic "$P") | $(nb parcours.txt) |"
+            echo "| 1 · Logique (tests unitaires) | $(ic "$L") | $(nb logique.txt), $(grep -c '^IMAGE À REVOIR' logique.txt 2>/dev/null || true) image(s) à refaire |"
+            echo "| 2 · Parcours (robot sur iPhone simulé) | $(ic "$P") | $(nb parcours.txt), $(grep -c '^INSTABLE' parcours.txt 2>/dev/null || true) instable(s) |"
             echo "| 3 · Fluidité (indicatif, non bloquant) | $(ic "$F") | $(grep -h MESURE fluidite.txt 2>/dev/null | tr '\n' ' ' || true) |"
             echo ""
             echo "Rapports complets, captures et journal : release **tests**."
@@ -241,7 +259,9 @@ jobs:
           echo "Logique : ${L:-non lancée} · Parcours : ${P:-non lancé}"
           # Bloquant : les étapes lancées doivent toutes réussir
           S=0; for o in "$L" "$P"; do [ "$o" = failure ] && S=1; done
-          [ -z "$L$P" ] && S=1
+          # Aucun test lancé (nom mal écrit dans « seuls ») : échec, jamais un faux vert
+          case "$L$P" in (""|skipped|skippedskipped) S=1; echo "::error::Aucun test lancé. Écrire Muscu37Tests/Classe ou Muscu37UITests/Classe.";; esac
+          [ "${{ inputs.etape }}" = fluidite ] || cat logique.txt parcours.txt 2>/dev/null | grep -q ' passed ' || S=1
           # Lundi et demande « fluidite » : mesure seule, jamais bloquante
           if [ "$GITHUB_EVENT_NAME" = schedule ] || [ "${{ inputs.etape }}" = fluidite ]; then S=0; fi
           echo "STATUS=$S" >> "$GITHUB_ENV"
@@ -251,14 +271,14 @@ jobs:
         continue-on-error: true
         run: |
           mkdir -p out
-          for r in result-logique result perf; do [ -d "$r.xcresult" ] && xcrun xcresulttool export attachments --path "$r.xcresult" --output-path "out/$r" || true; done
+          for r in *.xcresult; do r=${r%.xcresult}; [ -d "$r.xcresult" ] && xcrun xcresulttool export attachments --path "$r.xcresult" --output-path "out/$r" || true; done
           # Captures renommées comme dans les tests (« velo-01-aujourdhui.png ») au lieu d'identifiants illisibles
           python3 scripts/outils/nommer_captures.py out || true
           # Une release n'accepte que des fichiers : on aplatit les dossiers d'export (préfixe = étape)
           for d in out/*/; do [ -d "$d" ] || continue; for f in "$d"*; do mv "$f" "out/$(basename "$d")-$(basename "$f")"; done; rmdir "$d"; done
           for e in logique parcours fluidite; do [ -f "$e.txt" ] && cp "$e.txt" "out/$e.txt"; done
           grep -E "Test Case .*(passed|failed)|error:|MESURE|\*\* TEST" test.log > out/tests.txt || tail -80 test.log > out/tests.txt
-          cp simulateur.txt out/ || true
+          cp simulateur.txt lents.txt out/ || true
           # Plantages de l'app pendant les tests : rapports du simulateur + fin du journal
           for f in ~/Library/Logs/DiagnosticReports/Muscu37*.ips; do [ -f "$f" ] && cp "$f" "out/crash-$(basename "$f" .ips).txt"; done
           grep -nE "crash|Crash|Terminating|EXC_|signal|jetsam|memory|Lost connection" test.log | tail -40 > out/plantages.txt || true
@@ -267,13 +287,33 @@ jobs:
           # Journal complet (chronologie des gestes du robot de test) pour diagnostiquer sans deviner
           gzip -c test.log > out/journal-complet.log.gz || true
           # Rapports de ce build seulement : on vide d'abord les anciens (une release GitHub garde au plus 1000 fichiers)
+          # Tests ciblés : préfixe de la branche (« images-- »), pour ne jamais effacer les rapports d'un autre agent
+          PFX=""; [ -n "${{ inputs.seuls }}" ] && PFX="nuit--"; case "$GITHUB_REF_NAME" in (tmp/*) PFX="$(printf %s "${GITHUB_REF_NAME#tmp/}" | tr -c 'a-zA-Z0-9' _)--";; esac
           rid=$(gh api "repos/$REPO/releases/tags/tests" -q .id)
-          gh api --paginate "repos/$REPO/releases/$rid/assets?per_page=100" -q '.[].id' | while read a; do gh api -X DELETE "repos/$REPO/releases/assets/$a" >/dev/null || true; done
+          gh api --paginate "repos/$REPO/releases/$rid/assets?per_page=100" -q '.[]|"\(.id) \(.created_at) \(.name)"' | while read -r a d n; do
+            # Rapport d'un lot vieux de plus de 3 jours : retiré, sinon la limite de 1000 fichiers finit par refuser les envois
+            case "$n" in (*--*) [ $(( $(date +%s) - $(date -j -u -f %Y-%m-%dT%H:%M:%SZ "$d" +%s) )) -gt 259200 ] && { gh api -X DELETE "repos/$REPO/releases/assets/$a" >/dev/null || true; continue; };; esac
+            case "$PFX:$n" in (:*--*) continue;; (:*) ;; (*:"$PFX"*) ;; (*) continue;; esac
+            gh api -X DELETE "repos/$REPO/releases/assets/$a" >/dev/null || true; done
+          [ -n "$PFX" ] && for f in out/*; do mv "$f" "out/$PFX$(basename "$f")"; done
           # Un fichier vide fait refuser tout l'envoi (HTTP 400) : on les retire
           find out -type f -empty -delete
           cd out && gh release upload tests ./* --repo "$REPO" --clobber
       - name: Résultat
         run: exit "${STATUS:-1}"
+
+  tests:
+    # Le contrôle exigé pour fusionner. Il tourne toujours (sur Linux) : un contrôle sauté compterait comme réussi, ou perdrait son nom.
+    # Demande ciblée, ou d'une seule étape : autre nom, pour qu'elle ne puisse pas valoir ce contrôle.
+    name: ${{ (inputs.seuls != '' || (inputs.etape != '' && inputs.etape != 'toutes')) && 'bilan ciblé' || 'tests' }}
+    needs: [deja-teste, mac]
+    if: always()
+    permissions: {}
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "Mac : ${{ needs.mac.result }} · contenu déjà testé : ${{ needs.deja-teste.outputs.reutiliser }}"
+          [ "${{ needs.mac.result }}" = success ] || { [ "${{ needs.mac.result }}" = skipped ] && [ "${{ needs.deja-teste.outputs.reutiliser }}" = true ]; }
 
   candidat:
     # Compilation de la version candidate seule : CodeQL Swift (qui ralentit fortement la compilation) passe le lundi, tâche « codeql »
@@ -283,7 +323,7 @@ jobs:
     needs: [version, deja-teste, tests, semgrep, gitleaks]
     if: >-
       always() && needs.version.outputs.nouvelle == 'true' && needs.semgrep.result == 'success' && needs.gitleaks.result == 'success' &&
-      (needs.tests.result == 'success' || (needs.tests.result == 'skipped' && needs.deja-teste.outputs.reutiliser == 'true'))
+      needs.tests.result == 'success'
     runs-on: macos-15
     timeout-minutes: 60
     steps:

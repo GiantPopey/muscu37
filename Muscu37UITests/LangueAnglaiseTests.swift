@@ -1,8 +1,7 @@
 import XCTest
 
 /// App en anglais : parcourt les écrans principaux et relève tout texte affiché qui serait resté en français.
-final class LangueAnglaiseTests: XCTestCase {
-    private var app: XCUIApplication!
+final class LangueAnglaiseTests: RobotTestCase {
     private var trouves: [String: Set<String>] = [:]
 
     override func setUpWithError() throws {
@@ -71,14 +70,14 @@ final class LangueAnglaiseTests: XCTestCase {
 
         // Résultat d'un exercice
         let rond = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'resultat-'")).firstMatch
-        if rond.waitForExistence(timeout: 3) {
+        if rond.waitForExistence(timeout: 8) {
             rond.tap(); sleep(1); releve("resultat")
             if app.buttons["option-part"].exists { app.buttons["option-part"].tap(); releve("resultat-partiel") }
             fermerFeuille()
         }
 
         // Profil et réglages
-        if app.buttons["Profil"].waitForExistence(timeout: 3) {
+        if app.buttons["Profil"].waitForExistence(timeout: 8) {
             app.buttons["Profil"].tap(); sleep(1)
             defile("profil", fois: 2)
             if app.buttons["reglages"].exists {

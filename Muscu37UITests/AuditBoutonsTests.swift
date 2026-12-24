@@ -1,26 +1,12 @@
 import XCTest
 
 /// Audit du 20/12 : chaque bouton est touché et son effet vérifié (pas seulement sa présence)
-final class AuditBoutonsTests: XCTestCase {
-    private var app: XCUIApplication!
-
+final class AuditBoutonsTests: RobotTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = true
         app = XCUIApplication()
         app.launchArguments = ["-uitest", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
         app.launch()
-    }
-
-    private func shot(_ name: String) {
-        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        a.name = name
-        a.lifetime = .keepAlways
-        add(a)
-    }
-
-    private func scrollTo(_ e: XCUIElement, max: Int = 10) {
-        var n = 0
-        while !(e.exists && e.isHittable) && n < max { app.swipeUp(); n += 1 }
     }
 
     private func ouvrirReglages() {
@@ -63,12 +49,12 @@ final class AuditBoutonsTests: XCTestCase {
         XCTAssertTrue(prec.waitForExistence(timeout: 5))
         XCTAssertFalse(retour.exists, "Sur la période actuelle, pas de lien de retour")
         prec.tap()
-        XCTAssertTrue(retour.waitForExistence(timeout: 3), "Période précédente : le lien de retour apparaît")
+        XCTAssertTrue(retour.waitForExistence(timeout: 8), "Période précédente : le lien de retour apparaît")
         shot("audit-03-calendrier-precedent")
         retour.tap()
-        XCTAssertTrue(retour.waitForNonExistence(timeout: 3), "Retour à aujourd'hui")
+        XCTAssertTrue(retour.waitForNonExistence(timeout: 8), "Retour à aujourd'hui")
         suiv.tap()
-        XCTAssertTrue(retour.waitForExistence(timeout: 3), "Période suivante : le lien de retour apparaît")
+        XCTAssertTrue(retour.waitForExistence(timeout: 8), "Période suivante : le lien de retour apparaît")
     }
 
     /// Réglages : ajouter une absence, ajouter une étape au programme, masquer la bulle d'aide

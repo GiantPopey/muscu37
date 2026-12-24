@@ -3,9 +3,7 @@ import XCTest
 /// Coach : toucher le bord droit avance d'une page, le bord gauche recule.
 /// Batterie de touchers réalistes : partout le long des bandes, avec un doigt qui bouge un peu,
 /// touchers rapides, appui long, pendant un repos ou une pause, et glissements qui commencent sur un bord.
-final class CoachBordsTests: XCTestCase {
-    private var app: XCUIApplication!
-
+final class CoachBordsTests: RobotTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
         app = XCUIApplication()

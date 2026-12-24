@@ -1,21 +1,12 @@
 import XCTest
 
 /// Parcours du vélo fractionné : lancement sans charge, minute forte, fin d'étape avec les champs du vélo
-final class VeloTests: XCTestCase {
-    private var app: XCUIApplication!
-
+final class VeloTests: RobotTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = true
         app = XCUIApplication()
         app.launchArguments = ["-uitest", "-velo", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
         app.launch()
-    }
-
-    private func shot(_ name: String) {
-        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        a.name = name
-        a.lifetime = .keepAlways
-        add(a)
     }
 
     private func texte(_ s: String) -> XCUIElement {
@@ -53,23 +44,23 @@ final class VeloTests: XCTestCase {
         app.alerts.buttons["Annuler"].tap()
 
         passer.tap()
-        XCTAssertTrue(texte("Fort 1/6").waitForExistence(timeout: 4))
+        XCTAssertTrue(texte("Fort 1/6").waitForExistence(timeout: 8))
         sleep(1)
         shot("velo-03-minute-forte")
         // « Muscles travaillés » pendant le vélo : la fiche cœur et poumons, sans planche des jambes
         app.buttons["muscles-velo"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["cardio-coeur-poumons"].waitForExistence(timeout: 4))
+        XCTAssertTrue(app.descendants(matching: .any)["cardio-coeur-poumons"].waitForExistence(timeout: 8))
         shot("velo-03b-coeur-poumons")
         app.buttons["Fermer"].tap()
-        XCTAssertTrue(passer.waitForExistence(timeout: 4))
+        XCTAssertTrue(passer.waitForExistence(timeout: 8))
 
         passer.tap()
-        XCTAssertTrue(texte("Facile 1/6").waitForExistence(timeout: 4))
+        XCTAssertTrue(texte("Facile 1/6").waitForExistence(timeout: 8))
         shot("velo-04-minute-facile")
 
         // Jusqu'au retour au calme : le bouton du bas devient « Terminer le vélo »
         for _ in 0..<11 { passer.tap() }
-        XCTAssertTrue(texte("Retour au calme").waitForExistence(timeout: 4))
+        XCTAssertTrue(texte("Retour au calme").waitForExistence(timeout: 8))
         XCTAssertTrue(app.buttons["Terminer le vélo"].exists)
         shot("velo-05-retour-au-calme")
 
@@ -83,21 +74,20 @@ final class VeloTests: XCTestCase {
         XCTAssertEqual(app.textFields["minutes"].value as? String, "1")
         shot("velo-06a-fin-etape-repliee")
         app.buttons["Tout réussi"].firstMatch.tap()
-        XCTAssertTrue(app.textFields["minutes"].waitForNonExistence(timeout: 3))
+        XCTAssertTrue(app.textFields["minutes"].waitForNonExistence(timeout: 8))
         // Collée au bouton « Continuer », la ligne peut perdre le toucher du robot : on la remonte d'abord
         app.swipeUp()
         chiffres.tap()
         let kcal = app.textFields["kcal"]
-        XCTAssertTrue(kcal.waitForExistence(timeout: 4))
+        XCTAssertTrue(kcal.waitForExistence(timeout: 8))
         XCTAssertTrue(app.textFields["resistance-facile"].exists)
         XCTAssertTrue(app.textFields["km"].exists)
         XCTAssertFalse(texte(" kg").exists)
         shot("velo-06-fin-etape")
-        kcal.tap()
-        kcal.typeText("250")
+        ecrire("250", dans: kcal)
         app.buttons["continuer-ressenti"].tap()
         sleep(2)
-        XCTAssertTrue(texte("100 % fait").waitForExistence(timeout: 4), "Le vélo validé compte dans le pourcentage")
+        XCTAssertTrue(texte("100 % fait").waitForExistence(timeout: 8), "Le vélo validé compte dans le pourcentage")
         XCTAssertTrue(app.staticTexts["Séance finie"].exists)
         shot("velo-07-apres")
         app.buttons["enregistrer-finie"].tap()

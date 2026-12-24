@@ -44,21 +44,24 @@ Sans Mac, avec un identifiant Apple gratuit : voir **[INSTALL.md](INSTALL.md)**.
 ## Structure du code
 | Fichier | Rôle |
 |---|---|
-| `Muscu37/Program.swift` | Programme par défaut, exercices, icônes, formats et étapes du coach |
-| `Muscu37/Store.swift` | Données, programme modifiable, file des séances, suggestions de charge, rangs |
+| `Muscu37/Program.swift`, `ProgrammeModele.swift` | Programme par défaut, exercices, icônes, formats et étapes du coach ; types du programme |
+| `Muscu37/Store.swift`, `Modeles.swift`, `ModelesFichier.swift` | Enregistrement et programme modifiable ; types des données |
+| `Muscu37/StoreFile.swift`, `StoreConseils.swift` | File des séances, abandon et restauration ; charges conseillées |
 | `Muscu37/StoreSeance.swift`, `StoreJournal.swift`, `StoreSauvegarde.swift` | Rattrapage et records d'étape ; journal, absences, pesées ; export, import validé, restauration |
 | `Muscu37/Sauvegarde.swift`, `Recap.swift` | Copies automatiques dans un dossier choisi ; récap du dimanche soir |
 | `Muscu37/Rewards.swift` | XP, niveaux, rangs et barres à débloquer |
-| `Muscu37/RootView.swift`, `TodayView.swift`, `Sheets.swift` | Ouverture, onglets, séance du jour, résultats, ressenti, reprise |
-| `Muscu37/CoachEngine.swift`, `CoachView.swift` | Moteur du coach (indépendant de l'écran) et écran du coach, mémo |
+| `Muscu37/RootView.swift`, `TodayView.swift`, `TodaySeance.swift`, `CarteEtape.swift`, `EnTete.swift`, `LancementCoach.swift` | Ouverture, onglets, séance du jour, cartes des étapes, en-tête |
+| `Muscu37/ResultSheet.swift`, `StepFeelSheet.swift`, `CardioFields.swift`, `AdviceSheet.swift`, `CatchUpSheet.swift`, `ReturnSheet.swift` | Résultat, ressenti, vélo, charges à revoir, rattrapage, retour après une pause |
+| `Muscu37/CoachEngine.swift`, `CoachAuto.swift`, `CoachChronos.swift`, `CoachFin.swift`, `CoachActivite.swift` | Moteur du coach (indépendant de l'écran) : pages, séries automatiques, chronos, fin, écran verrouillé |
+| `Muscu37/CoachView.swift`, `CoachPages.swift`, `CoachGestes.swift`, `CoachFeuilles.swift`, `MiniCoachBar.swift`, `MemoBubble.swift` | Écran du coach, ses pages, ses gestes, mémo, mini-barre |
 | `Shared/CoachActivity.swift`, `MuscuWidgets/` | Live Activity, Dynamic Island et leurs boutons |
-| `Muscu37/ProgramViews.swift` | Modification du programme et bibliothèque d'exercices |
-| `Muscu37/RanksView.swift` | Parcours des rangs, badges animés, récompenses, barres |
-| `Muscu37/ProgressScreen.swift` | Calendrier, courbes, pesées, historique, sauvegarde |
-| `Muscu37/SettingsView.swift` | Profil, Santé, son du minuteur, motivation |
+| `Muscu37/ProgramViews.swift`, `Bibliotheque.swift` | Modification du programme et bibliothèque d'exercices |
+| `Muscu37/RanksView.swift`, `RangBadge.swift`, `Recompenses.swift` | Parcours des rangs, badges animés, récompenses, barres |
+| `Muscu37/ProgressScreen.swift`, `CalendarCard.swift`, `SessionSummarySheet.swift` | Courbes, pesées, historique ; calendrier ; résumé d'une séance |
+| `Muscu37/SettingsView.swift`, `ProfileView.swift`, `ReglagesSauvegarde.swift` | Santé, son du minuteur, motivation ; profil ; sauvegarde |
 | `Muscu37/Sound.swift`, `Muscu37/Sons/` | Sonneries, décompte, sons de récompense, niveau et rang |
-| `Muscu37/Session.swift` | Mini-barre du coach, bulle du mémo, résumé de séance, reprise après une pause |
-| `Muscu37/Anatomy.swift` | Muscles travaillés, planches anatomiques, animations d'exercice |
+| `Muscu37/Anatomy.swift`, `MusclesViews.swift` | Muscles travaillés et poses ; planches anatomiques et fiches |
+| `scripts/outils/tests_a_lancer.py`, `decouper.py` | Table « fichier modifié → parcours du robot », plafond de lignes ; proposition de découpage |
 | `Muscu37/en.lproj`, `fr.lproj` | Traductions (anglais) et messages de relance par langue |
 | `Muscu37/Relances.swift`, `*.lproj/Relances.json` | Messages de relance et « Tu es toujours là ? » (3 tons) |
 | `Muscu37/Sante.swift` | Connexion à Santé |
