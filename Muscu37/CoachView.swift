@@ -33,159 +33,20 @@ struct CoachView: View {
             // Fractionné : tout l'écran en framboise pendant les minutes fortes
             (engine.hot ? T.accent : T.bg).ignoresSafeArea().animation(.easeInOut(duration: 0.4), value: engine.hot)
             VStack(spacing: 0) {
-                HStack(spacing: 8) {
-                    Button { engine.minimized = true } label: {
-                        Image(systemName: "chevron.down").font(.headline.bold())
-                            .frame(width: 44, height: 44).background(Circle().fill(T.card))
-                    }
-                    .foregroundStyle(T.ink)
-                    .accessibilityLabel("Réduire le coach")
-                    .accessibilityIdentifier("fermer-coach")
-                    Spacer(minLength: 2)
-                    // Navigation entre les séries : barre en segments juste en dessous et glisser à gauche ou à droite
-                    let teinte = engine.hot ? Color.white : T.sub, compte = engine.compte
-                    VStack(spacing: 2) {
-                        HStack(spacing: has37 ? 5 : 6) {
-                            Text(engine.free ? String(localized: "Minuteur") : (engine.inWarmup ? String(localized: "Échauffement") : String(localized: "Étape \(engine.blockIndex + 1)")))
-                                .sectionLabel(teinte)
-                                .lineLimit(1).minimumScaleFactor(0.5).allowsTightening(true)
-                            if compte != nil { chrono(teinte, icone: !has37) }
-                        }
-                        // Séries finies de l'étape, sans les repos
-                        if let compte {
-                            Text(compte).font(.footnote.weight(.semibold).monospacedDigit()).foregroundStyle(engine.hot ? .white : T.ink)
-                                .lineLimit(1).minimumScaleFactor(0.7).accessibilityIdentifier("compte-series")
-                        } else if !engine.free { chrono(teinte) }
-                    }
-                    .layoutPriority(1)
-                    Spacer(minLength: 2)
-                    if has37 {
-                        // Interrupteur compact : l'en-tête garde la place pour l'étape et le chrono
-                        HStack(spacing: 4) {
-                            Text("Auto").font(.caption.weight(.heavy)).foregroundStyle(T.ink)
-                            Toggle("Auto", isOn: $auto37).labelsHidden().tint(T.accent)
-                                .scaleEffect(0.72).frame(width: 38, height: 26)
-                                .accessibilityIdentifier("auto-coach")
-                        }
-                        .padding(.leading, 10).padding(.trailing, 8).frame(height: 44)
-                        .background(Capsule().fill(T.card))
-                        .fixedSize()
-                        .onChange(of: auto37) { engine.autoChanged() }
-                    }
-                    Button { showMemo = true } label: {
-                        Text("?").font(.title3.weight(.heavy)).frame(width: 44, height: 44).background(Circle().fill(T.card))
-                    }
-                    .foregroundStyle(T.ink)
-                    .accessibilityLabel("Mémo de la méthode")
-                    if !engine.free {
-                        Button("Fin") { showEnd = true }
-                            .font(.subheadline.weight(.heavy)).lineLimit(1).fixedSize()
-                            .padding(.horizontal, 12).frame(height: 44)
-                            .background(Capsule().fill(T.card))
-                            .foregroundStyle(T.accent)
-                            .accessibilityIdentifier("terminer-coach")
-                    }
-                }
-                .padding(.horizontal, 16)
-                .padding(.top, 8)
+                enTete
 
                 // Une case par série : faites, en cours, à faire ; toucher une case pour la consulter
                 StepProgressBar { if !engine.free { picked = $0 } }
                     .padding(.horizontal, 16).padding(.top, 10)
 
-                ZStack {
-                    // Page de destination, qui remonte de la profondeur pendant qu'on écarte la page actuelle
-                    if dx != 0, let t = target(forward: dx < 0), engine.steps.indices.contains(t) {
-                        preview(engine.steps[t])
-                            .scaleEffect(0.9 + 0.1 * progress)
-                            .opacity(Double(progress))
-                    }
-                    VStack(spacing: 0) {
-                        Spacer(minLength: 10)
-                        if let s {
-                            if s.work { workView(s) } else { restView(s) }
-                        }
-                        Spacer(minLength: 10)
-                    }
-                    .offset(x: dx)
-                    .rotationEffect(.degrees(Double(dx) / 22), anchor: .bottom)
-                    .opacity(1 - Double(progress) * 0.85)
-                    .scaleEffect(enter)
-                    .opacity(Double(enter == 1 ? 1 : (enter - 0.9) * 10))
-                }
-                // Décompte de 3 s : le temps de poser le téléphone ; toucher l'écran part tout de suite
-                .overlay {
-                    if let l = engine.leadIn { leadInView(l) }
-                }
-                // Toucher le long du bord droit : avancer ; le long du bord gauche : reculer
-                .overlay {
-                    if !engine.free && engine.leadIn == nil {
-                        HStack {
-                            edge(forward: false)
-                            Spacer()
-                            edge(forward: true)
-                        }
-                    }
-                }
+                pages(s)
 
-                if engine.isRest {
-                    HStack {
-                        circleButton(engine.free ? String(localized: "Annuler") : String(localized: "Réduire"), fg: T.ink, bg: Color(hex: 0xE4E4E0)) {
-                            if engine.free { engine.quit() } else { engine.minimized = true }
-                        }
-                        .accessibilityIdentifier("annuler")
-                        Spacer()
-                        if !engine.inWarmup {
-                            Button("+15 s") { engine.addTime(15) }
-                                .font(.headline.bold())
-                                .padding(.horizontal, 18).frame(height: 44)
-                                .background(Capsule().fill(T.card))
-                                .foregroundStyle(T.ink)
-                            Spacer()
-                        }
-                        circleButton(engine.isPaused ? String(localized: "Reprendre") : String(localized: "Pause"), fg: T.accent, bg: T.accentSoft) { engine.togglePause() }
-                            .accessibilityIdentifier("pause")
-                    }
-                    .padding(.horizontal, 26)
-                    .padding(.bottom, 16)
-                }
+                if engine.isRest { boutonsDuRepos }
 
                 // Série automatique : « Je n'y arrive plus » et « +5 s » au-dessus de « Série finie »
-                if s?.work == true && (engine.autoWork || (engine.leadIn != nil && !engine.calibWait && s?.reps != nil && auto37)) {
-                    HStack(spacing: 10) {
-                        // La série s'arrête le temps de répondre (sinon elle continue et passe au repos derrière l'alerte)
-                        Button("Je n'y arrive plus") {
-                            if engine.autoWork && engine.paused == nil { engine.togglePause() }
-                            confirmStop = true
-                        }
-                            .accessibilityIdentifier("je-n-y-arrive-plus")
-                        Button("+5 s") { engine.addTime(5) }
-                            .accessibilityIdentifier("plus-5")
-                    }
-                    .buttonStyle(PillButton())
-                    .padding(.bottom, 14)
-                }
+                if s?.work == true && (engine.autoWork || (engine.leadIn != nil && !engine.calibWait && s?.reps != nil && auto37)) { boutonsAuto }
                 // Pendant l'échauffement, « Fait » arrête le chrono et mène à la première vraie série
-                if engine.autoWork {
-                    Button { Haptics.tap(); engine.advance() } label: { Text("Série finie") }
-                        .buttonStyle(OutlineButton())
-                        .padding(.horizontal, 20).padding(.bottom, 12)
-                        .accessibilityIdentifier("serie-finie")
-                } else {
-                Button {
-                    Haptics.tap()
-                    engine.advance()
-                } label: {
-                    Text(engine.inWarmup ? String(localized: "Fait")
-                         : engine.step?.isSegment == true ? (engine.nextWork == nil ? String(localized: "Terminer le vélo") : String(localized: "Passer"))
-                         : (engine.isRest ? String(localized: "Passer le repos") : String(localized: "Fait")))
-                }
-                .buttonStyle(PrimaryButton(color: engine.calibWait || engine.leadIn != nil ? Color(hex: 0xC9C9C5) : (engine.isRest ? T.ink : T.accent)))
-                .disabled(engine.calibWait || engine.leadIn != nil)
-                .padding(.horizontal, 20)
-                .padding(.bottom, 12)
-                .accessibilityIdentifier(engine.inWarmup ? "echauffement-fait" : (engine.isRest ? "passer" : "fait"))
-                }
+                boutonPrincipal
             }
         }
         .offset(y: drag)
@@ -207,6 +68,163 @@ struct CoachView: View {
             Text("Un exercice commencé sera noté « En partie ». Un exercice sans série finie sera noté « Non fait ».")
         }
         .modifier(FinDuCoach(ouvert: $showEnd))
+    }
+
+    /// Réduire, étape et chrono, « Auto », mémo et « Fin »
+    private var enTete: some View {
+        HStack(spacing: 8) {
+            Button { engine.minimized = true } label: {
+                Image(systemName: "chevron.down").font(.headline.bold())
+                    .frame(width: 44, height: 44).background(Circle().fill(T.card))
+            }
+            .foregroundStyle(T.ink)
+            .accessibilityLabel("Réduire le coach")
+            .accessibilityIdentifier("fermer-coach")
+            Spacer(minLength: 2)
+            // Navigation entre les séries : barre en segments juste en dessous et glisser à gauche ou à droite
+            let teinte = engine.hot ? Color.white : T.sub, compte = engine.compte
+            VStack(spacing: 2) {
+                HStack(spacing: has37 ? 5 : 6) {
+                    Text(engine.free ? String(localized: "Minuteur") : (engine.inWarmup ? String(localized: "Échauffement") : String(localized: "Étape \(engine.blockIndex + 1)")))
+                        .sectionLabel(teinte)
+                        .lineLimit(1).minimumScaleFactor(0.5).allowsTightening(true)
+                    if compte != nil { chrono(teinte, icone: !has37) }
+                }
+                // Séries finies de l'étape, sans les repos
+                if let compte {
+                    Text(compte).font(.footnote.weight(.semibold).monospacedDigit()).foregroundStyle(engine.hot ? .white : T.ink)
+                        .lineLimit(1).minimumScaleFactor(0.7).accessibilityIdentifier("compte-series")
+                } else if !engine.free { chrono(teinte) }
+            }
+            .layoutPriority(1)
+            Spacer(minLength: 2)
+            if has37 {
+                // Interrupteur compact : l'en-tête garde la place pour l'étape et le chrono
+                HStack(spacing: 4) {
+                    Text("Auto").font(.caption.weight(.heavy)).foregroundStyle(T.ink)
+                    Toggle("Auto", isOn: $auto37).labelsHidden().tint(T.accent)
+                        .scaleEffect(0.72).frame(width: 38, height: 26)
+                        .accessibilityIdentifier("auto-coach")
+                }
+                .padding(.leading, 10).padding(.trailing, 8).frame(height: 44)
+                .background(Capsule().fill(T.card))
+                .fixedSize()
+                .onChange(of: auto37) { engine.autoChanged() }
+            }
+            Button { showMemo = true } label: {
+                Text("?").font(.title3.weight(.heavy)).frame(width: 44, height: 44).background(Circle().fill(T.card))
+            }
+            .foregroundStyle(T.ink)
+            .accessibilityLabel("Mémo de la méthode")
+            if !engine.free {
+                Button("Fin") { showEnd = true }
+                    .font(.subheadline.weight(.heavy)).lineLimit(1).fixedSize()
+                    .padding(.horizontal, 12).frame(height: 44)
+                    .background(Capsule().fill(T.card))
+                    .foregroundStyle(T.accent)
+                    .accessibilityIdentifier("terminer-coach")
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
+    }
+
+    /// La page en cours, celle qui arrive derrière, le décompte et les bords à toucher
+    private func pages(_ s: Step?) -> some View {
+        ZStack {
+            // Page de destination, qui remonte de la profondeur pendant qu'on écarte la page actuelle
+            if dx != 0, let t = target(forward: dx < 0), engine.steps.indices.contains(t) {
+                preview(engine.steps[t])
+                    .scaleEffect(0.9 + 0.1 * progress)
+                    .opacity(Double(progress))
+            }
+            VStack(spacing: 0) {
+                Spacer(minLength: 10)
+                if let s {
+                    if s.work { workView(s) } else { restView(s) }
+                }
+                Spacer(minLength: 10)
+            }
+            .offset(x: dx)
+            .rotationEffect(.degrees(Double(dx) / 22), anchor: .bottom)
+            .opacity(1 - Double(progress) * 0.85)
+            .scaleEffect(enter)
+            .opacity(Double(enter == 1 ? 1 : (enter - 0.9) * 10))
+        }
+        // Décompte de 3 s : le temps de poser le téléphone ; toucher l'écran part tout de suite
+        .overlay {
+            if let l = engine.leadIn { leadInView(l) }
+        }
+        // Toucher le long du bord droit : avancer ; le long du bord gauche : reculer
+        .overlay {
+            if !engine.free && engine.leadIn == nil {
+                HStack {
+                    edge(forward: false)
+                    Spacer()
+                    edge(forward: true)
+                }
+            }
+        }
+    }
+
+    private var boutonsDuRepos: some View {
+        HStack {
+            circleButton(engine.free ? String(localized: "Annuler") : String(localized: "Réduire"), fg: T.ink, bg: Color(hex: 0xE4E4E0)) {
+                if engine.free { engine.quit() } else { engine.minimized = true }
+            }
+            .accessibilityIdentifier("annuler")
+            Spacer()
+            if !engine.inWarmup {
+                Button("+15 s") { engine.addTime(15) }
+                    .font(.headline.bold())
+                    .padding(.horizontal, 18).frame(height: 44)
+                    .background(Capsule().fill(T.card))
+                    .foregroundStyle(T.ink)
+                Spacer()
+            }
+            circleButton(engine.isPaused ? String(localized: "Reprendre") : String(localized: "Pause"), fg: T.accent, bg: T.accentSoft) { engine.togglePause() }
+                .accessibilityIdentifier("pause")
+        }
+        .padding(.horizontal, 26)
+        .padding(.bottom, 16)
+    }
+
+    private var boutonsAuto: some View {
+        HStack(spacing: 10) {
+            // La série s'arrête le temps de répondre (sinon elle continue et passe au repos derrière l'alerte)
+            Button("Je n'y arrive plus") {
+                if engine.autoWork && engine.paused == nil { engine.togglePause() }
+                confirmStop = true
+            }
+                .accessibilityIdentifier("je-n-y-arrive-plus")
+            Button("+5 s") { engine.addTime(5) }
+                .accessibilityIdentifier("plus-5")
+        }
+        .buttonStyle(PillButton())
+        .padding(.bottom, 14)
+    }
+
+    @ViewBuilder private var boutonPrincipal: some View {
+        if engine.autoWork {
+            Button { Haptics.tap(); engine.advance() } label: { Text("Série finie") }
+                .buttonStyle(OutlineButton())
+                .padding(.horizontal, 20).padding(.bottom, 12)
+                .accessibilityIdentifier("serie-finie")
+        } else {
+        Button {
+            Haptics.tap()
+            engine.advance()
+        } label: {
+            Text(engine.inWarmup ? String(localized: "Fait")
+                 : engine.step?.isSegment == true ? (engine.nextWork == nil ? String(localized: "Terminer le vélo") : String(localized: "Passer"))
+                 : (engine.isRest ? String(localized: "Passer le repos") : String(localized: "Fait")))
+        }
+        .buttonStyle(PrimaryButton(color: engine.calibWait || engine.leadIn != nil ? Color(hex: 0xC9C9C5) : (engine.isRest ? T.ink : T.accent)))
+        .disabled(engine.calibWait || engine.leadIn != nil)
+        .padding(.horizontal, 20)
+        .padding(.bottom, 12)
+        .accessibilityIdentifier(engine.inWarmup ? "echauffement-fait" : (engine.isRest ? "passer" : "fait"))
+        }
     }
 
     /// Avec « Auto », la place manque : le temps sans son icône, pour garder « Étape 3 » en entier

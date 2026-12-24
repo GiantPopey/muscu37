@@ -18,6 +18,35 @@ struct RankBadge: View {
     @State private var back: Task<Void, Never>?
 
     var body: some View {
+        medaillon
+        .keyframeAnimator(initialValue: BoomValues(), trigger: taps) { v, k in
+            v.scaleEffect(k.scale).rotationEffect(.degrees(k.angle))
+        } keyframes: { _ in
+            KeyframeTrack(\.scale) {
+                SpringKeyframe(1.22, duration: 0.18)
+                SpringKeyframe(0.94, duration: 0.18)
+                SpringKeyframe(1.0, duration: 0.3)
+            }
+            KeyframeTrack(\.angle) {
+                LinearKeyframe(-8, duration: 0.15)
+                LinearKeyframe(6, duration: 0.18)
+                SpringKeyframe(0, duration: 0.3)
+            }
+        }
+        .overlay { if taps > 0 { Burst(trigger: taps, size: size) } }
+        .contentShape(Circle())
+        .onTapGesture {
+            poser()
+        }
+        .onChange(of: live) { _, v in if !v { back?.cancel(); show(0) } }
+        .onDisappear { back?.cancel(); show(0) }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(mode == .full ? String(localized: "Rang \(rank.name)") : String(localized: "Rang \(rank.name), pas encore dévoilé"))
+        .accessibilityAddTraits(mode == .full ? .isButton : [])
+        .accessibilityIdentifier("rang-\(rank.id)")
+    }
+
+    private var medaillon: some View {
         ZStack {
             Circle()
                 .fill(LinearGradient(colors: [rank.ring.0, rank.ring.1], startPoint: .topLeading, endPoint: .bottomTrailing))
@@ -45,50 +74,30 @@ struct RankBadge: View {
                     .frame(width: size * 1.3, height: size * 1.3)
             }
         }
-        .keyframeAnimator(initialValue: BoomValues(), trigger: taps) { v, k in
-            v.scaleEffect(k.scale).rotationEffect(.degrees(k.angle))
-        } keyframes: { _ in
-            KeyframeTrack(\.scale) {
-                SpringKeyframe(1.22, duration: 0.18)
-                SpringKeyframe(0.94, duration: 0.18)
-                SpringKeyframe(1.0, duration: 0.3)
+    }
+
+    /// Joue la pose du personnage
+    private func poser() {
+        guard mode == .full else { return }
+        taps += 1
+        Haptics.tap()
+        let n = frames.count - 1
+        guard n > 0 else { return }
+        back?.cancel()
+        back = Task { @MainActor in
+            // Montée image par image, pose tenue, puis redescente
+            for i in max(frame, 1)...n {
+                show(i)
+                try? await Task.sleep(for: .milliseconds(85))
+                if Task.isCancelled { return }
             }
-            KeyframeTrack(\.angle) {
-                LinearKeyframe(-8, duration: 0.15)
-                LinearKeyframe(6, duration: 0.18)
-                SpringKeyframe(0, duration: 0.3)
-            }
-        }
-        .overlay { if taps > 0 { Burst(trigger: taps, size: size) } }
-        .contentShape(Circle())
-        .onTapGesture {
-            guard mode == .full else { return }
-            taps += 1
-            Haptics.tap()
-            let n = frames.count - 1
-            guard n > 0 else { return }
-            back?.cancel()
-            back = Task { @MainActor in
-                // Montée image par image, pose tenue, puis redescente
-                for i in max(frame, 1)...n {
-                    show(i)
-                    try? await Task.sleep(for: .milliseconds(85))
-                    if Task.isCancelled { return }
-                }
-                try? await Task.sleep(for: .seconds(2.2))
-                for i in stride(from: n - 1, through: 0, by: -1) {
-                    if Task.isCancelled { return }
-                    show(i)
-                    try? await Task.sleep(for: .milliseconds(100))
-                }
+            try? await Task.sleep(for: .seconds(2.2))
+            for i in stride(from: n - 1, through: 0, by: -1) {
+                if Task.isCancelled { return }
+                show(i)
+                try? await Task.sleep(for: .milliseconds(100))
             }
         }
-        .onChange(of: live) { _, v in if !v { back?.cancel(); show(0) } }
-        .onDisappear { back?.cancel(); show(0) }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(mode == .full ? String(localized: "Rang \(rank.name)") : String(localized: "Rang \(rank.name), pas encore dévoilé"))
-        .accessibilityAddTraits(mode == .full ? .isButton : [])
-        .accessibilityIdentifier("rang-\(rank.id)")
     }
 
     /// Images de l'animation présentes dans l'app (les rangs 1 à 3 n'ont que l'image relâchée)

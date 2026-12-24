@@ -28,66 +28,27 @@ struct TodayView: View {
         let savedLog = ouverte?.day == dayId ? nil : store.todayLog(dayId)
         // La dernière séance du programme fait changer la semaine : la séance affichée garde la sienne
         let week = savedLog?.week ?? (ouverte?.day == dayId ? ouverte?.week : nil) ?? store.week
-        let day = P.day(dayId)
-        let blocks = day.blocks(week, on: savedLog?.date)
-        let draft = store.draft(dayId, week)
-        let saved = savedLog.map { store.brouillon(de: $0) }
-        let advices = store.advices(day: day, week: week)
-        let savedToday = savedLog.map { l in Set(l.entries.filter { $0.result != "skip" }.compactMap(\.step)).count }
-        let doneCount = blocks.enumerated().filter { store.stepDone($0.element, fmt: P.fmt($0.element, upper: day.upper, week: week), draft) }.count
+        feuilles(page(ouverte, savedLog, week), week: week)
+        .onAppear {
+            let j = store.jourAffiche()
+            if j != proposee { proposee = j; dayId = j }
+            if store.needsReturnPrompt, let d = store.daysSinceLast() {
+                store.markReturnAsked()
+                returnDays = d
+            }
+            checkCatchUp()
+        }
+        .onChange(of: phase) { _, p in if p == .active { checkCatchUp() } }
+        // Séance enregistrée (coach, mini-barre…) : l'écran reste sur elle
+        .onChange(of: store.data.logs.count) { proposee = store.jourAffiche(); dayId = proposee }
+    }
+
+    /// La page qui défile, sous son en-tête figé
+    private func page(_ ouverte: (day: String, week: String, draft: Draft)?, _ savedLog: LogItem?, _ week: String) -> some View {
         NavigationStack {
           ScrollViewReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    if let a = store.data.abandon, a.valable() { abandonnee(a) }
-                    if let o = ouverte { questionFin(ongoing(o)) }
-                    hero(day: day, week: week, blocks: blocks, done: doneCount, saved: savedToday, duree: savedLog?.duree, enCours: ouverte?.day == dayId)
-                    if savedLog == nil, let l = store.doneLogs.last { lastLine(l) }
-                    musclesRow(day: day, week: week, draft: draft,
-                               done: doneCount == blocks.count, faite: savedLog)
-                    Picker("Jour", selection: $dayId) {
-                        // Les séances dans l'ordre du programme (l'app propose la suivante, quel que soit le jour)
-                        ForEach(P.days) { d in Text(d.titleL).tag(d.id) }
-                    }
-                    .pickerStyle(.segmented)
-
-                    if savedLog == nil && !advices.isEmpty && !draft.advised {
-                        Button { showAdvice = true } label: {
-                            HStack(spacing: 12) {
-                                Image(systemName: "arrow.up.arrow.down.circle.fill").font(.title2).foregroundStyle(T.accent)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("\(advices.count) charge\(advices.count > 1 ? "s" : "") à revoir").font(.headline).foregroundStyle(T.ink)
-                                    Text("D'après tes ressentis des dernières séances").font(.caption).foregroundStyle(T.sub)
-                                }
-                                Spacer()
-                                Image(systemName: "chevron.right").foregroundStyle(T.sub)
-                            }
-                            .padding(14).card()
-                        }
-                        .buttonStyle(.plain)
-                    }
-
-                    if let l = savedLog { enregistree(l) }
-
-                    auProgramme(modifiable: savedLog == nil)
-                    ForEach(Array(blocks.enumerated()), id: \.element.id) { i, b in
-                        StepCard(index: i, block: b, day: day, week: week, saved: saved) { x in
-                            // Séance déjà enregistrée : on la modifie, sans recommencer un brouillon qui l'écraserait
-                            if let l = savedLog { editLog = l; return }
-                            resultFor = ResultTarget(day: dayId, week: week, block: i, ex: x)
-                        }
-                    }
-
-                    if savedLog == nil {
-                        Button("Terminer et enregistrer") { demanderFin(dayId, week) }
-                            .buttonStyle(PrimaryButton(color: T.ink))
-                            .padding(.top, 6)
-                            .accessibilityIdentifier("terminer")
-                    }
-                    if !msg.isEmpty {
-                        Text(msg).font(.footnote).foregroundStyle(T.sub)
-                    }
-                }
+                liste(ouverte, savedLog, week)
                 .padding(.horizontal, 16)
                 .padding(.bottom, 150)
             }
@@ -109,6 +70,75 @@ struct TodayView: View {
             }
           }
         }
+    }
+
+    /// Contenu de la page, de haut en bas
+    private func liste(_ ouverte: (day: String, week: String, draft: Draft)?, _ savedLog: LogItem?, _ week: String) -> some View {
+        let day = P.day(dayId)
+        let blocks = day.blocks(week, on: savedLog?.date)
+        let draft = store.draft(dayId, week)
+        let saved = savedLog.map { store.brouillon(de: $0) }
+        let advices = store.advices(day: day, week: week)
+        let savedToday = savedLog.map { l in Set(l.entries.filter { $0.result != "skip" }.compactMap(\.step)).count }
+        let doneCount = blocks.enumerated().filter { store.stepDone($0.element, fmt: P.fmt($0.element, upper: day.upper, week: week), draft) }.count
+        return VStack(alignment: .leading, spacing: 16) {
+            if let a = store.data.abandon, a.valable() { abandonnee(a) }
+            if let o = ouverte { questionFin(ongoing(o)) }
+            hero(day: day, week: week, blocks: blocks, done: doneCount, saved: savedToday, duree: savedLog?.duree, enCours: ouverte?.day == dayId)
+            if savedLog == nil, let l = store.doneLogs.last { lastLine(l) }
+            musclesRow(day: day, week: week, draft: draft,
+                       done: doneCount == blocks.count, faite: savedLog)
+            Picker("Jour", selection: $dayId) {
+                // Les séances dans l'ordre du programme (l'app propose la suivante, quel que soit le jour)
+                ForEach(P.days) { d in Text(d.titleL).tag(d.id) }
+            }
+            .pickerStyle(.segmented)
+
+            if savedLog == nil && !advices.isEmpty && !draft.advised { chargesARevoir(advices.count) }
+
+            if let l = savedLog { enregistree(l) }
+
+            auProgramme(modifiable: savedLog == nil)
+            ForEach(Array(blocks.enumerated()), id: \.element.id) { i, b in
+                StepCard(index: i, block: b, day: day, week: week, saved: saved) { x in
+                    // Séance déjà enregistrée : on la modifie, sans recommencer un brouillon qui l'écraserait
+                    if let l = savedLog { editLog = l; return }
+                    resultFor = ResultTarget(day: dayId, week: week, block: i, ex: x)
+                }
+            }
+
+            if savedLog == nil {
+                Button("Terminer et enregistrer") { demanderFin(dayId, week) }
+                    .buttonStyle(PrimaryButton(color: T.ink))
+                    .padding(.top, 6)
+                    .accessibilityIdentifier("terminer")
+            }
+            if !msg.isEmpty {
+                Text(msg).font(.footnote).foregroundStyle(T.sub)
+            }
+        }
+    }
+
+    /// « 2 charges à revoir »
+    private func chargesARevoir(_ n: Int) -> some View {
+        Button { showAdvice = true } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "arrow.up.arrow.down.circle.fill").font(.title2).foregroundStyle(T.accent)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(n) charge\(n > 1 ? "s" : "") à revoir").font(.headline).foregroundStyle(T.ink)
+                    Text("D'après tes ressentis des dernières séances").font(.caption).foregroundStyle(T.sub)
+                }
+                Spacer()
+                Image(systemName: "chevron.right").foregroundStyle(T.sub)
+            }
+            .padding(14).card()
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// Feuilles ouvertes depuis cet écran
+    private func feuilles(_ page: some View, week: String) -> some View {
+        page
         .sheet(item: $resultFor) { t in
             ResultSheet(target: t).environment(store).presentationDetents([.large])
         }
@@ -134,18 +164,6 @@ struct TodayView: View {
                 .environment(store)
                 .presentationDetents([.large])
         }
-        .onAppear {
-            let j = store.jourAffiche()
-            if j != proposee { proposee = j; dayId = j }
-            if store.needsReturnPrompt, let d = store.daysSinceLast() {
-                store.markReturnAsked()
-                returnDays = d
-            }
-            checkCatchUp()
-        }
-        .onChange(of: phase) { _, p in if p == .active { checkCatchUp() } }
-        // Séance enregistrée (coach, mini-barre…) : l'écran reste sur elle
-        .onChange(of: store.data.logs.count) { proposee = store.jourAffiche(); dayId = proposee }
     }
 
     /// Muscles du jour : une ligne repliée ; l'image s'ouvre au toucher

@@ -67,6 +67,7 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 
 ## À rappeler à Yen à chaque livraison, tant que ce n'est pas réglé (décidé le 20/12)
 - [ ] Bandeau « Nouveau record ! » (et sa notification) : pas encore vu fonctionner sur l'iPhone.
+- [ ] **2.14, à vérifier sur l'iPhone (demandé par Yen le 24/12)** : (1) « Fin » › « Abandonner l'étape » : « Oui » = « En partie », reprise à la première série non faite ; « Non » = repart de zéro, les autres étapes ne bougent pas. (2) Abandonner la séance puis « Restaurer » (24 h) : étapes, charges et séries reviennent. (3) Fentes : voix gauche puis droite, 2 s pour changer en « Auto », repos après les deux jambes de 15, 20, 25 puis 30 s. (4) Santé après une restauration : une seule séance, coupure de plus de 30 min non comptée.
 - [ ] « Au programme » plus épuré (trop touffu depuis les muscles à chaque étape) : les pistes A, B et C du 20/12 n'ont pas convaincu Yen. Proposer de nouvelles pistes, en maquettes.
 
 ## Lot en cours (22/12)
