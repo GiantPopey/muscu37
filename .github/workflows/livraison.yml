@@ -46,7 +46,8 @@ permissions:
   contents: read
 concurrency:
   # Un groupe par branche : deux demandes de fusion ouvertes ne s'annulent plus l'une l'autre
-  group: livraison-${{ github.event_name }}-${{ github.head_ref || github.ref }}
+  # Une demande de tests ciblés a son propre groupe : elle attend un autre Mac, elle n'arrête jamais un test déjà lancé
+  group: livraison-${{ github.event_name }}-${{ github.head_ref || github.ref }}${{ inputs.seuls != '' && github.run_id || '' }}
   cancel-in-progress: true
 env:
   GH_TOKEN: ${{ github.token }}
