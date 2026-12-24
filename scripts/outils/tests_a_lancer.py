@@ -48,7 +48,7 @@ ref = next((a for a in sys.argv[1:] if a[0] != "-"), "origin/main")
 modifies = subprocess.run(["git", "diff", "--name-only", ref, "--", "Muscu37", "Muscu37UITests"], capture_output=True, text=True, check=True).stdout.split()
 choix = set()
 for f in modifies:
-    if f.startswith("Muscu37UITests/"): choix |= set(re.findall(r"class (\w+): XCTestCase", open(f).read())) if os.path.exists(f) else set()
+    if f.startswith("Muscu37UITests/"): choix |= set(re.findall(r"final class (\w+): RobotTestCase", open(f).read())) if os.path.exists(f) else set()
     else: choix |= set(CARTE.get(nom(f), []))
 # Une classe entière contient ses tests
 choix = {t for t in choix if "/" not in t or t.split("/")[0] not in choix}

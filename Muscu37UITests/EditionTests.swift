@@ -1,26 +1,12 @@
 import XCTest
 
 /// Retirer / ajouter un exercice (aujourd'hui seulement ou dans le programme) et tempo d'un exercice : chaque bouton touché, son effet vérifié
-final class EditionTests: XCTestCase {
-    private var app: XCUIApplication!
-
+final class EditionTests: RobotTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = true
         app = XCUIApplication()
         app.launchArguments = ["-uitest", "-tempo-test", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
         app.launch()
-    }
-
-    private func shot(_ name: String) {
-        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        a.name = name
-        a.lifetime = .keepAlways
-        add(a)
-    }
-
-    private func scrollTo(_ e: XCUIElement, max: Int = 10) {
-        var n = 0
-        while !(e.exists && e.isHittable) && n < max { app.swipeUp(); n += 1 }
     }
 
     /// Glisser la rangée vers la gauche depuis le nom de l'exercice (à droite du rond « résultat »)

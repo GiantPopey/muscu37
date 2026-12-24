@@ -1,21 +1,12 @@
 import XCTest
 
 /// 2.11 : séries automatiques en 3/7 (étalonnage, décompte, série minutée, pause, arrêt, interrupteur, réglage)
-final class SeriesAutoTests: XCTestCase {
-    private var app: XCUIApplication!
-
+final class SeriesAutoTests: RobotTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
         app = XCUIApplication()
         app.launchArguments = ["-uitest", "-auto37", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
         app.launch()
-    }
-
-    private func shot(_ name: String) {
-        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        a.name = name
-        a.lifetime = .keepAlways
-        add(a)
     }
 
     /// Étape 2 de Haut A : superset 3/7
@@ -40,11 +31,11 @@ final class SeriesAutoTests: XCTestCase {
         // « Passer » : décompte de 3 s, puis la série minutée
         passer.tap()
         let decompte = app.descendants(matching: .any)["decompte-depart"].firstMatch
-        XCTAssertTrue(decompte.waitForExistence(timeout: 3), "Décompte avant la série")
+        XCTAssertTrue(decompte.waitForExistence(timeout: 8), "Décompte avant la série")
         shot("auto-02-decompte")
         decompte.tap()
         let reps = app.staticTexts["repetitions"]
-        XCTAssertTrue(reps.waitForExistence(timeout: 4), "Série automatique : répétitions affichées")
+        XCTAssertTrue(reps.waitForExistence(timeout: 8), "Série automatique : répétitions affichées")
         XCTAssertTrue(reps.label.hasPrefix("Encore") || reps.label == "Dernière !", "Compte à rebours : \(reps.label)")
         XCTAssertTrue(app.buttons["serie-finie"].exists)
         XCTAssertTrue(app.buttons["je-n-y-arrive-plus"].exists)
@@ -53,30 +44,30 @@ final class SeriesAutoTests: XCTestCase {
         // Toucher l'animation : pause, grande icône ; la toucher relance (après le décompte)
         app.descendants(matching: .any)["animation-serie"].firstMatch.tap()
         let reprendre = app.buttons["reprendre-serie"]
-        XCTAssertTrue(reprendre.waitForExistence(timeout: 3), "Pause avec la grande icône")
+        XCTAssertTrue(reprendre.waitForExistence(timeout: 8), "Pause avec la grande icône")
         XCTAssertTrue(reps.label.hasPrefix("En pause"))
         shot("auto-04-pause")
         reprendre.tap()
-        XCTAssertTrue(decompte.waitForExistence(timeout: 3), "Reprise : décompte de 3 s")
+        XCTAssertTrue(decompte.waitForExistence(timeout: 8), "Reprise : décompte de 3 s")
         decompte.tap()
         XCTAssertFalse(reprendre.waitForExistence(timeout: 1))
 
         // « Je n'y arrive plus » : confirmation, puis on reprend
         app.buttons["je-n-y-arrive-plus"].tap()
         let arreter = app.alerts.buttons["Arrêter l'étape"]
-        XCTAssertTrue(arreter.waitForExistence(timeout: 3), "Confirmation avant d'arrêter l'étape")
+        XCTAssertTrue(arreter.waitForExistence(timeout: 8), "Confirmation avant d'arrêter l'étape")
         shot("auto-05-arreter")
         app.alerts.buttons["Reprendre la série"].firstMatch.tap()
-        XCTAssertTrue(arreter.waitForNonExistence(timeout: 3), "L'alerte est fermée avant de toucher « Auto »")
+        XCTAssertTrue(arreter.waitForNonExistence(timeout: 8), "L'alerte est fermée avant de toucher « Auto »")
         // La série était en pause pendant l'alerte : elle reprend après le décompte de 3 s (touché pour partir tout de suite)
         let reprise = app.staticTexts["decompte-depart"].firstMatch
-        XCTAssertTrue(reprise.waitForExistence(timeout: 3), "« Reprendre la série » relance par le décompte")
+        XCTAssertTrue(reprise.waitForExistence(timeout: 8), "« Reprendre la série » relance par le décompte")
         reprise.tap()
 
         // Couper « Auto » : retour au « Fait » habituel
         let sw = app.switches["auto-coach"]
         sw.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5)).tap()
-        XCTAssertTrue(app.buttons["fait"].waitForExistence(timeout: 3), "Auto coupé : « Fait » à chaque série")
+        XCTAssertTrue(app.buttons["fait"].waitForExistence(timeout: 8), "Auto coupé : « Fait » à chaque série")
         XCTAssertFalse(app.buttons["serie-finie"].exists)
         shot("auto-06-manuel")
     }

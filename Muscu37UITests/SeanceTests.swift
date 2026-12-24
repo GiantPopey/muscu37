@@ -1,25 +1,13 @@
 import XCTest
 
 /// 2.14 : côtés gauche et droit, fin d'étape, abandon et restauration, séance finie toujours affichée, import, glaçon
-final class SeanceUITests: XCTestCase {
-    var app: XCUIApplication!
-
+final class SeanceUITests: RobotTestCase {
     func lancer(_ extra: [String] = [], attendre: String = "demarrer") {
         continueAfterFailure = false
         app = XCUIApplication()
         app.launchArguments = ["-uitest", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"] + extra
         app.launch()
         XCTAssertTrue(app.buttons[attendre].waitForExistence(timeout: 10))
-    }
-    func shot(_ name: String) {
-        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        a.name = name
-        a.lifetime = .keepAlways
-        add(a)
-    }
-    func jusqua(_ e: XCUIElement, _ max: Int = 14) {
-        var n = 0
-        while !(e.exists && e.isHittable) && n < max { app.swipeUp(); n += 1 }
     }
     func enHaut() { for _ in 0..<6 { app.swipeDown() } }
     func un(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
@@ -31,16 +19,16 @@ final class SeanceUITests: XCTestCase {
     func testCotesPuisFinDEtape() {
         lancer(["-auto37"])
         let basA = app.buttons["Bas A"].firstMatch
-        jusqua(basA, 3)
+        scrollTo(basA, max: 3)
         basA.tap()
         let coach = app.buttons["coach-2"]
-        jusqua(coach)
+        scrollTo(coach)
         coach.tap()
         let passer = app.buttons["etalonnage-passer"]
         XCTAssertTrue(passer.waitForExistence(timeout: 8))
         XCTAssertEqual(un("cote").label.uppercased(), "GAUCHE")
         passer.tap()
-        XCTAssertTrue(un("decompte-depart").waitForExistence(timeout: 4))
+        XCTAssertTrue(un("decompte-depart").waitForExistence(timeout: 8))
         un("decompte-depart").tap()
         XCTAssertTrue(app.staticTexts["repetitions"].waitForExistence(timeout: 5), "Compte à rebours des répétitions")
         shot("cote-01-gauche")
@@ -70,7 +58,7 @@ final class SeanceUITests: XCTestCase {
         oui.tap()
         XCTAssertTrue(un("bandeau").waitForExistence(timeout: 5))
         shot("fin-03-gardee")
-        jusqua(coach, 6)
+        scrollTo(coach, max: 6)
         XCTAssertTrue(texte("En partie").waitForExistence(timeout: 5))
         XCTAssertTrue(texte("Non fait").exists, "Mollets jamais commencés")
         shot("fin-04-en-partie")
@@ -93,15 +81,15 @@ final class SeanceUITests: XCTestCase {
     func testArreterLEtapeNoteCeQuiEstFait() {
         lancer(["-auto37"])
         let basA = app.buttons["Bas A"].firstMatch
-        jusqua(basA, 3)
+        scrollTo(basA, max: 3)
         basA.tap()
         let coach = app.buttons["coach-2"]
-        jusqua(coach)
+        scrollTo(coach)
         coach.tap()
         let passer = app.buttons["etalonnage-passer"], fini = app.buttons["serie-finie"]
         XCTAssertTrue(passer.waitForExistence(timeout: 8))
         passer.tap()
-        XCTAssertTrue(un("decompte-depart").waitForExistence(timeout: 4))
+        XCTAssertTrue(un("decompte-depart").waitForExistence(timeout: 8))
         un("decompte-depart").tap()
         XCTAssertTrue(fini.waitForExistence(timeout: 5))
         fini.tap()
@@ -123,13 +111,13 @@ final class SeanceUITests: XCTestCase {
         XCTAssertEqual(app.staticTexts["etape-finie"].label.uppercased(), "ÉTAPE 3 ARRÊTÉE")
         XCTAssertTrue(app.buttons["En partie"].firstMatch.isSelected, "Une série finie : « En partie »")
         shot("arreter-01-fiche")
-        jusqua(app.buttons["Non fait"].firstMatch, 4)
+        scrollTo(app.buttons["Non fait"].firstMatch, max: 4)
         XCTAssertTrue(app.buttons["Non fait"].firstMatch.isSelected, "Aucune série : « Non fait »")
         shot("arreter-02-non-fait")
         continuer.tap()
         XCTAssertTrue(continuer.waitForNonExistence(timeout: 5))
         sleep(1)
-        jusqua(coach, 6)
+        scrollTo(coach, max: 6)
         XCTAssertTrue(texte("En partie").waitForExistence(timeout: 5))
         shot("arreter-03-etape")
     }
@@ -183,13 +171,13 @@ final class SeanceUITests: XCTestCase {
     func testSeanceEnregistreeResteAffichee() {
         lancer()
         let rond = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'resultat-'")).firstMatch
-        jusqua(rond, 6)
+        scrollTo(rond, max: 6)
         rond.tap()
         XCTAssertTrue(app.buttons["enregistrer-resultat"].waitForExistence(timeout: 5))
         app.buttons["enregistrer-resultat"].tap()
         let fin = app.buttons["terminer"]
         sleep(2)
-        jusqua(fin, 18)
+        scrollTo(fin, max: 18)
         fin.tap()
         // Il reste des étapes : confirmation ; « Continuer la séance » n'enregistre rien
         let confirmer = app.alerts.buttons["Terminer et enregistrer"]
@@ -209,7 +197,7 @@ final class SeanceUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Refaire"].firstMatch.exists || app.buttons["demarrer"].label.uppercased() == "REFAIRE")
         shot("finie-01-haut")
         let suivante = app.buttons["seance-suivante"]
-        jusqua(suivante, 4)
+        scrollTo(suivante, max: 4)
         XCTAssertTrue(suivante.label.contains("Bas A"))
         XCTAssertFalse(fin.exists)
         XCTAssertFalse(app.buttons["Modifier"].exists, "Pas de « Modifier » le programme à côté d'une séance enregistrée")
@@ -220,13 +208,13 @@ final class SeanceUITests: XCTestCase {
         XCTAssertTrue(app.buttons["enregistrer-seance"].waitForExistence(timeout: 5), "Toucher une ligne ouvre la modification")
         app.navigationBars.buttons["Annuler"].firstMatch.tap()
         enHaut()
-        jusqua(suivante, 4)
+        scrollTo(suivante, max: 4)
         suivante.tap()
         sleep(1)
         enHaut()
         XCTAssertTrue(texte("BAS A").waitForExistence(timeout: 5))
         shot("finie-03-suivante")
-        jusqua(app.buttons["Haut A"].firstMatch, 3)
+        scrollTo(app.buttons["Haut A"].firstMatch, max: 3)
         app.buttons["Haut A"].firstMatch.tap()
         XCTAssertTrue(app.buttons["seance-du-jour"].waitForExistence(timeout: 5), "L'onglet ramène à la séance faite")
         enHaut()

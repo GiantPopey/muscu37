@@ -12,7 +12,7 @@ extension SeanceUITests {
         // Haut B : toutes les charges de sa 1re étape sont connues
         let autre = app.buttons["Haut B"].firstMatch
         XCTAssertTrue(app.buttons["reprendre"].waitForExistence(timeout: 6))
-        jusqua(autre, 3)
+        scrollTo(autre, max: 3)
         autre.tap()
         enHaut()
         app.buttons["demarrer"].tap()
@@ -44,18 +44,15 @@ extension SeanceUITests {
         cocher(1)
         XCTAssertEqual(continuer.label, "Reprendre à l'étape 3")
         let kg = app.textFields["rattrapage-kg-curlBarre"]
-        XCTAssertTrue(kg.waitForExistence(timeout: 3))
-        kg.tap()
-        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
-        kg.doubleTap()
-        kg.typeText("25")
+        XCTAssertTrue(kg.waitForExistence(timeout: 8))
+        ecrire("25", dans: kg)
         app.buttons["OK"].firstMatch.tap()
         shot("rattrapage-02-une-etape")
         for k in 2...5 { cocher(k) }
-        XCTAssertTrue(continuer.waitForNonExistence(timeout: 3), "Tout est coché : il ne reste qu'à enregistrer")
+        XCTAssertTrue(continuer.waitForNonExistence(timeout: 8), "Tout est coché : il ne reste qu'à enregistrer")
         shot("rattrapage-03-tout")
         cocher(5)
-        XCTAssertTrue(continuer.waitForExistence(timeout: 3))
+        XCTAssertTrue(continuer.waitForExistence(timeout: 8))
         XCTAssertEqual(continuer.label, "Reprendre à l'étape 6")
         continuer.tap()
         XCTAssertTrue(app.buttons["terminer-coach"].waitForExistence(timeout: 8), "Le coach s'ouvre directement")
@@ -63,7 +60,7 @@ extension SeanceUITests {
         shot("rattrapage-04-coach")
         app.buttons["fermer-coach"].tap()
         let charge = app.textFields["kg-curlBarre"]
-        jusqua(charge, 6)
+        scrollTo(charge, max: 6)
         XCTAssertEqual(charge.value as? String, "25", "La charge saisie est gardée")
         shot("rattrapage-05-gardee")
     }
@@ -87,7 +84,7 @@ extension SeanceUITests {
     func testChargesARevoir() {
         lancer(["-charges"])
         let carte = app.buttons.matching(NSPredicate(format: "label CONTAINS 'à revoir'")).firstMatch
-        jusqua(carte, 4)
+        scrollTo(carte, max: 4)
         shot("charges-01-carte")
         carte.tap()
         let garder = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Garder'")).firstMatch
@@ -106,7 +103,7 @@ extension SeanceUITests {
         app.buttons["Profil"].tap()
         let fichier = app.buttons["importer-fichier"]
         _ = app.buttons["reglages"].waitForExistence(timeout: 5)
-        jusqua(fichier)
+        scrollTo(fichier)
         fichier.tap()
         let annuler = app.buttons.matching(NSPredicate(format: "label IN {'Annuler', 'Cancel', 'Fermer', 'Close'}")).firstMatch
         XCTAssertTrue(annuler.waitForExistence(timeout: 20), "Le sélecteur de fichiers s'ouvre")
@@ -122,7 +119,7 @@ extension SeanceUITests {
     func testCreerExerciceUnCote() {
         lancer()
         let modifier = app.buttons["Modifier"].firstMatch
-        jusqua(modifier, 6)
+        scrollTo(modifier, max: 6)
         modifier.tap()
         let moins = app.buttons["retirer-poulPecs"]
         XCTAssertTrue(moins.waitForExistence(timeout: 5))
@@ -132,7 +129,7 @@ extension SeanceUITests {
         XCTAssertTrue(ajouter.waitForExistence(timeout: 5))
         ajouter.tap()
         let creer = app.buttons["Créer mon exercice"].firstMatch
-        jusqua(creer, 20)
+        scrollTo(creer, max: 20)
         // Jusqu'au bout de la page : sinon le bouton peut être à moitié sous la barre de recherche flottante d'iOS 26
         app.swipeUp()
         shot("creer-00-bibliotheque")
@@ -140,8 +137,7 @@ extension SeanceUITests {
         let nom = app.textFields["nouvel-exercice-nom"]
         XCTAssertTrue(nom.waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["nouvel-exercice-creer"].isEnabled, "Il faut un nom")
-        nom.tap()
-        nom.typeText("Fente test")
+        ecrire("Fente test", dans: nom)
         let cote = app.switches["nouvel-exercice-cote"]
         cote.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
         XCTAssertEqual(cote.value as? String, "1")

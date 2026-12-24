@@ -1,21 +1,12 @@
 import XCTest
 
 /// Feuille de la flamme dans ses trois états (allumée, en danger, glacée) : badge touché, titre, échéance, frise et règles vérifiés
-final class FlammeTests: XCTestCase {
-    private var app: XCUIApplication!
-
+final class FlammeTests: RobotTestCase {
     private func lancer(_ cas: String) {
         continueAfterFailure = true
         app = XCUIApplication()
         app.launchArguments = ["-uitest", cas, "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
         app.launch()
-    }
-
-    private func shot(_ name: String) {
-        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        a.name = name
-        a.lifetime = .keepAlways
-        add(a)
     }
 
     /// Ouvre la feuille par le badge et vérifie le titre, l'échéance et la frise
