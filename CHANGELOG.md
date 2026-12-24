@@ -3,6 +3,11 @@
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec son empreinte SHA-256.
 
+
+## À venir
+- Réglages : le titre « Échauffement et séance » n'est plus coupé en français.
+- Technique, sans effet visible : un fichier par sujet, écrans comparés à leur image en français et en anglais, test global réduit de 51 à 18 parcours du robot (les 33 autres la nuit après une version).
+
 ## [2.14.0] – 2026-12-23
 ### Nouveautés
 - 3/7 en « Auto » : la voix compte à rebours au début de chaque répétition (« 3, 2, dernière »), et l'écran dit la même chose (« Encore 2 », « Dernière ! »).

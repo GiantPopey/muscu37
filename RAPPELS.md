@@ -65,6 +65,13 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 - Abandonné le 20/12 : roue dentée des réglages en haut du profil (ne plus la proposer).
 - [x] Nouveaux rangs dans l'esprit JoJo (bébé → M. Olympia, poses de compétition, trophée aux 3 derniers) : 10 personnages + animation de pose au toucher (rangs 4 à 10), intégrés le 15/12, à vérifier sur l'iPhone après le prochain build.
 
+## Prochaine version (idées de Yen du 24/12 ; il en partagera d'autres : attendre la liste complète, puis « grill me » et maquettes)
+- [ ] Bouton « Glaçon · 300 XP » : reflet qui le traverse, comme un miroir de dessin animé, et du volume (comme les icônes d'iPhone).
+- [ ] Achat du glaçon : confirmation avant d'enregistrer (elle existe déjà en 2.14 : vérifier avec Yen s'il la voit).
+- [ ] Page de la flamme : ne plus écrire la couleur (« flamme orange »), l'animation la montre déjà. À la place de « couleur suivante dans … jours », une phrase motivante avec la date (« Continue jusqu'au … pour découvrir une nouvelle flamme ! »).
+- [ ] Calendrier des 28 jours : montrer la date du jour et la semaine en cours.
+- [ ] Taille de la flamme : rendre visible qu'elle a grandi ou rapetissé (aujourd'hui, 3 tailles, une par semaine) ; mouvement plus marqué.
+
 ## À rappeler à Yen à chaque livraison, tant que ce n'est pas réglé (décidé le 20/12)
 - [ ] Bandeau « Nouveau record ! » (et sa notification) : pas encore vu fonctionner sur l'iPhone.
 - [ ] **2.14, à vérifier sur l'iPhone (demandé par Yen le 24/12)** : (1) « Fin » › « Abandonner l'étape » : « Oui » = « En partie », reprise à la première série non faite ; « Non » = repart de zéro, les autres étapes ne bougent pas. (2) Abandonner la séance puis « Restaurer » (24 h) : étapes, charges et séries reviennent. (3) Fentes : voix gauche puis droite, 2 s pour changer en « Auto », repos après les deux jambes de 15, 20, 25 puis 30 s. (4) Santé après une restauration : une seule séance, coupure de plus de 30 min non comptée.
