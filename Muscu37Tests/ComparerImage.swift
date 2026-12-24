@@ -166,7 +166,9 @@ extension XCTestCase {
     /// Compare l'écran à `References/nom.png`. En échec, l'image obtenue (et l'écart) est jointe au rapport :
     /// la regarder, puis la copier dans Muscu37Tests/References/ si le changement est voulu.
     @MainActor
-    func verifier(_ e: Ecran, _ nom: String, masques: [CGRect] = [], file: StaticString = #filePath, line: UInt = #line) {
+    func verifier(_ e: Ecran, _ ecran: String, masques: [CGRect] = [], file: StaticString = #filePath, line: UInt = #line) {
+        // Une image par langue : le français est souvent plus long que l'anglais (« retour.png », « retour-fr.png »)
+        let langue = Bundle.main.preferredLocalizations.first ?? "en", nom = langue == "en" ? ecran : "\(ecran)-\(langue)"
         let obtenue = e.image(masques: masques)
         guard let r = Bundle(for: type(of: self)).path(forResource: nom, ofType: "png").flatMap(UIImage.init(contentsOfFile:)) else {
             joindre(obtenue, nom)

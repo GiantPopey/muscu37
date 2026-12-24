@@ -10,11 +10,13 @@ final class BoutonsTests: XCTestCase {
     private let u = UserDefaults.standard
     private var garde = DataFile()
     private var reglages: [String: Any?] = [:]
+    private var tempo: [String: [Double]] = [:]
     private var ecrans: [Ecran] = []
 
     override func setUp() async throws {
         garde = s.data
-        for k in ["memoVisible", "auto37"] { reglages.updateValue(u.object(forKey: k), forKey: k); u.removeObject(forKey: k) }
+        for k in ["memoVisible", "auto37", "tempoAdj"] { reglages.updateValue(u.object(forKey: k), forKey: k); u.removeObject(forKey: k) }
+        tempo = Tempo.echantillons()
         s.data = DataFile()
         s.applyProgram()
     }
@@ -27,6 +29,7 @@ final class BoutonsTests: XCTestCase {
         s.data = garde
         s.applyProgram()
         s.save()
+        Tempo.remplacer(tempo)
     }
     private func ecran(_ v: some View, hauteur: CGFloat = 852) throws -> Ecran {
         let x = try Ecran(v, hauteur: hauteur)
@@ -74,9 +77,13 @@ final class BoutonsTests: XCTestCase {
         nom.becomeFirstResponder()
         nom.insertText("Fente test")
         x.attendre(0.3)
+        XCTAssertNotNil(x.element("nouvel-exercice-nom"))
+        x.toucher("nouvel-exercice-cote")
         x.toucher("nouvel-exercice-creer")
         x.jusqua("exercice créé") { cree != nil }
-        XCTAssertEqual(P.name(try XCTUnwrap(cree)), "Fente test")
+        let id = try XCTUnwrap(cree)
+        XCTAssertEqual(P.name(id), "Fente test")
+        XCTAssertTrue(P.unCote(id), "Un côté à la fois")
     }
 
     /// Coach : la fiche d'une série mène à cette série ou la recommence ; le rond « 5 » mène à la série de 5
@@ -107,5 +114,31 @@ final class BoutonsTests: XCTestCase {
         let avant = b.date
         x.toucher("cal-suiv")
         XCTAssertGreaterThan(b.date, avant)
+    }
+
+    /// Tempo : remis à zéro depuis « Résultat », liste par exercice, et « + » du réglage
+    func testTempo() throws {
+        Tempo.remplacer(["poulPecs": [3.4], "legExt": [3.9]])
+        var x = try ecran(ResultSheet(target: ResultTarget(day: "lun", week: "A", block: 1, ex: "poulPecs")))
+        x.toucher("resultat-tempo")
+        x.choisir(L("Réinitialiser"))
+        x.jusqua("tempo remis à zéro") { !Tempo.connu("poulPecs") }
+        x.fermer()
+        x = try ecran(NavigationStack { SessionSettingsView() })
+        XCTAssertNotNil(x.element("reglage-tempo"))
+        func pas(_ v: UIView) -> [UIStepper] { [v as? UIStepper].compactMap { $0 } + v.subviews.flatMap(pas) }
+        let plus = try XCTUnwrap(pas(x.fenetre).last, "bouton « + » du tempo")
+        plus.value += plus.stepValue
+        plus.sendActions(for: .valueChanged)
+        x.jusqua("le réglage décale le tempo") { Tempo.ajuste == 0.5 }
+        x.toucher("tempo-exercice")
+        x.jusqua("liste des exercices mesurés") { x.element("tempo-legExt") != nil }
+    }
+
+    /// Aujourd'hui : la ligne des muscles ouvre leur planche
+    func testMusclesDuJour() throws {
+        let x = try ecran(TodayView())
+        x.toucher("muscles-du-jour")
+        x.jusqua("la planche s'ouvre") { x.fenetre.rootViewController?.presentedViewController != nil }
     }
 }

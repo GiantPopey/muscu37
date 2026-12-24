@@ -36,13 +36,21 @@ Moins de robot (validées le 2026-12-24)
 16. Pendant le codage, table « fichier modifié → tests à lancer » : `python3 scripts/outils/tests_a_lancer.py` donne la liste pour `inputs[seuls]`. Un fichier = un sujet. Le test global reste complet au « Build ».
 17. Un test signalé « instable » deux fois est réparé ou remplacé avant la version suivante.
 18. Lots de 10 points au plus.
-19. Plafond de 400 lignes par fichier (appli et tests ; envoi bloqué au-delà), alerte à 350. Dès l'alerte ou le plafond, un relecteur propose le découpage : `python3 scripts/outils/decouper.py Fichier.swift`, puis relecture par sujet (jamais une coupe au hasard).
+19. Taille des fichiers (appli et tests) : signalé à 350 lignes ; à 400, un relecteur propose le découpage (`python3 scripts/outils/decouper.py Fichier.swift`, consignes affichées, à suivre) ; envoi bloqué à 450.
 
 Plusieurs agents (validées le 2026-12-24)
 20. Lots indépendants seulement (fichiers différents), 3 agents au plus. Claude principal = chef d'orchestre : il répartit, relit, assemble, tranche ; un choix qui change l'appli va à Yen.
 21. Chaque agent a sa copie du projet, sa branche `tmp/<lot>` et son propre Mac ; il lance ses tests quand il veut. Personne n'arrête ni n'attend le test d'un autre (un groupe par demande, rapports préfixés `<lot>--` dans la release « tests »). GitHub gratuit : 5 Mac en même temps au plus.
 22. Après l'assemblage, un test commun, puis le second Claude (règle 13). Donner à Yen les tokens de chaque agent et le temps gagné.
 23. Une demande ciblée qui ne lance aucun test échoue (écrire `Muscu37Tests/Classe`). Une image différente parce que GitHub a changé d'iPhone ou d'iOS : « IMAGE À REVOIR », non bloquant, références à refaire avec l'image jointe au rapport.
+24. Une image par langue dès qu'une traduction est plus longue que l'anglais (contrôlé) : la classe ImagesTests est relancée dans cette langue.
+
+Leçons du 24/12 (chacune a son contrôle)
+- Base donnée aux agents sans l'avoir compilée : 4 imports perdus, 3 agents bloqués. Do instead: compilation verte sur un Mac AVANT de lancer des agents sur une base ; consignes dans `decouper.py`.
+- Contrôle « tests » vert sans test complet (étape seule, demande vide). Do instead: à chaque changement de la chaîne, écrire la liste des façons d'être vert (Mac annulé, étape seule, demande vide ou mal écrite, contenu déjà testé, documents seuls) et vérifier chacune ; le second Claude la refait.
+- Parcours retiré du test global avec des boutons que plus rien ne touchait. Do instead: `tests_a_lancer.py --verifier` refuse un bouton orphelin ; l'ajouter à BoutonsTests.
+- Rapports GitHub accumulés sans limite. Do instead: tout ce que la chaîne enregistre a une durée de vie écrite dès le départ (3 jours pour les rapports de lots).
+
 Ordre : réduire le robot d'abord, puis 1 ou 2 Mac (au lieu de 4). Adhésion Apple à 99 $ : en reparler après 3 versions.
 
 Leçons des 11 lancements rouges de la 2.14 (6 = robot imprécis, 3 = vrai défaut de la mini-barre, 1 compilation, 1 langue)

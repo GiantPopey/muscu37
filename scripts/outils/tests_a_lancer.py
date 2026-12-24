@@ -4,7 +4,7 @@ Usage : python3 scripts/outils/tests_a_lancer.py [référence git]  (par défaut
         python3 scripts/outils/tests_a_lancer.py --verifier      → tout fichier a sa ligne, tout test nommé existe
 Les tests de logique passent toujours tous (24 s). Le test global du « Build » reste complet."""
 import glob, os, re, subprocess, sys
-ALERTE, PLAFOND = 350, 400  # lignes par fichier : le relecteur propose un découpage, puis l'envoi est bloqué
+ALERTE, RELECTURE, PLAFOND = 350, 400, 450  # lignes par fichier : signalé, puis découpage à proposer, puis envoi bloqué
 TABLE = {  # noms de fichiers : parcours
     "TodayView TodaySeance LancementCoach StoreFile Rattrapage": "SeanceUITests/testAbandonnerPuisRestaurer SeanceUITests/testSeanceEnregistreeResteAffichee SeanceUITests/testAutreSeanceEnCours",
     "CatchUpSheet": "SeanceUITests/testSeanceContinueeSansLAppli SeanceUITests/testReprendreSansRienCocher",
@@ -43,7 +43,26 @@ if "--verifier" in sys.argv:
     taille = {f: sum(1 for _ in open(f)) for f in glob.glob("Muscu37*/*.swift") if nom(f) != "AnimData"}  # dessins écrits par un script
     err += [f"{f} : {n} lignes, plafond {PLAFOND} dépassé. Proposition : python3 scripts/outils/decouper.py {f}" for f, n in taille.items() if n > PLAFOND]
     for f, n in taille.items():
-        if ALERTE < n <= PLAFOND: print(f"À découper bientôt : {f} ({n} lignes, plafond {PLAFOND})", file=sys.stderr)
+        if RELECTURE < n <= PLAFOND: print(f"À DÉCOUPER : {f} ({n} lignes, envoi bloqué à {PLAFOND}) → python3 scripts/outils/decouper.py {f}", file=sys.stderr)
+        elif ALERTE < n <= RELECTURE: print(f"Bientôt trop long : {f} ({n} lignes)", file=sys.stderr)
+    # Langue dont des textes sont plus longs que l'anglais : ses images sont testées aussi (les clés sont en français)
+    paires = re.findall(r'^"((?:[^"\\]|\\.)*)"\s*=\s*"((?:[^"\\]|\\.)*)";', open("Muscu37/en.lproj/Localizable.strings").read(), re.M)
+    en, ci = dict(paires), open(".github/workflows/livraison.yml").read()
+    for d in glob.glob("Muscu37/*.lproj"):
+        l = os.path.basename(d)[:-6]
+        if l == "en": continue
+        f = f"{d}/Localizable.strings"
+        textes = {k: k for k in en} if l == "fr" else dict(re.findall(r'^"((?:[^"\\]|\\.)*)"\s*=\s*"((?:[^"\\]|\\.)*)";', open(f).read(), re.M)) if os.path.exists(f) else {}
+        if any(len(v) > len(en.get(k, v)) for k, v in textes.items()) and not re.search(rf'LANGUES="[^"]*\b{l}\b', ci):
+            err.append(f"langue « {l} » plus longue que l'anglais : l'ajouter à LANGUES (livraison.yml) avec ses images de référence")
+    # Un parcours passé à la nuit ne doit emporter aucun bouton : chaque identifiant qu'il touche est touché par un test d'avant publication
+    TEXTES = {"chrono", "conseils-echauffement", "serie-detail"}  # rien à toucher : vus dans les images
+    ids = set(re.findall(r'accessibilityIdentifier\("([a-z0-9-]+)"\)', "\n".join(open(f).read() for f in glob.glob("Muscu37/*.swift")))) - TEXTES
+    nuit = {t.split("/")[-1] for t in re.findall(r"^Muscu37UITests/(\S+)", open("scripts/outils/robot_nuit.txt").read(), re.M)}
+    corps = {m[1]: m[2] for m in re.finditer(r"func (test\w+)\(.*?\{\n(.*?)\n    \}", src, re.S)}
+    avant = "\n".join([c for n, c in corps.items() if n not in nuit] + [open(f).read() for f in glob.glob("Muscu37Tests/*.swift")])
+    for i in sorted(ids):
+        if any(f'"{i}"' in corps.get(n, "") for n in nuit) and f'"{i}"' not in avant: err.append(f"« {i} » n'est plus touché avant publication : l'ajouter à BoutonsTests")
     print("\n".join(err) or "Table complète"); sys.exit(bool(err))
 ref = next((a for a in sys.argv[1:] if a[0] != "-"), "origin/main")
 modifies = subprocess.run(["git", "diff", "--name-only", ref, "--", "Muscu37", "Muscu37UITests"], capture_output=True, text=True, check=True).stdout.split()

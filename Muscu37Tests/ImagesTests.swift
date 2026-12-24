@@ -2,7 +2,7 @@ import SwiftUI
 import XCTest
 @testable import Muscu37
 
-/// Écrans affichés seuls, comparés à leur image validée (`References/`, faites en anglais comme le Mac de test).
+/// Écrans affichés seuls, comparés à leur image validée (`References/`, une par langue : la CI relance cette classe en français).
 /// Chaque test garde aussi la vérification d'effet du parcours du robot qu'il remplace.
 @MainActor
 final class ImagesTests: XCTestCase {
@@ -20,7 +20,6 @@ final class ImagesTests: XCTestCase {
 
     override func setUp() async throws {
         continueAfterFailure = true
-        XCTAssertEqual(Bundle.main.preferredLocalizations.first, "en", "Images de référence faites en anglais")
         garde = s.data
         for k in ["auto37", "tempoAdj", "tempo37", "warmup", "memoVisible"] { reglages.updateValue(u.object(forKey: k), forKey: k); u.removeObject(forKey: k) }
         for f in [s.photoURL, s.photoOriginalURL] { photos.updateValue(try? Data(contentsOf: f), forKey: f) }
@@ -338,6 +337,7 @@ final class ImagesTests: XCTestCase {
 
     /// Accents français ou petits mots qui n'existent pas en anglais, sur chaque écran entier (fenêtre haute : rien à faire défiler)
     func testAucunTexteFrancaisEnAnglais() throws {
+        try XCTSkipUnless(Bundle.main.preferredLocalizations.first == "en")
         let francais = try NSRegularExpression(
             pattern: "[éèêàâùûôîïçœ]|\\b(le|les|des|du|une|et|pour|avec|sans|séance|série|repos|semaine|jour|aujourd|fait|étape|toucher|réglages|rangs|progrès|profil|annuler|terminer|enregistrer|passer|ajouter|supprimer|modifier)\\b",
             options: [.caseInsensitive])

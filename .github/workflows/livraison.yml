@@ -196,7 +196,15 @@ jobs:
           [ -n "$SEULS" ] && SEL=$(for t in $SEULS; do case "$t" in (Muscu37Tests/*) printf -- "-only-testing:%s " "$t";; esac; done)
           xcodebuild test-without-building -project Muscu37.xcodeproj -scheme Muscu37 -destination "id=$UDID" \
             -derivedDataPath dd -resultBundlePath result-logique.xcresult $SEL > logique.log 2>&1
-          S=$?; cat logique.log >> test.log
+          S=$?
+          # Images des écrans dans les autres langues, où les textes sont souvent plus longs (LANGUES contrôlé par tests_a_lancer.py)
+          LANGUES="fr"
+          case "$SEULS" in (""|*Muscu37Tests/ImagesTests*) for l in $LANGUES; do
+            xcodebuild test-without-building -project Muscu37.xcodeproj -scheme Muscu37 -destination "id=$UDID" -testLanguage "$l" -testRegion "$(printf %s "$l" | tr a-z A-Z)" \
+              -derivedDataPath dd -resultBundlePath "result-$l.xcresult" -only-testing:Muscu37Tests/ImagesTests > langue.log 2>&1 || S=1
+            sed "s/\[Muscu37Tests.ImagesTests /[Muscu37Tests.ImagesTests-$l /" langue.log >> logique.log
+          done;; esac
+          cat logique.log >> test.log
           grep -E "Test Case .*(passed|failed)|error:|\*\* TEST|^IMAGE À REVOIR" logique.log > logique.txt
           tail -40 logique.txt; exit $S
       - name: "Étape 2 · Parcours (robot sur iPhone simulé)"
@@ -263,7 +271,7 @@ jobs:
         continue-on-error: true
         run: |
           mkdir -p out
-          for r in result-logique result perf; do [ -d "$r.xcresult" ] && xcrun xcresulttool export attachments --path "$r.xcresult" --output-path "out/$r" || true; done
+          for r in *.xcresult; do r=${r%.xcresult}; [ -d "$r.xcresult" ] && xcrun xcresulttool export attachments --path "$r.xcresult" --output-path "out/$r" || true; done
           # Captures renommées comme dans les tests (« velo-01-aujourdhui.png ») au lieu d'identifiants illisibles
           python3 scripts/outils/nommer_captures.py out || true
           # Une release n'accepte que des fichiers : on aplatit les dossiers d'export (préfixe = étape)

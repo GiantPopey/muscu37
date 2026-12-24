@@ -64,6 +64,15 @@ def couper(src,dest,membres={},titres={},suppr=False):
         write(d,h,bl)
 
 
+CONSIGNES = '''
+À lire avant de couper (leçon du 24/12 : une ligne d'import perdue dans 4 fichiers, trois agents bloqués)
+  1. Couper par sujet, jamais au nombre de lignes.
+  2. Chaque nouveau fichier garde TOUS les imports du fichier d'origine, `@testable import` compris.
+  3. python3 scripts/outils/verifier_deplacement.py  → aucune ligne perdue ni ajoutée
+  4. python3 scripts/outils/tests_a_lancer.py --verifier  → table, imports, boutons
+  5. Faire compiler sur un Mac AVANT de donner cette base à un autre agent.'''
+
+
 def proposer(chemin, cible=250):
     global R
     R, f = os.path.dirname(chemin) + '/', os.path.basename(chemin)[:-6]
@@ -88,3 +97,4 @@ def proposer(chemin, cible=250):
 
 if __name__ == '__main__':
     for c in sys.argv[1:]: proposer(c)
+    print(CONSIGNES)
