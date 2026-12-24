@@ -2,7 +2,6 @@ import XCTest
 @testable import Muscu37
 import HealthKit
 import UIKit
-@testable import Muscu37
 
 final class AdviceTests: XCTestCase {
     private func e(_ kg: Double, _ res: String, _ feel: Int?) -> Entry {

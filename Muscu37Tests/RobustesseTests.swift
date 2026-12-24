@@ -2,7 +2,6 @@ import XCTest
 @testable import Muscu37
 import HealthKit
 import UIKit
-@testable import Muscu37
 
 /// Fuzzing : tout ce qu'un utilisateur peut coller ou taper, volontairement ou non.
 /// Graine fixe (reproductible), 400 essais : quelques secondes seulement.
