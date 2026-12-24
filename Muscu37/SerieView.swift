@@ -63,7 +63,7 @@ struct SerieFrise: View {
         let s = store.serie
         let cal = Series.calendrier
         // Index d'aujourd'hui dans la frise (elle finit dimanche)
-        let auj = 21 + (cal.component(.weekday, from: Date()) + 5) % 7
+        let auj = 21 + (cal.component(.weekday, from: store.maintenant()) + 5) % 7
         let sym = Calendar.current.veryShortStandaloneWeekdaySymbols
         let noms = Array(sym[1...]) + [sym[0]]
         VStack(spacing: 6) {
@@ -270,7 +270,7 @@ struct SerieCard: View {
         case .glace:
             return (String(localized: "Après \(e.formatted(.dateTime.weekday(.wide))), sans séance, ta flamme s'éteint (un seul glaçon par arrêt)."), true)
         case .normale, .halo:
-            let demain = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: Date())) ?? Date()
+            let demain = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: store.maintenant())) ?? Date()
             let rouge = s.sansFilet && e <= demain
             return (s.manque >= 2 ? String(localized: "Garde ta flamme : 2 séances d'ici \(jour(e))")
                                   : String(localized: "Garde ta flamme : une séance d'ici \(jour(e))"), rouge)

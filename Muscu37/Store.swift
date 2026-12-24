@@ -13,6 +13,9 @@ final class Store {
     /// Photo d'origine (pour recadrer plus tard)
     var photoOriginalURL: URL { dir.appendingPathComponent("profil-origine.jpg") }
 
+    /// Date du jour de la flamme (figée par les tests par image)
+    @ObservationIgnored var maintenant: () -> Date = { Date() }
+
     static var isUITest: Bool { ProcessInfo.processInfo.arguments.contains("-uitest") }
 
     init() {
@@ -203,7 +206,7 @@ final class Store {
         return p
     }
 
-    var serie: Serie { Series.compute(data.logs, absences: data.absences, achats: data.achatsGlacons, decharges: data.decharges) }
+    var serie: Serie { Series.compute(data.logs, absences: data.absences, achats: data.achatsGlacons, decharges: data.decharges, now: maintenant()) }
 
     /// Achat d'un glaçon : jamais plus de 2 en réserve, et jamais au prix d'un rang (le niveau peut baisser)
     func peutAcheterGlacon(_ p: Progression? = nil, _ s: Serie? = nil) -> Bool {
