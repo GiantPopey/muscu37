@@ -58,13 +58,12 @@ final class Ecran {
             var enfants = (o.accessibilityElements ?? []).compactMap { $0 as? NSObject }
             let n = o.accessibilityElementCount()
             if enfants.isEmpty, n != NSNotFound, n > 0 { enfants = (0..<n).compactMap { o.accessibilityElement(at: $0) as? NSObject } }
-            enfants.forEach(visiter)
-            (o as? UIView)?.subviews.forEach(visiter)
+            for x in enfants + ((o as? UIView)?.subviews ?? []) { visiter(x) }
         }
         visiter(fenetre)
         return trouves
     }
-    var textes: [String] { elements.flatMap { [$0.accessibilityLabel, $0.accessibilityValue] }.compactMap { $0 }.filter { !$0.isEmpty } }
+    var textes: [String] { elements.flatMap { [$0.accessibilityLabel ?? "", $0.accessibilityValue ?? ""] }.filter { !$0.isEmpty } }
 
     func element(_ id: String) -> NSObject? {
         elements.first { $0.responds(to: NSSelectorFromString("accessibilityIdentifier")) && $0.value(forKey: "accessibilityIdentifier") as? String == id }
@@ -156,7 +155,7 @@ enum Pixels {
     static func image(carte: [UInt8], largeur: Int) -> UIImage? {
         guard largeur > 0, let d = CGDataProvider(data: Data(carte) as CFData) else { return nil }
         return CGImage(width: largeur, height: carte.count / largeur, bitsPerComponent: 8, bitsPerPixel: 8, bytesPerRow: largeur,
-                       space: CGColorSpaceCreateDeviceGray(), bitmapInfo: [], provider: d, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
+                       space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGBitmapInfo(rawValue: 0), provider: d, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
             .map { UIImage(cgImage: $0) }
     }
 }

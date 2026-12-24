@@ -7,7 +7,7 @@ import XCTest
 @MainActor
 final class ImagesTests: XCTestCase {
     private var s: Store { Store.shared }
-    private let e = CoachEngine.shared
+    private var e: CoachEngine { CoachEngine.shared }
     private let u = UserDefaults.standard
     private var garde = DataFile()
     private var reglages: [String: Any?] = [:]

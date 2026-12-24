@@ -1,4 +1,5 @@
 import XCTest
+@testable import Muscu37
 import HealthKit
 import UIKit
 
