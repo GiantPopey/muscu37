@@ -35,7 +35,7 @@ on:
       etape:
         description: "Tests à lancer (pour relancer seulement une étape en échec)"
         type: choice
-        options: [toutes, logique, parcours, fluidite, codeql]
+        options: [toutes, logique, parcours, fluidite, codeql, analyses]
         default: toutes
       seuls:
         description: "Seulement ces tests, séparés par des espaces (ex. Muscu37UITests/EditionTests/testTempoDUnExercice). Ne publie rien et ne compte pas comme le contrôle « tests » de la fusion."
@@ -134,7 +134,7 @@ jobs:
     permissions:
       contents: write   # rapports dans la release « tests »
     needs: [version, deja-teste]
-    if: needs.deja-teste.outputs.reutiliser != 'true' && inputs.etape != 'codeql'
+    if: needs.deja-teste.outputs.reutiliser != 'true' && inputs.etape != 'codeql' && inputs.etape != 'analyses'
     runs-on: macos-15
     timeout-minutes: 75
     steps:
@@ -320,6 +320,7 @@ jobs:
           echo "Mac : $M · CodeQL : $C · contenu déjà testé : $R"
           # Demande ciblée ou d'une seule étape : seulement ce qui a été demandé
           if [ "${{ inputs.etape }}" = codeql ]; then [ "$C" = success ]; exit; fi
+          if [ "${{ inputs.etape }}" = analyses ]; then exit 0; fi
           if [ -n "${{ inputs.seuls != '' && 'x' || '' }}" ] || { [ -n "${{ inputs.etape }}" ] && [ "${{ inputs.etape }}" != toutes ]; }; then [ "$M" = success ]; exit; fi
           for r in "$M" "$C"; do [ "$r" = success ] || { [ "$r" = skipped ] && [ "$R" = true ]; } || exit 1; done
 
@@ -377,7 +378,8 @@ jobs:
     permissions:
       contents: read
     needs: [version, candidat]
-    if: always() && (needs.candidat.result == 'success' || github.event_name == 'schedule')
+    # « analyses » : Snyk, Sonar, MobSF et SBOM seuls, sur la version en production, pour vérifier les clés sans Mac
+    if: always() && (needs.candidat.result == 'success' || github.event_name == 'schedule' || inputs.etape == 'analyses')
     runs-on: ubuntu-latest
     outputs:
       source: ${{ steps.s.outputs.source }}
