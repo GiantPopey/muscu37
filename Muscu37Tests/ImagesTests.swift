@@ -14,14 +14,14 @@ final class ImagesTests: XCTestCase {
     private var photos: [URL: Data?] = [:]
     private var ecrans: [Ecran] = []
     /// Jeudi 10 décembre 2026, midi : « aujourd'hui » pour la flamme
-    private let jeudi = Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 10, hour: 12))!
+    let jeudi = Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 10, hour: 12))!
     /// Ligne « jeudi 10 déc. · Semaine A » de l'en-tête : elle change chaque jour
-    private let dateEnTete = CGRect(x: 14, y: 60, width: 250, height: 24)
+    private let dateEnTete = CGRect(x: 14, y: 60, width: 290, height: 24)
 
     override func setUp() async throws {
         continueAfterFailure = true
         garde = s.data
-        for k in ["auto37", "tempoAdj", "tempo37", "warmup", "memoVisible"] { reglages.updateValue(u.object(forKey: k), forKey: k); u.removeObject(forKey: k) }
+        for k in ["auto37", "tempoAdj", "tempo37", "warmup", "memoVisible", "accueilPleinEcran", "reposVu"] { reglages.updateValue(u.object(forKey: k), forKey: k); u.removeObject(forKey: k) }
         for f in [s.photoURL, s.photoOriginalURL] { photos.updateValue(try? Data(contentsOf: f), forKey: f) }
         s.data = DataFile()
         s.data.profile.name = "Yen"
@@ -50,7 +50,7 @@ final class ImagesTests: XCTestCase {
     }
 
     /// Séances parfaites, n jours avant `jour` pour chaque n gardé (mêmes données que le robot, date choisie)
-    private func seances(_ jour: Date, avant ns: [Int]) -> [LogItem] {
+    func seances(_ jour: Date, avant ns: [Int]) -> [LogItem] {
         let toutes = Store.seancesDeTest(jours: 30)
         return ns.sorted(by: >).map { n in
             var l = toutes[30 - n]
@@ -198,14 +198,7 @@ final class ImagesTests: XCTestCase {
 
     // MARK: Aujourd'hui (testLigneDerniereSeance, SeanceFeuillesTests)
 
-    /// « Dernière : … » sous la carte, et le toucher ouvre cette séance
-    func testDerniereSeance() throws {
-        s.data.logs = seances(Date(), avant: [2])
-        let x = try ecran(TodayView())
-        verifier(x, "aujourdhui-derniere", masques: [dateEnTete])
-        XCTAssertTrue(texte(x, "derniere-seance").hasPrefix(L("Dernière : ")), texte(x, "derniere-seance"))
-        x.toucher("derniere-seance")
-        x.jusqua("la séance s'ouvre") { x.element("enregistrer-seance") != nil }
+    func testSeancePassee() throws {
         verifier(try ecran(LogEditor(log: seances(jeudi, avant: [2])[0])), "seance-passee")
     }
 
@@ -214,11 +207,11 @@ final class ImagesTests: XCTestCase {
         s.data.logs = [LogItem(id: "test-charges", date: D.string(Date().addingTimeInterval(-2 * 86_400)), day: "sam", week: "B",
                                entries: b.ex.map { Entry(ex: $0, fmt: f, kg: 40, ok: true, step: 0, res: "ok", feel: 0) })]
         XCTAssertEqual(s.advices(day: P.day("lun"), week: "A").count, 2)
-        let x = try ecran(TodayView(), hauteur: 680), carte = String(localized: "\(2) charge\("s") à revoir")
+        let x = try ecran(TodayView(), hauteur: 680), carte = String(localized: "\(2) charges à revoir")
         verifier(x, "charges-carte", masques: [dateEnTete])
         verifier(try ecran(AdviceSheet(dayId: "lun", week: "A")), "charges-fiche")
-        let bouton = try XCTUnwrap(x.textes.first { $0.contains(carte) })
-        x.toucher(bouton)
+        XCTAssertTrue(x.contient(carte))
+        x.toucher("charges-a-revoir")
         x.toucher(String(localized: "Garder \(nf(40))"))
         x.jusqua("la charge est gardée") { x.contient(L("Charge gardée")) }
         XCTAssertTrue(s.draft("lun", "A").kg.isEmpty, "rien ne change sans accord")

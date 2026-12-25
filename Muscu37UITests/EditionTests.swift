@@ -11,6 +11,7 @@ final class EditionTests: RobotTestCase {
 
     /// Glisser la rangée vers la gauche depuis le nom de l'exercice (à droite du rond « résultat »)
     private func ouvrirLigne(_ x: String) {
+        if !app.buttons["fermer-etape"].exists { ouvrirEtape(1) }
         let rond = app.buttons["resultat-\(x)"]
         XCTAssertTrue(rond.waitForExistence(timeout: 8))
         scrollTo(rond)
@@ -141,7 +142,6 @@ final class EditionTests: RobotTestCase {
         ouvrirLigne("poulPecs")
         XCTAssertTrue(app.buttons["glisser-retirer"].firstMatch.waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["glisser-tempo"].firstMatch.exists, "Tempo remis à zéro : plus de bouton « Tempo »")
-        app.swipeDown()
 
         let rond = app.buttons["resultat-curlBarre"]
         scrollTo(rond)
@@ -152,7 +152,8 @@ final class EditionTests: RobotTestCase {
         lien.tap()
         app.alerts.buttons["Réinitialiser"].tap()
         XCTAssertFalse(lien.waitForExistence(timeout: 2), "Remis à zéro : la ligne disparaît")
-        app.buttons["Fermer"].firstMatch.tap()
+        app.navigationBars.buttons["Fermer"].element(boundBy: app.navigationBars.buttons.matching(identifier: "Fermer").count - 1).tap()
+        fermerEtape()
 
         app.buttons["Profil"].tap()
         let reset = app.buttons["reinitialiser"]

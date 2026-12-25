@@ -20,10 +20,12 @@ final class VeloTests: RobotTestCase {
         XCTAssertFalse(texte("Indique la charge").exists, "le vélo ne demande pas de charge")
         XCTAssertFalse(texte("Force 4").exists, "Pas de badge « Force » sur une séance sans étape de force")
         XCTAssertFalse(texte("Calories et résistance").exists, "Pas de consigne de saisie sur la ligne du vélo")
+        // Chaque étape dit ses muscles principaux avant le coach
+        ouvrirEtape(0)
+        XCTAssertTrue(app.buttons["muscles-etape-0"].exists, "Ligne des muscles sous le titre de l'étape")
         XCTAssertTrue(texte("Cœur et poumons").exists, "Le vélo compte pour le cœur et les poumons")
         XCTAssertFalse(texte("Quadriceps").exists, "Plus de muscles des jambes pour le vélo")
-        // Chaque étape dit ses muscles principaux avant le coach
-        XCTAssertTrue(app.buttons["muscles-etape-0"].exists, "Ligne des muscles sous le titre de l'étape")
+        fermerEtape()
 
         // Le coach se lance directement sur l'échauffement, sans charge à renseigner
         demarrer.tap()
@@ -87,8 +89,8 @@ final class VeloTests: RobotTestCase {
         ecrire("250", dans: kcal)
         app.buttons["continuer-ressenti"].tap()
         sleep(2)
-        XCTAssertTrue(texte("100 % fait").waitForExistence(timeout: 8), "Le vélo validé compte dans le pourcentage")
-        XCTAssertTrue(app.staticTexts["Séance finie"].exists)
+        XCTAssertTrue(app.buttons["enregistrer-finie"].waitForExistence(timeout: 8), "Tout est fait : il ne reste qu'à enregistrer")
+        XCTAssertTrue(texte("1 sur 1").exists, "Le vélo validé compte")
         shot("velo-07-apres")
         app.buttons["enregistrer-finie"].tap()
         XCTAssertTrue(app.staticTexts["seance-enregistree"].waitForExistence(timeout: 6), "Tout est fait : enregistrée sans question")

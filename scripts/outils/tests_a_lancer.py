@@ -6,7 +6,8 @@ Les tests de logique passent toujours tous (24 s). Le test global du « Build »
 import glob, os, re, subprocess, sys
 ALERTE, RELECTURE, PLAFOND = 350, 400, 450  # lignes par fichier : signalé, puis découpage à proposer, puis envoi bloqué
 TABLE = {  # noms de fichiers : parcours
-    "TodayView TodaySeance LancementCoach StoreFile Rattrapage": "SeanceUITests/testAbandonnerPuisRestaurer SeanceUITests/testSeanceEnregistreeResteAffichee SeanceUITests/testAutreSeanceEnCours",
+    "TodayView TodaySeance AccueilCarte AccueilListe Avancement LancementCoach StoreFile Rattrapage": "SeanceUITests/testAbandonnerPuisRestaurer SeanceUITests/testSeanceEnregistreeResteAffichee SeanceUITests/testAutreSeanceEnCours",
+    "PleinEcran": "AccueilTests",
     "CatchUpSheet": "SeanceUITests/testSeanceContinueeSansLAppli SeanceUITests/testReprendreSansRienCocher",
     "ReturnSheet AdviceSheet StoreConseils": "SeanceUITests/testRetourApresUnePause SeanceUITests/testChargesARevoir",
     "CarteEtape ResultSheet Volume": "EditionTests/testRetirerAujourdhuiPuisRemettre EditionTests/testTempoDUnExercice",
@@ -26,7 +27,7 @@ TABLE = {  # noms de fichiers : parcours
     "ReglagesSauvegarde Sauvegarde StoreSauvegarde": "SauvegardeTests SeanceUITests/testImporter AuditBoutonsTests/testReinitialiserEtExporter",
     "Store Modeles ModelesFichier RootView Muscu37App Theme Localizable": "ParcoursTests SeanceUITests/testAbandonnerPuisRestaurer SauvegardeTests",
     # Couverts par la logique, ou pas testables dans le simulateur
-    "AnimData Anatomy MusclesViews ExerciseAnim Sound Sante Renouvellement": "",
+    "Repos AnimData Anatomy MusclesViews ExerciseAnim Sound Sante Renouvellement": "",
 }
 CARTE = {f: t.split() for fs, t in TABLE.items() for f in fs.split()}
 nom = lambda p: os.path.splitext(os.path.basename(p))[0]

@@ -41,8 +41,8 @@ final class ParcoursTests: RobotTestCase {
         XCTAssertTrue(app.buttons["reprendre"].waitForExistence(timeout: 6))
 
         // 3. Résultat d'un exercice : en partie, avec ressenti
+        ouvrirEtape(0)
         let rond = byId("resultat-")
-        scrollTo(rond, max: 4)
         XCTAssertTrue(rond.waitForExistence(timeout: 5))
         rond.tap()
         let partiel = app.buttons["option-part"]
@@ -53,6 +53,8 @@ final class ParcoursTests: RobotTestCase {
         if ressenti.exists { ressenti.tap() }
         shot("05-resultat")
         app.buttons["enregistrer-resultat"].tap()
+        XCTAssertTrue(app.buttons["enregistrer-resultat"].waitForNonExistence(timeout: 5))
+        fermerEtape()
 
         // 4. Profil et son du minuteur
         app.swipeDown(); app.swipeDown()
@@ -228,13 +230,14 @@ final class EchauffementTests: RobotTestCase {
         let avant = ligne.label
         shot("echauffement-04-force")
         app.buttons["fermer-coach"].tap()
+        ouvrirEtape(0)
         let kg = app.textFields["kg-devInc"]
         XCTAssertTrue(kg.waitForExistence(timeout: 6))
-        scrollTo(kg)
         ecrire("50", dans: kg)
         shot("echauffement-04b-saisie")
         app.buttons["OK"].firstMatch.tap()
         XCTAssertEqual(kg.value as? String, "50")
+        fermerEtape()
         app.buttons["mini-coach"].tap()
         XCTAssertTrue(ligne.waitForExistence(timeout: 6))
         XCTAssertNotEqual(ligne.label, avant)

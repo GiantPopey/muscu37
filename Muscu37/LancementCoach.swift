@@ -20,7 +20,8 @@ struct CoachStart: Equatable {
 }
 
 /// Lance le coach. Une seule séance à la fois : si une autre est ouverte, on demande d'abord quoi en faire.
-@MainActor func launchCoach(store: Store, ui: UIState, day: Day, week: String, block: Int) {
+/// Une autre étape commencée est quittée après une question, ses séries gardées (`accord` : la réponse est déjà donnée).
+@MainActor func launchCoach(store: Store, ui: UIState, day: Day, week: String, block: Int, accord: Bool = false) {
     guard kgReady(store: store, ui: ui, day: day, week: week, block: block) else { return }
     let e = CoachEngine.shared
     let open: (String, String)? = e.active && !e.free ? (e.dayId, e.week) : store.openSession().map { ($0.day, $0.week) }
@@ -28,8 +29,23 @@ struct CoachStart: Equatable {
         ui.conflict = CoachStart(day: day.id, week: week, block: block, openDay: open.0, openWeek: open.1)
         return
     }
+    if e.active, !e.free {
+        // Même étape : on rouvre le coach
+        if e.blockIndex == block { e.minimized = false; return }
+        let faites = max(e.seriesFinies, e.minutesVelo), depuis = e.blockIndex
+        if faites > 0 {
+            guard accord else {
+                ui.changement = ChangementEtape(depuis: depuis, faites: faites, vers: FeelTarget(day: day.id, week: week, block: block))
+                return
+            }
+            e.quit()
+            store.garderEtape(day: day.id, week: week, block: depuis)
+        }
+    }
     if open == nil { Sante.shared.startLive() }
-    e.start(day: day.id, week: week, block: block, at: store.reprendreEtape(day: day, week: week, block: block))
+    // Étape gardée en partie : ses résultats provisoires sont retirés, elle repart
+    let place = store.reprise(day: day, week: week, block: block)
+    e.start(day: day.id, week: week, block: block, at: place)
 }
 
 /// Réponse à « … est en cours » : l'enregistrer ou l'abandonner, puis lancer la nouvelle

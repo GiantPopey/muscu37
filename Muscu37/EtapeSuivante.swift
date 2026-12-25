@@ -142,6 +142,8 @@ struct ChargeCapsule: View {
     @Environment(Store.self) private var store
     let x: String, fmt: String, day: String, week: String
     var fond = T.card
+    /// Plus étroite, pour tenir à côté des ronds du plein écran
+    var serree = false
     /// Dans le coach : la série automatique attend la fin de la saisie (sinon le repos remplace la page, et le texte est perdu)
     var coach: CoachEngine?
     @State private var suspendue = false
@@ -155,15 +157,15 @@ struct ChargeCapsule: View {
             bouton("minus", L("Diminuer la charge") + ", " + P.name(real)) { if let v { kg.wrappedValue = v - cran } }
                 // Jamais 0 kg : la prochaine séance perdrait la dernière vraie charge
                 .disabled((v ?? 0) <= cran).accessibilityIdentifier("charge-moins-\(x)")
-            Divider().frame(height: 22)
+            if !serree { Divider().frame(height: 22) }
             Button { texte = ""; saisir = true } label: {
                 Text(v.map { nf($0) + " kg" } ?? "– kg").font(.title3.weight(.bold).monospacedDigit()).foregroundStyle(T.ink)
-                    .lineLimit(1).fixedSize().padding(.horizontal, 12).frame(minWidth: 84, minHeight: 44).contentShape(Rectangle())
+                    .lineLimit(1).fixedSize().padding(.horizontal, serree ? 2 : 12).frame(minWidth: serree ? 66 : 84, minHeight: 44).contentShape(Rectangle())
             }
             .accessibilityLabel(Text("Charge de \(P.name(real))")).accessibilityValue(v.map { nf($0) + " kg" } ?? "")
             .accessibilityHint(Text("Ouvre le clavier"))
             .accessibilityIdentifier("charge-\(x)")
-            Divider().frame(height: 22)
+            if !serree { Divider().frame(height: 22) }
             bouton("plus", L("Augmenter la charge") + ", " + P.name(real)) { kg.wrappedValue = (v ?? 0) + cran }
                 .accessibilityIdentifier("charge-plus-\(x)")
         }
@@ -188,7 +190,7 @@ struct ChargeCapsule: View {
 
     private func bouton(_ icone: String, _ nom: String, _ action: @escaping () -> Void) -> some View {
         Button { Haptics.tap(); action() } label: {
-            Image(systemName: icone).font(.headline.bold()).foregroundStyle(T.accent).frame(width: 46, height: 44).contentShape(Rectangle())
+            Image(systemName: icone).font(.headline.bold()).foregroundStyle(T.accent).frame(width: serree ? 36 : 46, height: 44).contentShape(Rectangle())
         }
         .accessibilityLabel(nom)
     }

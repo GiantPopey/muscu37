@@ -59,8 +59,8 @@ extension SeanceUITests {
         XCTAssertTrue(texte("Allure tranquille").exists || texte("ALLURE TRANQUILLE").exists, "à la première étape qui reste")
         shot("rattrapage-04-coach")
         app.buttons["fermer-coach"].tap()
+        ouvrirEtape(1)
         let charge = app.textFields["kg-curlBarre"]
-        scrollTo(charge, max: 6)
         XCTAssertEqual(charge.value as? String, "25", "La charge saisie est gardée")
         shot("rattrapage-05-gardee")
     }

@@ -22,6 +22,8 @@ final class UIState {
     var missingFocus: String?
     /// Lancement demandé alors qu'une autre séance est ouverte
     var conflict: CoachStart?
+    /// Étape commencée à quitter pour une autre
+    var changement: ChangementEtape?
     /// Feuille de la série (pastille de l'en-tête)
     var showSerie = false
     /// Écran de série à montrer, et celui qui attend la fin d'une autre récompense

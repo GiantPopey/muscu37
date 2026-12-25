@@ -189,6 +189,8 @@ struct SeriesSheet: View {
     @State private var engine = CoachEngine.shared
     @Environment(\.dismiss) private var dismiss
     let index: Int
+    /// Depuis l'accueil : le coach s'ouvre une fois la feuille fermée
+    var apres: () -> Void = {}
     var body: some View {
         let s = engine.steps.indices.contains(index) ? engine.steps[index] : nil
         let current = engine.currentSeries
@@ -221,6 +223,7 @@ struct SeriesSheet: View {
     private func go() {
         Haptics.tap()
         if index == engine.at { engine.restart() } else { engine.jump(to: index) }
+        apres()
         dismiss()
     }
 }

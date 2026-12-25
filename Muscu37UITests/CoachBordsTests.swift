@@ -100,12 +100,8 @@ final class CoachBordsTests: RobotTestCase {
     /// Longue série de touchers rapides, puis un toucher à deux doigts (geste interrompu) : les bords répondent toujours
     func testLongueSerieRapidePuisDeuxDoigts() {
         // Étape 2 (superset 3/7) : 23 pages
-        let coach2 = app.buttons["coach-1"]
         app.buttons["fermer-coach"].tap()
-        XCTAssertTrue(coach2.waitForExistence(timeout: 5))
-        var n = 0
-        while !coach2.isHittable && n < 6 { app.swipeUp(); n += 1 }
-        coach2.tap()
+        lancerEtape(1)
         XCTAssertTrue(app.buttons["bord-suivant"].waitForExistence(timeout: 5))
         let p0 = page()
         for _ in 0..<12 { point(suivant, x: 0.05, y: 0.5).tap() }
