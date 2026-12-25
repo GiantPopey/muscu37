@@ -613,10 +613,10 @@ jobs:
       - name: Récupérer le code
         run: |
           git -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
-            clone --depth 1 "https://github.com/$REPO.git" src
+            clone "https://github.com/$REPO.git" src
           # Le commit exact de ce lancement (aussi celui d'une demande de fusion), pas seulement le dernier de main
           git -C src -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
-            fetch --depth 1 origin "$GITHUB_SHA" && git -C src checkout -q FETCH_HEAD
+            fetch origin "$GITHUB_SHA" && git -C src checkout -q FETCH_HEAD
       - name: SonarQube Cloud
         run: |
           # Un échec reste rouge ; il n'empêche pas la publication
@@ -624,9 +624,11 @@ jobs:
           if [ -z "$SONAR_TOKEN" ]; then
             echo "SonarQube Cloud non configuré : ajoute le secret SONAR_TOKEN pour activer cette analyse." > sonar.txt
           else
-            docker run --rm -e SONAR_TOKEN -e SONAR_HOST_URL=https://sonarcloud.io -v "$PWD/src:/usr/src" \
-              sonarsource/sonar-scanner-cli:latest -Dsonar.qualitygate.wait=true > sonar.txt 2>&1 || S=$?
+            docker run --rm -e SONAR_TOKEN -e SONAR_HOST_URL=https://sonarcloud.io --user "$(id -u):$(id -g)" -e SONAR_USER_HOME=/tmp/sonar -v "$PWD/src:/usr/src" \
+              sonarsource/sonar-scanner-cli:latest -Dsonar.scm.provider=git -Dsonar.qualitygate.wait=true > sonar.txt 2>&1 || S=$?
           fi
+          # Ce que Sonar reproche, en clair dans le rapport (la page de Sonar demande une connexion)
+          if [ -n "$SONAR_TOKEN" ]; then python3 src/scripts/outils/resume_sonar.py GiantPopey_muscu37 >> sonar.txt || true; tail -60 sonar.txt; fi
           for t in 1 2 3; do gh release upload securite sonar.txt --repo "$REPO" --clobber && break; [ $t = 3 ] && echo "::warning::Envoi du rapport impossible (GitHub) — le build continue"; sleep 15; done
           exit $S
 
