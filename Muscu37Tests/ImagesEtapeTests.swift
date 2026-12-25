@@ -1,0 +1,117 @@
+import SwiftUI
+import XCTest
+@testable import Muscu37
+
+/// 2.15 : fin d'étape en une touche, étape suivante, charge changée sur place, réglages courts (même classe : images dans chaque langue)
+extension ImagesTests {
+    /// Séries finies de l'étape 2 de Haut A : toutes celles des exercices gardés
+    private func etape2(_ gardes: [String]) -> FeelTarget {
+        let b = P.day("lun").blocks("A")[1], debut = Date().addingTimeInterval(-1800)
+        var d = Draft()
+        d.started = debut
+        d.times = P.steps(b, fmt: "37").enumerated().filter { $1.work && gardes.contains($1.ex) }.map { i, st in
+            TimeMark(b: 1, x: st.ex, l: st.label, w: true, warm: false, s: debut.addingTimeInterval(Double(i) * 40), e: debut.addingTimeInterval(Double(i) * 40 + 30), i: i)
+        }
+        s.setDraft(d, "lun", "A")
+        return FeelTarget(day: "lun", week: "A", block: 1)
+    }
+
+    func testUneToucheParExercice() throws {
+        let ex = P.day("lun").blocks("A")[1].ex
+        var xp: Int?
+        let x = try ecran(StepFeelSheet(target: etape2(ex)) { xp = $0 })
+        XCTAssertEqual(x.element("resultat-etape-\(ex[0])")?.accessibilityLabel, L("Toutes les séries faites"))
+        verifier(x, "ressenti-etape")
+        x.toucher("ressenti-\(ex[0])-1")
+        x.attendre(1)
+        XCTAssertNil(xp, "Il manque la réponse du deuxième exercice")
+        x.toucher("corriger-\(ex[1])")
+        x.toucher("ressenti-\(ex[1])-3")
+        x.jusqua("la suite s'ouvre sans « Continuer »") { xp != nil }
+        let r = s.draft("lun", "A").res
+        XCTAssertEqual(r[ex[0] + "|37"]?.feel, 1)
+        XCTAssertEqual(r[ex[1] + "|37"]?.feel, 3)
+        XCTAssertEqual(r[ex[1] + "|37"]?.state, "ok")
+    }
+
+    /// « Sans XP » reste affiché, et « Passer » enregistre sans réponse
+    func testEtapeTropViteEtPasser() throws {
+        let ex = P.day("lun").blocks("A")[1].ex, cible = etape2([ex[0]])
+        var d = s.draft("lun", "A")
+        d.times = d.times.prefix(1).map { var m = $0; m.e = m.s.addingTimeInterval(1); return m }
+        s.setDraft(d, "lun", "A")
+        var fini = false
+        let x = try ecran(StepFeelSheet(target: cible) { _ in fini = true })
+        XCTAssertTrue(x.contient(L("Étape validée trop vite : elle est enregistrée, mais sans XP.")))
+        XCTAssertEqual(x.element("resultat-etape-\(ex[0])")?.accessibilityLabel, L("En partie"))
+        XCTAssertEqual(x.element("resultat-etape-\(ex[1])")?.accessibilityLabel, L("Non fait"))
+        x.toucher("continuer-ressenti")
+        XCTAssertTrue(fini)
+        XCTAssertNil(s.draft("lun", "A").res[ex[0] + "|37"]?.feel)
+    }
+
+    func testEtapeSuivante() throws {
+        let day = P.day("lun"), ex = ["poulPecs", "curlBarre"]
+        var choix: Int?, lance: Int?
+        let x = try ecran(EtapeSuivanteView(day: day, week: "A", block: 1, autres: [2, 3], choisir: { choix = $0 }, fini: { lance = $0 }))
+        // Les dessins bougent : couverts
+        verifier(x, "etape-suivante", masques: [CGRect(x: 240, y: 130, width: 140, height: 480)])
+        XCTAssertTrue(x.contient(L("1 · En premier")))
+        x.toucher("charge-plus-\(ex[0])")
+        XCTAssertEqual(s.draft("lun", "A").kg[ex[0] + "|37"], 7.5 + P.step(ex[0]))
+        x.toucher("charge-moins-\(ex[0])")
+        XCTAssertEqual(s.draft("lun", "A").kg[ex[0] + "|37"], 7.5)
+        x.toucher("demarrer-suivante")
+        XCTAssertEqual(lance, 1)
+        XCTAssertNil(choix)
+        x.fermer()
+        // Face pull : aucune charge connue, on ne part pas sans elle
+        lance = nil
+        let y = try ecran(EtapeSuivanteView(day: day, week: "A", block: 4, autres: [], choisir: { _ in }, fini: { lance = $0 }))
+        y.toucher("demarrer-suivante")
+        XCTAssertNil(lance)
+        y.toucher("charge-plus-facePull")
+        y.toucher("demarrer-suivante")
+        XCTAssertEqual(lance, 4)
+    }
+
+    /// Ordre : les étapes d'après, puis celles laissées avant ; plus rien quand tout est fait
+    func testOrdreDesEtapesRestantes() {
+        let day = P.day("lun"), n = day.blocks("A").count
+        func faire(_ i: Int) {
+            var d = s.draft("lun", "A")
+            let b = day.blocks("A")[i]
+            for x in b.ex { d.res[x + "|" + P.fmt(b, upper: day.upper, week: "A")] = ExRes(state: "ok") }
+            s.setDraft(d, "lun", "A")
+        }
+        faire(2)
+        XCTAssertEqual(s.etapesRestantes(day, "A", apres: 2), Array(3..<n) + [0, 1])
+        (0..<n).forEach(faire)
+        XCTAssertEqual(s.etapesRestantes(day, "A", apres: n - 1), [])
+    }
+
+    /// Dans le coach : « + » change la charge de la séance ; la saisie accepte la virgule et refuse l'impossible
+    func testChargeDansLeCoach() throws {
+        e.start(day: "lun", week: "A", block: 0, warm: false)
+        e.minimized = true
+        let x = try ecran(CoachView()), ex = try XCTUnwrap(e.step?.ex)
+        let avant = try XCTUnwrap(s.startKg(ex, "4×5"))
+        x.toucher("charge-plus-\(ex)")
+        XCTAssertEqual(s.draft("lun", "A").kg[ex + "|4×5"], avant + P.step(ex))
+        x.toucher("charge-\(ex)")
+        x.jusqua("la saisie s'ouvre") { x.alerte?.textFields?.count == 1 }
+        XCTAssertEqual(ChargeCapsule.nombre("22,5"), 22.5)
+        XCTAssertEqual(ChargeCapsule.nombre("22.5"), 22.5)
+        XCTAssertNil(ChargeCapsule.nombre(""))
+        XCTAssertNil(ChargeCapsule.nombre("9000"))
+    }
+
+    func testReglagesCourts() throws {
+        let x = try ecran(NavigationStack { SettingsPage() })
+        for id in ["reglages-seances", "reglages-pendant", "reglages-rappels", "absences", "reglages-apparence", "reglages-aide"] {
+            XCTAssertNotNil(x.element(id), id)
+        }
+        // Le numéro de compilation change à chaque envoi
+        verifier(x, "reglages", masques: [CGRect(x: 0, y: 640, width: 393, height: 212)])
+    }
+}

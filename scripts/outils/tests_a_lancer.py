@@ -10,7 +10,7 @@ TABLE = {  # noms de fichiers : parcours
     "CatchUpSheet": "SeanceUITests/testSeanceContinueeSansLAppli SeanceUITests/testReprendreSansRienCocher",
     "ReturnSheet AdviceSheet StoreConseils": "SeanceUITests/testRetourApresUnePause SeanceUITests/testChargesARevoir",
     "CarteEtape ResultSheet Volume": "EditionTests/testRetirerAujourdhuiPuisRemettre EditionTests/testTempoDUnExercice",
-    "StepFeelSheet CoachFin StoreSeance": "SeanceUITests/testCotesPuisFinDEtape SeanceUITests/testArreterLEtapeNoteCeQuiEstFait",
+    "StepFeelSheet EtapeSuivante CoachFin StoreSeance": "SeanceUITests/testCotesPuisFinDEtape SeanceUITests/testArreterLEtapeNoteCeQuiEstFait",
     "CoachView CoachPages CoachEngine CoachChronos CoachFeuilles CoachActivite MemoBubble": "SeanceUITests/testCotesPuisFinDEtape SeanceUITests/testCompteDesSeries EchauffementTests/testChronoQuiMonteEtFait AuditBoutonsTests/testCoachAllerRefaireSerie",
     "CoachGestes": "CoachBordsTests",
     "CoachAuto Tempo": "SeriesAutoTests EditionTests/testTempoDUnExercice",
@@ -22,7 +22,7 @@ TABLE = {  # noms de fichiers : parcours
     "Serie SerieView": "FlammeTests SeanceUITests/testAcheterUnGlacon",
     "RanksView RangBadge Recompenses Rewards Celebration": "AuditBoutonsTests/testNiveauOuvreLesRangs ParcoursTests",
     "ProfileView EnTete DataSheets": "AuditBoutonsTests/testPhotoRecadrer AuditBoutonsTests/testReinitialiserEtExporter AuditBoutonsTests/testNiveauOuvreLesRangs",
-    "SettingsView Absences Rappels RappelsView Reglages Relances Recap": "AuditBoutonsTests/testReglagesAbsenceEtapeAide SauvegardeTests SeriesAutoTests/testReglageSeriesAuto",
+    "SettingsView PageReglages Absences Rappels RappelsView Reglages Relances Recap": "AuditBoutonsTests/testReglagesAbsenceEtapeAide SauvegardeTests SeriesAutoTests/testReglageSeriesAuto",
     "ReglagesSauvegarde Sauvegarde StoreSauvegarde": "SauvegardeTests SeanceUITests/testImporter AuditBoutonsTests/testReinitialiserEtExporter",
     "Store Modeles ModelesFichier RootView Muscu37App Theme Localizable": "ParcoursTests SeanceUITests/testAbandonnerPuisRestaurer SauvegardeTests",
     # Couverts par la logique, ou pas testables dans le simulateur

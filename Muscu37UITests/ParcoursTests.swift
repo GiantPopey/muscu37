@@ -63,20 +63,20 @@ final class ParcoursTests: RobotTestCase {
         XCTAssertTrue(reglages.waitForExistence(timeout: 5))
         shot("06-profil")
         reglages.tap()
-        let son = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Son du minuteur'")).firstMatch
-        XCTAssertTrue(son.waitForExistence(timeout: 5))
+        let pendant = app.buttons["reglages-pendant"], son = app.buttons["reglages-son"]
+        XCTAssertTrue(pendant.waitForExistence(timeout: 5))
         shot("06b-reglages")
-        // À propos : la version de l'app est affichée
-        let version = app.descendants(matching: .any)["version-app"]
-        scrollTo(version)
-        XCTAssertTrue(version.exists, "La version de l'app doit apparaître dans les réglages")
+        XCTAssertTrue(app.descendants(matching: .any)["version-app"].exists, "La version de l'app doit apparaître dans les réglages")
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'compilation'")).firstMatch.exists)
-        var remonte = 0
-        while !son.isHittable && remonte < 6 { app.swipeDown(); remonte += 1 }
+        pendant.tap()
+        XCTAssertTrue(son.waitForExistence(timeout: 5))
         son.tap()
         XCTAssertTrue(app.switches["Son"].waitForExistence(timeout: 5))
         shot("07-son")
         app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(son.waitForExistence(timeout: 5))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(pendant.waitForExistence(timeout: 5))
         app.navigationBars.buttons.element(boundBy: 0).tap()
         app.buttons["Terminé"].tap()
 

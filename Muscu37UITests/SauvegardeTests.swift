@@ -35,11 +35,13 @@ final class SauvegardeTests: RobotTestCase {
         shot("sauvegarde-02-restaurer")
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
-        // Réglages › Motivation : interrupteur du récap, actif par défaut
+        // Réglages › Rappels › Motivation : interrupteur du récap, actif par défaut
         var n = 0
         while !app.buttons["reglages"].isHittable && n < 10 { app.swipeDown(); n += 1 }
         app.buttons["reglages"].tap()
-        let motivation = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Motivation'")).firstMatch
+        XCTAssertTrue(app.buttons["reglages-rappels"].waitForExistence(timeout: 5))
+        app.buttons["reglages-rappels"].tap()
+        let motivation = app.buttons["reglages-motivation"]
         XCTAssertTrue(motivation.waitForExistence(timeout: 5))
         scrollTo(motivation)
         motivation.tap()

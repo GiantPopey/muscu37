@@ -1,70 +1,5 @@
 import SwiftUI
 
-/// Réglages regroupés : entraînement, notifications, apparence
-struct SettingsPage: View {
-    @Environment(Store.self) private var store
-    @AppStorage("memoVisible") private var memoVisible = true
-    @State private var editor = false
-
-    var body: some View {
-        List {
-            Section("Entraînement") {
-                Button { editor = true } label: { row(L("Modifier les séances"), "square.and.pencil", String(localized: "\(P.days.count) jours")) }
-                NavigationLink { SessionSettingsView() } label: { row(String(localized: "Échauffement et séance"), "stopwatch.fill", "") }
-                NavigationLink { SoundSettingsView() } label: { row(String(localized: "Son du minuteur"), "speaker.wave.2.fill", Prefs.choice.label) }
-                // Vacances ou blessure : avec la période en cours ou la prochaine
-                NavigationLink { AbsencesView() } label: { row(L("Vacances ou blessure"), "beach.umbrella.fill", absenceSummary) }
-                    .accessibilityIdentifier("absences")
-            }
-            Section("Notifications") {
-                NavigationLink { RappelsView() } label: { row(L("Rappels de séance et de pesée"), "bell.badge.fill", "\(store.data.rappels.count)") }
-                NavigationLink { MotivationView() } label: { row(L("Motivation et relances"), "flame.fill", "") }
-            }
-            Section("Apparence") {
-                NavigationLink { SkinsView() } label: { row(L("Barres à débloquer"), "sparkles", Skins.get(store.data.skin).name) }
-                Picker(selection: Binding(get: { store.data.profile.sex ?? "h" }, set: {
-                    store.data.profile.sex = $0
-                    store.save()
-                })) {
-                    Text("Homme").tag("h")
-                    Text("Femme").tag("f")
-                } label: {
-                    Label { Text("Planche des muscles").foregroundStyle(T.ink) } icon: { Image(systemName: "figure.stand").foregroundStyle(T.accent) }
-                }
-                // Bulle « ? » masquée en la glissant sur la croix : on la fait revenir ici
-                Toggle(isOn: $memoVisible) {
-                    Label { Text("Bouton d'aide").foregroundStyle(T.ink) } icon: { Image(systemName: "questionmark.bubble.fill").foregroundStyle(T.accent) }
-                }
-                .tint(T.accent)
-                .accessibilityIdentifier("bouton-aide")
-            }
-            Section("À propos") {
-                row(L("Version"), "info.circle.fill", AppVersion.texte)
-                    .accessibilityIdentifier("version-app")
-            }
-        }
-        .navigationTitle("Réglages")
-        .navigationBarTitleDisplayMode(.inline)
-        .sheet(isPresented: $editor) { ProgramEditor(initialDay: P.days.first?.id ?? "lun").environment(store) }
-    }
-
-    private var absenceSummary: String {
-        let today = D.string(Date())
-        if let a = store.data.absences.first(where: { $0.contains(today) }) { return String(localized: "Jusqu'au \(D.label(a.end))") }
-        if let a = store.data.absences.first(where: { $0.start > today }) { return String(localized: "Dès le \(D.label(a.start))") }
-        return ""
-    }
-
-    private func row(_ t: String, _ icon: String, _ v: String) -> some View {
-        HStack {
-            Image(systemName: icon).foregroundStyle(T.accent).frame(width: 26)
-            Text(t).foregroundStyle(T.ink)
-            Spacer()
-            Text(v).foregroundStyle(T.sub)
-        }
-    }
-}
-
 struct SanteSection: View {
     @Environment(Store.self) private var store
     @AppStorage("sante") private var sante = false
@@ -233,38 +168,41 @@ struct SessionSettingsView: View {
     @AppStorage("idleMin") private var idleMin = 5
     @AppStorage("auto37") private var auto37 = false
     @AppStorage("tempoAdj") private var tempoAdj = 0.0
+    @AppStorage("sndChoice") private var son = SoundChoice.long.rawValue
     @State private var confirmReset = false
 
     var body: some View {
         List {
             Section {
-                Toggle("Échauffement en début de séance", isOn: $warmup)
-            } footer: {
-                Text("Un chrono libre : échauffe-toi, puis touche « Fait ». Au-delà de 3 minutes, le temps est noté dans la séance ; avant, l'échauffement compte comme sauté.")
-            }
-            Section {
-                Stepper("« Toujours là ? » après \(idleMin) min", value: $idleMin, in: 2...20)
-            } footer: {
-                Text("Si une série reste ouverte sans action, l'app te demande si tu es toujours là, dans le ton choisi pour les relances. Sans réponse 20 minutes plus tard, le coach se ferme et la séance reste en cours : tu la reprends d’un toucher.")
-            }
-            Section {
-                Toggle("Séries automatiques en 3/7", isOn: $auto37)
-                    .onChange(of: auto37) { CoachEngine.shared.autoChanged() }
-                    .accessibilityIdentifier("reglage-auto37")
-                Stepper(value: $tempoAdj, in: -2...2, step: 0.5) {
-                    LabeledContent("Tempo", value: String(localized: "\(nf(Tempo.global(ajuste: tempoAdj))) s/rép."))
+                ligne("Échauffement", "Un chrono libre : échauffe-toi, puis touche « Fait ». Au-delà de 3 minutes, le temps est noté dans la séance ; avant, l'échauffement compte comme sauté.") {
+                    Toggle("Échauffement", isOn: $warmup).labelsHidden().tint(T.accent)
                 }
-                .accessibilityIdentifier("reglage-tempo")
-                Button("Réinitialiser le tempo appris", role: .destructive) { confirmReset = true }
-                    .accessibilityIdentifier("reinitialiser-tempo")
+                NavigationLink { SoundSettingsView() } label: { LabeledContent("Son du minuteur", value: (SoundChoice(rawValue: son) ?? .long).label) }
+                    .accessibilityIdentifier("reglages-son")
+            }
+            Section {
+                ligne("Séries automatiques", "Chaque série 3/7 dure ses répétitions × ton tempo (+5 % par série) : la voix compte, le repos s'enchaîne. L'interrupteur « Auto » du coach est la même option.") {
+                    Toggle("Séries automatiques", isOn: $auto37).labelsHidden().tint(T.accent)
+                        .onChange(of: auto37) { CoachEngine.shared.autoChanged() }
+                        .accessibilityIdentifier("reglage-auto37")
+                }
+                ligne("Tempo", "Il s'ajuste seul d'après tes séries ; « − » et « + » le décalent de 0,5 s.") {
+                    Text(String(localized: "\(nf(Tempo.global(ajuste: tempoAdj))) s/rép.")).foregroundStyle(T.sub)
+                    Stepper("Tempo", value: $tempoAdj, in: -2...2, step: 0.5).labelsHidden().accessibilityIdentifier("reglage-tempo")
+                }
                 NavigationLink("Tempo d'un exercice") { TempoExercicesView() }
                     .accessibilityIdentifier("tempo-exercice")
-            } footer: {
-                Text("Chaque série 3/7 dure ses répétitions × ton tempo (+5 % par série) : la voix compte, le repos s'enchaîne. Le tempo s'ajuste seul d'après tes séries ; « − » et « + » le décalent de 0,5 s. L'interrupteur « Auto » du coach est la même option.")
+                Button("Réinitialiser le tempo appris", role: .destructive) { confirmReset = true }
+                    .accessibilityIdentifier("reinitialiser-tempo")
             }
-
+            Section {
+                ligne("« Toujours là ? »", "Si une série reste ouverte sans action, l'app te demande si tu es toujours là, dans le ton choisi pour les relances. Sans réponse 20 minutes plus tard, le coach se ferme et la séance reste en cours : tu la reprends d’un toucher.") {
+                    Text(String(localized: "\(idleMin) min")).foregroundStyle(T.sub)
+                    Stepper("« Toujours là ? »", value: $idleMin, in: 2...20).labelsHidden()
+                }
+            }
         }
-        .navigationTitle("Échauffement et séance")
+        .navigationTitle("Pendant la séance")
         // Petit titre, comme les autres pages : en grand, il était coupé en français
         .navigationBarTitleDisplayMode(.inline)
         .alert("Réinitialiser le tempo appris ?", isPresented: $confirmReset) {
@@ -272,6 +210,15 @@ struct SessionSettingsView: View {
             Button("Annuler", role: .cancel) {}
         } message: {
             Text("Le tempo de tous les exercices repart de 4 s par répétition. Tes séances et tes charges ne changent pas.")
+        }
+    }
+
+    private func ligne(_ nom: LocalizedStringKey, _ info: LocalizedStringKey, @ViewBuilder _ reglage: () -> some View) -> some View {
+        HStack(spacing: 4) {
+            Text(nom)
+            Info(info)
+            Spacer(minLength: 4)
+            reglage()
         }
     }
 }

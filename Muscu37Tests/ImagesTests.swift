@@ -6,8 +6,8 @@ import XCTest
 /// Chaque test garde aussi la vérification d'effet du parcours du robot qu'il remplace.
 @MainActor
 final class ImagesTests: XCTestCase {
-    private var s: Store { Store.shared }
-    private var e: CoachEngine { CoachEngine.shared }
+    var s: Store { Store.shared }
+    var e: CoachEngine { CoachEngine.shared }
     private let u = UserDefaults.standard
     private var garde = DataFile()
     private var reglages: [String: Any?] = [:]
@@ -43,7 +43,7 @@ final class ImagesTests: XCTestCase {
         s.save()
     }
 
-    private func ecran(_ v: some View, hauteur: CGFloat = 852, ui: UIState = UIState()) throws -> Ecran {
+    func ecran(_ v: some View, hauteur: CGFloat = 852, ui: UIState = UIState()) throws -> Ecran {
         let x = try Ecran(v, hauteur: hauteur, ui: ui)
         ecrans.append(x)
         return x

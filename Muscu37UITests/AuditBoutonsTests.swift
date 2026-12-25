@@ -74,7 +74,7 @@ final class AuditBoutonsTests: RobotTestCase {
         shot("audit-04-absence")
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
-        let modifier = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Modifier les séances'")).firstMatch
+        let modifier = app.buttons["reglages-seances"]
         XCTAssertTrue(modifier.waitForExistence(timeout: 5))
         modifier.tap()
         // Liste paresseuse : le bouton n'existe qu'une fois affiché, en bas
@@ -91,6 +91,7 @@ final class AuditBoutonsTests: RobotTestCase {
         XCTAssertTrue(annuler.waitForExistence(timeout: 5))
         annuler.tap()
 
+        app.buttons["reglages-aide"].tap()
         let aide = app.switches["bouton-aide"]
         XCTAssertTrue(aide.waitForExistence(timeout: 5))
         scrollTo(aide)
@@ -102,7 +103,7 @@ final class AuditBoutonsTests: RobotTestCase {
     /// Bibliothèque : « Vélo tranquille » et « Vélo fractionné » créent chacun une étape de cardio, pas une étape 3/7
     func testAjouterLesDeuxVelos() {
         ouvrirReglages()
-        let modifier = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Modifier les séances'")).firstMatch
+        let modifier = app.buttons["reglages-seances"]
         XCTAssertTrue(modifier.waitForExistence(timeout: 5))
         modifier.tap()
         XCTAssertTrue(app.navigationBars.buttons["Annuler"].waitForExistence(timeout: 5))

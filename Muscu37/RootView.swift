@@ -36,6 +36,8 @@ struct RootView: View {
     @State private var splash = true
     @AppStorage("memoVisible") private var memoVisible = true
     @State private var feelStep: FeelTarget?
+    /// Étape à lancer une fois la feuille de fin d'étape fermée
+    @State private var aLancer: FeelTarget?
     @State private var summary: LogItem?
 
     var body: some View {
@@ -117,14 +119,17 @@ struct RootView: View {
         .fullScreenCover(isPresented: Binding(get: { engine.active && !engine.minimized }, set: { if !$0 && engine.active { engine.minimized = true } })) {
             CoachView().environment(store)
         }
-        .sheet(item: $feelStep) { f in
-            StepFeelSheet(target: f) { xp in
+        .sheet(item: $feelStep, onDismiss: {
+            guard let f = aLancer else { return }
+            aLancer = nil
+            launchCoach(store: store, ui: ui, day: P.day(f.day), week: f.week, block: f.block)
+        }) { f in
+            FinEtapeSheet(target: f, ui: ui, ressenti: { showStepReward(f, xp: $0) }) { i in
+                aLancer = i.map { FeelTarget(day: f.day, week: f.week, block: $0) }
                 feelStep = nil
-                showStepReward(f, xp: xp)
             }
             .environment(store)
             .presentationDetents([.large])
-            .interactiveDismissDisabled()
         }
         .sheet(item: $summary, onDismiss: {
             celebrateIfLevelUp(store, ui)

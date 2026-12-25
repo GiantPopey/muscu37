@@ -44,7 +44,7 @@ final class BoutonsTests: XCTestCase {
         x.toucher("enregistrer-absence")
         x.jusqua("absence enregistrée") { self.s.data.absences.count == 1 }
         x.fermer()
-        x = try ecran(NavigationStack { SettingsPage() }, hauteur: 1400)
+        x = try ecran(NavigationStack { AideView() })
         x.toucher("bouton-aide")
         x.jusqua("bulle d'aide masquée") { self.u.object(forKey: "memoVisible") as? Bool == false }
     }
@@ -127,7 +127,7 @@ final class BoutonsTests: XCTestCase {
         x = try ecran(NavigationStack { SessionSettingsView() })
         // "reglage-tempo" : son identifiant n'est pas lisible ici, on agit sur le composant lui-même
         func pas(_ v: UIView) -> [UIStepper] { [v as? UIStepper].compactMap { $0 } + v.subviews.flatMap(pas) }
-        let plus = try XCTUnwrap(pas(x.fenetre).last, "bouton « + » de reglage-tempo")
+        let plus = try XCTUnwrap(pas(x.fenetre).first, "bouton « + » de reglage-tempo")
         plus.value += plus.stepValue
         plus.sendActions(for: .valueChanged)
         x.jusqua("le réglage décale le tempo") { Tempo.ajuste == 0.5 }

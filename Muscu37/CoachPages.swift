@@ -14,13 +14,13 @@ extension CoachView {
         return t
     }
 
-    /// Charge de la série : notée pour cette séance, sinon la dernière
-    func charge(_ s: Step) -> Double? {
+    /// Exercice prévu au programme : sa charge y est rangée, même s'il est remplacé
+    func prevu(_ s: Step) -> String {
         let d = store.draft(engine.dayId, engine.week), blocks = P.day(engine.dayId).blocks(engine.week)
-        // Exercice remplacé : la charge est rangée sous le nom de l'exercice prévu
-        let prevu = engine.blockIndex < blocks.count ? blocks[engine.blockIndex].ex.first { store.actual($0, d) == s.ex } : nil
-        return s.kg ?? d.kg[(prevu ?? s.ex) + "|" + currentFmt()] ?? store.startKg(s.ex, currentFmt())
+        return engine.blockIndex < blocks.count ? blocks[engine.blockIndex].ex.first { store.actual($0, d) == s.ex } ?? s.ex : s.ex
     }
+    /// Charge de la série : notée pour cette séance, sinon la dernière
+    func charge(_ s: Step) -> Double? { s.kg ?? store.charge(prevu(s), currentFmt(), engine.dayId, engine.week).wrappedValue }
 
     /// Aperçu simplifié de la page d'arrivée pendant le glissement
     func preview(_ s: Step) -> some View {
@@ -66,7 +66,8 @@ extension CoachView {
                 if let c = s.cote { CotePastille(cote: c, taille: 22) }
             }
             .padding(.horizontal, 16)
-            if let kg = charge(s) { Text("\(nf(kg)) kg").font(.title2.weight(.semibold).monospacedDigit()).foregroundStyle(T.sub) }
+            if let kg = s.kg { Text("\(nf(kg)) kg").font(.title2.weight(.semibold).monospacedDigit()).foregroundStyle(T.sub) }
+            else if !engine.free && !s.warm && !Store.bodyweight.contains(s.ex) { ChargeCapsule(x: prevu(s), fmt: currentFmt(), day: engine.dayId, week: engine.week) }
             if Anatomy.known(s.ex) {
                 Button { muscles = s.ex } label: {
                     Label("Muscles travaillés", systemImage: "figure.arms.open").font(.subheadline.weight(.bold))
