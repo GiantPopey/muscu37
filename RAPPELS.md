@@ -85,6 +85,8 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 - [ ] Flamme façon encre japonaise animée par Kling 4.5 : brouillon 480p fait (891 crédits, 0,32 $), cœur jaune parasite effacé, boucle de 1 s, une seule vidéo teintée pour toutes les couleurs. Style à valider. Ne pas écrire « heart » dans la demande à Kling.
 - [ ] Six feux originaux proposés le 25/12 (vidéo 13) : Ruban, Tornade, Estampe, Lotus, Phénix, Encre noire. Choix attendu avant Kling (891 crédits par animation, environ 2 770 crédits restants).
 - [ ] **Flamme choisie (25/12, 02:45)** : la flamme actuelle de l'app, animée comme dans son GIF (langues qui montent, flammèches qui se détachent). Refaite avec Kling (891 crédits, environ 1 870 restants) : boucle parfaite de 3 s, 38 dessins, 3 formes (contour, milieu, cœur) à convertir en tracés et à dessiner avec les 18 paliers de `Shared/Flamme.swift`. Sources : `maquettes/simple/src/flamme-app` et branche `tmp/kling`. Remplace le Ruban. Vidéo 14 à valider.
+- [x] **Réponses du 25/12 (14:52)** : flamme de la vidéo 14 validée (2.16) ; découpage validé : 2.15 = coach et réglages, 2.16 = flamme, notification et guide, 2.17 = récompenses et fêtes.
+- [ ] **Accueil (planches 10 et 11) : pas décidé**, à reprendre quand Yen le veut. Sa remarque : avant, trop d'informations ; dans les planches, peut-être plus assez. Chercher le juste milieu. L'affichage du jour de repos (accepté : seulement si les jours sont choisis dans les Rappels) attend ce nouvel accueil.
 - Limite : rien qui pousse à sauter un repos ou à cocher une série non faite.
 
 ## À rappeler à Yen à chaque livraison, tant que ce n'est pas réglé (décidé le 20/12)
