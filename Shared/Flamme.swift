@@ -312,12 +312,14 @@ struct FlammeView: View {
     var taille: Int
     var etat: FlammeEtat
     var anime = true
+    /// Tests par image : flamme toujours immobile, quoi que fasse l'app derrière
+    static var figee = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let p = Flamme.paliers[min(max(palier, 0), Flamme.paliers.count - 1)]
         // Glacée : la flamme reste fixe, seuls les flocons tombent
-        let bouge = anime && !reduceMotion && etat != .eteinte
+        let bouge = anime && !Self.figee && !reduceMotion && etat != .eteinte
         TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !bouge)) { tl in
             Canvas { ctx, size in
                 let s = min(size.width / 340, size.height / 565)

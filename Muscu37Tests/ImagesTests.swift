@@ -81,9 +81,9 @@ final class ImagesTests: XCTestCase {
         s.maintenant = { [jeudi] in jeudi }
         s.data.logs = seances(jeudi, avant: ns)
         if let achat { s.data.achatsGlacons = [jeudi.addingTimeInterval(Double(-achat) * 86_400)] }
-        // Flamme immobile, comme pendant le coach
-        e.active = true; e.minimized = true
-        defer { e.active = false; e.minimized = false }
+        // Flamme figée directement : s'en remettre à l'état du coach l'a laissée bouger pendant la photo (25/12)
+        FlammeView.figee = true
+        defer { FlammeView.figee = false }
         let x = try ecran(SerieSheet(), hauteur: 1500)
         verifier(x, nom)
         XCTAssertNotNil(x.element("serie-frise"), "frise des 28 jours")
