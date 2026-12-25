@@ -573,8 +573,7 @@ function pickExercise(title, done) {
 /* Planche des muscles */
 function boardHTML(primary, support) {
   const sx = S.data.profile.sex === 'f' ? 'f' : 'h';
-  const has = () => true;
-  const layer = (g, col) => has(g) ? `<i class="m" style="background:${col};-webkit-mask-image:url(img/mg_${sx}_${g}.png);mask-image:url(img/mg_${sx}_${g}.png)"></i>` : '';
+  const layer = (g, col) => `<i class="m" style="background:${col};-webkit-mask-image:url(img/mg_${sx}_${g}.png);mask-image:url(img/mg_${sx}_${g}.png)"></i>`;
   return `<div class="board" role="img" aria-label="${esc(t('Muscles travaillés : %@', families(primary).join(', ')))}"><img src="img/anat_fb_${sx}.png" alt="">${support.map(g => layer(g, '#F59AAE')).join('')}${primary.map(g => layer(g, '#D7193F')).join('')}</div>
     <div class="legend"><span><i style="background:#D7193F"></i>${esc(L('Principal'))}</span><span><i style="background:#F59AAE"></i>${esc(L('En soutien'))}</span></div>
     <div class="tags" style="display:flex;flex-wrap:wrap;gap:6px">${families(primary).map(f => `<span class="tag">${esc(f)}</span>`).join('')}${families(support).filter(f => !families(primary).includes(f)).map(f => `<span class="tag s">${esc(f)}</span>`).join('')}</div>`;
@@ -946,7 +945,7 @@ function openProfile() {
   openSheet({ title: L('Profil'), body: h, left: L('Terminé'), onClose: () => render() });
   const sb = $('#sbody');
   sb.onchange = e => {
-    const pf = e.target.closest('[data-pref]'); if (pf) { Prefs[pf.dataset.pref] = pf.checked; savePrefs(); if (pf.dataset.pref === 'localOnly') { if (pf.checked) { Store.mode = 'local'; Store.db = null; Store.synced = {}; } else Store.connect(); openProfile(); } return; }
+    const pf = e.target.closest('[data-pref]'); if (pf) { Prefs[pf.dataset.pref] = pf.checked; savePrefs(); if (pf.dataset.pref === 'localOnly') { if (pf.checked) { Store.mode = 'local'; Store.db = null; Store.synced = {}; } else void Store.connect(); openProfile(); } return; }
     const pn = e.target.closest('[data-prefn]'); if (pn) { Prefs[pn.dataset.prefn] = +pn.value; savePrefs(); return; }
     if (e.target.id === 'pname') { S.data.profile.name = Core.cleanText(e.target.value, 30); S.save('conf'); renderHead(); }
     if (e.target.id === 'pphoto') loadPhoto(e.target.files?.[0]);
@@ -1132,8 +1131,8 @@ async function boot() {
   render();
   E.restore();
   if (S.needsReturnPrompt) { const d = S.daysSinceLast(); S.markReturnAsked(); openReturn(d); }
-  Store.connect();
+  void Store.connect();
 }
 window.claude?.hot?.ready?.(() => {});
-boot();
+void boot();
 }

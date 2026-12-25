@@ -624,7 +624,7 @@ jobs:
           if [ -z "$SONAR_TOKEN" ]; then
             echo "SonarQube Cloud non configuré : ajoute le secret SONAR_TOKEN pour activer cette analyse." > sonar.txt
           else
-            docker run --rm -e SONAR_TOKEN -e SONAR_HOST_URL=https://sonarcloud.io -v "$PWD/src:/usr/src" \
+            docker run --rm -e SONAR_TOKEN -e SONAR_HOST_URL=https://sonarcloud.io -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0='*' -v "$PWD/src:/usr/src" \
               sonarsource/sonar-scanner-cli:latest -Dsonar.scm.provider=git -Dsonar.qualitygate.wait=true > sonar.txt 2>&1 || S=$?
           fi
           # Ce que Sonar reproche, en clair dans le rapport (la page de Sonar demande une connexion)
