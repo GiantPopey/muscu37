@@ -25,6 +25,9 @@ for c in etat["conditions"]:
 r = lire("issues/search", componentKeys=CLE, resolved="false", ps=1, facets="types,severities")
 for f in r["facets"]:
     print(f["property"], {v["val"]: v["count"] for v in f["values"]})
+m = lire("measures/component", component=CLE, metricKeys="ncloc_language_distribution,new_coverage,security_rating,reliability_rating,sqale_rating")
+for x in m["component"]["measures"]:
+    print(x["metric"], x.get("value", x.get("period", {}).get("value")))
 r = lire("issues/search", componentKeys=CLE, resolved="false", types="BUG,VULNERABILITY", ps=100)
 for x in r["issues"]:
     print(x["type"], x["severity"], x["rule"], ou(x), "|", x["message"])
