@@ -12,7 +12,7 @@ struct SettingsPage: View {
                     HStack {
                         LigneReglage(L("Mes séances"), L("Exercices, étapes, jours"), "dumbbell.fill")
                         Spacer()
-                        Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(.tertiary).accessibilityHidden(true)
+                        Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Color(.tertiaryLabel)).accessibilityHidden(true)
                     }
                 }
                 .accessibilityIdentifier("reglages-seances")
