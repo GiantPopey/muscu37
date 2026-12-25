@@ -98,7 +98,7 @@ struct StepFeelSheet: View {
 
     private func carte(_ x: String, _ d: Draft, _ fmt: String) -> some View {
         let real = store.actual(x, d), velo = block?.kind == .cardio
-        let prevu = propose(x, d).state, etat = etat(x, d)
+        let prevu = propose(x, d).state, etat = self.etat(x, d)
         return VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
                 Text(P.name(real)).font(.headline)
