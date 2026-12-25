@@ -135,7 +135,7 @@ jobs:
       contents: write   # rapports dans la release « tests »
     needs: [version, deja-teste]
     if: needs.deja-teste.outputs.reutiliser != 'true'
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 75
     steps:
       - name: Récupérer le code
