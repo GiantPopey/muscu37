@@ -51,7 +51,7 @@ Sans Mac, avec un identifiant Apple gratuit : voir **[INSTALL.md](INSTALL.md)**.
 | `Muscu37/Sauvegarde.swift`, `Recap.swift` | Copies automatiques dans un dossier choisi ; récap du dimanche soir |
 | `Muscu37/Rewards.swift` | XP, niveaux, rangs et barres à débloquer |
 | `Muscu37/RootView.swift`, `TodayView.swift`, `TodaySeance.swift`, `CarteEtape.swift`, `EnTete.swift`, `LancementCoach.swift` | Ouverture, onglets, séance du jour, cartes des étapes, en-tête |
-| `Muscu37/ResultSheet.swift`, `StepFeelSheet.swift`, `CardioFields.swift`, `AdviceSheet.swift`, `CatchUpSheet.swift`, `ReturnSheet.swift` | Résultat, ressenti, vélo, charges à revoir, rattrapage, retour après une pause |
+| `Muscu37/ResultSheet.swift`, `StepFeelSheet.swift`, `EtapeSuivante.swift`, `CardioFields.swift`, `AdviceSheet.swift`, `CatchUpSheet.swift`, `ReturnSheet.swift` | Résultat, ressenti, vélo, charges à revoir, rattrapage, retour après une pause |
 | `Muscu37/CoachEngine.swift`, `CoachAuto.swift`, `CoachChronos.swift`, `CoachFin.swift`, `CoachActivite.swift` | Moteur du coach (indépendant de l'écran) : pages, séries automatiques, chronos, fin, écran verrouillé |
 | `Muscu37/CoachView.swift`, `CoachPages.swift`, `CoachGestes.swift`, `CoachFeuilles.swift`, `MiniCoachBar.swift`, `MemoBubble.swift` | Écran du coach, ses pages, ses gestes, mémo, mini-barre |
 | `Shared/CoachActivity.swift`, `MuscuWidgets/` | Live Activity, Dynamic Island et leurs boutons |

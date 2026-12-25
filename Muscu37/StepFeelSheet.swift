@@ -17,6 +17,8 @@ struct StepFeelSheet: View {
     @State private var states: [String: String] = [:]
     /// Cardio, facultatif : calories, résistance, distance affichées par l'appareil
     @State private var cardio = ExRes(state: "ok")
+    /// Résultat à corriger : les boutons « Tout réussi / En partie » s'ouvrent
+    @State private var corriger: Set<String> = []
 
     private var day: Day { P.day(target.day) }
     private var block: Block? {
@@ -58,51 +60,81 @@ struct StepFeelSheet: View {
                             .padding(12).frame(maxWidth: .infinity, alignment: .leading)
                             .background(RoundedRectangle(cornerRadius: 12).fill(T.accentSoft))
                     }
-                    // Muscles travaillés pendant cette étape
-                    let exs = (block?.ex ?? []).map { store.actual($0, d) }
-                    let mm = Anatomy.muscles(exs)
-                    if !mm.primary.isEmpty || Anatomy.cardio(exs) {
-                        MusclesRow(title: L("Muscles travaillés"), primary: mm.primary, support: mm.support, cardio: Anatomy.cardio(exs))
-                    }
-                    ForEach(block?.ex ?? [], id: \.self) { x in
-                        let real = store.actual(x, d)
-                        VStack(alignment: .leading, spacing: 8) {
-                            HStack {
-                                Image(systemName: P.icon(real)).foregroundStyle(T.accent)
-                                Text(P.name(real)).font(.headline)
-                                Spacer()
-                                if block?.kind != .cardio {
-                                    Text("\(nf(d.kg[x + "|" + fmt] ?? store.startKg(real, fmt) ?? 0)) kg").font(.subheadline.monospacedDigit()).foregroundStyle(T.sub)
-                                }
-                            }
-                            let prevu = propose(x, d).state
-                            let etat = states[x] ?? prevu
-                            Picker("Résultat", selection: Binding(get: { etat }, set: { states[x] = $0 })) {
-                                Text("Tout réussi").tag("ok")
-                                Text("En partie").tag("part")
-                                if prevu == "skip" { Text("Non fait").tag("skip") }
-                            }
-                            .pickerStyle(.segmented)
-                            .accessibilityIdentifier("resultat-etape-\(x)")
-                            if etat != "skip" { FeelChooser(feel: Binding(get: { feels[x] }, set: { feels[x] = $0 }), hints: block?.kind == .cardio ? T.cardioHints : T.feelHints) }
-                            if let b = block, b.kind == .cardio, etat != "skip" {
-                                CardioFields(data: $cardio, fractionne: b.fractionne, last: store.last(real, fmt)?.entry, foldable: true,
-                                             arrete: etat == "part" ? Int(P.minutes(b)) : nil)
-                                    .onAppear { if cardio.mins == nil { cardio.mins = propose(x, d).mins } }
-                            }
-                        }
-                    }
+                    ForEach(block?.ex ?? [], id: \.self) { x in carte(x, d, fmt) }
                 }
                 .padding(16)
             }
             .background(T.bg)
-            .safeAreaInset(edge: .bottom) {
-                Button("Continuer") { save(fmt: fmt) }
-                    .buttonStyle(PrimaryButton())
-                    .padding(.horizontal, 16).padding(.bottom, 8)
-                    .accessibilityIdentifier("continuer-ressenti")
+            .safeAreaInset(edge: .bottom) { bas(d, fmt).padding(.horizontal, 16).padding(.bottom, 8) }
+        }
+        // Une touche par exercice, puis la suite s'ouvre toute seule (un court délai pour changer d'avis)
+        .task(id: Choix(feels: feels, states: states, corriger: corriger)) {
+            guard complet(d) else { return }
+            try? await Task.sleep(for: .seconds(0.7))
+            if !Task.isCancelled { save(fmt: fmt) }
+        }
+    }
+    private struct Choix: Equatable { var feels: [String: Int], states: [String: String], corriger: Set<String> }
+
+    private func etat(_ x: String, _ d: Draft) -> String { states[x] ?? propose(x, d).state }
+    /// Exercices dont on attend le ressenti (aucune série faite : rien à dire)
+    private func attendus(_ d: Draft) -> [String] { (block?.ex ?? []).filter { etat($0, d) != "skip" } }
+    /// Un résultat en cours de correction arrête l'avance automatique : c'est « Continuer » qui enregistre
+    private func complet(_ d: Draft) -> Bool {
+        let a = attendus(d)
+        return corriger.isEmpty && block?.kind != .cardio && !a.isEmpty && a.allSatisfy { feels[$0] != nil }
+    }
+
+    /// Vélo (chiffres à noter), correction ou rien de fait : « Continuer ». Sinon la réponse suffit, « Passer » pour ne pas répondre
+    @ViewBuilder private func bas(_ d: Draft, _ fmt: String) -> some View {
+        if block?.kind == .cardio || !corriger.isEmpty || attendus(d).isEmpty {
+            Button("Continuer") { save(fmt: fmt) }.buttonStyle(PrimaryButton()).accessibilityIdentifier("continuer-ressenti")
+        } else if complet(d) {
+            Label("C'est noté", systemImage: "checkmark").font(.headline).foregroundStyle(T.ok).frame(minHeight: 54)
+        } else {
+            Button("Passer") { save(fmt: fmt) }.font(.headline).foregroundStyle(T.sub)
+                .frame(minWidth: 120, minHeight: 54).accessibilityIdentifier("continuer-ressenti")
+        }
+    }
+
+    private func carte(_ x: String, _ d: Draft, _ fmt: String) -> some View {
+        let real = store.actual(x, d), velo = block?.kind == .cardio
+        let prevu = propose(x, d).state, etat = self.etat(x, d)
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(P.name(real)).font(.headline)
+                Spacer()
+                if !velo { Text("\(nf(d.kg[x + "|" + fmt] ?? store.startKg(real, fmt) ?? 0)) kg").font(.subheadline.monospacedDigit()).foregroundStyle(T.sub) }
+            }
+            if velo || corriger.contains(x) {
+                Picker("Résultat", selection: Binding(get: { etat }, set: { states[x] = $0 })) {
+                    Text("Tout réussi").tag("ok")
+                    Text("En partie").tag("part")
+                    if prevu == "skip" { Text("Non fait").tag("skip") }
+                }
+                .pickerStyle(.segmented)
+            } else {
+                HStack {
+                    Label(etat == "ok" ? L("Toutes les séries faites") : etat == "part" ? L("En partie") : L("Non fait"),
+                          systemImage: etat == "ok" ? "checkmark.circle.fill" : etat == "part" ? "minus.circle.fill" : "xmark.circle.fill")
+                        .font(.footnote.weight(.bold)).foregroundStyle(etat == "ok" ? T.ok : etat == "part" ? T.part : T.sub)
+                        .accessibilityIdentifier("resultat-etape-\(x)")
+                    Spacer()
+                    Button { corriger.insert(x) } label: {
+                        // Zone tactile de 44 points sans écarter les lignes
+                        Text("Corriger").font(.footnote.weight(.bold)).foregroundStyle(T.accent).frame(minHeight: 32).contentShape(Rectangle().inset(by: -6))
+                    }
+                    .accessibilityIdentifier("corriger-\(x)")
+                }
+            }
+            if etat != "skip" { FeelChips(feel: Binding(get: { feels[x] }, set: { feels[x] = $0 }), hints: velo ? T.cardioHints : T.feelHints, ex: x) }
+            if let b = block, velo, etat != "skip" {
+                CardioFields(data: $cardio, fractionne: b.fractionne, last: store.last(real, fmt)?.entry, foldable: true,
+                             arrete: etat == "part" ? Int(P.minutes(b)) : nil)
+                    .onAppear { if cardio.mins == nil { cardio.mins = propose(x, d).mins } }
             }
         }
+        .padding(14).card()
     }
 
     private func save(fmt: String) {
@@ -130,5 +162,36 @@ struct StepFeelSheet: View {
         }
         store.setDraft(dd, target.day, target.week)
         onDone(xp)
+    }
+}
+
+/// Les cinq ressentis sur une ligne ; ce que veut dire le choix s'affiche dessous
+struct FeelChips: View {
+    @Binding var feel: Int?
+    var hints = T.feelHints
+    var ex = ""
+    var body: some View {
+        VStack(spacing: 8) {
+            HStack(spacing: 6) {
+                ForEach(0..<5, id: \.self) { i in
+                    let on = feel == i
+                    Button { Haptics.tap(); feel = i } label: {
+                        VStack(spacing: 6) {
+                            Circle().fill(on ? .white : T.feelColors[i]).frame(width: 16, height: 16)
+                            Text(T.feelLabels[i]).font(.caption.weight(on ? .heavy : .semibold)).foregroundStyle(on ? .white : T.ink)
+                                .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7).frame(height: 32)
+                        }
+                        .frame(maxWidth: .infinity).padding(.vertical, 9)
+                        .background(RoundedRectangle(cornerRadius: 14).fill(on ? T.feelColors[i] : T.bg))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint(hints[i])
+                    .accessibilityAddTraits(on ? .isSelected : [])
+                    .accessibilityIdentifier("ressenti-\(ex)-\(i)")
+                }
+            }
+            Text(feel.map { hints[$0] } ?? L("Touche ton ressenti")).font(.caption).foregroundStyle(T.sub)
+        }
+        .frame(maxWidth: .infinity)
     }
 }

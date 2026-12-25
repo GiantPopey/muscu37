@@ -67,10 +67,27 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 
 ## Prochaine version (idées de Yen du 24/12 ; il en partagera d'autres : attendre la liste complète, puis « grill me » et maquettes)
 - [ ] Bouton « Glaçon · 300 XP » : reflet qui le traverse, comme un miroir de dessin animé, et du volume (comme les icônes d'iPhone).
-- [ ] Achat du glaçon : confirmation avant d'enregistrer (elle existe déjà en 2.14 : vérifier avec Yen s'il la voit).
+- [x] Achat du glaçon : la question « Acheter un glaçon pour 300 XP ? » existe, Yen la voit : ne rien modifier (24/12).
 - [ ] Page de la flamme : ne plus écrire la couleur (« flamme orange »), l'animation la montre déjà. À la place de « couleur suivante dans … jours », une phrase motivante avec la date (« Continue jusqu'au … pour découvrir une nouvelle flamme ! »).
 - [ ] Calendrier des 28 jours : montrer la date du jour et la semaine en cours.
 - [ ] Taille de la flamme : rendre visible qu'elle a grandi ou rapetissé (aujourd'hui, 3 tailles, une par semaine) ; mouvement plus marqué.
+- [ ] Notification la veille ou le jour où la flamme s'éteint, pour proposer un glaçon et garder sa série. Dans les 3 tons (gentil, taquin, coach), en français et en anglais.
+- [ ] Animation de changement de niveau (et de rang) à revoir, par exemple en vidéo avec Kling.
+- [ ] Validé le 24/12, prochaine version : XP qui défilent en fin de séance ; « Presque » (« Encore 40 XP pour le niveau 14 ») ; flamme qui grandit en direct en fin de séance ; « Au programme » allégé (étape en cours ouverte, les autres sur une ligne).
+- [ ] Validé le 24/12, version suivante : coffre de la semaine (3 séances, cosmétique, jamais vide ni payant) ; défi de la semaine personnalisé ; démarrer depuis une notification.
+- [ ] Notification de la flamme validée : glaçon en réserve = rien à faire ; pas de glaçon et assez d'XP = en acheter un ou séance ; sinon séance avant minuit. 3 tons.
+- [ ] Rang : essai Kling Recrue → Apprenti (coût donné à Yen avant de lancer). Niveau simple : animation dans l'appli.
+- [ ] **Répartition (24/12, 20:39)** : 2.15 = simplicité + flamme, 2.16 = récompenses et fêtes. Pas de code avant la validation des visuels (maquettes 1 à 8 et animation 9 envoyées le 24/12).
+- [ ] 2.15, à valider sur visuels : (1) écran « Étape suivante » du coach, deux exercices animés, « 1 · En premier » ; (2) « Comment c'était ? » en une touche par exercice ; (3) poids touchable dans le coach, clavier sur place (clavier gardé, − / + jugés superflus) ; (4) « Au programme », piste A ; (5) réglages courts ; (6) guide de première ouverture, « Passer », revient sauf « Ne plus afficher » ; (7) page de la flamme ; (8) notification.
+- [x] Essai Kling 4.5 Recrue → Apprenti réussi le 24/12 : 4 775 crédits (1,74 $), environ 0,4 Mo dans l'appli. Restent 8 changements de rang (environ 38 200 crédits, 14 $) : attendre l'accord.
+- [ ] **Réponses du 25/12 (00:14)** : 1, 6 et 8 validés. (2) validé, l'alerte « Étape validée trop vite… sans XP » reste. (3) poids touchable ET boutons − / + (cran de l'exercice, 2,5 ou 5 kg). (4) deux vues au choix, Liste et Cartes ; autres vues proposées (plein écran, carnet, mosaïque). (5) réglages courts validés, icônes à revoir. (7) page validée, bouton du glaçon à revoir (trop « cheap ») ; garder la barre qui se remplit avec les XP. Kling : en attente, les personnages vont peut-être changer.
+- [ ] **Réponses du 25/12 (00:41)** : planches 2, 3, 5 (pastilles roses) et bouton du glaçon A validés. Accueil : vues « Liste » et « Plein écran » (pas « Cartes ») ; toucher le nom d'un exercice montre ses muscles. Proposé, à valider : planches 10 et 11 (en-tête « Haut A ⌄ » qui range les autres séances, les muscles et « Modifier » ; accueil différent en séance, séance finie, jour de repos).
+- [ ] Flamme façon encre japonaise animée par Kling 4.5 : brouillon 480p fait (891 crédits, 0,32 $), cœur jaune parasite effacé, boucle de 1 s, une seule vidéo teintée pour toutes les couleurs. Style à valider. Ne pas écrire « heart » dans la demande à Kling.
+- [ ] Six feux originaux proposés le 25/12 (vidéo 13) : Ruban, Tornade, Estampe, Lotus, Phénix, Encre noire. Choix attendu avant Kling (891 crédits par animation, environ 2 770 crédits restants).
+- [ ] **Flamme choisie (25/12, 02:45)** : la flamme actuelle de l'app, animée comme dans son GIF (langues qui montent, flammèches qui se détachent). Refaite avec Kling (891 crédits, environ 1 870 restants) : boucle parfaite de 3 s, 38 dessins, 3 formes (contour, milieu, cœur) à convertir en tracés et à dessiner avec les 18 paliers de `Shared/Flamme.swift`. Sources : `maquettes/simple/src/flamme-app` et branche `tmp/kling`. Remplace le Ruban. Vidéo 14 à valider.
+- [x] **Réponses du 25/12 (14:52)** : flamme de la vidéo 14 validée (2.16) ; découpage validé : 2.15 = coach et réglages, 2.16 = flamme, notification et guide, 2.17 = récompenses et fêtes.
+- [ ] **Accueil décidé le 25/12 (18:23), pour la 2.16** : version A des planches 15 et 16 (carte compacte, jours visibles, muscles écrits une fois, bandeaux seulement si utiles, une seule carte « Reprendre »). Toucher un nom = muscles ; le reste de la ligne ouvre l'étape. Vue « Liste » à la première ouverture, puis le choix est retenu. Remarques traitées sur la planche 18, à valider : silhouette de la séance dans la carte (la toucher ouvre la planche complète) ; en « Plein écran », toutes les étapes défilent sans démarrer. Jour de repos : seulement si les jours sont choisis dans les Rappels.
+- Limite : rien qui pousse à sauter un repos ou à cocher une série non faite.
 
 ## À rappeler à Yen à chaque livraison, tant que ce n'est pas réglé (décidé le 20/12)
 - [ ] Bandeau « Nouveau record ! » (et sa notification) : pas encore vu fonctionner sur l'iPhone.

@@ -129,7 +129,7 @@ final class EditionTests: RobotTestCase {
         shot("usine-02-revenu")
     }
 
-    /// Tempo d'un exercice : par glissement (C), dans « Résultat » (B), et depuis Réglages › Échauffement et séance (A)
+    /// Tempo d'un exercice : par glissement (C), dans « Résultat » (B), et depuis Réglages › Pendant la séance (A)
     func testTempoDUnExercice() {
         ouvrirLigne("poulPecs")
         let tempo = app.buttons["glisser-tempo"].firstMatch
@@ -165,7 +165,7 @@ final class EditionTests: RobotTestCase {
         var n = 0
         while !(reglages.exists && reglages.isHittable) && n < 12 { app.swipeDown(); n += 1 }
         reglages.tap()
-        let seance = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Échauffement et séance'")).firstMatch
+        let seance = app.buttons["reglages-pendant"]
         XCTAssertTrue(seance.waitForExistence(timeout: 5))
         seance.tap()
         let ligne = app.buttons["tempo-exercice"]

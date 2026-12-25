@@ -5,8 +5,15 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 
 
 ## À venir
-- Réglages : le titre « Échauffement et séance » n'est plus coupé en français.
-- Technique, sans effet visible : un fichier par sujet, écrans comparés à leur image en français et en anglais, test global réduit de 51 à 18 parcours du robot (les 33 autres la nuit après une version).
+
+## [2.15.0] – 2026-12-25
+### Nouveautés
+- Coach : après une étape, « Étape suivante » montre les exercices animés, leur ordre et leur charge, puis enchaîne ; « Machine prise ? » propose une autre étape.
+- « Comment c'était ? » : une touche par exercice suffit ; le résultat est déduit des séries faites, « Corriger » le change.
+- Charge : toucher le poids ouvre le clavier, « − » et « + » changent d'un cran ; la série automatique attend pendant la saisie.
+- Réglages plus courts : six entrées, explications derrière un « i ».
+### Technique
+- Sans effet visible : un fichier par sujet, écrans comparés à leur image en français et en anglais, test global réduit de 51 à 19 parcours du robot (les 32 autres la nuit après une version).
 
 ## [2.14.0] – 2026-12-23
 ### Nouveautés

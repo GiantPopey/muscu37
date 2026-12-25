@@ -36,6 +36,9 @@ struct RappelsView: View {
                 }
             }
             Section {
+                NavigationLink("Motivation et relances") { MotivationView() }.accessibilityIdentifier("reglages-motivation")
+            }
+            Section {
                 EmptyView()
             } footer: {
                 Text("Les rappels arrivent comme des notifications de l'app, même app fermée. Glisse un rappel vers la gauche pour le supprimer.")

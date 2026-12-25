@@ -206,14 +206,8 @@ struct ExerciseLine: View {
         let real = store.actual(x, d)
         let last = store.last(real, fmt)
         let r = d.res[key]
-        let kg = Binding<Double?>(
-            get: { d.kg[key] ?? store.startKg(real, fmt) },
-            set: { v in
-                var dd = store.draft(dayId, week)
-                dd.kg[key] = v.flatMap { Store.clampKg($0) }
-                store.setDraft(dd, dayId, week)
-                if dd.kg[key] != nil { ui.missingKg.remove(missingId) }
-            })
+        // Séance enregistrée : sa charge ; sinon celle de la séance en cours
+        let kg: Binding<Double?> = saved.map { .constant($0.kg[key] ?? store.startKg(real, fmt)) } ?? store.charge(x, fmt, dayId, week)
         let missing = ui.missingKg.contains(missingId)
         HStack(spacing: 12) {
             Button(action: onResult) { ResultDot(state: r?.state) }
@@ -259,6 +253,7 @@ struct ExerciseLine: View {
         .contentShape(Rectangle())
         .onTapGesture { if saved != nil { onResult() } }
         .id(missingId)
+        .onChange(of: d.kg[key]) { _, v in if v != nil { ui.missingKg.remove(missingId) } }
     }
 
     private func note(_ r: ExRes?, last: (entry: Entry, date: String)?, swapped: Bool) -> String {

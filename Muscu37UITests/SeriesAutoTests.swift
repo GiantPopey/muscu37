@@ -72,7 +72,7 @@ final class SeriesAutoTests: RobotTestCase {
         shot("auto-06-manuel")
     }
 
-    /// Réglages › Échauffement et séance : l'option est la même que l'interrupteur du coach
+    /// Réglages › Pendant la séance : l'option est la même que l'interrupteur du coach
     func testReglageSeriesAuto() {
         let profil = app.buttons["Profil"]
         XCTAssertTrue(profil.waitForExistence(timeout: 8))
@@ -80,7 +80,7 @@ final class SeriesAutoTests: RobotTestCase {
         let reglages = app.buttons["reglages"]
         XCTAssertTrue(reglages.waitForExistence(timeout: 5))
         reglages.tap()
-        let seance = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Échauffement et séance'")).firstMatch
+        let seance = app.buttons["reglages-pendant"]
         XCTAssertTrue(seance.waitForExistence(timeout: 5))
         seance.tap()
         let opt = app.switches["reglage-auto37"]

@@ -77,7 +77,7 @@ final class SeanceUITests: RobotTestCase {
         XCTAssertFalse(texte("En partie").exists, "L'étape est de nouveau à faire")
     }
 
-    /// « Je n'y arrive plus » : la fiche de fin propose « En partie » (séries finies) et « Non fait » (aucune série), sans rien toucher
+    /// « Je n'y arrive plus » : résultats proposés sans rien toucher ; une réponse ouvre l'étape suivante, qui lance le coach
     func testArreterLEtapeNoteCeQuiEstFait() {
         lancer(["-auto37"])
         let basA = app.buttons["Bas A"].firstMatch
@@ -109,17 +109,36 @@ final class SeanceUITests: RobotTestCase {
         let continuer = app.buttons["continuer-ressenti"]
         XCTAssertTrue(continuer.waitForExistence(timeout: 6))
         XCTAssertEqual(app.staticTexts["etape-finie"].label.uppercased(), "ÉTAPE 3 ARRÊTÉE")
-        XCTAssertTrue(app.buttons["En partie"].firstMatch.isSelected, "Une série finie : « En partie »")
+        XCTAssertEqual(un("resultat-etape-fentesHack").label, "En partie", "Une série finie")
+        XCTAssertEqual(un("resultat-etape-molletsSuperSquat").label, "Non fait", "Aucune série")
         shot("arreter-01-fiche")
-        scrollTo(app.buttons["Non fait"].firstMatch, max: 4)
-        XCTAssertTrue(app.buttons["Non fait"].firstMatch.isSelected, "Aucune série : « Non fait »")
-        shot("arreter-02-non-fait")
-        continuer.tap()
-        XCTAssertTrue(continuer.waitForNonExistence(timeout: 5))
-        sleep(1)
+
+        // Une touche suffit : l'étape suivante s'ouvre toute seule, puis lance le coach
+        app.buttons["ressenti-fentesHack-1"].tap()
+        let demarrer = app.buttons["demarrer-suivante"]
+        XCTAssertTrue(demarrer.waitForExistence(timeout: 8), "L'étape suivante s'ouvre après la réponse")
+        XCTAssertTrue(app.staticTexts["1 · En premier"].exists)
+        shot("arreter-02-etape-suivante")
+        // Machine prise : une autre étape, puis retour à la première proposée
+        for n in [5, 4] {
+            app.buttons["autre-etape"].tap()
+            let etape = app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", "Étape \(n)")).firstMatch
+            XCTAssertTrue(etape.waitForExistence(timeout: 5))
+            etape.tap()
+            XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH[c] %@", "Étape \(n) ")).firstMatch.waitForExistence(timeout: 5))
+        }
+        // Leg curl : aucune charge connue, « Démarrer » attend qu'elle soit choisie
+        demarrer.tap()
+        app.buttons["charge-plus-legCurl"].tap()
+        demarrer.tap()
+        let reduire = app.buttons["fermer-coach"]
+        XCTAssertTrue(reduire.waitForExistence(timeout: 8), "Le coach se lance sur l'étape suivante")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label ==[c] 'Étape 4'")).firstMatch.waitForExistence(timeout: 5))
+        shot("arreter-03-coach-suivant")
+        reduire.tap()
         scrollTo(coach, max: 6)
         XCTAssertTrue(texte("En partie").waitForExistence(timeout: 5))
-        shot("arreter-03-etape")
+        shot("arreter-04-etape")
     }
 
     /// Coach réduit : la carte « Séance en cours » est là ; abandonner demande confirmation ; « Restaurer » remet tout

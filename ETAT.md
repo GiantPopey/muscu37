@@ -1,6 +1,6 @@
 # État du projet · Muscu 3/7
 
-Mis à jour le 24/12/2026. À relire au début de chaque session de travail, et à mettre à jour avant chaque « Build ».
+Mis à jour le 25/12/2026. À relire au début de chaque session de travail, et à mettre à jour avant chaque « Build ».
 
 ## Livré (dernière version : 2.14.0, publiée le 23/12)
 - 2.0 → 2.1 : nouvelle interface, programme modifiable, coach + Live Activity, rangs, calendrier, relances, FR/EN, file de séances.
@@ -20,6 +20,7 @@ Mis à jour le 24/12/2026. À relire au début de chaque session de travail, et 
 - 2.13.1 : retirer un exercice ajouté pour aujourd'hui seulement ne propose plus « Dans le programme ».
 - 2.14 (codée le 22/12, branche feat/seance-restaurable, publication au « Build ») : compte à rebours, côtés gauche/droite et repos, « Fin » d'une étape, abandon restaurable 24 h, inactivité déduite, séance finie affichée 24 h, import par fichier ou « Coller », glaçon au rang, rattrapage orange ; revue des boutons et des pages du 23/12 (30 points validés sur maquettes : séries comptées sans les repos, série sautée jamais comptée, confirmations, Progrès réordonné).
 - Chantier tests (24/12, branche chore/tests-legers, seul changement visible : le titre « Échauffement et séance » n'est plus coupé) : un fichier par sujet (450 lignes au plus), 18 parcours du robot dans le test global et 33 la nuit, remplacés par des tests de logique et d'image, gestes communs du robot, 2e essai signalé « instable », contrôle « tests » final sur Linux, un groupe et des rapports par branche.
+- 2.15 (codée le 25/12, branche feat/flamme-et-fetes, publication au « Build ») : le coach enchaîne sur l'étape suivante, ressenti en une touche, charge touchable et −/+ au même endroit, réglages courts. Suite : 2.16 = flamme animée, notification et guide ; 2.17 = récompenses ; nouvel accueil en 2.16 (version A, voir RAPPELS.md).
 - Détail : CHANGELOG.md.
 
 ## Prochain lot (décidé le 18/12)
