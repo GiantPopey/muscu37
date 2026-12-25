@@ -3,7 +3,7 @@
 Tout est automatique ; il suffit de changer le numéro de version.
 
 ## Étapes
-1. Travailler sur une branche, ouvrir une demande de fusion vers `main` : les tests (logique, puis parcours même si la logique échoue) et CodeQL tournent en même temps, sur deux Mac.
+1. Travailler sur une branche, ouvrir une demande de fusion vers `main` : les tests tournent (logique, puis parcours même si la logique échoue). CodeQL Swift passe le lundi soir seulement.
 2. Avant de fusionner, dans la même branche :
    - mettre le nouveau numéro dans `project.yml` (`CFBundleShortVersionString`, aux deux endroits), selon [SemVer](https://semver.org/lang/fr/) :
      correctif → `2.4.1`, nouveautés → `2.5.0`, changement qui casse les données → `3.0.0` ;

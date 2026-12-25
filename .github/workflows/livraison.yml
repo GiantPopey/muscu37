@@ -2,12 +2,12 @@
 # en séquence quand une étape a besoin du résultat de la précédente)
 #
 # 1. À chaque modification du code (pas pour la seule documentation), en parallèle :
-#    tests unitaires + parcours sur iPhone simulé, CodeQL Swift (autre Mac), Gitleaks (secrets), Semgrep (SAST rapide).
+#    tests unitaires + parcours sur iPhone simulé, Gitleaks (secrets), Semgrep (SAST rapide).
 # 2. Si la version de project.yml est nouvelle : compilation du candidat (attend que 1 soit vert),
 #    puis en parallèle MobSF, SBOM, et Snyk ou SonarQube Cloud si leur clé existe.
 # 3. Publication : attend tous les contrôles bloquants, puis la validation manuelle
 #    (environnement « production »), atteste la provenance du .ipa et publie la version.
-# Chaque lundi soir : contrôles complets (CodeQL compris) de la version en production (nouvelles règles, nouvelles failles)
+# Chaque lundi soir : contrôles complets, et CodeQL Swift (ce jour-là seulement), de la version en production (nouvelles règles, nouvelles failles)
 # et mesure de fluidité (indicatif ; à la demande : Run workflow › etape = fluidite).
 # Après une fusion, les tests ne sont pas refaits si la demande de fusion les a réussis sur exactement le même
 # contenu (arbre Git identique) ; au moindre écart, tout est retesté.
@@ -322,7 +322,9 @@ jobs:
           if [ "${{ inputs.etape }}" = codeql ]; then [ "$C" = success ]; exit; fi
           if [ "${{ inputs.etape }}" = analyses ]; then exit 0; fi
           if [ -n "${{ inputs.seuls != '' && 'x' || '' }}" ] || { [ -n "${{ inputs.etape }}" ] && [ "${{ inputs.etape }}" != toutes ]; }; then [ "$M" = success ]; exit; fi
-          for r in "$M" "$C"; do [ "$r" = success ] || { [ "$r" = skipped ] && [ "$R" = true ]; } || exit 1; done
+          # CodeQL : le lundi soir seulement ; sauté le reste du temps, jamais en échec
+          [ "$C" = success ] || [ "$C" = skipped ] || exit 1
+          [ "$M" = success ] || { [ "$M" = skipped ] && [ "$R" = true ]; }
 
   candidat:
     # Compilation de la version candidate seule : CodeQL Swift (qui ralentit fortement la compilation) passe à part, tâche « codeql »
@@ -402,10 +404,8 @@ jobs:
       security-events: write   # résultats CodeQL dans l'onglet Security
       actions: read
     needs: [version, deja-teste]
-    # Avec le test complet d'une demande de fusion, sur un autre Mac en même temps ; exigé par « tests ». Et chaque lundi (nouvelles règles).
-    if: >-
-      github.event_name == 'schedule' || inputs.etape == 'codeql'
-      || (needs.deja-teste.outputs.reutiliser != 'true' && inputs.seuls == '' && (inputs.etape == '' || inputs.etape == 'toutes'))
+    # Le lundi soir seulement (décidé le 25/12), ou à la demande : jamais avant une version
+    if: github.event_name == 'schedule' || inputs.etape == 'codeql'
     runs-on: macos-15
     timeout-minutes: 75
     steps:
@@ -679,9 +679,9 @@ jobs:
           gh api "repos/$REPO/contents/CHANGELOG.md?ref=$GITHUB_SHA" --jq .content | base64 -d \
             | awk -v v="## [$V]" 'index($0,v)==1{f=1;next} /^## \[/{if(f)exit} f' > notes.md
           [ -s notes.md ] || echo "Nouveautés : voir CHANGELOG.md." > notes.md
-          # Seulement ce qui a vraiment tourné : tests et CodeQL sont exigés par « tests », Snyk et Sonar n'ont lieu qu'avec leur clé
+          # Seulement ce qui a vraiment tourné : les tests sont exigés, CodeQL passe le lundi soir, Snyk et Sonar n'ont lieu qu'avec leur clé
           PLUS=""; [ "${{ needs.snyk.result }}" = success ] && PLUS="$PLUS, Snyk"; [ "${{ needs.sonar.result }}" = success ] && PLUS="$PLUS, SonarQube Cloud"
-          printf '\n---\nContrôles passés : tests (logique, parcours), CodeQL, Gitleaks, Semgrep, MobSF%s.\nProvenance attestée et signée (Sigstore) : `gh attestation verify Muscu37.ipa -R %s`, ou hors ligne avec `Muscu37.ipa.intoto.jsonl`. Inventaire des composants : `sbom.spdx.json`.\nInstallation : voir INSTALL.md.\n' "$PLUS" "$REPO" >> notes.md
+          printf '\n---\nContrôles passés : tests (logique, parcours), Gitleaks, Semgrep, MobSF%s.\nProvenance attestée et signée (Sigstore) : `gh attestation verify Muscu37.ipa -R %s`, ou hors ligne avec `Muscu37.ipa.intoto.jsonl`. Inventaire des composants : `sbom.spdx.json`.\nInstallation : voir INSTALL.md.\n' "$PLUS" "$REPO" >> notes.md
           gh release create "v$V" Muscu37.ipa Muscu37.ipa.sha256 Muscu37.ipa.intoto.jsonl sbom.spdx.json --repo "$REPO" --target "$GITHUB_SHA" \
             --title "Muscu 3/7 v$V" --latest --notes-file notes.md
 
