@@ -157,12 +157,9 @@ struct EtapePlein: View {
             .frame(maxWidth: .infinity)
             .accessibilityIdentifier("plein-info-\(e.id)")
             ForEach(Array(e.block.ex.enumerated()), id: \.element) { n, x in
-                if n > 0 {
-                    Label(passage, systemImage: "arrow.down").font(.footnote.weight(.semibold)).foregroundStyle(T.sub).frame(maxWidth: .infinity)
-                }
                 exercice(x, n, bouge: scene.ex == n, cote: scene.cote)
             }
-            Text(ordre).font(.footnote.weight(.semibold)).foregroundStyle(T.sub).lineLimit(2).frame(maxWidth: .infinity)
+            if let ordre { Text(ordre).font(.footnote.weight(.semibold)).foregroundStyle(T.sub).lineLimit(2).frame(maxWidth: .infinity) }
             bas
         }
         .padding(.leading, 22).padding(.trailing, 84).padding(.top, 6)
@@ -185,11 +182,9 @@ struct EtapePlein: View {
         return debut + genre + " · " + nf(P.minutes(b)) + L(" min")
     }
 
-    private var passage: String { e.block.kind == .k37 ? L("30 s pour changer de poste") : L("puis") }
-
-    private var ordre: String {
+    private var ordre: String? {
         if e.etat == .enCours, e.total > 0 { return L("Touche un rond pour aller à une série") }
-        return e.block.kind == .k37 && e.block.ex.count > 1 ? L("2 tours : 1 → 2 → 1 → 2") : P.subtitle(e.block, fmt: e.fmt)
+        return e.block.kind == .k37 && e.block.ex.count > 1 ? nil : P.subtitle(e.block, fmt: e.fmt)
     }
 
     private func exercice(_ x: String, _ n: Int, bouge: Bool, cote: Cote?) -> some View {

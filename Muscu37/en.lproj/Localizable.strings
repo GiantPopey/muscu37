@@ -1063,9 +1063,7 @@
 "Muscles" = "Muscles";
 "%lld séries sur %lld" = "%lld of %lld sets";
 "Superset 3/7" = "3/7 superset";
-"30 s pour changer de poste" = "30 s to change station";
 "Touche un rond pour aller à une série" = "Tap a circle to go to a set";
-"2 tours : 1 → 2 → 1 → 2" = "2 rounds: 1 → 2 → 1 → 2";
 "Série de %@" = "Set of %@";
 "Reprendre à la série %lld" = "Resume at set %lld";
 "Étape faite" = "Step done";
@@ -1079,4 +1077,3 @@
 "%lld charges à revoir" = "%lld loads to review";
 "D'après tes ressentis" = "Based on how it felt";
 "Muscles de la séance" = "Workout muscles";
-"puis" = "then";
