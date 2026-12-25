@@ -84,6 +84,7 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 - [ ] **Réponses du 25/12 (00:41)** : planches 2, 3, 5 (pastilles roses) et bouton du glaçon A validés. Accueil : vues « Liste » et « Plein écran » (pas « Cartes ») ; toucher le nom d'un exercice montre ses muscles. Proposé, à valider : planches 10 et 11 (en-tête « Haut A ⌄ » qui range les autres séances, les muscles et « Modifier » ; accueil différent en séance, séance finie, jour de repos).
 - [ ] Flamme façon encre japonaise animée par Kling 4.5 : brouillon 480p fait (891 crédits, 0,32 $), cœur jaune parasite effacé, boucle de 1 s, une seule vidéo teintée pour toutes les couleurs. Style à valider. Ne pas écrire « heart » dans la demande à Kling.
 - [ ] Six feux originaux proposés le 25/12 (vidéo 13) : Ruban, Tornade, Estampe, Lotus, Phénix, Encre noire. Choix attendu avant Kling (891 crédits par animation, environ 2 770 crédits restants).
+- [ ] **Flamme choisie (25/12, 02:45)** : la flamme actuelle de l'app, animée comme dans son GIF (langues qui montent, flammèches qui se détachent). Refaite avec Kling (891 crédits, environ 1 870 restants) : boucle parfaite de 3 s, 38 dessins, 3 formes (contour, milieu, cœur) à convertir en tracés et à dessiner avec les 18 paliers de `Shared/Flamme.swift`. Sources : `maquettes/simple/src/flamme-app` et branche `tmp/kling`. Remplace le Ruban. Vidéo 14 à valider.
 - Limite : rien qui pousse à sauter un repos ou à cocher une série non faite.
 
 ## À rappeler à Yen à chaque livraison, tant que ce n'est pas réglé (décidé le 20/12)
