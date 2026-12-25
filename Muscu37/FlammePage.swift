@@ -34,9 +34,11 @@ struct FlammeCarte: View {
         VStack(spacing: 6) {
             // Immobile pendant le coach (écran caché dessous) : pas de calcul pour rien
             FlammeView(palier: s.palier, taille: s.taille, etat: s.flamme, anime: !CoachEngine.shared.active)
-                .frame(width: 150, height: 210)
+                .frame(width: 180, height: 290)
+                // Le dessin garde de la place pour la plus grande taille : on la retire aux petites
+                .padding(.top, [-105, -65, -20][min(s.taille, 2)]).padding(.bottom, -32)
                 .frame(maxWidth: .infinity)
-                .background(RadialGradient(colors: [Flamme.paliers[s.palier].m[0].opacity(allumee(s) ? 0.16 : 0), .clear], center: .center, startRadius: 10, endRadius: 170))
+                .background(EllipticalGradient(colors: [Flamme.paliers[s.palier].m[0].opacity(allumee(s) ? 0.2 : 0), .clear], center: .center, startRadiusFraction: 0.05, endRadiusFraction: 0.5))
             Text(titre(s)).font(.title2.weight(.heavy)).foregroundStyle(T.ink).accessibilityIdentifier("serie-titre")
             Text(detail(s)).font(.subheadline).foregroundStyle(T.sub).accessibilityIdentifier("serie-detail")
             if let e = echeance(s) {
@@ -142,8 +144,8 @@ struct GlaconCarte: View {
                 cube
                 VStack(alignment: .leading, spacing: 2) {
                     Text(plein ? L("Glaçons au complet") : possible ? L("Prendre un glaçon") : L("Bientôt un glaçon")).font(.headline).foregroundStyle(T.ink)
-                    Text(s.glacons == 0 ? L("Protège ta flamme 5 jours") : s.glacons == 1 ? L("1 en réserve · 5 jours protégés") : String(localized: "\(s.glacons) en réserve · 5 jours chacun"))
-                        .font(.footnote).foregroundStyle(T.sub).lineLimit(2).minimumScaleFactor(0.8)
+                    Text(s.glacons == 0 ? L("Protège ta flamme 5 jours") : s.glacons == 1 ? L("1 en réserve · protège 5 jours") : String(localized: "\(s.glacons) en réserve · 5 jours chacun"))
+                        .font(.footnote).foregroundStyle(T.sub).lineLimit(1).minimumScaleFactor(0.7)
                 }
                 Spacer(minLength: 0)
                 if possible {
@@ -165,7 +167,7 @@ struct GlaconCarte: View {
             }
             .padding(.horizontal, 14).padding(.vertical, 8).contentShape(Rectangle()).card()
         }
-        .buttonStyle(.plain)
+        .buttonStyle(SansGrise())
         .disabled(!possible)
         .accessibilityIdentifier("serie-acheter-glacon")
         // Ouverte par « Prendre un glaçon » dans la notification : la question d'achat vient tout de suite, rien n'est dépensé sans réponse
@@ -197,6 +199,11 @@ struct GlaconCarte: View {
         .shadow(color: Color(hex: 0x2860AA).opacity(0.25), radius: 5, y: 4)
         .accessibilityHidden(true)
     }
+}
+
+/// Pas encore achetable : la carte reste lisible au lieu de pâlir
+private struct SansGrise: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View { configuration.label.opacity(configuration.isPressed ? 0.7 : 1) }
 }
 
 /// Quatre semaines datées (lundi → dimanche), la semaine en cours en rose, aujourd'hui cerclé

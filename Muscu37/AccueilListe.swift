@@ -59,7 +59,7 @@ struct NomExercice: View {
         }
         .buttonStyle(.plain)
         .accessibilityHint(Text("Affiche ses muscles"))
-        .accessibilityIdentifier("muscles-\(ex)")
+        .accessibilityIdentifier("nom-\(ex)")
         .sheet(isPresented: $muscles) { MuscleSheet(ex: ex).presentationDetents([.large]) }
     }
 }

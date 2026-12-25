@@ -177,7 +177,7 @@ struct EtapePlein: View {
     /// « Étape 2 sur 6 · Superset 3/7 · 14 min », ou « Étape 2 sur 6 · 3 séries sur 20 » une fois commencée
     private var info: String {
         let debut = String(localized: "Étape \(e.id + 1) sur \(a.etapes.count)") + " · "
-        if e.total > 0, e.etat == .enCours || e.reprenable { return debut + String(localized: "\(e.faites) séries sur \(e.total)") }
+        if e.total > 0, e.etat == .enCours || e.reprenable { return debut + (e.faites == 1 ? String(localized: "1 série sur \(e.total)") : String(localized: "\(e.faites) séries sur \(e.total)")) }
         let b = e.block
         let genre = switch b.kind {
         case .k37: b.ex.count > 1 ? L("Superset 3/7") : "3/7"

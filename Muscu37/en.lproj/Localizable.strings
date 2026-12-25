@@ -1061,6 +1061,7 @@
 "%lld séries faites sur %lld. Elles sont gardées, tu reprendras à la suivante." = "%lld of %lld sets done. They're kept, you'll resume at the next one.";
 "Tes minutes sont gardées." = "Your minutes are kept.";
 "Muscles" = "Muscles";
+"1 série sur %lld" = "1 of %lld sets";
 "%lld séries sur %lld" = "%lld of %lld sets";
 "Superset 3/7" = "3/7 superset";
 "Touche un rond pour aller à une série" = "Tap a circle to go to a set";
@@ -1092,7 +1093,7 @@
 "Prendre un glaçon" = "Get an ice cube";
 "Bientôt un glaçon" = "Ice cube soon";
 "Protège ta flamme 5 jours" = "Protects your flame for 5 days";
-"1 en réserve · 5 jours protégés" = "1 in reserve · 5 days protected";
+"1 en réserve · protège 5 jours" = "1 in reserve · protects 5 days";
 "%lld en réserve · 5 jours chacun" = "%lld in reserve · 5 days each";
 "Tes 4 dernières semaines" = "Your last 4 weeks";
 "Aujourd'hui, %@" = "Today, %@";

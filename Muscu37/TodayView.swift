@@ -78,6 +78,7 @@ struct TodayView: View {
     }
 
     private func defilante(_ a: Accueil, _ repos: Date?) -> some View {
+        ScrollViewReader { proxy in
         ScrollView {
             Group {
                 if let repos {
@@ -89,6 +90,10 @@ struct TodayView: View {
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 150)
+            .id("haut")
+        }
+        // Séance abandonnée ou restaurée : sa ligne est en haut
+        .onChange(of: store.data.abandon?.date) { withAnimation(.snappy) { proxy.scrollTo("haut", anchor: .top) } }
         }
         // En-tête figé façon App Store : date, « Aujourd'hui » et photo restent en haut ;
         // la page défile dessous, à peine floutée pour ne pas gêner la lecture
