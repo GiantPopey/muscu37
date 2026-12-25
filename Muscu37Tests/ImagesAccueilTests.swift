@@ -88,7 +88,7 @@ extension ImagesTests {
         let b = P.day("lun").blocks("A")
         s.data.logs = [LogItem(id: "f", date: Store.today(), day: "lun", week: "A", entries: b.enumerated().flatMap { i, b in
             b.ex.map { Entry(ex: $0, fmt: P.fmt(b, upper: true, week: "A"), kg: 20, ok: true, step: i, res: "ok") }
-        })]
+        }, start: Date().addingTimeInterval(-81 * 60), end: Date())]
         let x = try fige(TodayView())
         verifier(x, "accueil-finie", masques: [masque])
         x.toucher("seance-suivante")
@@ -156,7 +156,7 @@ extension ImagesTests {
         let samedi = try XCTUnwrap(s.repos(jeudi))
         XCTAssertEqual(Calendar.current.component(.day, from: samedi), 12)
         var demarre = false
-        let x = try fige(ReposView(prochaine: samedi, voir: {}, demarrer: { demarre = true }).padding(16), hauteur: 560)
+        let x = try fige(ReposView(prochaine: samedi, voir: {}, demarrer: { demarre = true }).padding(16).frame(maxWidth: .infinity, maxHeight: .infinity).background(T.bg), hauteur: 560)
         verifier(x, "repos")
         x.toucher("repos-demarrer")
         XCTAssertTrue(demarre)

@@ -185,6 +185,7 @@ extension View {
         alert(String(localized: "Étape \((ui.changement?.depuis ?? 0) + 1) commencée"), isPresented: Binding(get: { ui.changement != nil }, set: { if !$0 { ui.changement = nil } }),
               presenting: ui.changement) { c in
             Button("Passer à l'étape \(c.vers.block + 1)") {
+                ui.changement = nil
                 launchCoach(store: store, ui: ui, day: P.day(c.vers.day), week: c.vers.week, block: c.vers.block, accord: true)
             }
             Button("Rester sur l'étape \(c.depuis + 1)", role: .cancel) {}

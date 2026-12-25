@@ -19,12 +19,16 @@ struct PleinEcran: View {
     var body: some View {
         VStack(spacing: 0) {
             onglets
+            GeometryReader { g in
+            // La page va jusqu'en bas de l'écran, sous la barre d'onglets : sinon chaque étape se décale un peu plus que la précédente
+            let bas = g.safeAreaInsets.bottom
             ScrollView {
                 LazyVStack(spacing: 0) {
                     ForEach(a.etapes) { e in
                         EtapePlein(a: a, e: e, visible: visible == e.id && !(engine.active && !engine.minimized), mini: engine.active && engine.minimized,
                                    toucher: { serie = SerieTouchee(id: $0) }, action: action)
-                            .containerRelativeFrame(.vertical)
+                            .padding(.bottom, bas)
+                            .frame(width: g.size.width, height: g.size.height + bas)
                             .id(e.id)
                     }
                 }
@@ -33,6 +37,8 @@ struct PleinEcran: View {
             .scrollTargetBehavior(.paging)
             .scrollPosition(id: $etape)
             .scrollIndicators(.hidden)
+            .ignoresSafeArea(edges: .bottom)
+            }
             .overlay(alignment: .leading) { reperes }
             .overlay(alignment: .trailing) { colonne }
         }

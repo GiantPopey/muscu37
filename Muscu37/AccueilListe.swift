@@ -54,7 +54,7 @@ struct NomExercice: View {
     var body: some View {
         Button { muscles = true } label: {
             Text(titre ?? P.name(ex)).font(police).foregroundStyle(couleur)
-                .underline(true, pattern: .dot, color: Color(hex: 0xA9A9AE))
+                .underline(true, pattern: .dot, color: Color(hex: 0xC4C4C8))
                 .multilineTextAlignment(.leading)
         }
         .buttonStyle(.plain)
@@ -138,11 +138,12 @@ extension TodayView {
 
     /// Charge de l'exercice ; en rouge avec une flèche quand elle est à revoir
     @ViewBuilder private func charge(_ x: String, _ real: String, _ e: EtapeVue, _ a: Accueil, _ conseils: [Advice]) -> some View {
-        if e.block.kind != .cardio, !Store.bodyweight.contains(real), let kg = a.draft.kg[x + "|" + e.fmt] ?? store.startKg(real, e.fmt) {
+        if e.block.kind != .cardio, !Store.bodyweight.contains(real) {
+            let kg = a.draft.kg[x + "|" + e.fmt] ?? store.startKg(real, e.fmt)
             let c = conseils.first { $0.ex == x && $0.fmt == e.fmt }
             HStack(spacing: 3) {
                 if let c { Image(systemName: c.to >= c.from ? "arrow.up" : "arrow.down").font(.caption.weight(.heavy)).accessibilityHidden(true) }
-                Text(nf(kg) + " kg").font(.subheadline.weight(.semibold).monospacedDigit())
+                Text((kg.map(nf) ?? "–") + " kg").font(.subheadline.weight(.semibold).monospacedDigit())
             }
             .foregroundStyle(c == nil ? T.sub : T.accent).fixedSize()
         }
