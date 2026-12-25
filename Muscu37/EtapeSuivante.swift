@@ -121,6 +121,7 @@ struct EtapeSuivanteView: View {
                 if !cardio && !Store.bodyweight.contains(real) {
                     ChargeCapsule(x: x, fmt: fmt, day: day.id, week: week, fond: T.bg)
                         .overlay(Capsule().strokeBorder(T.accent, lineWidth: vide ? 2.5 : 0))
+                    if vide { Text("Indique la charge pour lancer le coach").font(.caption.weight(.bold)).foregroundStyle(T.accent) }
                 }
             }
             Spacer(minLength: 0)
@@ -141,6 +142,9 @@ struct ChargeCapsule: View {
     @Environment(Store.self) private var store
     let x: String, fmt: String, day: String, week: String
     var fond = T.card
+    /// Dans le coach : la série automatique attend la fin de la saisie (sinon le repos remplace la page, et le texte est perdu)
+    var coach: CoachEngine?
+    @State private var suspendue = false
     @State private var saisir = false
     @State private var texte = ""
 
@@ -148,21 +152,28 @@ struct ChargeCapsule: View {
         let kg = store.charge(x, fmt, day, week), v = kg.wrappedValue
         let real = store.actual(x, store.draft(day, week)), cran = P.step(real)
         HStack(spacing: 0) {
-            bouton("minus", L("Diminuer la charge")) { if let v { kg.wrappedValue = max(0, v - cran) } }
-                .disabled((v ?? 0) <= 0).accessibilityIdentifier("charge-moins-\(x)")
+            bouton("minus", L("Diminuer la charge") + ", " + P.name(real)) { if let v { kg.wrappedValue = v - cran } }
+                // Jamais 0 kg : la prochaine séance perdrait la dernière vraie charge
+                .disabled((v ?? 0) <= cran).accessibilityIdentifier("charge-moins-\(x)")
             Divider().frame(height: 22)
             Button { texte = ""; saisir = true } label: {
                 Text(v.map { nf($0) + " kg" } ?? "– kg").font(.title3.weight(.bold).monospacedDigit()).foregroundStyle(T.ink)
                     .lineLimit(1).fixedSize().padding(.horizontal, 12).frame(minWidth: 84, minHeight: 44).contentShape(Rectangle())
             }
+            .accessibilityLabel(Text("Charge de \(P.name(real))")).accessibilityValue(v.map { nf($0) + " kg" } ?? "")
             .accessibilityHint(Text("Ouvre le clavier"))
             .accessibilityIdentifier("charge-\(x)")
             Divider().frame(height: 22)
-            bouton("plus", L("Augmenter la charge")) { kg.wrappedValue = (v ?? 0) + cran }
+            bouton("plus", L("Augmenter la charge") + ", " + P.name(real)) { kg.wrappedValue = (v ?? 0) + cran }
                 .accessibilityIdentifier("charge-plus-\(x)")
         }
         .buttonStyle(.plain)
         .background(Capsule().fill(fond))
+        .onChange(of: saisir) { _, ouvert in
+            guard let coach else { return }
+            if ouvert, coach.autoWork, coach.paused == nil { coach.togglePause(); suspendue = true }
+            if !ouvert, suspendue { suspendue = false; if coach.autoWork, coach.paused != nil { coach.togglePause() } }
+        }
         .alert(P.name(real), isPresented: $saisir) {
             TextField(v.map { nf($0) } ?? "kg", text: $texte).keyboardType(.decimalPad)
             Button("OK") { if let n = Self.nombre(texte) { kg.wrappedValue = n } }

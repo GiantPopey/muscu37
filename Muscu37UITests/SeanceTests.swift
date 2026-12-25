@@ -119,6 +119,14 @@ final class SeanceUITests: RobotTestCase {
         XCTAssertTrue(demarrer.waitForExistence(timeout: 8), "L'étape suivante s'ouvre après la réponse")
         XCTAssertTrue(app.staticTexts["1 · En premier"].exists)
         shot("arreter-02-etape-suivante")
+        // Machine prise : une autre étape, puis retour à la première proposée
+        for n in [5, 4] {
+            app.buttons["autre-etape"].tap()
+            let etape = app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", "Étape \(n)")).firstMatch
+            XCTAssertTrue(etape.waitForExistence(timeout: 5))
+            etape.tap()
+            XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH[c] %@", "Étape \(n) ")).firstMatch.waitForExistence(timeout: 5))
+        }
         // Leg curl : aucune charge connue, « Démarrer » attend qu'elle soit choisie
         demarrer.tap()
         app.buttons["charge-plus-legCurl"].tap()

@@ -67,7 +67,7 @@ extension CoachView {
             }
             .padding(.horizontal, 16)
             if let kg = s.kg { Text("\(nf(kg)) kg").font(.title2.weight(.semibold).monospacedDigit()).foregroundStyle(T.sub) }
-            else if !engine.free && !s.warm && !Store.bodyweight.contains(s.ex) { ChargeCapsule(x: prevu(s), fmt: currentFmt(), day: engine.dayId, week: engine.week) }
+            else if !engine.free && !s.warm && !Store.bodyweight.contains(s.ex) { ChargeCapsule(x: prevu(s), fmt: currentFmt(), day: engine.dayId, week: engine.week, coach: engine) }
             if Anatomy.known(s.ex) {
                 Button { muscles = s.ex } label: {
                     Label("Muscles travaillés", systemImage: "figure.arms.open").font(.subheadline.weight(.bold))

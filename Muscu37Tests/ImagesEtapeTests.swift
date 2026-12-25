@@ -25,13 +25,35 @@ extension ImagesTests {
         x.toucher("ressenti-\(ex[0])-1")
         x.attendre(1)
         XCTAssertNil(xp, "Il manque la réponse du deuxième exercice")
-        x.toucher("corriger-\(ex[1])")
         x.toucher("ressenti-\(ex[1])-3")
         x.jusqua("la suite s'ouvre sans « Continuer »") { xp != nil }
         let r = s.draft("lun", "A").res
         XCTAssertEqual(r[ex[0] + "|37"]?.feel, 1)
         XCTAssertEqual(r[ex[1] + "|37"]?.feel, 3)
         XCTAssertEqual(r[ex[1] + "|37"]?.state, "ok")
+    }
+
+    /// « Corriger », même touché juste après le dernier ressenti, arrête l'avance automatique : le résultat choisi est gardé
+    func testCorrigerArreteLAvance() throws {
+        let ex = P.day("lun").blocks("A")[1].ex
+        var fini = false
+        let x = try ecran(StepFeelSheet(target: etape2(ex)) { _ in fini = true })
+        x.toucher("ressenti-\(ex[0])-1")
+        x.toucher("ressenti-\(ex[1])-3")
+        x.toucher("corriger-\(ex[1])")
+        x.attendre(1.2)
+        XCTAssertFalse(fini, "Le résultat n'est pas encore corrigé")
+        func choix(_ v: UIView) -> UISegmentedControl? { v as? UISegmentedControl ?? v.subviews.lazy.compactMap(choix).first }
+        let c = try XCTUnwrap(choix(x.fenetre))
+        c.selectedSegmentIndex = 1
+        c.sendActions(for: .valueChanged)
+        x.attendre(1.2)
+        XCTAssertFalse(fini)
+        x.toucher("continuer-ressenti")
+        XCTAssertTrue(fini)
+        let r = s.draft("lun", "A").res[ex[1] + "|37"]
+        XCTAssertEqual(r?.state, "part")
+        XCTAssertEqual(r?.feel, 3)
     }
 
     /// « Sans XP » reste affiché, et « Passer » enregistre sans réponse
@@ -70,6 +92,7 @@ extension ImagesTests {
         let y = try ecran(EtapeSuivanteView(day: day, week: "A", block: 4, autres: [], choisir: { _ in }, fini: { lance = $0 }))
         y.toucher("demarrer-suivante")
         XCTAssertNil(lance)
+        XCTAssertTrue(y.contient(L("Indique la charge pour lancer le coach")))
         y.toucher("charge-plus-facePull")
         y.toucher("demarrer-suivante")
         XCTAssertEqual(lance, 4)
@@ -100,10 +123,30 @@ extension ImagesTests {
         XCTAssertEqual(s.draft("lun", "A").kg[ex + "|4×5"], avant + P.step(ex))
         x.toucher("charge-\(ex)")
         x.jusqua("la saisie s'ouvre") { x.alerte?.textFields?.count == 1 }
+        let champ = try XCTUnwrap(x.alerte?.textFields?.first)
+        champ.text = "22,5"
+        champ.sendActions(for: .editingChanged)
+        x.choisir("OK")
+        XCTAssertEqual(s.draft("lun", "A").kg[ex + "|4×5"], 22.5)
         XCTAssertEqual(ChargeCapsule.nombre("22,5"), 22.5)
         XCTAssertEqual(ChargeCapsule.nombre("22.5"), 22.5)
         XCTAssertNil(ChargeCapsule.nombre(""))
         XCTAssertNil(ChargeCapsule.nombre("9000"))
+    }
+
+    /// Série automatique : elle attend pendant la saisie de la charge, puis repart après 3 s
+    func testSaisieArreteLaSerieAuto() throws {
+        UserDefaults.standard.set(true, forKey: "auto37")
+        e.start(day: "lun", week: "A", block: 1, warm: false)
+        e.startAuto()
+        e.minimized = true
+        let x = try ecran(CoachView()), ex = try XCTUnwrap(e.step?.ex)
+        XCTAssertNil(e.paused)
+        x.toucher("charge-\(ex)")
+        x.jusqua("la saisie s'ouvre") { x.alerte != nil }
+        XCTAssertNotNil(e.paused, "La série continuerait derrière la saisie")
+        x.choisir(L("Annuler"))
+        x.jusqua("la série repart") { self.e.leadIn != nil || self.e.paused == nil }
     }
 
     func testReglagesCourts() throws {

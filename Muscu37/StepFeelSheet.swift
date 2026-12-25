@@ -68,25 +68,26 @@ struct StepFeelSheet: View {
             .safeAreaInset(edge: .bottom) { bas(d, fmt).padding(.horizontal, 16).padding(.bottom, 8) }
         }
         // Une touche par exercice, puis la suite s'ouvre toute seule (un court délai pour changer d'avis)
-        .task(id: Choix(feels: feels, states: states)) {
+        .task(id: Choix(feels: feels, states: states, corriger: corriger)) {
             guard complet(d) else { return }
             try? await Task.sleep(for: .seconds(0.7))
             if !Task.isCancelled { save(fmt: fmt) }
         }
     }
-    private struct Choix: Equatable { var feels: [String: Int], states: [String: String] }
+    private struct Choix: Equatable { var feels: [String: Int], states: [String: String], corriger: Set<String> }
 
     private func etat(_ x: String, _ d: Draft) -> String { states[x] ?? propose(x, d).state }
     /// Exercices dont on attend le ressenti (aucune série faite : rien à dire)
     private func attendus(_ d: Draft) -> [String] { (block?.ex ?? []).filter { etat($0, d) != "skip" } }
+    /// Un résultat en cours de correction arrête l'avance automatique : c'est « Continuer » qui enregistre
     private func complet(_ d: Draft) -> Bool {
         let a = attendus(d)
-        return block?.kind != .cardio && !a.isEmpty && a.allSatisfy { feels[$0] != nil }
+        return corriger.isEmpty && block?.kind != .cardio && !a.isEmpty && a.allSatisfy { feels[$0] != nil }
     }
 
-    /// Vélo (chiffres à noter) ou rien de fait : « Continuer ». Sinon la réponse suffit, « Passer » pour ne pas répondre
+    /// Vélo (chiffres à noter), correction ou rien de fait : « Continuer ». Sinon la réponse suffit, « Passer » pour ne pas répondre
     @ViewBuilder private func bas(_ d: Draft, _ fmt: String) -> some View {
-        if block?.kind == .cardio || attendus(d).isEmpty {
+        if block?.kind == .cardio || !corriger.isEmpty || attendus(d).isEmpty {
             Button("Continuer") { save(fmt: fmt) }.buttonStyle(PrimaryButton()).accessibilityIdentifier("continuer-ressenti")
         } else if complet(d) {
             Label("C'est noté", systemImage: "checkmark").font(.headline).foregroundStyle(T.ok).frame(minHeight: 54)
@@ -119,8 +120,11 @@ struct StepFeelSheet: View {
                         .font(.footnote.weight(.bold)).foregroundStyle(etat == "ok" ? T.ok : etat == "part" ? T.part : T.sub)
                         .accessibilityIdentifier("resultat-etape-\(x)")
                     Spacer()
-                    Button("Corriger") { corriger.insert(x) }.font(.footnote.weight(.bold)).foregroundStyle(T.accent)
-                        .frame(minHeight: 32).accessibilityIdentifier("corriger-\(x)")
+                    Button { corriger.insert(x) } label: {
+                        // Zone tactile de 44 points sans écarter les lignes
+                        Text("Corriger").font(.footnote.weight(.bold)).foregroundStyle(T.accent).frame(minHeight: 32).contentShape(Rectangle().inset(by: -6))
+                    }
+                    .accessibilityIdentifier("corriger-\(x)")
                 }
             }
             if etat != "skip" { FeelChips(feel: Binding(get: { feels[x] }, set: { feels[x] = $0 }), hints: velo ? T.cardioHints : T.feelHints, ex: x) }

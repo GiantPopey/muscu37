@@ -188,7 +188,8 @@ struct SessionSettingsView: View {
                 }
                 ligne("Tempo", "Il s'ajuste seul d'après tes séries ; « − » et « + » le décalent de 0,5 s.") {
                     Text(String(localized: "\(nf(Tempo.global(ajuste: tempoAdj))) s/rép.")).foregroundStyle(T.sub)
-                    Stepper("Tempo", value: $tempoAdj, in: -2...2, step: 0.5).labelsHidden().accessibilityIdentifier("reglage-tempo")
+                    Stepper("Tempo", value: $tempoAdj, in: -2...2, step: 0.5).labelsHidden()
+                        .accessibilityValue(String(localized: "\(nf(Tempo.global(ajuste: tempoAdj))) s/rép.")).accessibilityIdentifier("reglage-tempo")
                 }
                 NavigationLink("Tempo d'un exercice") { TempoExercicesView() }
                     .accessibilityIdentifier("tempo-exercice")
@@ -198,7 +199,7 @@ struct SessionSettingsView: View {
             Section {
                 ligne("« Toujours là ? »", "Si une série reste ouverte sans action, l'app te demande si tu es toujours là, dans le ton choisi pour les relances. Sans réponse 20 minutes plus tard, le coach se ferme et la séance reste en cours : tu la reprends d’un toucher.") {
                     Text(String(localized: "\(idleMin) min")).foregroundStyle(T.sub)
-                    Stepper("« Toujours là ? »", value: $idleMin, in: 2...20).labelsHidden()
+                    Stepper("« Toujours là ? »", value: $idleMin, in: 2...20).labelsHidden().accessibilityValue(String(localized: "\(idleMin) min"))
                 }
             }
         }
@@ -216,7 +217,7 @@ struct SessionSettingsView: View {
     private func ligne(_ nom: LocalizedStringKey, _ info: LocalizedStringKey, @ViewBuilder _ reglage: () -> some View) -> some View {
         HStack(spacing: 4) {
             Text(nom)
-            Info(info)
+            Info(nom, info)
             Spacer(minLength: 4)
             reglage()
         }

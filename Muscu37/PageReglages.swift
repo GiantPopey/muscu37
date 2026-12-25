@@ -66,13 +66,13 @@ struct LigneReglage: View {
 
 /// Petit « i » : l'explication s'ouvre quand on le touche, au lieu d'occuper la page
 struct Info: View {
-    let texte: LocalizedStringKey
+    let nom: LocalizedStringKey, texte: LocalizedStringKey
     @State private var ouvert = false
-    init(_ texte: LocalizedStringKey) { self.texte = texte }
+    init(_ nom: LocalizedStringKey, _ texte: LocalizedStringKey) { self.nom = nom; self.texte = texte }
     var body: some View {
-        Button { ouvert = true } label: { Image(systemName: "info.circle").foregroundStyle(T.sub).frame(width: 32, height: 32).contentShape(Rectangle()) }
+        Button { ouvert = true } label: { Image(systemName: "info.circle").foregroundStyle(T.sub).frame(width: 32, height: 32).contentShape(Rectangle().inset(by: -6)) }
             .buttonStyle(.borderless)
-            .accessibilityLabel("Explication")
+            .accessibilityLabel(Text("Explication") + Text(verbatim: ", ") + Text(nom))
             .popover(isPresented: $ouvert) {
                 Text(texte).font(.subheadline).padding(16).frame(width: 300, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true).presentationCompactAdaptation(.popover)
