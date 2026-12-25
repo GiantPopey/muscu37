@@ -53,6 +53,7 @@ struct CoachView: View {
                 }
             }
         }
+        .guide(.serie, si: engine.step?.work == true && !engine.free && !engine.autoWork && !engine.calibWait && engine.leadIn == nil)
         .offset(y: drag)
         // Repère de l'écran : la page suit le doigt vers le bas (offset), mesurer dans son propre repère divisait le glissement par deux
         .gesture(DragGesture(minimumDistance: 16, coordinateSpace: .global).onChanged(dragChanged).onEnded(dragEnded))
@@ -227,6 +228,7 @@ struct CoachView: View {
         .disabled(engine.calibWait || engine.leadIn != nil)
         .padding(.horizontal, 20)
         .padding(.bottom, 12)
+        .guideCible(.serie)
         .accessibilityIdentifier(engine.inWarmup ? "echauffement-fait" : (engine.isRest ? "passer" : "fait"))
         }
     }

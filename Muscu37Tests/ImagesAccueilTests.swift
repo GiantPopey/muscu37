@@ -126,6 +126,32 @@ extension ImagesTests {
         verifier(try plein(1), "plein-en-partie")
     }
 
+    /// Une bulle par écran ; « Passer » l'arrête pour cette ouverture, « Ne plus afficher » pour de bon, l'Aide la ramène
+    func testGuide() throws {
+        let g = Guide.shared, avant = UserDefaults.standard.object(forKey: "guideTermine")
+        g.actif = true
+        g.revoir()
+        addTeardownBlock { @MainActor in g.revoir(); g.actif = false; UserDefaults.standard.set(avant, forKey: "guideTermine") }
+        let x = try fige(TodayView())
+        x.jusqua("première bulle") { x.element("guide-suivant") != nil }
+        verifier(x, "guide-1", masques: [masque])
+        x.toucher("guide-suivant")
+        x.jusqua("elle se ferme") { x.element("guide-suivant") == nil }
+        XCTAssertFalse(g.montre(.demarrer))
+        XCTAssertTrue(g.montre(.serie), "la suite vient sur l'écran suivant")
+        x.fermer()
+        s.maintenant = { [jeudi] in jeudi }
+        s.data.logs = seances(jeudi, avant: [2, 4])
+        let y = try fige(SerieSheet())
+        verifier(y, "guide-4")
+        y.toucher("guide-suivant")
+        XCTAssertTrue(g.termine, "« Ne plus afficher » est coché sur la dernière")
+        g.revoir()
+        g.passer(plusAfficher: false)
+        XCTAssertFalse(Guide.Bulle.allCases.contains(where: g.montre))
+        XCTAssertFalse(g.termine, "il revient à la prochaine ouverture")
+    }
+
     /// Superset : décompte sur tout l'écran entre les deux machines ; un toucher le coupe
     func testChangeDePoste() throws {
         commencee(series: 0, coach: true)

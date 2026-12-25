@@ -16,6 +16,9 @@ final class Store {
     /// Date du jour de la flamme (figée par les tests par image)
     @ObservationIgnored var maintenant: () -> Date = { Date() }
 
+    /// Bouton touché dans une notification, pas encore suivi
+    var ouverture: Ouverture?
+
     static var isUITest: Bool { ProcessInfo.processInfo.arguments.contains("-uitest") }
 
     init() {

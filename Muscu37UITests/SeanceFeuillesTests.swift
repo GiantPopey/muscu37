@@ -165,7 +165,7 @@ extension SeanceUITests {
         XCTAssertTrue(texte("Tu passeras au niveau 1").exists, "Niveau d'arrivée annoncé")
         shot("glacon-02-confirmer")
         acheter.tap()
-        XCTAssertTrue(app.staticTexts["serie-glacon-attente"].waitForExistence(timeout: 5), "Glaçon acheté : il faut de nouveau 300 XP")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Bientôt un glaçon'")).firstMatch.waitForExistence(timeout: 5), "Il faut de nouveau 300 XP")
         XCTAssertFalse(glacon.isEnabled)
         shot("glacon-03-achete")
     }

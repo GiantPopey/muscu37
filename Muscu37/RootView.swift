@@ -26,6 +26,8 @@ final class UIState {
     var changement: ChangementEtape?
     /// Feuille de la série (pastille de l'en-tête)
     var showSerie = false
+    /// La feuille s'ouvre sur la question d'achat (bouton de la notification)
+    var acheterGlacon = false
     /// Écran de série à montrer, et celui qui attend la fin d'une autre récompense
     var serieFete: SerieFete?
     var serieFeteEnAttente: SerieFete?
@@ -102,7 +104,17 @@ struct RootView: View {
             if r == nil, let f = ui.serieFeteEnAttente { ui.serieFeteEnAttente = nil; ui.serieFete = f }
         }
         .sheet(isPresented: Binding(get: { ui.showSerie }, set: { ui.showSerie = $0 })) {
-            SerieSheet().environment(store).presentationDetents([.large])
+            SerieSheet().environment(store).environment(ui).presentationDetents([.large])
+        }
+        // Bouton touché dans la notification de la flamme
+        .onChange(of: store.ouverture, initial: true) { _, o in
+            guard let o else { return }
+            store.ouverture = nil
+            engine.minimized = true
+            ui.tab = 0
+            if o == .glacon { ui.acheterGlacon = true; ui.showSerie = true; return }
+            let day = P.day(store.jourAffiche())
+            if store.openSession() == nil { launchCoach(store: store, ui: ui, day: day, week: store.week, block: 0) }
         }
         .animation(.spring(duration: 0.35), value: ui.banner)
         .animation(.snappy, value: engine.minimized)

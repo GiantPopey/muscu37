@@ -132,7 +132,7 @@ final class ImagesTests: XCTestCase {
         XCTAssertEqual(s.progression.xp, avant.xp - Series.prixGlacon)
         XCTAssertEqual(s.progression.level, 1)
         XCTAssertFalse(s.acheterGlacon(), "il faut de nouveau 300 XP")
-        x.jusqua("ce qui manque pour le suivant") { x.element("serie-glacon-attente") != nil }
+        x.jusqua("ce qui manque pour le suivant") { x.contient(L("Bientôt un glaçon")) }
         x.fermer()
         _ = try flamme("glacon-achete", avant: [2], achat: 1)
     }

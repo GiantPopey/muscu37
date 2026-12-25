@@ -62,6 +62,7 @@ struct TodayView: View {
                 if pleinEcran, repos == nil { plein(a) } else { defilante(a, repos) }
             }
             .background(T.bg)
+            .guide(.demarrer, si: repos == nil)
             .toolbar(.hidden, for: .navigationBar)
         }
     }

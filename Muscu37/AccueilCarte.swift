@@ -96,6 +96,7 @@ extension TodayView {
                 .background(Capsule().fill(refaire ? Color(hex: 0x6E6E6A) : T.accent))
         }
         .buttonStyle(.plain)
+        .guideCible(id == "demarrer" ? .demarrer : nil)
         .accessibilityIdentifier(id)
     }
 

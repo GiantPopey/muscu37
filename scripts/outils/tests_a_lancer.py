@@ -7,7 +7,7 @@ import glob, os, re, subprocess, sys
 ALERTE, RELECTURE, PLAFOND = 350, 400, 450  # lignes par fichier : signalé, puis découpage à proposer, puis envoi bloqué
 TABLE = {  # noms de fichiers : parcours
     "TodayView TodaySeance AccueilCarte AccueilListe Avancement LancementCoach StoreFile Rattrapage": "SeanceUITests/testAbandonnerPuisRestaurer SeanceUITests/testSeanceEnregistreeResteAffichee SeanceUITests/testAutreSeanceEnCours",
-    "PleinEcran": "AccueilTests",
+    "PleinEcran Guide": "AccueilTests",
     "CatchUpSheet": "SeanceUITests/testSeanceContinueeSansLAppli SeanceUITests/testReprendreSansRienCocher",
     "ReturnSheet AdviceSheet StoreConseils": "SeanceUITests/testRetourApresUnePause SeanceUITests/testChargesARevoir",
     "CarteEtape ResultSheet Volume": "EditionTests/testRetirerAujourdhuiPuisRemettre EditionTests/testTempoDUnExercice",
@@ -20,7 +20,7 @@ TABLE = {  # noms de fichiers : parcours
     "Program ProgrammeModele": "SeanceUITests/testCotesPuisFinDEtape VeloTests EchauffementTests/testChargesDApprocheSuiventLaCharge",
     "ProgramViews Bibliotheque": "EditionTests SeanceUITests/testCreerExerciceUnCote AuditBoutonsTests/testAjouterLesDeuxVelos",
     "ProgressScreen CalendarCard MonthScroller LogEditor StoreJournal SessionSummarySheet": "AuditBoutonsTests/testCalendrierPrecedentSuivant AuditBoutonsTests/testSeancePasseeAnnulerEnregistrerSupprimer ParcoursTests",
-    "Serie SerieView": "FlammeTests SeanceUITests/testAcheterUnGlacon",
+    "Serie SerieView FlammePage RappelSerie": "FlammeTests SeanceUITests/testAcheterUnGlacon",
     "RanksView RangBadge Recompenses Rewards Celebration": "AuditBoutonsTests/testNiveauOuvreLesRangs ParcoursTests",
     "ProfileView EnTete DataSheets": "AuditBoutonsTests/testPhotoRecadrer AuditBoutonsTests/testReinitialiserEtExporter AuditBoutonsTests/testNiveauOuvreLesRangs",
     "SettingsView PageReglages Absences Rappels RappelsView Reglages Relances Recap": "AuditBoutonsTests/testReglagesAbsenceEtapeAide SauvegardeTests SeriesAutoTests/testReglageSeriesAuto",

@@ -22,6 +22,9 @@ final class NotifDelegate: NSObject, UNUserNotificationCenterDelegate {
             if id.hasPrefix(Absences.prefix), action == "non" {
                 Store.shared.removeAbsence(String(id.dropFirst(Absences.prefix.count)))
             }
+            if id.hasPrefix(RappelSerie.prefix) {
+                Store.shared.ouverture = action == "glacon" ? .glacon : action == "demarrer" ? .seance : nil
+            }
             if id == "presence" {
                 let e = CoachEngine.shared
                 if action == "finir" { e.finishSession() } else { e.stillHere() }
@@ -36,7 +39,7 @@ final class NotifDelegate: NSObject, UNUserNotificationCenterDelegate {
         let finir = UNNotificationAction(identifier: "finir", title: String(localized: "Terminer la séance"), options: [.foreground])
         UNUserNotificationCenter.current().setNotificationCategories([
             UNNotificationCategory(identifier: "presence", actions: [ici, finir], intentIdentifiers: [], options: []),
-            Absences.actions
+            Absences.actions, RappelSerie.actions
         ])
     }
 }

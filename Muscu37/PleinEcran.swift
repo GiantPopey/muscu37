@@ -166,7 +166,7 @@ struct EtapePlein: View {
                 exercice(x, n, bouge: scene.ex == n, cote: scene.cote)
             }
             if let ordre { Text(ordre).font(.footnote.weight(.semibold)).foregroundStyle(T.sub).lineLimit(2).frame(maxWidth: .infinity) }
-            bas
+            bas.guideCible(visible && a.saved == nil && !a.ouverte ? .demarrer : nil)
         }
         .padding(.leading, 22).padding(.trailing, 84).padding(.top, 6)
         // Place de la mini-barre du coach
@@ -190,7 +190,8 @@ struct EtapePlein: View {
 
     private var ordre: String? {
         if e.etat == .enCours, e.total > 0 { return L("Touche un rond pour aller à une série") }
-        return e.block.kind == .k37 && e.block.ex.count > 1 ? nil : P.subtitle(e.block, fmt: e.fmt)
+        // La durée est déjà en haut
+        return e.block.kind != .classic ? nil : P.subtitle(e.block, fmt: e.fmt).components(separatedBy: " · ").dropLast().joined(separator: " · ")
     }
 
     private func exercice(_ x: String, _ n: Int, bouge: Bool, cote: Cote?) -> some View {
