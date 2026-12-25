@@ -152,7 +152,7 @@ final class EditionTests: RobotTestCase {
         lien.tap()
         app.alerts.buttons["Réinitialiser"].tap()
         XCTAssertFalse(lien.waitForExistence(timeout: 2), "Remis à zéro : la ligne disparaît")
-        app.navigationBars.buttons["Fermer"].element(boundBy: app.navigationBars.buttons.matching(identifier: "Fermer").count - 1).tap()
+        app.buttons.matching(NSPredicate(format: "label == 'Fermer' AND identifier != 'fermer-etape'")).firstMatch.tap()
         fermerEtape()
 
         app.buttons["Profil"].tap()

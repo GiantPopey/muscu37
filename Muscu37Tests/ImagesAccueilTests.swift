@@ -126,6 +126,22 @@ extension ImagesTests {
         verifier(try plein(1), "plein-en-partie")
     }
 
+    /// Superset : décompte sur tout l'écran entre les deux machines ; un toucher le coupe
+    func testChangeDePoste() throws {
+        commencee(series: 0, coach: true)
+        let i = try XCTUnwrap(e.steps.firstIndex { $0.label == L("Change de poste") })
+        e.jump(to: i)
+        e.minimized = false
+        XCTAssertTrue(e.changeDePoste)
+        let x = try fige(CoachView())
+        x.jusqua("le décompte") { x.contient(L("Change de poste")) }
+        e.end = Date().addingTimeInterval(600)   // chiffres masqués : le temps passe pendant la photo
+        verifier(x, "change-de-poste", masques: [CGRect(x: 0, y: 60, width: 393, height: 60), CGRect(x: 0, y: 250, width: 393, height: 200)])
+        x.toucher("passer")
+        XCTAssertEqual(e.at, i + 1)
+        XCTAssertTrue(e.step?.work == true)
+    }
+
     /// Repos seulement si des jours sont choisis dans Rappels, et si la flamme ne risque rien
     func testJourDeRepos() throws {
         s.maintenant = { [jeudi] in jeudi }

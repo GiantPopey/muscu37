@@ -12,7 +12,7 @@ TABLE = {  # noms de fichiers : parcours
     "ReturnSheet AdviceSheet StoreConseils": "SeanceUITests/testRetourApresUnePause SeanceUITests/testChargesARevoir",
     "CarteEtape ResultSheet Volume": "EditionTests/testRetirerAujourdhuiPuisRemettre EditionTests/testTempoDUnExercice",
     "StepFeelSheet EtapeSuivante CoachFin StoreSeance": "SeanceUITests/testCotesPuisFinDEtape SeanceUITests/testArreterLEtapeNoteCeQuiEstFait",
-    "CoachView CoachPages CoachEngine CoachChronos CoachFeuilles CoachActivite MemoBubble": "SeanceUITests/testCotesPuisFinDEtape SeanceUITests/testCompteDesSeries EchauffementTests/testChronoQuiMonteEtFait AuditBoutonsTests/testCoachAllerRefaireSerie",
+    "CoachView CoachPages CoachPoste CoachEngine CoachChronos CoachFeuilles CoachActivite MemoBubble": "SeanceUITests/testCotesPuisFinDEtape SeanceUITests/testCompteDesSeries EchauffementTests/testChronoQuiMonteEtFait AuditBoutonsTests/testCoachAllerRefaireSerie",
     "CoachGestes": "CoachBordsTests",
     "CoachAuto Tempo": "SeriesAutoTests EditionTests/testTempoDUnExercice",
     "MiniCoachBar": "SeanceUITests/testAbandonnerPuisRestaurer",

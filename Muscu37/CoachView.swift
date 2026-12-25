@@ -39,6 +39,9 @@ struct CoachView: View {
                 StepProgressBar { if !engine.free { picked = $0 } }
                     .padding(.horizontal, 16).padding(.top, 10)
 
+                if engine.changeDePoste, let n = engine.nextWork {
+                    ChangeDePosteView(suivant: n, charge: charge(n))
+                } else {
                 pages(s)
 
                 if engine.isRest { boutonsDuRepos }
@@ -47,6 +50,7 @@ struct CoachView: View {
                 if s?.work == true && (engine.autoWork || (engine.leadIn != nil && !engine.calibWait && s?.reps != nil && auto37)) { boutonsAuto }
                 // Pendant l'échauffement, « Fait » arrête le chrono et mène à la première vraie série
                 boutonPrincipal
+                }
             }
         }
         .offset(y: drag)
