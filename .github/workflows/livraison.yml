@@ -7,7 +7,7 @@
 #    puis en parallèle MobSF, SBOM, et Snyk ou SonarQube Cloud si leur clé existe.
 # 3. Publication : attend tous les contrôles bloquants, puis la validation manuelle
 #    (environnement « production »), atteste la provenance du .ipa et publie la version.
-# Chaque lundi : contrôles complets de la version en production (nouvelles règles, nouvelles failles)
+# Chaque lundi soir : contrôles complets (CodeQL compris) de la version en production (nouvelles règles, nouvelles failles)
 # et mesure de fluidité (indicatif ; à la demande : Run workflow › etape = fluidite).
 # Après une fusion, les tests ne sont pas refaits si la demande de fusion les a réussis sur exactement le même
 # contenu (arbre Git identique) ; au moindre écart, tout est retesté.
@@ -25,7 +25,7 @@ on:
   pull_request:
     branches: [main]
   schedule:
-    - cron: "17 5 * * 1"
+    - cron: "17 19 * * 1"   # lundi soir : 20 h 17 à Paris l'hiver, 21 h 17 l'été
   workflow_dispatch:
     inputs:
       forcer:
@@ -596,6 +596,11 @@ jobs:
             echo "Snyk non configuré : ajoute le secret SNYK_TOKEN pour activer cette analyse." > snyk.txt
           else
             cd src && { npx -y snyk@1 code test --sarif-file-output=../snyk.sarif > ../snyk.txt 2>&1 || S=$?; } && cd ..
+          fi
+          # Rouge si l'analyse n'a pas pu se faire, ou pour une faille grave ; le reste est dans le rapport, à lire à chaque version
+          if [ $S = 1 ] && [ -s snyk.sarif ]; then
+            N=$(python3 -c "import json;print(sum(x.get('level')=='error' for r in json.load(open('snyk.sarif'))['runs'] for x in r['results']))")
+            echo "Failles graves : $N" | tee -a snyk.txt; [ "$N" = 0 ] && S=0
           fi
           for t in 1 2 3; do gh release upload securite snyk.txt $( [ -s snyk.sarif ] && echo snyk.sarif ) --repo "$REPO" --clobber && break; [ $t = 3 ] && echo "::warning::Envoi du rapport impossible (GitHub) — le build continue"; sleep 15; done
           exit $S

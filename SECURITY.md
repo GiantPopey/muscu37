@@ -24,7 +24,7 @@ OWASP Mobile Top 10 (2024) et OWASP MASVS. Détail des mesures par version dans 
 | Chaque modification du code | Tests unitaires + fuzzing + parcours iPhone simulé, CodeQL (sur un autre Mac, en même temps), Gitleaks, Semgrep | en parallèle, bloquants |
 | Nouvelle version | Compilation du candidat, puis MobSF (score ≥ 80, 0 grave), SBOM ; Snyk et SonarQube Cloud si leur clé existe (sinon sautés, en gris) | en parallèle après la compilation |
 | Publication | Validation manuelle, attestation de provenance (Sigstore), SBOM joint | séquentiel, bloquée si un contrôle échoue |
-| Chaque lundi | Tous les contrôles sur la version en production | planifié |
+| Chaque lundi soir | Tous les contrôles, CodeQL compris, sur la version en production | planifié |
 
 Hors périmètre, faute d'objet : DAST et tests d'API (aucun serveur, aucune API), scan d'images de conteneurs, IaC, WAF/RASP, admission controller (l'app ne tourne pas dans un cluster).
 

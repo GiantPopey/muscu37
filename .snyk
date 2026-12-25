@@ -1,0 +1,6 @@
+# Snyk Code : outils de test du site (petit serveur local, saisies hostiles), jamais livrés
+version: v1.25.0
+exclude:
+  global:
+    - web/fuzz.js
+    - web/fuzz-ui.js
