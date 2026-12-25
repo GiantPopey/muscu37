@@ -588,12 +588,15 @@ jobs:
             fetch --depth 1 origin "$GITHUB_SHA" && git -C src checkout -q FETCH_HEAD
       - name: Snyk Code
         run: |
+          # Un échec reste rouge ; il n'empêche pas la publication
+          S=0
           if [ -z "$SNYK_TOKEN" ]; then
             echo "Snyk non configuré : ajoute le secret SNYK_TOKEN pour activer cette analyse." > snyk.txt
           else
-            cd src && { npx -y snyk@1 code test --sarif-file-output=../snyk.sarif > ../snyk.txt 2>&1 || true; } && cd ..
+            cd src && { npx -y snyk@1 code test --sarif-file-output=../snyk.sarif > ../snyk.txt 2>&1 || S=$?; } && cd ..
           fi
           for t in 1 2 3; do gh release upload securite snyk.txt $( [ -s snyk.sarif ] && echo snyk.sarif ) --repo "$REPO" --clobber && break; [ $t = 3 ] && echo "::warning::Envoi du rapport impossible (GitHub) — le build continue"; sleep 15; done
+          exit $S
 
   sonar:
     permissions:
@@ -614,13 +617,16 @@ jobs:
             fetch --depth 1 origin "$GITHUB_SHA" && git -C src checkout -q FETCH_HEAD
       - name: SonarQube Cloud
         run: |
+          # Un échec reste rouge ; il n'empêche pas la publication
+          S=0
           if [ -z "$SONAR_TOKEN" ]; then
             echo "SonarQube Cloud non configuré : ajoute le secret SONAR_TOKEN pour activer cette analyse." > sonar.txt
           else
             docker run --rm -e SONAR_TOKEN -e SONAR_HOST_URL=https://sonarcloud.io -v "$PWD/src:/usr/src" \
-              sonarsource/sonar-scanner-cli:latest -Dsonar.qualitygate.wait=true > sonar.txt 2>&1 || true
+              sonarsource/sonar-scanner-cli:latest -Dsonar.qualitygate.wait=true > sonar.txt 2>&1 || S=$?
           fi
           for t in 1 2 3; do gh release upload securite sonar.txt --repo "$REPO" --clobber && break; [ $t = 3 ] && echo "::warning::Envoi du rapport impossible (GitHub) — le build continue"; sleep 15; done
+          exit $S
 
   publier:
     # Mise en production : seulement si tests, compilation et contrôles de sécurité sont passés,
