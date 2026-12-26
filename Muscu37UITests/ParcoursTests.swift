@@ -69,7 +69,7 @@ final class ParcoursTests: RobotTestCase {
         XCTAssertTrue(pendant.waitForExistence(timeout: 5))
         shot("06b-reglages")
         XCTAssertTrue(app.descendants(matching: .any)["version-app"].exists, "La version de l'app doit apparaître dans les réglages")
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'compilation'")).firstMatch.exists)
+        XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'compilation'")).firstMatch.exists, "La version seule")
         pendant.tap()
         XCTAssertTrue(son.waitForExistence(timeout: 5))
         son.tap()

@@ -139,6 +139,8 @@ struct Glissable<Content: View>: View {
     var body: some View {
         let x = min(0, max(-largeur - 24, (ouvert ? -largeur : 0) + drag))
         content
+            // Un glissement commencé sur « Noter » ou « + » ne le touche pas
+            .disabled(ouvert || drag != 0)
             .padding(.horizontal, 12).padding(.top, haut ? 12 : 0)
             .background(T.card)
             .offset(x: x)
