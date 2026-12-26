@@ -123,7 +123,7 @@ extension ImagesTests {
     func testPleinEcranSelonLEtape() throws {
         func plein(_ i: Int, _ hauteur: CGFloat = 852) throws -> Ecran {
             let a = s.accueil("lun", week: "A", saved: nil, ouverte: s.openSession()?.day == "lun", coach: e.active ? e.blockIndex : nil)
-            return try fige(PleinEcran(a: a, dayId: .constant("lun"), etape: .constant(i), versListe: {}, muscles: {}, modifier: {}, conseils: s.advices(day: a.day, week: "A"), revoir: { _ in }, terminer: {}, abandonner: {}, action: { _ in }), hauteur: hauteur)
+            return try fige(PleinEcran(a: a, dayId: .constant("lun"), etape: .constant(i), pleinEcran: .constant(true), muscles: {}, modifier: {}, conseils: s.advices(day: a.day, week: "A"), revoir: { _ in }, terminer: {}, abandonner: {}, action: { _ in }), hauteur: hauteur)
         }
         verifier(try plein(1, 667), "plein-petit")
         verifier(try plein(4), "plein-cote")
