@@ -25,7 +25,9 @@ extension Store {
         let prevu = m.i.flatMap { st.indices.contains($0) ? Double(st[$0].secs) : nil } ?? P.minutes(b) * 60
         var fin = m.s.addingTimeInterval(prevu)
         if let c = data.coach, c.day == day.id, c.week == week, c.block == m.b {
-            if let reste = c.paused { fin = m.s.addingTimeInterval(max(0, prevu - reste)) } else if let e = c.end { fin = e }
+            // Même minuteur déjà compté avant une première fermeture de l'app
+            let deja = d.times.filter { $0.b == m.b && $0.i == m.i && !$0.warm }.reduce(0.0) { $0 + ($1.e.map { e in e.timeIntervalSince($1.s) } ?? 0) }
+            if let reste = c.paused { fin = m.s.addingTimeInterval(max(0, prevu - reste - deja)) } else if let e = c.end { fin = e }
         }
         d.times[i].e = max(m.s, min(fin, now))
         return d
