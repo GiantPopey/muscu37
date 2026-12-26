@@ -84,6 +84,17 @@ final class Store {
                     data.drafts[Store.today() + "lunA"] = d
                 }
             }
+            // Séance d'hier soir jamais terminée, vélo compris : fermée à l'ouverture
+            if args.contains("-oubliee") {
+                let t = Date().addingTimeInterval(-8 * 3600), plan = P.defaultDays[0].blocks("A", on: D.string(t))
+                var d = Draft()
+                d.started = t; d.touche = t.addingTimeInterval(1200)
+                for x in plan[0].ex { d.res[x + "|" + P.fmt(plan[0], upper: true, week: "A")] = ExRes(state: "ok") }
+                if let i = plan.firstIndex(where: { $0.kind == .cardio }) {
+                    d.times = [TimeMark(b: i, x: plan[i].ex[0], l: "", w: false, warm: false, s: t.addingTimeInterval(1200), e: nil, i: 0)]
+                }
+                data.drafts[D.string(t) + "lunA"] = d
+            }
             save()
         } else {
             load()
