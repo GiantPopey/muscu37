@@ -2,7 +2,7 @@
 
 Mis à jour le 26/12/2026. À relire au début de chaque session de travail, et à mettre à jour avant chaque « Build ».
 
-## Livré (dernière version : 2.15.0, publiée le 25/12)
+## Livré (dernière version : 2.16.1, publiée le 26/12)
 - 2.0 → 2.1 : nouvelle interface, programme modifiable, coach + Live Activity, rangs, calendrier, relances, FR/EN, file de séances.
 - 2.4 → 2.7 : rangs illustrés, Santé (SideStore HK), volume par muscle, cardio lu dans Santé, programme haut/bas A/B de Yen par défaut.
 - 2.8.0 : série de semaines (flamme 18 paliers, glaçons, rattrapage, décharge), XP plafonnés à 1000/semaine, rangs recalés.
@@ -22,7 +22,7 @@ Mis à jour le 26/12/2026. À relire au début de chaque session de travail, et 
 - Chantier tests (24/12, branche chore/tests-legers, seul changement visible : le titre « Échauffement et séance » n'est plus coupé) : un fichier par sujet (450 lignes au plus), 18 parcours du robot dans le test global et 33 la nuit, remplacés par des tests de logique et d'image, gestes communs du robot, 2e essai signalé « instable », contrôle « tests » final sur Linux, un groupe et des rapports par branche.
 - 2.15.0 (publiée le 25/12) : le coach enchaîne sur l'étape suivante, ressenti en une touche, charge touchable et −/+ au même endroit, réglages courts.
 - 2.16.0 (publiée le 26/12, v2.16.0) : accueil en liste ou en plein écran, étape quittée sans rien perdre, changement de poste en liquide, flamme animée (`Shared/FlammeAnim.swift`, `Muscu37/flamme.bin`), page de la flamme, notifications dans 3 tons, guide, jour de repos, une seule police. Suite : 2.17 = récompenses et fêtes.
-- 2.16.1 (codée le 26/12, branche fix/retours-216, publication au « Build ») : retours de Yen sur la 2.16.
+- 2.16.1 (publiée le 26/12, v2.16.1) : retours de Yen sur la 2.16.
 - Détail : CHANGELOG.md.
 
 ## Prochain lot (décidé le 18/12)

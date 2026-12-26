@@ -178,7 +178,8 @@ extension ImagesTests {
         s.maintenant = { [jeudi] in jeudi }
         s.data.logs = seances(jeudi, avant: [2, 4])
         let y = try fige(SerieSheet())
-        verifier(y, "guide-4")
+        // Bouton « OK » couvert : iOS dessine son verre tantôt clair, tantôt transparent sous le voile
+        verifier(y, "guide-4", masques: [CGRect(x: 316, y: 54, width: 66, height: 54)])
         y.toucher("guide-suivant")
         XCTAssertTrue(g.termine, "« Ne plus afficher » est coché sur la dernière")
         g.revoir()
