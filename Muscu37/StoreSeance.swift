@@ -316,8 +316,10 @@ extension Store {
     }
 
     /// Vélo arrêté avec la séance : ses minutes sont gardées (il n'a pas de séries)
-    static func veloEnPartie(_ marks: [TimeMark], block: Int) -> ExRes? {
-        let m = minutesVelo(marks, block: block)
+    static func veloEnPartie(_ marks: [TimeMark], block: Int, b: Block) -> ExRes? {
+        // Chrono resté ouvert (app fermée par iOS) : jamais plus que la durée prévue
+        let ouvert = marks.contains { $0.b == block && !$0.warm && $0.e == nil }
+        let m = min(minutesVelo(marks, block: block), ouvert ? Int(P.minutes(b)) : .max)
         guard m > 0 else { return nil }
         var r = ExRes(state: "part")
         r.mins = m
@@ -364,7 +366,7 @@ extension Store {
             for x in b.ex {
                 let k = x + "|" + f
                 let real = actual(x, d)
-                guard let r = d.res[k] ?? (b.kind == .cardio ? Store.veloEnPartie(d.times, block: i) : Store.partial(d.times, block: i, ex: real, b: b)) else { continue }
+                guard let r = d.res[k] ?? (b.kind == .cardio ? Store.veloEnPartie(d.times, block: i, b: b) : Store.partial(d.times, block: i, ex: real, b: b)) else { continue }
                 let kg = d.kg[k] ?? startKg(real, f) ?? 0
                 entries.append(Entry(ex: real, fmt: f, kg: kg, ok: r.state == "ok", step: i, res: r.state,
                                      last: r.last, why: r.why, feel: r.feel, fast: fast && r.state != "skip" ? true : nil,

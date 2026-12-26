@@ -175,7 +175,7 @@ struct EtapePlein: View {
         VStack(spacing: 8) {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
-                Text(info).font(.footnote.weight(.semibold)).foregroundStyle(T.sub).lineLimit(1).minimumScaleFactor(0.75)
+                Text(info).font(.footnote.weight(.semibold)).foregroundStyle(T.sub).lineLimit(1).minimumScaleFactor(0.6)
                 BadgeSimple(e: e)
             }
             // À gauche du choix plein écran ou liste
