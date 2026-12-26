@@ -1,0 +1,52 @@
+name: IPA d'essai
+on:
+  push:
+    branches: [tmp/ipa]
+permissions:
+  contents: write
+env:
+  GH_TOKEN: ${{ github.token }}
+  REPO: ${{ github.repository }}
+jobs:
+  ipa:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - name: Récupérer le code
+        run: |
+          # 3 essais : une coupure réseau passagère ne fait plus échouer la livraison
+          A="Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+          for t in 1 2 3; do
+            rm -rf src
+            # Le commit exact de ce lancement (aussi celui d'une demande de fusion), pas seulement le dernier de main
+            git -c http.extraHeader="$A" clone --depth 1 "https://github.com/$REPO.git" src \
+              && git -C src -c http.extraHeader="$A" fetch --depth 1 origin "$GITHUB_SHA" && git -C src checkout -q FETCH_HEAD && break
+            [ $t = 3 ] && exit 1; sleep 15
+          done
+          shopt -s dotglob && mv src/* . && rmdir src
+      - name: Choisir Xcode 26
+        # macos-15 : bien plus de machines disponibles que macos-26 (attentes de 15 min puis abandon), avec Xcode 26 installé
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          sudo xcode-select -s "$X" && xcodebuild -version
+      - name: Générer le projet
+        run: brew install xcodegen && xcodegen generate
+      - name: Compiler la version candidate
+        run: |
+          xcodebuild -project Muscu37.xcodeproj -target Muscu37 -configuration Release \
+            -sdk iphoneos SYMROOT="$PWD/build" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            CURRENT_PROJECT_VERSION=305 build
+      - name: Empaqueter l'app
+        run: |
+          mkdir Payload && cp -R build/Release-iphoneos/Muscu37.app Payload/
+          # Signature provisoire avec les droits déclarés (Santé) : Sideloadly les reprend en signant avec ton identifiant Apple
+          for x in Payload/Muscu37.app/PlugIns/*.appex; do codesign --force --sign - --timestamp=none "$x"; done
+          codesign --force --sign - --timestamp=none --entitlements Muscu37/Muscu37.entitlements Payload/Muscu37.app
+          codesign -d --entitlements - Payload/Muscu37.app
+          zip -qry Muscu37.ipa Payload
+          shasum -a 256 Muscu37.ipa | tee Muscu37.ipa.sha256
+      - name: Déposer l'IPA d'essai
+        run: |
+          mkdir dep && cp Muscu37.ipa dep/essai-2162.ipa && cp Muscu37.ipa.sha256 dep/essai-2162.sha256
+          for t in 1 2 3; do gh release upload tests dep/essai-2162.ipa dep/essai-2162.sha256 --repo "$REPO" --clobber && break; [ $t = 3 ] && exit 1; sleep 15; done
