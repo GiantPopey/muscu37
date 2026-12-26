@@ -98,7 +98,7 @@ final class ProgramDataTests: XCTestCase {
         let s = Store()
         s.data = DataFile()
         // Séance construite pour le test (indépendante du programme de départ)
-        let day = Day(id: "lun", name: "Lundi", short: "Lun", title: "Haut A", upper: true, plan: [
+        let day = Day(id: "lun", name: "Lundi", short: "Lun", title: "Haut 1", upper: true, plan: [
             Block(kind: .heavy, ex: ["devInc", "pouHaut"]), Block(kind: .k37, ex: ["devMach", "rowing"])])
         var d = Draft()
         d.res["devMach|37"] = ExRes(state: "ok", feel: 1)
@@ -116,8 +116,8 @@ final class ProgramDataTests: XCTestCase {
 
     /// Durée estimée : l'échauffement conseillé (5 min) seulement si la séance en aura un (pas pour un vélo seul)
     func testDureeEstimeeAvecEchauffementConseille() {
-        let force = Day(id: "lun", name: "Lundi", short: "Lun", title: "Haut A", upper: true, plan: [Block(kind: .heavy, ex: ["devInc"])])
-        let velo = Day(id: "mar", name: "Mardi", short: "Mar", title: "Haut A", upper: true, plan: [Block(kind: .cardio, ex: ["velo"])])
+        let force = Day(id: "lun", name: "Lundi", short: "Lun", title: "Haut 1", upper: true, plan: [Block(kind: .heavy, ex: ["devInc"])])
+        let velo = Day(id: "mar", name: "Mardi", short: "Mar", title: "Haut 1", upper: true, plan: [Block(kind: .cardio, ex: ["velo"])])
         XCTAssertEqual(P.dayMinutes(velo, week: "A"), Int((P.minutes(velo.plan[0]) + 1).rounded()))
         XCTAssertEqual(P.dayMinutes(force, week: "A"), Int((P.minutes(force.plan[0]) + 1 + (Prefs.warmup ? 5 : 0)).rounded()))
     }
@@ -126,7 +126,7 @@ final class ProgramDataTests: XCTestCase {
     func testEchauffementNoteSeulementApresTroisMinutes() {
         let s = Store()
         s.data = DataFile()
-        let day = Day(id: "lun", name: "Lundi", short: "Lun", title: "Haut A", upper: true, plan: [Block(kind: .k37, ex: ["devMach"])])
+        let day = Day(id: "lun", name: "Lundi", short: "Lun", title: "Haut 1", upper: true, plan: [Block(kind: .k37, ex: ["devMach"])])
         let t = Date()
         func warm(_ a: Double, _ b: Double) -> TimeMark { TimeMark(b: 0, x: "", l: "", w: false, warm: true, s: t.addingTimeInterval(a), e: t.addingTimeInterval(b)) }
         var d = Draft()
@@ -203,7 +203,7 @@ final class ProgramDataTests: XCTestCase {
     }
 
     func testRelanceMessageHasGreetingAndNoPlaceholder() {
-        let m = Relances.message(tone: "coach", name: "", seance: "Haut A", seed: 12345)
+        let m = Relances.message(tone: "coach", name: "", seance: "Haut 1", seed: 12345)
         XCTAssertNotNil(m)
         XCTAssertFalse(m?.contains("{") ?? true)
     }
@@ -321,5 +321,15 @@ final class FastStepTests: XCTestCase {
         XCTAssertTrue(Store.tooFast([], block: 1, b: b, fmt: "37"))
         // Les séries d'une autre étape ne comptent pas
         XCTAssertTrue(Store.tooFast([TimeMark(b: 2, x: "x", l: "3", w: true, warm: false, s: t0, e: t0.addingTimeInterval(planned))], block: 1, b: b, fmt: "37", now: t0))
+    }
+
+    /// Programme modifié avant la 2.16.1 : ses séances prennent leur nouveau nom, sans perdre ses étapes
+    func testAnciensNomsDeSeances() {
+        let s = Store.shared, avant = s.data.program
+        defer { s.data.program = avant; s.applyProgram() }
+        s.data.program = P.defaultDays.map { var d = $0; d.title = "Haut A"; d.plan = Array(d.plan.prefix(2)); return d }
+        s.applyProgram()
+        XCTAssertEqual(P.days.map(\.title), ["Haut 1", "Bas 1", "Haut 2", "Bas 2"])
+        XCTAssertEqual(P.days[0].plan.count, 2)
     }
 }

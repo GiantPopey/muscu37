@@ -4,7 +4,7 @@ import XCTest
 
 /// 2.15 : fin d'étape en une touche, étape suivante, charge changée sur place, réglages courts (même classe : images dans chaque langue)
 extension ImagesTests {
-    /// Séries finies de l'étape 2 de Haut A : toutes celles des exercices gardés
+    /// Séries finies de l'étape 2 de Haut 1 : toutes celles des exercices gardés
     private func etape2(_ gardes: [String]) -> FeelTarget {
         let b = P.day("lun").blocks("A")[1], debut = Date().addingTimeInterval(-1800)
         var d = Draft()

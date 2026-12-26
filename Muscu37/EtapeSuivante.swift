@@ -105,7 +105,10 @@ struct EtapeSuivanteView: View {
                         }
                     }
                     .scrollBounceBehavior(.basedOnSize)
-                    .frame(maxHeight: CGFloat(b.ex.count) * (rouge ? 172 : 148))
+                    .frame(maxHeight: CGFloat(b.ex.count) * 176)
+                    // Entre les cartes et les boutons : l'écran, comme ailleurs
+                    .contentShape(Rectangle())
+                    .onTapGesture { demarrer(manque) }
                     Spacer(minLength: 8)
                     boutons(manque, blocks)
                 }

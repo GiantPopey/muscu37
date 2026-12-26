@@ -73,8 +73,8 @@
 "Barres" = "Bars";
 "Barres à débloquer" = "Bars to unlock";
 "Bas" = "Lower";
-"Bas A" = "Lower A";
-"Bas B" = "Lower B";
+"Bas 1" = "Lower 1";
+"Bas 2" = "Lower 2";
 "Bas du dos" = "Lower back";
 "Basé sur les études sur l'arrêt de l'entraînement : presque aucune perte les 3-4 premières semaines, puis environ 2 % par semaine." = "Based on detraining studies: almost no loss in the first 3-4 weeks, then about 2% per week.";
 "Beaucoup de répétitions avec très peu de repos : plus de travail utile en moins de temps." = "Lots of reps with very little rest: more useful work in less time.";
@@ -172,8 +172,8 @@
 "Grand droit de l'abdomen" = "Rectus abdominis";
 "Grand fessier" = "Gluteus maximus";
 "Haut" = "Upper";
-"Haut A" = "Upper A";
-"Haut B" = "Upper B";
+"Haut 1" = "Upper 1";
+"Haut 2" = "Upper 2";
 "Heure" = "Time";
 "Homme" = "Man";
 "Importe tes pesées (ex. Feelfit), affiche tes apports du jour (ex. CalAI) et enregistre chaque séance comme entraînement « Musculation » (le vélo à part, comme « Vélo »), visible dans Forme. Strava ne reprend pas ces séances : il faut une app passerelle. Rien ne quitte ton téléphone." = "Imports your weigh-ins (e.g. Feelfit), shows today's intake (e.g. CalAI) and saves each workout as a “Strength Training” workout (cycling separately, as “Cycling”), visible in Fitness. Strava doesn't pick these up: you need a bridge app. Nothing leaves your phone.";

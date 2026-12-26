@@ -14,17 +14,17 @@ final class AccueilTests: RobotTestCase {
         XCTAssertTrue(premiere.waitForExistence(timeout: 5))
         sleep(1)
         shot("accueil-02-plein")
-        // Glisser à gauche puis à droite : un autre jour, rien ne démarre ; après Haut A, il n'y a rien avant
+        // Glisser à gauche puis à droite : un autre jour, rien ne démarre ; après Haut 1, il n'y a rien avant
         let titre = { (t: String) in self.app.buttons.matching(NSPredicate(format: "label == %@ AND selected == true", t)).firstMatch }
         app.swipeRight()
-        XCTAssertTrue(titre("Haut A").waitForExistence(timeout: 3), "Le glissement s'arrête au premier jour")
+        XCTAssertTrue(titre("Haut 1").waitForExistence(timeout: 3), "Le glissement s'arrête au premier jour")
         app.swipeLeft()
-        XCTAssertTrue(titre("Bas A").waitForExistence(timeout: 5), "Glisser à gauche montre Bas A")
+        XCTAssertTrue(titre("Bas 1").waitForExistence(timeout: 5), "Glisser à gauche montre Bas 1")
         sleep(1)
         shot("accueil-02b-bas-a")
         XCTAssertFalse(app.buttons["fait"].exists)
         app.swipeRight()
-        XCTAssertTrue(titre("Haut A").waitForExistence(timeout: 5))
+        XCTAssertTrue(titre("Haut 1").waitForExistence(timeout: 5))
         sleep(1)
         // La semaine, avec sa question
         app.buttons["semaine-plein"].tap()

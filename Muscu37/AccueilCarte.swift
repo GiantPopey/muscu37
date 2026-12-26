@@ -109,7 +109,7 @@ extension TodayView {
 
     // MARK: Lignes affichées seulement quand elles servent
 
-    /// « 2 charges à revoir », « Prochaine séance : Bas A »
+    /// « 2 charges à revoir », « Prochaine séance : Bas 1 »
     func ligne(_ icone: String, _ titre: String, _ detail: String, id: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 12) {
@@ -128,7 +128,7 @@ extension TodayView {
         .accessibilityIdentifier(id)
     }
 
-    /// « Dernière : Bas B · hier · 6 étapes sur 6 » : rappelle où on en est ; la toucher ouvre la séance
+    /// « Dernière : Bas 2 · hier · 6 étapes sur 6 » : rappelle où on en est ; la toucher ouvre la séance
     func derniere(_ l: LogItem) -> some View {
         let d = P.day(l.day)
         // Étapes du programme faites (ni ajouts, ni numéros hors programme)

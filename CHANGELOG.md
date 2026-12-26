@@ -14,6 +14,7 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 - « Refaire l'étape », en liste et en plein écran. L'ancien résultat reste tant que la nouvelle n'est pas terminée ; les XP ne comptent qu'une fois.
 - Séance abandonnée : la glisser vers la gauche la supprime pour de bon, après confirmation.
 - Changement de poste d'un superset : l'anneau du repos revient.
+- Les séances s'appellent « Haut 1, Bas 1, Haut 2, Bas 2 » : les lettres A et B sont réservées aux semaines.
 ### Corrections
 - Coach : la dernière série se passe aussi en glissant ou en touchant le bord droit, sans être comptée.
 - Coach : les bords répondent dès le décompte de départ.

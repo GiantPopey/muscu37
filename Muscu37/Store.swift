@@ -110,7 +110,7 @@ final class Store {
     func applyProgram() {
         P.custom = data.customEx
         P.uniCustom = Set(data.uniEx).intersection(data.customEx.keys)
-        // 2.9.0 : programme modifié avant l'arrivée du cardio : on ajoute une fois le vélo en fin de Haut A et Haut B
+        // 2.9.0 : programme modifié avant l'arrivée du cardio : on ajoute une fois le vélo en fin de Haut 1 et Haut 2
         if !data.cardioAjoute {
             data.cardioAjoute = true
             if var prog = data.program {
@@ -120,7 +120,13 @@ final class Store {
                 data.program = prog
             }
         }
-        let p = (data.program ?? P.defaultDays).filter { d in P.defaultDays.contains { $0.id == d.id } }
+        // Nom d'usine : un programme enregistré avant la 2.16.1 dit encore « Haut A », confondu avec la semaine A
+        let p: [Day] = (data.program ?? P.defaultDays).compactMap { d in
+            guard let u = P.defaultDays.first(where: { $0.id == d.id }) else { return nil }
+            var d = d
+            d.title = u.title
+            return d
+        }
         P.program = p.count == P.defaultDays.count ? p : P.defaultDays
     }
 

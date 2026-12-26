@@ -182,7 +182,7 @@ final class MissingKgTests: XCTestCase {
         let s = Store()
         s.data = DataFile()
         // Séance construite pour le test (indépendante du programme de départ)
-        let day = Day(id: "lun", name: "Lundi", short: "Lun", title: "Haut A", upper: true, plan: [
+        let day = Day(id: "lun", name: "Lundi", short: "Lun", title: "Haut 1", upper: true, plan: [
             Block(kind: .classic, ex: ["shrugs", "machAbdos"], sets: 3, reps: "12", rest: 60, sw: 15),
             Block(kind: .classic, ex: ["releves"], sets: 3, reps: "12", rest: 60, sw: 15),
             P.cardio(fractionne: true), P.cardio(fractionne: false)])

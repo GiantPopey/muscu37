@@ -6,7 +6,7 @@ import XCTest
 extension ImagesTests {
     private var masque: CGRect { CGRect(x: 14, y: 60, width: 290, height: 24) }
 
-    /// Haut A commencée il y a une heure (dans une heure pour l'horloge de la carte, qui reste à 0 min) : étape 1 faite, `n` séries de l'étape 2
+    /// Haut 1 commencée il y a une heure (dans une heure pour l'horloge de la carte, qui reste à 0 min) : étape 1 faite, `n` séries de l'étape 2
     private func commencee(series n: Int, coach: Bool) {
         let blocks = P.day("lun").blocks("A"), f = P.fmt(blocks[0], upper: true, week: "A")
         var d = Draft()
@@ -94,7 +94,7 @@ extension ImagesTests {
         let x = try fige(TodayView())
         verifier(x, "accueil-finie", masques: [masque])
         x.toucher("seance-suivante")
-        x.jusqua("Bas A s'affiche") { x.contient(P.day("mar").titleL) }
+        x.jusqua("Bas 1 s'affiche") { x.contient(P.day("mar").titleL) }
         XCTAssertFalse(e.active, "rien ne démarre")
     }
 
@@ -145,6 +145,7 @@ extension ImagesTests {
         for b in P.day("lun").blocks("A") { for x in b.ex { d.res[x + "|" + P.fmt(b, upper: true, week: "A")] = ExRes(state: "ok") } }
         s.data.drafts[Store.today() + "lunA"] = d
         verifier(try plein(6), "plein-bravo")
+        verifier(try plein(1), "plein-faite")
         s.data.drafts = [:]
         let f = P.day("lun").blocks("A")[0]
         s.data.logs = [LogItem(id: "c", date: D.string(Date().addingTimeInterval(-2 * 86_400)), day: "sam", week: "B",

@@ -18,7 +18,7 @@ final class SeanceUITests: RobotTestCase {
     /// Fentes en 3/7 : gauche, changement, droite, repos ; « Fin » garde l'étape en partie, la reprend, puis l'efface
     func testCotesPuisFinDEtape() {
         lancer(["-auto37"])
-        let basA = app.buttons["Bas A"].firstMatch
+        let basA = app.buttons["Bas 1"].firstMatch
         scrollTo(basA, max: 3)
         basA.tap()
         lancerEtape(2)
@@ -78,7 +78,7 @@ final class SeanceUITests: RobotTestCase {
     /// « Je n'y arrive plus » : résultats proposés sans rien toucher ; une réponse ouvre l'étape suivante, qui lance le coach
     func testArreterLEtapeNoteCeQuiEstFait() {
         lancer(["-auto37"])
-        let basA = app.buttons["Bas A"].firstMatch
+        let basA = app.buttons["Bas 1"].firstMatch
         scrollTo(basA, max: 3)
         basA.tap()
         lancerEtape(2)
@@ -220,13 +220,13 @@ final class SeanceUITests: RobotTestCase {
         app.buttons["Terminé"].firstMatch.tap()
         sleep(1)
         enHaut()
-        XCTAssertEqual(un("carte-titre").label, "Haut A", "L'écran reste sur la séance faite")
+        XCTAssertEqual(un("carte-titre").label, "Haut 1", "L'écran reste sur la séance faite")
         XCTAssertTrue(texte("Terminée").exists)
         XCTAssertTrue(app.buttons["Refaire"].firstMatch.exists || app.buttons["demarrer"].label.uppercased() == "REFAIRE")
         shot("finie-01-haut")
         let suivante = app.buttons["seance-suivante"]
         scrollTo(suivante, max: 4)
-        XCTAssertTrue(suivante.label.contains("Bas A"))
+        XCTAssertTrue(suivante.label.contains("Bas 1"))
         XCTAssertFalse(fin.exists)
         XCTAssertTrue(app.buttons["seance-du-jour"].exists, "« Modifier » corrige la séance, pas le programme")
         let faite = app.buttons["etape-0"]
@@ -241,10 +241,10 @@ final class SeanceUITests: RobotTestCase {
         sleep(1)
         enHaut()
         XCTAssertTrue(un("carte-titre").waitForExistence(timeout: 5))
-        XCTAssertEqual(un("carte-titre").label, "Bas A")
+        XCTAssertEqual(un("carte-titre").label, "Bas 1")
         shot("finie-03-suivante")
-        scrollTo(app.buttons["Haut A"].firstMatch, max: 3)
-        app.buttons["Haut A"].firstMatch.tap()
+        scrollTo(app.buttons["Haut 1"].firstMatch, max: 3)
+        app.buttons["Haut 1"].firstMatch.tap()
         XCTAssertTrue(app.buttons["seance-du-jour"].waitForExistence(timeout: 5), "L'onglet ramène à la séance faite")
         enHaut()
         app.buttons["demarrer"].tap()

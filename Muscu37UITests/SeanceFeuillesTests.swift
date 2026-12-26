@@ -9,8 +9,8 @@ extension SeanceUITests {
         XCTAssertTrue(app.buttons["fait"].waitForExistence(timeout: 8))
         app.buttons["fait"].tap()
         app.buttons["fermer-coach"].tap()
-        // Haut B : toutes les charges de sa 1re étape sont connues
-        let autre = app.buttons["Haut B"].firstMatch
+        // Haut 2 : toutes les charges de sa 1re étape sont connues
+        let autre = app.buttons["Haut 2"].firstMatch
         XCTAssertTrue(app.buttons["reprendre"].waitForExistence(timeout: 6))
         scrollTo(autre, max: 3)
         autre.tap()
@@ -18,12 +18,12 @@ extension SeanceUITests {
         app.buttons["demarrer"].tap()
         let abandonner = app.buttons["L'abandonner (restaurable 24 h)"].firstMatch
         XCTAssertTrue(abandonner.waitForExistence(timeout: 5))
-        XCTAssertTrue(texte("Haut A est en cours").exists)
+        XCTAssertTrue(texte("Haut 1 est en cours").exists)
         shot("conflit-01-question")
         abandonner.tap()
-        XCTAssertTrue(app.buttons["terminer-coach"].waitForExistence(timeout: 8), "Haut B démarre")
+        XCTAssertTrue(app.buttons["terminer-coach"].waitForExistence(timeout: 8), "Haut 2 démarre")
         app.buttons["fermer-coach"].tap()
-        XCTAssertTrue(app.buttons["restaurer-seance"].waitForExistence(timeout: 6), "Haut A est restaurable")
+        XCTAssertTrue(app.buttons["restaurer-seance"].waitForExistence(timeout: 6), "Haut 1 est restaurable")
     }
 
     /// Écrans rares : séance continuée sans l'appli (cocher puis continuer), retour après une pause, charges à revoir
