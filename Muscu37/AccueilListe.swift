@@ -44,18 +44,16 @@ struct BadgeEtape: View {
     }
 }
 
-/// Nom d'un exercice : le toucher montre ses muscles. Souligné en pointillé en plein écran, pas dans la liste (trop chargée)
+/// Nom d'un exercice : le toucher montre ses muscles.
 struct NomExercice: View {
     let ex: String
     var titre: String?
     var police: Font = .subheadline.weight(.semibold)
     var couleur = T.ink
-    var souligne = false
     @State private var muscles = false
     var body: some View {
         Button { muscles = true } label: {
             Text(titre ?? P.name(ex)).font(police).foregroundStyle(couleur)
-                .underline(souligne, pattern: .dot, color: Color(hex: 0xC4C4C8))
                 .multilineTextAlignment(.leading)
         }
         .buttonStyle(.plain)

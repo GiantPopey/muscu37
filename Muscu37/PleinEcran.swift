@@ -10,9 +10,9 @@ struct PleinEcran: View {
     let versListe: () -> Void
     let muscles: () -> Void
     let modifier: () -> Void
-    /// Charges à revoir : pastille à côté de l'exercice, qui ouvre les conseils
+    /// Charges à revoir : une ligne sous le poids, qui ouvre la raison et le choix
     let conseils: [Advice]
-    let revoir: () -> Void
+    let revoir: (Advice) -> Void
     let terminer: () -> Void
     let abandonner: () -> Void
     /// « Enregistrer » ou « Refaire » ; nil : lancer l'étape montrée
@@ -150,7 +150,7 @@ struct EtapePlein: View {
     /// Mini-barre du coach en bas
     let mini: Bool
     let conseils: [Advice]
-    let revoir: () -> Void
+    let revoir: (Advice) -> Void
     /// Rond touché pendant l'étape (place dans le coach)
     let toucher: (Int) -> Void
     let action: (Int?) -> Void
@@ -235,24 +235,23 @@ struct EtapePlein: View {
             .animation(.easeInOut(duration: 0.25), value: bouge)
             HStack(spacing: 6) {
                 if deux { pastille(n == 0 ? L("1 · En premier") : String(localized: "\(n + 1) · Ensuite"), .white, n == 0 ? T.accent : T.ink) }
-                if let c = conseils.first(where: { $0.ex == x && $0.fmt == e.fmt }) {
-                    Button(action: revoir) {
-                        Label(nf(c.to) + " kg", systemImage: c.to >= c.from ? "arrow.up" : "arrow.down").labelStyle(.titleAndIcon)
-                            .font(.caption.weight(.heavy)).foregroundStyle(T.accent).fixedSize()
-                            .padding(.horizontal, 10).padding(.vertical, 5).background(Capsule().fill(T.accentSoft))
-                            .contentShape(Rectangle().inset(by: -8))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityHint(Text("Ouvre les charges à revoir"))
-                    .accessibilityIdentifier("revoir-\(x)")
-                }
                 if unCote {
                     cotePastille(L("Gauche"), T.accent, bouge && cote == .gauche)
                     cotePastille(L("Droite"), Color(hex: 0x2F6FDB), bouge && cote == .droite)
                 }
             }
-            NomExercice(ex: real, titre: P.name(real, fmt: e.fmt), police: .title3.weight(.heavy), souligne: true).lineLimit(2).minimumScaleFactor(0.7)
+            NomExercice(ex: real, titre: P.name(real, fmt: e.fmt), police: .title3.weight(.heavy)).lineLimit(2).minimumScaleFactor(0.7)
             if e.block.kind != .cardio { series(x, real) }
+            if let c = conseils.first(where: { $0.ex == x && $0.fmt == e.fmt }) {
+                Button { revoir(c) } label: {
+                    Label("Passer à \(nf(c.to)) kg ?", systemImage: c.to >= c.from ? "arrow.up" : "arrow.down").labelStyle(.titleAndIcon)
+                        .font(.footnote.weight(.heavy)).foregroundStyle(T.accent).fixedSize()
+                        .padding(.horizontal, 12).frame(height: 28).background(Capsule().fill(T.accentSoft))
+                        .contentShape(Rectangle().inset(by: -8))
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("revoir-\(x)")
+            }
         }
     }
 

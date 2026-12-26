@@ -110,7 +110,7 @@ extension ImagesTests {
     func testPleinEcranSelonLEtape() throws {
         func plein(_ i: Int, _ hauteur: CGFloat = 852) throws -> Ecran {
             let a = s.accueil("lun", week: "A", saved: nil, ouverte: s.openSession()?.day == "lun", coach: e.active ? e.blockIndex : nil)
-            return try fige(PleinEcran(a: a, dayId: .constant("lun"), etape: .constant(i), versListe: {}, muscles: {}, modifier: {}, conseils: s.advices(day: a.day, week: "A"), revoir: {}, terminer: {}, abandonner: {}, action: { _ in }), hauteur: hauteur)
+            return try fige(PleinEcran(a: a, dayId: .constant("lun"), etape: .constant(i), versListe: {}, muscles: {}, modifier: {}, conseils: s.advices(day: a.day, week: "A"), revoir: { _ in }, terminer: {}, abandonner: {}, action: { _ in }), hauteur: hauteur)
         }
         verifier(try plein(1, 667), "plein-petit")
         verifier(try plein(4), "plein-cote")
@@ -137,6 +137,12 @@ extension ImagesTests {
         let y = try plein(0)
         XCTAssertNotNil(y.element("revoir-\(f.ex[0])"))
         verifier(y, "plein-charges")
+        // Rien ne change sans réponse ; la réponse fait disparaître le conseil
+        let c = try XCTUnwrap(s.advices(day: P.day("lun"), week: "A").first), z = try fige(ConseilSheet(conseil: c, dayId: "lun", week: "A"), hauteur: 330)
+        verifier(z, "conseil")
+        XCTAssertNil(s.draft("lun", "A").kg[c.key])
+        z.toucher("conseil-passer")
+        XCTAssertEqual(s.draft("lun", "A").kg[c.key], c.to)
     }
 
     /// Une bulle par écran ; « Passer » l'arrête pour cette ouverture, « Ne plus afficher » pour de bon, l'Aide la ramène
@@ -174,8 +180,7 @@ extension ImagesTests {
         XCTAssertTrue(e.changeDePoste)
         let x = try fige(CoachView())
         x.jusqua("le décompte") { x.contient(L("Change de poste")) }
-        e.end = Date().addingTimeInterval(600)   // chiffres masqués : le temps passe pendant la photo
-        verifier(x, "change-de-poste", masques: [CGRect(x: 0, y: 60, width: 393, height: 60), CGRect(x: 0, y: 250, width: 393, height: 200)])
+        verifier(x, "change-de-poste", masques: [CGRect(x: 110, y: 60, width: 150, height: 50)])   // chrono de la séance
         x.toucher("passer")
         XCTAssertEqual(e.at, i + 1)
         XCTAssertTrue(e.step?.work == true)

@@ -125,12 +125,15 @@ Marqueurs : ✚ nouveau, ✎ modifié. « Flamme » remplace « série » dans t
 - Échauffement d'une étape de Force : deux conseils généraux + une ligne par exercice, de plus en plus lourd (10 rép. à 40 %, 6 à 60 %, 3 à 80 %).
 
 ## Aujourd'hui (2.16)
-- Carte : nom de la séance (44 pt condensé), une ligne grise (« 81 min · Force 4×8 », « 42 min · 3 sur 6 », « Terminée en 81 min »), un seul bouton (« Démarrer », « Reprendre », « Étape 3 », « Enregistrer », « Refaire » en gris), un trait par étape. Muscles à droite : 134 × 102 pt, buste les jours du haut, jambes les jours du bas, bas du dessin aligné sur le bas du bouton.
+- Carte : nom de la séance (SF Pro, 34 pt), une ligne grise (« 81 min · Force 4×8 », « 42 min · 3 sur 6 », « Terminée en 81 min »), un seul bouton (« Démarrer », « Reprendre », « Étape 3 », « Enregistrer », « Refaire » en gris), un trait par étape. Muscles à droite : 134 × 102 pt, buste les jours du haut, jambes les jours du bas, bas du dessin aligné sur le bas du bouton.
 - Lignes affichées seulement quand elles servent : « Séance abandonnée », « 2 charges à revoir » (charges en framboise avec une flèche dans la liste), « Prochaine séance ».
-- Liste : deux noms par étape, soulignés en pointillé (muscles au toucher), charge à droite ; coche verte = faite, rond framboise = la suivante ; « 3/20 » pendant l'étape, « En partie · 3/20 » une fois laissée. Le reste de la ligne ouvre la page de l'étape (résultat, charge, tempo, retirer).
+- Liste : deux noms par étape, sans soulignement (muscles au toucher), charge à droite ; coche verte = faite, rond framboise = la suivante ; « 3/20 » pendant l'étape, « En partie · 3/20 » une fois laissée. Le reste de la ligne ouvre la page de l'étape (résultat, charge, tempo, retirer).
 - Plein écran : fond clair, une étape par écran ; un seul dessin bouge à la fois (deux répétitions chacun, l'autre à 30 %), dessin retourné et pastille bleue pour la droite ; Profil, Muscles (bras contracté) et Modifier à droite ; traits verticaux à gauche. Pas de texte sur l'ordre ni sur les 30 s.
 - Étape quittée pour une autre : une question, seulement si une série est faite ; rien n'est perdu dans les deux cas. Glisser d'une étape à l'autre n'arrête jamais le coach.
 - Semaine A/B : toucher « Semaine B ⇆ » dans l'en-tête, avant de commencer.
-- Changement de poste : décompte sur tout l'écran sous l'en-tête du coach, dessin et charge de l'exercice qui suit ; un toucher le coupe.
+- Changement de poste : tout l'écran est un liquide framboise qui baisse avec le temps (deux vagues) ; grand chiffre, blanc dans le liquide et encre au-dessus ; carte blanche fixe avec l'exercice qui suit et sa charge ; un toucher le coupe.
+- Charge conseillée en plein écran : « ↑ Passer à 22,5 kg ? » en rose sous le poids ; la toucher ouvre la raison et deux choix, rien ne change sans réponse.
+- Fin de séance : dernier écran du plein écran, ce qui reste (toucher y va), « Terminer et enregistrer » en encre, ou « Bravo » et « Enregistrer » en framboise ; « Abandonner la séance » en gris dessous.
+- Boutons du bas et traits de gauche centrés sur l'écran entier, comme la barre d'onglets.
 - Jour de repos : seulement si des jours sont choisis dans Rappels et si la flamme ne risque rien.
 - Guide : une bulle par écran, à son premier affichage (accueil, série, ressenti, flamme) ; la zone montrée reste éclairée ; « Ne plus afficher » est coché d'avance sur la dernière.

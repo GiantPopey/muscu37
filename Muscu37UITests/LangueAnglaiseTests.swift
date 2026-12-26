@@ -42,7 +42,7 @@ final class LangueAnglaiseTests: RobotTestCase {
 
     private func fermerFeuille() {
         if app.buttons["Done"].exists { app.buttons["Done"].tap() }
-        else if app.buttons["Close"].exists { app.buttons["Close"].tap() }
+        else if app.buttons["Close"].exists { app.buttons.matching(NSPredicate(format: "label == 'Close' AND identifier != 'fermer-etape'")).firstMatch.tap() }
         else { app.swipeDown(velocity: .fast) }
     }
 

@@ -1128,3 +1128,9 @@
 "Fin de séance" = "End of workout";
 "%lld min · %lld étapes sur %lld" = "%lld min · %lld of %lld steps";
 "Ouvre les charges à revoir" = "Opens the loads to review";
+"secondes" = "seconds";
+"Touche l'écran si tu es déjà prêt" = "Tap the screen if you're ready";
+"Ensuite" = "Next";
+"Passer à %@ kg" = "Go to %@ kg";
+"Garder %@ kg" = "Keep %@ kg";
+"Passer à %@ kg ?" = "Go to %@ kg?";

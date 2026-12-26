@@ -32,16 +32,16 @@ struct CoachView: View {
         ZStack {
             // Fractionné : tout l'écran en framboise pendant les minutes fortes
             (engine.hot ? T.accent : T.bg).ignoresSafeArea().animation(.easeInOut(duration: 0.4), value: engine.hot)
+            if engine.changeDePoste, let n = engine.nextWork {
+                ChangeDePosteView(suivant: n, charge: charge(n)).overlay { bords }
+            }
             VStack(spacing: 0) {
                 enTete
-
+                if engine.changeDePoste { Spacer(minLength: 0) } else {
                 // Une case par série : faites, en cours, à faire ; toucher une case pour la consulter
                 StepProgressBar { if !engine.free { picked = $0 } }
                     .padding(.horizontal, 16).padding(.top, 10)
 
-                if engine.changeDePoste, let n = engine.nextWork {
-                    ChangeDePosteView(suivant: n, charge: charge(n))
-                } else {
                 pages(s)
 
                 if engine.isRest { boutonsDuRepos }
@@ -77,6 +77,9 @@ struct CoachView: View {
 
     /// Réduire, étape et chrono, « Auto », mémo et « Fin »
     private var enTete: some View {
+        TimelineView(.periodic(from: .now, by: 0.5)) { tl in ligneDuHaut(poste: ChangeDePosteView.plein(engine, tl.date)) }
+    }
+    private func ligneDuHaut(poste: Bool) -> some View {
         HStack(spacing: 8) {
             Button { engine.minimized = true } label: {
                 Image(systemName: "chevron.down").font(.headline.bold())
@@ -87,7 +90,7 @@ struct CoachView: View {
             .accessibilityIdentifier("fermer-coach")
             Spacer(minLength: 2)
             // Navigation entre les séries : barre en segments juste en dessous et glisser à gauche ou à droite
-            let teinte = engine.hot ? Color.white : T.sub, compte = engine.compte
+            let blanc = engine.hot || (engine.changeDePoste && poste), teinte = blanc ? Color.white : T.sub, compte = engine.compte
             VStack(spacing: 2) {
                 HStack(spacing: has37 ? 5 : 6) {
                     Text(engine.free ? String(localized: "Minuteur") : (engine.inWarmup ? String(localized: "Échauffement") : String(localized: "Étape \(engine.blockIndex + 1)")))
@@ -97,7 +100,7 @@ struct CoachView: View {
                 }
                 // Séries finies de l'étape, sans les repos
                 if let compte {
-                    Text(compte).font(.footnote.weight(.semibold).monospacedDigit()).foregroundStyle(engine.hot ? .white : T.ink)
+                    Text(compte).font(.footnote.weight(.semibold).monospacedDigit()).foregroundStyle(blanc ? .white : T.ink)
                         .lineLimit(1).minimumScaleFactor(0.7).accessibilityIdentifier("compte-series")
                 } else if !engine.free { chrono(teinte) }
             }
@@ -162,13 +165,15 @@ struct CoachView: View {
         }
         // Toucher le long du bord droit : avancer ; le long du bord gauche : reculer
         .overlay {
-            if !engine.free && engine.leadIn == nil {
-                HStack {
-                    edge(forward: false)
-                    Spacer()
-                    edge(forward: true)
-                }
-            }
+            if !engine.free && engine.leadIn == nil { bords }
+        }
+    }
+
+    private var bords: some View {
+        HStack {
+            edge(forward: false)
+            Spacer()
+            edge(forward: true)
         }
     }
 

@@ -8,6 +8,8 @@ struct TodayView: View {
     @State var proposee = Store.shared.jourAffiche()
     @State var returnDays: Int?
     @State var showAdvice = false
+    /// Charge conseillée touchée en plein écran
+    @State var conseil: Advice?
     @State var showEditor = false
     @State var editLog: LogItem?
     @State var confirmWeek = false
@@ -71,7 +73,7 @@ struct TodayView: View {
         VStack(spacing: 0) {
             if let x = store.data.abandon, x.valable() { abandonnee(x).padding(.horizontal, 16).padding(.top, 6) }
             PleinEcran(a: a, dayId: $dayId, etape: $pageEtape, versListe: { withAnimation(.snappy) { pleinEcran = false } },
-                       muscles: { showMuscles = true }, modifier: { modifier(a) }, conseils: conseils(a), revoir: { showAdvice = true },
+                       muscles: { showMuscles = true }, modifier: { modifier(a) }, conseils: conseils(a), revoir: { conseil = $0 },
                        terminer: { demanderFin(a.day.id, a.week) }, abandonner: { confirmAbandon = true }) { i in
                 if let i { launchCoach(store: store, ui: ui, day: a.day, week: a.week, block: i) } else { action(a) }
             }
@@ -109,7 +111,10 @@ struct TodayView: View {
         }
     }
 
-    private func conseils(_ a: Accueil) -> [Advice] { a.saved == nil && !a.draft.advised ? store.advices(day: a.day, week: a.week) : [] }
+    /// Un conseil disparaît une fois la charge du jour choisie
+    private func conseils(_ a: Accueil) -> [Advice] {
+        a.saved == nil && !a.draft.advised ? store.advices(day: a.day, week: a.week).filter { a.draft.kg[$0.key] == nil } : []
+    }
 
     /// Contenu de la page, de haut en bas
     private func liste(_ a: Accueil) -> some View {
@@ -143,6 +148,9 @@ struct TodayView: View {
             launchCoach(store: store, ui: ui, day: a.day, week: a.week, block: i)
         }) { c in
             EtapeSheet(cible: c) { aLancer = $0 }.environment(store).environment(ui).presentationDetents([.large])
+        }
+        .sheet(item: $conseil) { c in
+            ConseilSheet(conseil: c, dayId: dayId, week: a.week).environment(store).presentationDetents([.height(330)]).presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $showMuscles) {
             let exs = exercices(a), m = muscles(a)
