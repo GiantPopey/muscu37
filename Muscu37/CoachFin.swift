@@ -40,7 +40,7 @@ extension CoachEngine {
     /// Séries finies de l'étape (celle en cours ne compte jamais)
     var seriesFinies: Int { Self.series(marquesFinies.map(\.x)) }
     /// Un côté à la fois : les deux côtés font une série
-    static func series(_ exs: [String]) -> Int {
+    nonisolated static func series(_ exs: [String]) -> Int {
         Dictionary(grouping: exs, by: { $0 }).reduce(0) { $0 + $1.value.count / (P.unCote($1.key) ? 2 : 1) }
     }
     var chauffe: Int { steps.prefix { $0.warm }.count }

@@ -75,7 +75,7 @@ struct RanksView: View {
     private func label(_ r: Rank, p: Progression, mode: RevealMode, left: Bool) -> some View {
         VStack(alignment: left ? .leading : .trailing, spacing: 2) {
             Text("Niv. \(r.from) à \(r.to)").font(.caption.bold()).foregroundStyle(T.sub)
-            Text(r.name.uppercased()).font(T.display(28)).foregroundStyle(T.ink)
+            Text(r.name).font(T.display(28)).foregroundStyle(T.ink)
             // Le nom du rang suffit : pas de nom de pose en dessous (retour de Yen)
             if r.id < p.rank {
                 Text("Obtenu").font(.caption.weight(.heavy)).foregroundStyle(T.ok)

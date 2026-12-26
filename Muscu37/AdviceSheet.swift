@@ -11,7 +11,7 @@ struct AdviceSheet: View {
 
     var body: some View {
         let day = P.day(dayId)
-        let advices = store.advices(day: day, week: week)
+        let advices = store.conseils(day: day, week: week)
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {

@@ -6,6 +6,23 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 
 ## À venir
 
+## [2.16.0] – 2026-12-26
+### Nouveautés
+- Aujourd'hui, plus simple : une carte avec un seul bouton et les muscles de la séance, puis les étapes en liste. Toucher un nom montre ses muscles, toucher la ligne ouvre l'étape.
+- « Plein écran » : une étape par écran, on glisse vers le haut pour voir la suite. Les exercices bougent l'un après l'autre, dans l'ordre de la séance, côté gauche puis côté droit.
+- Commencer une autre étape garde les séries déjà faites : l'étape quittée devient « En partie » et reprend à la bonne série.
+- Changement de poste d'un superset : grand décompte sur tout l'écran ; le toucher le coupe.
+- Flamme en mouvement ; sa page dit quand elle va grandir, avec un calendrier daté et un glaçon à prendre d'un toucher.
+- Rappels de la flamme dans ton ton (gentil, taquin ou coach), avec « Démarrer » et « Prendre un glaçon ».
+- Guide des premières ouvertures : quatre bulles, « Passer » ou « Ne plus afficher » ; Réglages › Aide le fait revenir.
+- Jour sans séance prévue dans Rappels : l'accueil propose de se reposer.
+- Une seule police partout ; la charge conseillée s'affiche sous le poids et ne change rien sans ton accord.
+### Corrections
+- Terminer la séance pendant le vélo garde les minutes pédalées ; un vélo oublié s'arrête à la fin prévue.
+- Séance oubliée : elle finit à ta dernière action, et elle est écrite dans Santé même si iOS avait fermé l'app.
+### Technique
+- Sans effet visible : les parcours du robot tournent même si un test de logique échoue, un test de logique raté est rejoué une fois, CodeQL passe le lundi soir, Snyk et SonarQube Cloud avant chaque version.
+
 ## [2.15.0] – 2026-12-25
 ### Nouveautés
 - Coach : après une étape, « Étape suivante » montre les exercices animés, leur ordre et leur charge, puis enchaîne ; « Machine prise ? » propose une autre étape.

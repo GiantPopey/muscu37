@@ -90,4 +90,13 @@ extension Store {
         }
         return out
     }
+
+    /// Conseils utiles maintenant : étape pas commencée, exercice pas remplacé (le conseil serait celui d'un autre)
+    func conseils(day: Day, week: String) -> [Advice] {
+        let d = draft(day.id, week), blocks = day.blocks(week)
+        return advices(day: day, week: week).filter { a in
+            guard d.swap[a.ex] == nil, let i = blocks.firstIndex(where: { $0.ex.contains(a.ex) && P.fmt($0, upper: day.upper, week: week) == a.fmt }) else { return false }
+            return d.res[a.key] == nil && !d.times.contains { $0.b == i && $0.w && !$0.warm }
+        }
+    }
 }

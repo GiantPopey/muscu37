@@ -101,14 +101,17 @@ struct ApparenceView: View {
 struct AideView: View {
     @AppStorage("memoVisible") private var memoVisible = true
     @State private var memo = false
+    @State private var revu = false
     var body: some View {
         List {
             Button("Mémo de la méthode") { memo = true }.accessibilityIdentifier("aide-memo")
+            Button("Revoir le guide") { Guide.shared.revoir(); revu = true }.accessibilityIdentifier("aide-guide")
             // Bulle « ? » masquée en la glissant sur la croix : on la fait revenir ici
             Toggle("Bouton d'aide", isOn: $memoVisible).tint(T.accent).accessibilityIdentifier("bouton-aide")
         }
         .navigationTitle("Aide")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $memo) { MemoView() }
+        .alert("Le guide est de retour", isPresented: $revu) { Button("OK") {} } message: { Text("La première bulle t'attend sur Aujourd'hui.") }
     }
 }

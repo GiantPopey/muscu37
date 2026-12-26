@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Flamme de série dessinée : forme validée (ligne 1, colonne 4 de la planche de référence), trois couches
-/// (contour, milieu, cœur), 18 paliers de couleurs et 4 états. Seules les pointes bougent ; la base reste fixe.
+/// (contour, milieu, cœur), 18 paliers de couleurs et 4 états. Animée, elle suit 38 dessins (`FlammeAnim`), aux mêmes couleurs.
 /// Les coordonnées viennent de la page de vérification (repère 390 × 510, base de la flamme en y = 471).
 struct FlammePalier {
     var o: [Color]       // contour, du bas vers le haut
@@ -51,15 +51,6 @@ enum Flamme {
 
     // MARK: Forme
 
-    /// Langues : axe de la pointe vers la base, largeur d'influence, amplitude, phase
-    struct Langue { var axe: [CGPoint]; var s: CGFloat; var a: CGFloat; var ph: Double }
-    static let langues: [Langue] = [
-        Langue(axe: [(158, 56), (145, 110), (150, 170), (168, 230), (175, 300), (175, 330)].map { CGPoint(x: $0.0, y: $0.1) }, s: 36, a: 11, ph: 0),
-        Langue(axe: [(206, 140), (222, 190), (220, 262)].map { CGPoint(x: $0.0, y: $0.1) }, s: 15, a: 7, ph: 1.9),
-        Langue(axe: [(267, 200), (268, 240), (248, 300)].map { CGPoint(x: $0.0, y: $0.1) }, s: 17, a: 8, ph: 3.4),
-        Langue(axe: [(317, 320), (300, 346), (272, 366)].map { CGPoint(x: $0.0, y: $0.1) }, s: 15, a: 6, ph: 4.6),
-        Langue(axe: [(68, 307), (80, 336), (96, 362)].map { CGPoint(x: $0.0, y: $0.1) }, s: 14, a: 6, ph: 2.6)
-    ]
     enum Couche { case contour, milieu, coeur }
     static let traces: [(Couche, String)] = [
         (.contour, "M182 471C150 472 118 458 98 440C80 424 66 404 61 382C57 362 60 330 68 307C72 322 80 334 88 336C90 316 94 298 104 286C116 274 132 264 138 254C146 240 150 226 146 212C142 198 130 186 126 168C122 150 124 132 128 116C132 96 144 74 158 56C162 76 158 104 162 126C166 148 184 166 200 178C206 184 208 200 208 236C212 200 213 170 206 140C226 156 234 176 235 198C236 220 228 236 222 250C218 260 216 268 218 276C222 282 226 284 230 282C242 280 254 262 260 244C264 230 262 214 267 200C274 214 277 236 275 256C273 274 262 290 250 302C240 314 236 332 242 350C246 358 252 362 260 366C276 366 296 352 306 340C312 334 315 328 317 320C321 336 320 362 313 380C306 402 296 420 280 436C258 456 222 471 182 471Z"),
@@ -68,8 +59,8 @@ enum Flamme {
         (.coeur, "M168 364C164 378 162 392 165 404C168 416 170 428 166 434C156 438 146 440 138 442C142 458 158 468 184 468C208 468 224 458 234 444C244 430 248 414 246 402C236 400 218 402 200 400C186 398 176 394 172 384C170 378 169 370 168 364Z")
     ]
 
-    /// Un tracé : commandes (M, C, Z) et points, avec le poids de chaque point pour chaque langue
-    struct Trace { var couche: Couche; var cmd: [Character]; var pts: [CGPoint]; var poids: [[(Int, CGFloat, CGVector, CGVector)]] }
+    /// Un tracé : commandes (M, C, Z) et points
+    struct Trace { var couche: Couche; var cmd: [Character]; var pts: [CGPoint] }
 
     static let formes: [Trace] = traces.map { (couche: Couche, d: String) -> Trace in
         var cmd: [Character] = [], nums: [CGFloat] = [], cur = ""
@@ -79,53 +70,15 @@ enum Flamme {
         }
         flush()
         let pts = stride(from: 0, to: nums.count - 1, by: 2).map { CGPoint(x: nums[$0], y: nums[$0 + 1]) }
-        return Trace(couche: couche, cmd: cmd, pts: pts, poids: pts.map(poids))
+        return Trace(couche: couche, cmd: cmd, pts: pts)
     }
 
-    /// Poids d'un point pour chaque langue : proche de l'axe et haut dans la langue → bouge plus
-    static func poids(_ p: CGPoint) -> [(Int, CGFloat, CGVector, CGVector)] {
-        var out: [(Int, CGFloat, CGVector, CGVector)] = []
-        for (g, l) in langues.enumerated() {
-            let a = l.axe
-            var lon: [CGFloat] = [], tot: CGFloat = 0
-            for i in 0..<(a.count - 1) { let v = hypot(a[i + 1].x - a[i].x, a[i + 1].y - a[i].y); lon.append(v); tot += v }
-            var best = CGFloat.greatestFiniteMagnitude, sb: CGFloat = 0, acc: CGFloat = 0
-            for i in 0..<(a.count - 1) {
-                let dx = a[i + 1].x - a[i].x, dy = a[i + 1].y - a[i].y, l2 = dx * dx + dy * dy
-                let u = max(0, min(1, ((p.x - a[i].x) * dx + (p.y - a[i].y) * dy) / l2))
-                let d = hypot(p.x - a[i].x - u * dx, p.y - a[i].y - u * dy)
-                if d < best { best = d; sb = (acc + u * lon[i]) / tot }
-                acc += lon[i]
-            }
-            let w = pow(1 - sb, 1.6) * exp(-pow(best / l.s, 2))
-            guard w > 0.01, let t = a.first, let b = a.last else { continue }
-            let len = hypot(t.x - b.x, t.y - b.y), ux = (t.x - b.x) / len, uy = (t.y - b.y) / len
-            out.append((g, w, CGVector(dx: -uy, dy: ux), CGVector(dx: ux, dy: uy)))
-        }
-        return out
-    }
-
-    /// Tracé déformé à l'instant t (amp 0 = forme au repos)
-    static func path(_ f: Trace, t: Double, amp: CGFloat, irregulier: Bool = false) -> Path {
-        let o: [(CGFloat, CGFloat)] = langues.map { l in
-            let x = sin(t * 2.2 + l.ph) + 0.35 * sin(t * 5.1 + l.ph * 1.7) + (irregulier ? 0.9 * sin(t * 1.3 + l.ph) * sin(t * 6.3) : 0)
-            return (CGFloat(x), CGFloat(cos(t * 2.7 + l.ph) - 1))
-        }
-        func at(_ i: Int) -> CGPoint {
-            var p = f.pts[i]
-            guard amp != 0 else { return p }
-            for (g, w, n, u) in f.poids[i] {
-                let a = langues[g].a * amp * w, (s, c) = o[g]
-                p.x += a * (s * n.dx + 0.35 * c * u.dx)
-                p.y += a * (s * n.dy + 0.35 * c * u.dy)
-            }
-            return p
-        }
+    static func path(_ f: Trace) -> Path {
         var path = Path(), k = 0
         for c in f.cmd {
             switch c {
-            case "M": path.move(to: at(k)); k += 1
-            case "C": path.addCurve(to: at(k + 2), control1: at(k), control2: at(k + 1)); k += 3
+            case "M": path.move(to: f.pts[k]); k += 1
+            case "C": path.addCurve(to: f.pts[k + 2], control1: f.pts[k], control2: f.pts[k + 1]); k += 3
             default: path.closeSubpath()
             }
         }
@@ -142,7 +95,8 @@ enum Flamme {
     static func dessiner(_ ctx: inout GraphicsContext, palier p: FlammePalier, taille: Int, etat: FlammeEtat, t: Double, anime: Bool) {
         let k: CGFloat = [0.62, 0.8, 1][min(max(taille, 0), 2)], cx: CGFloat = 190, by: CGFloat = 471
         let pal = etat == .glace ? glace : p
-        let amp: CGFloat = !anime || etat == .glace ? 0 : (etat == .faible ? 1.8 : 1)
+        // En danger, elle brûle deux fois moins vite
+        let dessin = !anime || etat == .glace ? nil : FlammeAnim.dessin(t: etat == .faible ? t / 2 : t, plafond: k > 0.9 ? -10 : -200)
         let auree = (p.halo || etat == .halo) && etat != .glace && etat != .braise && etat != .eteinte
         let tt = anime ? t : 0
         // Rayons de la légendaire
@@ -172,19 +126,17 @@ enum Flamme {
             }
             return
         }
-        let base = formes[0]
+        let contour = dessin?.corps ?? path(formes[0])
         if auree {
             let pulse = anime ? (1 - cos(tt * 2 * .pi / 2.2)) / 2 : 0
-            let contour = path(base, t: tt, amp: amp)
             g.fill(contour, with: .color(or1)); g.stroke(contour, with: .color(or1), style: StrokeStyle(lineWidth: 40 + 18 * pulse, lineJoin: .round))
             g.fill(contour, with: .color(or2)); g.stroke(contour, with: .color(or2), style: StrokeStyle(lineWidth: 18 + 8 * pulse, lineJoin: .round))
         }
-        for f in formes {
-            let pth = path(f, t: tt, amp: amp, irregulier: etat == .faible)
-            switch f.couche {
-            case .contour: g.fill(pth, with: gradient(pal.o))
-            case .milieu: g.fill(pth, with: gradient(pal.m))
-            case .coeur: g.fill(pth, with: .color(pal.k))
+        for (couche, pth) in dessin?.couches ?? formes.map({ ($0.couche, path($0)) }) {
+            switch couche {
+            case .contour: g.fill(pth, with: gradient(pal.o), style: FillStyle(eoFill: true))
+            case .milieu: g.fill(pth, with: gradient(pal.m), style: FillStyle(eoFill: true))
+            case .coeur: g.fill(pth, with: .color(pal.k), style: FillStyle(eoFill: true))
             }
         }
         if p.braises && etat != .glace {

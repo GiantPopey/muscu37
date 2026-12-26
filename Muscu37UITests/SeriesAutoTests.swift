@@ -11,11 +11,7 @@ final class SeriesAutoTests: RobotTestCase {
 
     /// Étape 2 de Haut A : superset 3/7
     private func ouvrirEtape37() {
-        let coach = app.buttons["coach-1"]
-        XCTAssertTrue(coach.waitForExistence(timeout: 8))
-        var n = 0
-        while !coach.isHittable && n < 8 { app.swipeUp(); n += 1 }
-        coach.tap()
+        lancerEtape(1)
     }
 
     func testSeriesAutomatiques() {

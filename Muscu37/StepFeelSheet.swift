@@ -60,11 +60,12 @@ struct StepFeelSheet: View {
                             .padding(12).frame(maxWidth: .infinity, alignment: .leading)
                             .background(RoundedRectangle(cornerRadius: 12).fill(T.accentSoft))
                     }
-                    ForEach(block?.ex ?? [], id: \.self) { x in carte(x, d, fmt) }
+                    ForEach(block?.ex ?? [], id: \.self) { x in carte(x, d, fmt).guideCible(x == block?.ex.first ? .ressenti : nil) }
                 }
                 .padding(16)
             }
             .background(T.bg)
+            .guide(.ressenti)
             .safeAreaInset(edge: .bottom) { bas(d, fmt).padding(.horizontal, 16).padding(.bottom, 8) }
         }
         // Une touche par exercice, puis la suite s'ouvre toute seule (un court délai pour changer d'avis)

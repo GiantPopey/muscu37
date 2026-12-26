@@ -1,8 +1,8 @@
 # État du projet · Muscu 3/7
 
-Mis à jour le 25/12/2026. À relire au début de chaque session de travail, et à mettre à jour avant chaque « Build ».
+Mis à jour le 26/12/2026. À relire au début de chaque session de travail, et à mettre à jour avant chaque « Build ».
 
-## Livré (dernière version : 2.14.0, publiée le 23/12)
+## Livré (dernière version : 2.15.0, publiée le 25/12)
 - 2.0 → 2.1 : nouvelle interface, programme modifiable, coach + Live Activity, rangs, calendrier, relances, FR/EN, file de séances.
 - 2.4 → 2.7 : rangs illustrés, Santé (SideStore HK), volume par muscle, cardio lu dans Santé, programme haut/bas A/B de Yen par défaut.
 - 2.8.0 : série de semaines (flamme 18 paliers, glaçons, rattrapage, décharge), XP plafonnés à 1000/semaine, rangs recalés.
@@ -20,7 +20,8 @@ Mis à jour le 25/12/2026. À relire au début de chaque session de travail, et 
 - 2.13.1 : retirer un exercice ajouté pour aujourd'hui seulement ne propose plus « Dans le programme ».
 - 2.14 (codée le 22/12, branche feat/seance-restaurable, publication au « Build ») : compte à rebours, côtés gauche/droite et repos, « Fin » d'une étape, abandon restaurable 24 h, inactivité déduite, séance finie affichée 24 h, import par fichier ou « Coller », glaçon au rang, rattrapage orange ; revue des boutons et des pages du 23/12 (30 points validés sur maquettes : séries comptées sans les repos, série sautée jamais comptée, confirmations, Progrès réordonné).
 - Chantier tests (24/12, branche chore/tests-legers, seul changement visible : le titre « Échauffement et séance » n'est plus coupé) : un fichier par sujet (450 lignes au plus), 18 parcours du robot dans le test global et 33 la nuit, remplacés par des tests de logique et d'image, gestes communs du robot, 2e essai signalé « instable », contrôle « tests » final sur Linux, un groupe et des rapports par branche.
-- 2.15 (codée le 25/12, branche feat/flamme-et-fetes, publication au « Build ») : le coach enchaîne sur l'étape suivante, ressenti en une touche, charge touchable et −/+ au même endroit, réglages courts. Suite : 2.16 = flamme animée, notification et guide ; 2.17 = récompenses ; nouvel accueil en 2.16 (version A, voir RAPPELS.md).
+- 2.15.0 (publiée le 25/12) : le coach enchaîne sur l'étape suivante, ressenti en une touche, charge touchable et −/+ au même endroit, réglages courts.
+- 2.16.0 (codée le 26/12, branche feat/accueil, publication au « Build ») : accueil en liste ou en plein écran, étape quittée sans rien perdre, changement de poste en liquide, flamme animée (`Shared/FlammeAnim.swift`, `Muscu37/flamme.bin`), page de la flamme, notifications dans 3 tons, guide, jour de repos, une seule police. Suite : 2.17 = récompenses et fêtes.
 - Détail : CHANGELOG.md.
 
 ## Prochain lot (décidé le 18/12)

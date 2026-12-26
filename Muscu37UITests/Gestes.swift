@@ -25,6 +25,24 @@ class RobotTestCase: XCTestCase {
         guard trop > 0, e.frame.height < app.frame.height / 2 else { return }
         glisser(-min(trop + 12, app.frame.height * 0.35))
     }
+    /// Page de l'étape `i` (0 pour la première), ouverte depuis la liste de l'accueil
+    func ouvrirEtape(_ i: Int, file: StaticString = #filePath, line: UInt = #line) {
+        let e = app.buttons["etape-\(i)"]
+        XCTAssertTrue(e.waitForExistence(timeout: 8), "Étape \(i + 1) absente de la liste", file: file, line: line)
+        scrollTo(e, max: 6)
+        // Le numéro, à gauche : les noms d'exercices ouvrent leurs muscles
+        e.coordinate(withNormalizedOffset: CGVector(dx: 0.06, dy: 0.5)).tap()
+        XCTAssertTrue(app.buttons["fermer-etape"].waitForExistence(timeout: 8), "La page de l'étape s'ouvre", file: file, line: line)
+    }
+    func fermerEtape() {
+        app.buttons["fermer-etape"].tap()
+        XCTAssertTrue(app.buttons["fermer-etape"].waitForNonExistence(timeout: 5))
+    }
+    /// « Lancer le coach » dans la page de l'étape
+    func lancerEtape(_ i: Int, file: StaticString = #filePath, line: UInt = #line) {
+        ouvrirEtape(i, file: file, line: line)
+        app.buttons["coach-\(i)"].tap()
+    }
     /// Déplace la page de `dy` points, sans élan
     private func glisser(_ dy: CGFloat) {
         let depart = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55))

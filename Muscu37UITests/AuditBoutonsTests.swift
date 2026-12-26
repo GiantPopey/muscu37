@@ -130,20 +130,6 @@ final class AuditBoutonsTests: RobotTestCase {
         app.navigationBars.buttons["Annuler"].firstMatch.tap()
     }
 
-    /// « Dernière : … » sous la carte, et le toucher ouvre cette séance
-    func testLigneDerniereSeance() {
-        app.terminate()
-        app.launchArguments.append("-rangs-debloques")
-        app.launch()
-        let ligne = app.buttons["derniere-seance"]
-        XCTAssertTrue(ligne.waitForExistence(timeout: 8), "La ligne de la dernière séance s'affiche")
-        XCTAssertTrue(ligne.label.hasPrefix("Dernière"))
-        shot("derniere-01-ligne")
-        ligne.tap()
-        XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 5), "La séance s'ouvre")
-        shot("derniere-02-seance")
-    }
-
     // MARK: 2e passe (21/12)
 
     /// Séance passée : « Supprimer la séance » demande confirmation, « Annuler » ferme sans rien changer, « Enregistrer » ferme et garde la séance
@@ -151,8 +137,10 @@ final class AuditBoutonsTests: RobotTestCase {
         app.terminate()
         app.launchArguments.append("-rangs-debloques")
         app.launch()
-        let ligne = app.buttons["derniere-seance"]
-        XCTAssertTrue(ligne.waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["demarrer"].waitForExistence(timeout: 8))
+        app.tabBars.buttons["Progrès"].tap()
+        let ligne = app.staticTexts.matching(NSPredicate(format: "label CONTAINS ' · sem. '")).firstMatch
+        scrollTo(ligne, max: 20)
         let avant = ligne.label
         ligne.tap()
         let enregistrer = app.buttons["enregistrer-seance"]
@@ -176,10 +164,7 @@ final class AuditBoutonsTests: RobotTestCase {
 
     /// Barre des séries du coach : « Aller à cette série », « Recommencer cette série » et les ronds 3-7 déplacent bien la série en cours
     func testCoachAllerRefaireSerie() {
-        let coach = app.buttons["coach-1"]
-        XCTAssertTrue(coach.waitForExistence(timeout: 8))
-        scrollTo(coach)
-        coach.tap()
+        lancerEtape(1)
         XCTAssertTrue(app.buttons["fait"].waitForExistence(timeout: 6))
         // Cases de la barre, dans l'ordre (une par série, repos exclus)
         let cases = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'serie-'"))

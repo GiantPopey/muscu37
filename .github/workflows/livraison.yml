@@ -4,10 +4,10 @@
 # 1. À chaque modification du code (pas pour la seule documentation), en parallèle :
 #    tests unitaires + parcours sur iPhone simulé, Gitleaks (secrets), Semgrep (SAST rapide).
 # 2. Si la version de project.yml est nouvelle : compilation du candidat (attend que 1 soit vert),
-#    puis en parallèle CodeQL, MobSF, SBOM, Snyk, SonarQube Cloud.
+#    puis en parallèle MobSF, SBOM, et Snyk ou SonarQube Cloud si leur clé existe.
 # 3. Publication : attend tous les contrôles bloquants, puis la validation manuelle
 #    (environnement « production »), atteste la provenance du .ipa et publie la version.
-# Chaque lundi : contrôles complets de la version en production (nouvelles règles, nouvelles failles)
+# Chaque lundi soir : contrôles complets, et CodeQL Swift (ce jour-là seulement), de la version en production (nouvelles règles, nouvelles failles)
 # et mesure de fluidité (indicatif ; à la demande : Run workflow › etape = fluidite).
 # Après une fusion, les tests ne sont pas refaits si la demande de fusion les a réussis sur exactement le même
 # contenu (arbre Git identique) ; au moindre écart, tout est retesté.
@@ -25,7 +25,7 @@ on:
   pull_request:
     branches: [main]
   schedule:
-    - cron: "17 5 * * 1"
+    - cron: "17 19 * * 1"   # lundi soir : 20 h 17 à Paris l'hiver, 21 h 17 l'été
   workflow_dispatch:
     inputs:
       forcer:
@@ -35,7 +35,7 @@ on:
       etape:
         description: "Tests à lancer (pour relancer seulement une étape en échec)"
         type: choice
-        options: [toutes, logique, parcours, fluidite]
+        options: [toutes, logique, parcours, fluidite, codeql, analyses]
         default: toutes
       seuls:
         description: "Seulement ces tests, séparés par des espaces (ex. Muscu37UITests/EditionTests/testTempoDUnExercice). Ne publie rien et ne compte pas comme le contrôle « tests » de la fusion."
@@ -133,8 +133,9 @@ jobs:
     name: ${{ inputs.seuls != '' && 'tests ciblés' || 'tests sur Mac' }}
     permissions:
       contents: write   # rapports dans la release « tests »
-    needs: [version, deja-teste]
-    if: needs.deja-teste.outputs.reutiliser != 'true'
+    # Le lundi soir : la fluidité après CodeQL (sauté les autres jours, donc sans attente)
+    needs: [version, deja-teste, codeql]
+    if: "!cancelled() && needs.version.result == 'success' && needs.deja-teste.result == 'success' && needs.deja-teste.outputs.reutiliser != 'true' && inputs.etape != 'codeql' && inputs.etape != 'analyses'"
     runs-on: macos-15
     timeout-minutes: 75
     steps:
@@ -171,9 +172,10 @@ jobs:
           echo "UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl list devices available | grep "$UDID" | tee simulateur.txt
       # Tests par étapes : logique → parcours → fluidité, un rapport par étape.
-      # Une étape en échec arrête les suivantes (inutile de lancer le parcours si la logique est cassée).
+      # Un échec en logique n'arrête pas les parcours : tous les échecs sont connus en un passage (règle 7).
       # Pour ne relancer qu'une étape : Actions › Livraison › Run workflow › « etape ».
       - name: Compiler pour les tests
+        id: compiler
         if: github.event_name != 'schedule' && inputs.etape != 'fluidite'
         run: |
           set -o pipefail
@@ -195,21 +197,24 @@ jobs:
           SEL="-only-testing:Muscu37Tests"
           [ -n "$SEULS" ] && SEL=$(for t in $SEULS; do case "$t" in (Muscu37Tests/*) printf -- "-only-testing:%s " "$t";; esac; done)
           xcodebuild test-without-building -project Muscu37.xcodeproj -scheme Muscu37 -destination "id=$UDID" \
-            -derivedDataPath dd -resultBundlePath result-logique.xcresult $SEL > logique.log 2>&1
+            -derivedDataPath dd -resultBundlePath result-logique.xcresult -retry-tests-on-failure -test-iterations 2 $SEL > logique.log 2>&1
           S=$?
           # Images des écrans dans les autres langues, où les textes sont souvent plus longs (LANGUES contrôlé par tests_a_lancer.py)
           LANGUES="fr"
           case "$SEULS" in (""|*Muscu37Tests/ImagesTests*) for l in $LANGUES; do
             xcodebuild test-without-building -project Muscu37.xcodeproj -scheme Muscu37 -destination "id=$UDID" -testLanguage "$l" -testRegion "$(printf %s "$l" | tr a-z A-Z)" \
-              -derivedDataPath dd -resultBundlePath "result-$l.xcresult" -only-testing:Muscu37Tests/ImagesTests > langue.log 2>&1 || S=1
+              -derivedDataPath dd -resultBundlePath "result-$l.xcresult" -retry-tests-on-failure -test-iterations 2 -only-testing:Muscu37Tests/ImagesTests > langue.log 2>&1 || S=1
             sed "s/\[Muscu37Tests.ImagesTests /[Muscu37Tests.ImagesTests-$l /" langue.log >> logique.log
           done;; esac
           cat logique.log >> test.log
           grep -E "Test Case .*(passed|failed)|error:|\*\* TEST|^IMAGE À REVOIR" logique.log > logique.txt
+          # Raté puis réussi au 2e essai : « instable », jamais caché
+          for e in passed failed; do grep -oE "Test Case '[^']+' $e" logique.log | sed "s/ $e//" | sort -u > $e.txt; done
+          comm -12 passed.txt failed.txt | sed 's/Test Case/INSTABLE/' | tee -a logique.txt
           tail -40 logique.txt; exit $S
       - name: "Étape 2 · Parcours (robot sur iPhone simulé)"
         id: parcours
-        if: github.event_name != 'schedule' && (inputs.seuls != '' && contains(inputs.seuls, 'Muscu37UITests/') || inputs.seuls == '' && (inputs.etape == 'parcours' || ((inputs.etape == '' || inputs.etape == 'toutes') && steps.logique.outcome == 'success')))
+        if: "!cancelled() && steps.compiler.outcome == 'success' && github.event_name != 'schedule' && (inputs.seuls != '' && contains(inputs.seuls, 'Muscu37UITests/') || inputs.seuls == '' && (inputs.etape == 'parcours' || inputs.etape == '' || inputs.etape == 'toutes'))"
         env:
           SEULS: ${{ inputs.seuls }}
         run: |
@@ -250,7 +255,7 @@ jobs:
             echo "## Tests de ${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
             echo "| Étape | Résultat | Détail |"
             echo "|---|---|---|"
-            echo "| 1 · Logique (tests unitaires) | $(ic "$L") | $(nb logique.txt), $(grep -c '^IMAGE À REVOIR' logique.txt 2>/dev/null || true) image(s) à refaire |"
+            echo "| 1 · Logique (tests unitaires) | $(ic "$L") | $(nb logique.txt), $(grep -c '^INSTABLE' logique.txt 2>/dev/null || true) instable(s), $(grep -c '^IMAGE À REVOIR' logique.txt 2>/dev/null || true) image(s) à refaire |"
             echo "| 2 · Parcours (robot sur iPhone simulé) | $(ic "$P") | $(nb parcours.txt), $(grep -c '^INSTABLE' parcours.txt 2>/dev/null || true) instable(s) |"
             echo "| 3 · Fluidité (indicatif, non bloquant) | $(ic "$F") | $(grep -h MESURE fluidite.txt 2>/dev/null | tr '\n' ' ' || true) |"
             echo ""
@@ -306,17 +311,24 @@ jobs:
     # Le contrôle exigé pour fusionner. Il tourne toujours (sur Linux) : un contrôle sauté compterait comme réussi, ou perdrait son nom.
     # Demande ciblée, ou d'une seule étape : autre nom, pour qu'elle ne puisse pas valoir ce contrôle.
     name: ${{ (inputs.seuls != '' || (inputs.etape != '' && inputs.etape != 'toutes')) && 'bilan ciblé' || 'tests' }}
-    needs: [deja-teste, mac]
+    needs: [deja-teste, mac, codeql]
     if: always()
     permissions: {}
     runs-on: ubuntu-latest
     steps:
       - run: |
-          echo "Mac : ${{ needs.mac.result }} · contenu déjà testé : ${{ needs.deja-teste.outputs.reutiliser }}"
-          [ "${{ needs.mac.result }}" = success ] || { [ "${{ needs.mac.result }}" = skipped ] && [ "${{ needs.deja-teste.outputs.reutiliser }}" = true ]; }
+          M="${{ needs.mac.result }}"; C="${{ needs.codeql.result }}"; R="${{ needs.deja-teste.outputs.reutiliser }}"
+          echo "Mac : $M · CodeQL : $C · contenu déjà testé : $R"
+          # Demande ciblée ou d'une seule étape : seulement ce qui a été demandé
+          if [ "${{ inputs.etape }}" = codeql ]; then [ "$C" = success ]; exit; fi
+          if [ "${{ inputs.etape }}" = analyses ]; then exit 0; fi
+          if [ -n "${{ inputs.seuls != '' && 'x' || '' }}" ] || { [ -n "${{ inputs.etape }}" ] && [ "${{ inputs.etape }}" != toutes ]; }; then [ "$M" = success ]; exit; fi
+          # CodeQL : le lundi soir seulement ; sauté le reste du temps, jamais en échec
+          [ "$C" = success ] || [ "$C" = skipped ] || exit 1
+          [ "$M" = success ] || { [ "$M" = skipped ] && [ "$R" = true ]; }
 
   candidat:
-    # Compilation de la version candidate seule : CodeQL Swift (qui ralentit fortement la compilation) passe le lundi, tâche « codeql »
+    # Compilation de la version candidate seule : CodeQL Swift (qui ralentit fortement la compilation) passe à part, tâche « codeql »
     permissions:
       contents: write          # .ipa candidat
       actions: read
@@ -369,13 +381,21 @@ jobs:
     permissions:
       contents: read
     needs: [version, candidat]
-    if: always() && (needs.candidat.result == 'success' || github.event_name == 'schedule')
+    # « analyses » : Snyk, Sonar, MobSF et SBOM seuls, sur la version en production, pour vérifier les clés sans Mac
+    if: always() && (needs.candidat.result == 'success' || github.event_name == 'schedule' || inputs.etape == 'analyses')
     runs-on: ubuntu-latest
     outputs:
       source: ${{ steps.s.outputs.source }}
+      snyk: ${{ steps.s.outputs.snyk }}
+      sonar: ${{ steps.s.outputs.sonar }}
     steps:
       - id: s
+        env:
+          SNYK: ${{ secrets.SNYK_TOKEN != '' }}
+          SONAR: ${{ secrets.SONAR_TOKEN != '' }}
         run: |
+          # Sans clé, l'analyse est sautée (grise) : un vert sans analyse serait faux
+          echo "snyk=$SNYK" >> "$GITHUB_OUTPUT"; echo "sonar=$SONAR" >> "$GITHUB_OUTPUT"
           if [ "${{ needs.candidat.result }}" = "success" ]; then echo "source=candidat" >> "$GITHUB_OUTPUT"
           else echo "source=$(gh release view --repo "$REPO" --json tagName --jq .tagName)" >> "$GITHUB_OUTPUT"; fi
 
@@ -384,11 +404,11 @@ jobs:
       contents: write   # rapport dans la release « securite »
       security-events: write   # résultats CodeQL dans l'onglet Security
       actions: read
-    needs: prepare-securite
-    # Analyse de la version en production, chaque lundi (à chaque livraison, elle est faite dans « candidat »)
-    if: always() && needs.prepare-securite.result == 'success' && github.event_name == 'schedule'
+    needs: [version, deja-teste]
+    # Le lundi soir seulement (décidé le 25/12), ou à la demande : jamais avant une version
+    if: github.event_name == 'schedule' || inputs.etape == 'codeql'
     runs-on: macos-15
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - name: Récupérer le code
         run: |
@@ -449,13 +469,15 @@ jobs:
           cd src
           ../sg/bin/semgrep scan --metrics=off \
             --config p/owasp-top-ten --config p/swift --config p/secrets --config p/github-actions \
-            --sarif-output=../semgrep.sarif --text-output=../semgrep.txt > ../semgrep-log.txt 2>&1 || true
+            --sarif-output=../semgrep.sarif --text-output=../semgrep.txt > ../semgrep-log.txt 2>&1 || echo "$?" > ../semgrep.code
           cd ..
           [ -s semgrep.txt ] || cp semgrep-log.txt semgrep.txt
-          [ -s semgrep.sarif ] || echo '{"runs":[{"results":[]}]}' > semgrep.sarif
-          for t in 1 2 3; do gh release upload securite semgrep.sarif semgrep.txt semgrep-log.txt --repo "$REPO" --clobber && break; [ $t = 3 ] && echo "::warning::Envoi du rapport impossible (GitHub) — le build continue"; sleep 15; done
+          # Pas de rapport de secours : une analyse qui n'a pas tourné ne doit jamais passer pour « 0 résultat »
+          for t in 1 2 3; do gh release upload securite $(ls semgrep.sarif 2>/dev/null) semgrep.txt semgrep-log.txt --repo "$REPO" --clobber && break; [ $t = 3 ] && echo "::warning::Envoi du rapport impossible (GitHub) — le build continue"; sleep 15; done
       - name: Contrôle
-        run: python3 -c "import json,sys;r=json.load(open('semgrep.sarif'))['runs'][0]['results'];print(len(r),'résultat(s)');sys.exit(1 if any(x.get('level')=='error' for x in r) else 0)"
+        run: |
+          if [ -s semgrep.code ] || ! [ -s semgrep.sarif ]; then echo "::error::Semgrep n'a pas tourné jusqu'au bout"; tail -20 semgrep-log.txt; exit 1; fi
+          python3 -c "import json,sys;r=json.load(open('semgrep.sarif'))['runs'][0]['results'];print(len(r),'résultat(s)');sys.exit(1 if any(x.get('level')=='error' for x in r) else 0)"
 
   gitleaks:
     permissions:
@@ -557,7 +579,7 @@ jobs:
       contents: write   # rapport dans la release « securite »
     # SAST Snyk Code : actif dès que le secret SNYK_TOKEN existe (compte Snyk gratuit)
     needs: prepare-securite
-    if: always() && needs.prepare-securite.result == 'success'
+    if: always() && needs.prepare-securite.result == 'success' && needs.prepare-securite.outputs.snyk == 'true'
     runs-on: ubuntu-latest
     env:
       SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
@@ -571,19 +593,27 @@ jobs:
             fetch --depth 1 origin "$GITHUB_SHA" && git -C src checkout -q FETCH_HEAD
       - name: Snyk Code
         run: |
+          # Un échec reste rouge ; il n'empêche pas la publication
+          S=0
           if [ -z "$SNYK_TOKEN" ]; then
             echo "Snyk non configuré : ajoute le secret SNYK_TOKEN pour activer cette analyse." > snyk.txt
           else
-            cd src && { npx -y snyk@1 code test --sarif-file-output=../snyk.sarif > ../snyk.txt 2>&1 || true; } && cd ..
+            cd src && { npx -y snyk@1 code test --sarif-file-output=../snyk.sarif > ../snyk.txt 2>&1 || S=$?; } && cd ..
+          fi
+          # Rouge si l'analyse n'a pas pu se faire, ou pour une faille grave ; le reste est dans le rapport, à lire à chaque version
+          if [ $S = 1 ] && [ -s snyk.sarif ]; then
+            N=$(python3 -c "import json;print(sum(x.get('level')=='error' for r in json.load(open('snyk.sarif'))['runs'] for x in r['results']))")
+            echo "Failles graves : $N" | tee -a snyk.txt; [ "$N" = 0 ] && S=0
           fi
           for t in 1 2 3; do gh release upload securite snyk.txt $( [ -s snyk.sarif ] && echo snyk.sarif ) --repo "$REPO" --clobber && break; [ $t = 3 ] && echo "::warning::Envoi du rapport impossible (GitHub) — le build continue"; sleep 15; done
+          exit $S
 
   sonar:
     permissions:
       contents: write   # rapport dans la release « securite »
     # SAST SonarQube Cloud (gratuit pour les projets publics) : actif dès que le secret SONAR_TOKEN existe
     needs: prepare-securite
-    if: always() && needs.prepare-securite.result == 'success'
+    if: always() && needs.prepare-securite.result == 'success' && needs.prepare-securite.outputs.sonar == 'true'
     runs-on: ubuntu-latest
     env:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
@@ -597,18 +627,25 @@ jobs:
             fetch --depth 1 origin "$GITHUB_SHA" && git -C src checkout -q FETCH_HEAD
       - name: SonarQube Cloud
         run: |
+          # Un échec reste rouge ; il n'empêche pas la publication
+          S=0
           if [ -z "$SONAR_TOKEN" ]; then
             echo "SonarQube Cloud non configuré : ajoute le secret SONAR_TOKEN pour activer cette analyse." > sonar.txt
           else
+            # Version : sert à Sonar pour savoir ce qui est nouveau depuis la version d'avant
+            V=$(grep -m1 -oE 'CFBundleShortVersionString: "[^"]+' src/project.yml | cut -d'"' -f2)
             docker run --rm -e SONAR_TOKEN -e SONAR_HOST_URL=https://sonarcloud.io -v "$PWD/src:/usr/src" \
-              sonarsource/sonar-scanner-cli:latest -Dsonar.qualitygate.wait=true > sonar.txt 2>&1 || true
+              sonarsource/sonar-scanner-cli:latest -Dsonar.projectVersion="$V" -Dsonar.qualitygate.wait=true > sonar.txt 2>&1 || S=$?
           fi
+          # Ce que Sonar reproche, en clair dans le rapport (la page de Sonar demande une connexion)
+          if [ -n "$SONAR_TOKEN" ]; then python3 src/scripts/outils/resume_sonar.py GiantPopey_muscu37 >> sonar.txt || true; tail -60 sonar.txt; fi
           for t in 1 2 3; do gh release upload securite sonar.txt --repo "$REPO" --clobber && break; [ $t = 3 ] && echo "::warning::Envoi du rapport impossible (GitHub) — le build continue"; sleep 15; done
+          exit $S
 
   publier:
     # Mise en production : seulement si tests, compilation et contrôles de sécurité sont passés,
     # puis après validation manuelle (règle à activer dans Settings › Environments › production)
-    needs: [version, candidat, semgrep, gitleaks, mobsf, sbom]
+    needs: [version, candidat, semgrep, gitleaks, mobsf, sbom, snyk, sonar]
     # always() : sinon un ancêtre sauté (tests repris de la demande de fusion par deja-teste) fait sauter la publication
     if: >-
       always() && needs.version.outputs.nouvelle == 'true'
@@ -645,7 +682,9 @@ jobs:
           gh api "repos/$REPO/contents/CHANGELOG.md?ref=$GITHUB_SHA" --jq .content | base64 -d \
             | awk -v v="## [$V]" 'index($0,v)==1{f=1;next} /^## \[/{if(f)exit} f' > notes.md
           [ -s notes.md ] || echo "Nouveautés : voir CHANGELOG.md." > notes.md
-          printf '\n---\nVersion contrôlée : tests (logique, parcours), Gitleaks, Semgrep, CodeQL et MobSF passés, validée manuellement.\nProvenance attestée et signée (Sigstore) : `gh attestation verify Muscu37.ipa -R %s`, ou hors ligne avec `Muscu37.ipa.intoto.jsonl`. Inventaire des composants : `sbom.spdx.json`.\nInstallation : voir INSTALL.md.\n' "$REPO" >> notes.md
+          # Seulement ce qui a vraiment tourné : les tests sont exigés, CodeQL passe le lundi soir, Snyk et Sonar n'ont lieu qu'avec leur clé
+          PLUS=""; [ "${{ needs.snyk.result }}" = success ] && PLUS="$PLUS, Snyk"; [ "${{ needs.sonar.result }}" = success ] && PLUS="$PLUS, SonarQube Cloud"
+          printf '\n---\nContrôles passés : tests (logique, parcours), Gitleaks, Semgrep, MobSF%s.\nProvenance attestée et signée (Sigstore) : `gh attestation verify Muscu37.ipa -R %s`, ou hors ligne avec `Muscu37.ipa.intoto.jsonl`. Inventaire des composants : `sbom.spdx.json`.\nInstallation : voir INSTALL.md.\n' "$PLUS" "$REPO" >> notes.md
           gh release create "v$V" Muscu37.ipa Muscu37.ipa.sha256 Muscu37.ipa.intoto.jsonl sbom.spdx.json --repo "$REPO" --target "$GITHUB_SHA" \
             --title "Muscu 3/7 v$V" --latest --notes-file notes.md
 

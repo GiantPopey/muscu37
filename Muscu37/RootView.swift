@@ -22,8 +22,14 @@ final class UIState {
     var missingFocus: String?
     /// Lancement demandé alors qu'une autre séance est ouverte
     var conflict: CoachStart?
+    /// Étape commencée à quitter pour une autre
+    var changement: ChangementEtape?
     /// Feuille de la série (pastille de l'en-tête)
     var showSerie = false
+    /// La feuille s'ouvre sur la question d'achat (bouton de la notification)
+    var acheterGlacon = false
+    /// Séance à montrer sur Aujourd'hui (lancée depuis une notification)
+    var jour: String?
     /// Écran de série à montrer, et celui qui attend la fin d'une autre récompense
     var serieFete: SerieFete?
     var serieFeteEnAttente: SerieFete?
@@ -100,7 +106,26 @@ struct RootView: View {
             if r == nil, let f = ui.serieFeteEnAttente { ui.serieFeteEnAttente = nil; ui.serieFete = f }
         }
         .sheet(isPresented: Binding(get: { ui.showSerie }, set: { ui.showSerie = $0 })) {
-            SerieSheet().environment(store).presentationDetents([.large])
+            SerieSheet().environment(store).environment(ui).presentationDetents([.large])
+        }
+        // Bouton touché dans la notification de la flamme
+        .onChange(of: store.ouverture, initial: true) { _, o in
+            guard let o else { return }
+            store.ouverture = nil
+            ui.tab = 0
+            if o == .glacon {
+                // Le coach plein écran se referme d'abord : iOS n'ouvre pas une feuille pendant ce temps
+                let attente = engine.active && !engine.minimized ? 0.7 : 0
+                engine.minimized = true
+                ui.acheterGlacon = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + attente) { ui.showSerie = true }
+                return
+            }
+            // La séance suivante, jamais celle d'hier encore affichée
+            guard store.openSession() == nil else { return }
+            let day = P.day(store.nextDayId())
+            ui.jour = day.id
+            launchCoach(store: store, ui: ui, day: day, week: store.week, block: 0)
         }
         .animation(.spring(duration: 0.35), value: ui.banner)
         .animation(.snappy, value: engine.minimized)
@@ -178,12 +203,9 @@ struct RootView: View {
             try? await Task.sleep(nanoseconds: Store.isUITest ? 300_000_000 : 1_000_000_000)
             splash = false
             // Séance d'un autre jour clôturée automatiquement : résumé montré une fois
-            if let id = store.data.summary {
-                store.data.summary = nil
-                store.save()
-                summary = store.log(id)
-            }
+            resumeAuto()
         }
+        .onChange(of: store.data.summary) { if !splash { resumeAuto() } }
     }
 
     /// Étape terminée avec le coach : bandeau avec l'XP gagnée, ou la raison s'il n'y en a pas
@@ -193,6 +215,16 @@ struct RootView: View {
         let records = f.block < blocks.count
             ? store.newRecords(blocks[f.block], fmt: P.fmt(blocks[f.block], upper: day.upper, week: f.week), store.draft(f.day, f.week)) : []
         ui.celebrate(.step(f.block, xp: xp, reason: reason, records: records))
+    }
+
+    /// Séance fermée toute seule : son résumé, une fois, et ce qui manque dans Santé (tout si iOS avait fermé l'app, le vélo sinon)
+    private func resumeAuto() {
+        guard let id = store.data.summary else { return }
+        store.data.summary = nil
+        store.save()
+        guard let l = store.log(id) else { return }
+        saveToHealth(l)
+        summary = l
     }
 
     private func saveToHealth(_ l: LogItem) {

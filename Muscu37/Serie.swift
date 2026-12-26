@@ -322,34 +322,3 @@ enum Series {
     /// Bonus d'XP d'une semaine selon le nombre de séances valides
     static func bonus(_ seances: Int) -> Int { seances >= 4 ? bonus4 : seances >= 3 ? bonus3 : 0 }
 }
-
-/// Rappels de la flamme : la veille de l'échéance (19 h) et le jour même (12 h).
-enum RappelSerie {
-    static let prefix = "serie-"
-
-    /// Moments des rappels pour l'état donné (testable sans notifications)
-    static func moments(_ s: Serie, now: Date, cal: Calendar = Series.calendrier) -> [(String, Date)] {
-        // Flamme éteinte : l'échéance pour l'allumer est affichée, sans rappel
-        guard let e = s.echeance, s.etat != .eteinte, s.etat != .braise else { return [] }
-        var out: [(String, Date)] = []
-        if let veille = cal.date(byAdding: .day, value: -1, to: e), let t = cal.date(bySettingHour: 19, minute: 3, second: 0, of: veille), t > now {
-            out.append(("veille", t))
-        }
-        if let t = cal.date(bySettingHour: 12, minute: 3, second: 0, of: e), t > now { out.append(("jour", t)) }
-        return out
-    }
-
-    static func reschedule(_ store: Store, now: Date = Date()) {
-        guard !Store.isUITest else { return }
-        let center = UNUserNotificationCenter.current()
-        center.removePendingNotificationRequests(withIdentifiers: [prefix + "samedi", prefix + "mardi", prefix + "veille", prefix + "jour"])
-        let s = store.serie
-        for (id, t) in moments(s, now: now) {
-            let quoi = s.manque >= 2 ? L("2 séances") : L("une séance")
-            let body = id == "veille"
-                ? String(localized: "Ta flamme de \(s.jours) jours : \(quoi) d'ici demain soir pour la garder.")
-                : String(localized: "Dernier jour pour garder ta flamme de \(s.jours) jours : \(quoi) avant minuit.")
-            Notif.schedule(id: prefix + id, at: t, title: L("Ta flamme"), body: body, sound: Prefs.sound ? .default : nil, urgent: false)
-        }
-    }
-}

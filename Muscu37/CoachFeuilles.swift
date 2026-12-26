@@ -53,7 +53,7 @@ struct MemoView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("La méthode 3/7").font(T.display(48)).textCase(.uppercase)
+                    Text("La méthode 3/7").font(T.display(48))
                     Text("Beaucoup de répétitions avec très peu de repos : plus de travail utile en moins de temps.")
                         .foregroundStyle(Color(hex: 0x3A3A3C))
                     card(L("1 · Un cycle 3/7")) {
@@ -189,6 +189,8 @@ struct SeriesSheet: View {
     @State private var engine = CoachEngine.shared
     @Environment(\.dismiss) private var dismiss
     let index: Int
+    /// Depuis l'accueil : le coach s'ouvre une fois la feuille fermée
+    var apres: () -> Void = {}
     var body: some View {
         let s = engine.steps.indices.contains(index) ? engine.steps[index] : nil
         let current = engine.currentSeries
@@ -221,6 +223,7 @@ struct SeriesSheet: View {
     private func go() {
         Haptics.tap()
         if index == engine.at { engine.restart() } else { engine.jump(to: index) }
+        apres()
         dismiss()
     }
 }

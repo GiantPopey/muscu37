@@ -224,16 +224,48 @@ final class SerieTests: XCTestCase {
         XCTAssertEqual(Flamme.paliers.count, 18)
         XCTAssertEqual(Flamme.formes.count, 4)
         for f in Flamme.formes {
-            XCTAssertEqual(f.pts.count, f.poids.count)
             // M + n × C : 1 + 3n points
             XCTAssertEqual(f.pts.count, 1 + 3 * f.cmd.filter { $0 == "C" }.count)
-            // Au repos, la forme est exactement celle validée
-            XCTAssertEqual(Flamme.path(f, t: 0, amp: 0).boundingRect, Flamme.path(f, t: 3, amp: 0).boundingRect)
         }
-        // La base ne bouge pas : le point de départ du contour (bas de la flamme) reste fixe
-        let base = Flamme.formes[0]
-        XCTAssertTrue(base.poids[0].isEmpty)
-        // Les pointes bougent
-        XCTAssertNotEqual(Flamme.path(base, t: 1, amp: 1).boundingRect, Flamme.path(base, t: 0, amp: 0).boundingRect)
+    }
+
+    /// Une notification par situation, dans le ton choisi ; « Prendre un glaçon » seulement si l'achat est possible et utile
+    func testTexteDesRappelsDeFlamme() {
+        var s = Serie()
+        s.jours = 31; s.etat = .normale
+        func t(_ id: String = "jour", _ ton: String = "taquin", achat: Bool = true) -> (titre: String, corps: String, boutons: Bool) { RappelSerie.texte(s, id, tone: ton, achat: achat) }
+        XCTAssertEqual(t().titre, L("Ta flamme"), "le rattrapage reste : rien ne s'éteint ce soir")
+        XCTAssertFalse(t().boutons)
+        s.sansFilet = true
+        XCTAssertEqual(t().titre, L("Ta flamme s'éteint ce soir"))
+        XCTAssertEqual(t("veille").titre, L("Ta flamme s'éteint demain soir"))
+        XCTAssertTrue(t().boutons)
+        XCTAssertFalse(t(achat: false).boutons)
+        XCTAssertEqual(Set(["gentil", "taquin", "coach"].map { t("jour", $0).corps }).count, 3)
+        s.manque = 2
+        XCTAssertTrue(t("veille").corps.contains("2"), "une seule séance ne suffirait pas")
+        XCTAssertTrue(t().corps.contains("2"))
+        XCTAssertFalse(t(achat: false).boutons)
+        s.manque = 1
+        s.etat = .faible; s.glacons = 1
+        XCTAssertEqual(t().titre, L("Ta flamme est protégée"))
+        s.etat = .glace
+        XCTAssertEqual(t().titre, L("Ta flamme s'éteint ce soir"), "un seul glaçon par arrêt")
+        XCTAssertFalse(t().boutons)
+    }
+
+    /// 38 dessins en boucle, posés sur la même base que la flamme immobile
+    func testFlammeAnimee() throws {
+        XCTAssertEqual(FlammeAnim.dessins.count, 38)
+        let fixe = Flamme.path(Flamme.formes[0]).boundingRect
+        for d in FlammeAnim.dessins {
+            XCTAssertEqual(d.fixes.count, 3)
+            XCTAssertEqual(d.corps.boundingRect.maxY, fixe.maxY, accuracy: 6)
+            XCTAssertTrue(CGRect(x: 20, y: -30, width: 340, height: 520).contains(d.corps.boundingRect), "\(d.corps.boundingRect)")
+        }
+        let a = try XCTUnwrap(FlammeAnim.dessin(t: 0, plafond: -200)), b = try XCTUnwrap(FlammeAnim.dessin(t: 38 / FlammeAnim.parSeconde, plafond: -200))
+        XCTAssertEqual(a.corps, b.corps, "boucle parfaite")
+        XCTAssertNotEqual(a.corps, FlammeAnim.dessin(t: 1, plafond: -200)?.corps)
+        XCTAssertTrue(FlammeAnim.lire([]).isEmpty)
     }
 }

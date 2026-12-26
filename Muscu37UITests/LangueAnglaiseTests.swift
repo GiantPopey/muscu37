@@ -42,7 +42,7 @@ final class LangueAnglaiseTests: RobotTestCase {
 
     private func fermerFeuille() {
         if app.buttons["Done"].exists { app.buttons["Done"].tap() }
-        else if app.buttons["Close"].exists { app.buttons["Close"].tap() }
+        else if app.buttons["Close"].exists { app.buttons.matching(NSPredicate(format: "label == 'Close' AND identifier != 'fermer-etape'")).firstMatch.tap() }
         else { app.swipeDown(velocity: .fast) }
     }
 
@@ -68,13 +68,19 @@ final class LangueAnglaiseTests: RobotTestCase {
         _ = app.buttons["mini-coach"].waitForExistence(timeout: 5)
         releve("mini-coach")
 
-        // Résultat d'un exercice
+        // Page d'une étape, puis résultat d'un exercice
+        ouvrirEtape(0)
+        releve("etape")
         let rond = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'resultat-'")).firstMatch
         if rond.waitForExistence(timeout: 8) {
             rond.tap(); sleep(1); releve("resultat")
             if app.buttons["option-part"].exists { app.buttons["option-part"].tap(); releve("resultat-partiel") }
             fermerFeuille()
         }
+        if app.buttons["fermer-etape"].exists { fermerEtape() }
+        app.swipeDown(velocity: .fast)
+        app.buttons["vue-plein"].tap(); sleep(1); releve("plein-ecran")
+        app.buttons["vue-liste"].tap()
 
         // Profil et réglages
         if app.buttons["Profil"].waitForExistence(timeout: 8) {

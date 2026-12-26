@@ -85,7 +85,7 @@ extension Store {
             let rest = String(k.dropFirst(10))
             let day = String(rest.dropLast()), wk = String(rest.suffix(1))
             guard Store.validDate(date), P.defaultDays.contains(where: { $0.id == day }), ["A", "B"].contains(wk) else { continue }
-            var log = buildLog(day: P.day(day), week: wk, d, date: date, live: false)
+            var log = buildLog(day: P.day(day), week: wk, fermerVelo(d, day: P.day(day), week: wk), date: date, live: false)
             guard !log.entries.isEmpty else { continue }
             log.id = uniqueLogId(log.id)
             log.auto = true
@@ -112,7 +112,7 @@ extension Store {
     /// Termine la séance : enregistre ce qui est fait (séries en cours comprises)
     @discardableResult
     func finishSession(day: Day, week: String) -> LogItem? {
-        var d = draft(day.id, week)
+        var d = fermerVelo(draft(day.id, week), day: day, week: week)
         d.deduire(depuis: d, jusque: nil)
         var log = buildLog(day: day, week: week, d, date: draftDate(day.id, week))
         guard !log.entries.isEmpty else {

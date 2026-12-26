@@ -283,6 +283,64 @@ final class SeanceTests: XCTestCase {
         XCTAssertNil(s.data.abandon)
     }
 
+    /// Relecture de la 2.16 : étape laissée en partie quand tout le reste est fait, résultat noté à la main, conseils, minutes de vélo
+    @MainActor func testEtapeEnPartieResteAReprendre() {
+        let day = P.day("lun"), blocks = day.blocks("A")
+        var d = Draft()
+        d.started = Date().addingTimeInterval(-3000)
+        for (i, b) in blocks.enumerated() where i != 1 { for x in b.ex { d.res[x + "|" + P.fmt(b, upper: true, week: "A")] = ExRes(state: "ok") } }
+        let st = P.steps(blocks[1], fmt: "37").enumerated().filter(\.element.work).prefix(3)
+        d.times = st.map { i, m in TimeMark(b: 1, x: m.ex, l: m.label, w: true, warm: false, s: Date().addingTimeInterval(-60), e: Date().addingTimeInterval(-30), i: i) }
+        s.setDraft(d, "lun", "A")
+        s.garderEtape(day: "lun", week: "A", block: 1)
+        let a = s.accueil("lun", week: "A", saved: nil, ouverte: true, coach: nil)
+        XCTAssertEqual(a.prochaine, 1, "l'étape gardée est la prochaine")
+        XCTAssertFalse(a.aEnregistrer, "pas de « Bravo » tant qu'elle attend")
+        XCTAssertEqual(s.etapesRestantes(day, "A", apres: 5), [1])
+        XCTAssertEqual(P.steps(blocks[1], fmt: "37")[s.reprise(day: day, week: "A", block: 1)].reps, 6)
+    }
+
+    @MainActor func testChangerDEtapeGardeUnResultatNoteALaMain() {
+        let day = P.day("lun"), b = day.blocks("A")[1], e = CoachEngine.shared, ui = UIState()
+        var d = Draft()
+        d.started = Date()
+        for x in day.blocks("A") { for y in x.ex { d.kg[y + "|" + P.fmt(x, upper: true, week: "A")] = 20 } }
+        d.times = [TimeMark(b: 1, x: b.ex[0], l: "3", w: true, warm: false, s: Date().addingTimeInterval(-30), e: Date(), i: 0)]
+        for x in b.ex { d.res[x + "|37"] = ExRes(state: "ok", feel: 1) }
+        s.setDraft(d, "lun", "A")
+        e.start(day: "lun", week: "A", block: 1, at: 2)
+        defer { if e.active { e.quit() } }
+        launchCoach(store: s, ui: ui, day: day, week: "A", block: 2, accord: true)
+        XCTAssertEqual(e.blockIndex, 2)
+        XCTAssertEqual(s.draft("lun", "A").res[b.ex[0] + "|37"]?.state, "ok")
+        XCTAssertEqual(s.draft("lun", "A").res[b.ex[0] + "|37"]?.feel, 1)
+        XCTAssertTrue(s.draft("lun", "A").gardees.isEmpty)
+    }
+
+    func testConseilsSeulementAvantLEtape() {
+        let day = P.day("lun"), b = day.blocks("A")[0], f = P.fmt(b, upper: true, week: "A")
+        s.data.logs = [LogItem(id: "c", date: D.string(Date().addingTimeInterval(-2 * 86_400)), day: "sam", week: "B",
+                               entries: b.ex.map { Entry(ex: $0, fmt: f, kg: 40, ok: true, step: 0, res: "ok", feel: 0) })]
+        XCTAssertEqual(s.conseils(day: day, week: "A").count, 2)
+        var d = Draft()
+        d.swap[b.ex[1]] = "poulPecs"
+        s.setDraft(d, "lun", "A")
+        XCTAssertEqual(s.conseils(day: day, week: "A").map(\.ex), [b.ex[0]], "exercice remplacé : pas le conseil d'un autre")
+        d.times = [TimeMark(b: 0, x: b.ex[0], l: "1", w: true, warm: false, s: Date(), e: Date(), i: 0)]
+        s.setDraft(d, "lun", "A")
+        XCTAssertTrue(s.conseils(day: day, week: "A").isEmpty, "étape commencée : la charge du jour ne change plus par erreur")
+    }
+
+    func testTerminerPendantLeVeloGardeSesMinutes() throws {
+        let day = P.day("lun"), i = try XCTUnwrap(day.blocks("A").firstIndex { $0.kind == .cardio })
+        var d = Draft()
+        d.started = Date().addingTimeInterval(-700)
+        d.times = [TimeMark(b: i, x: "velo", l: "Allure tranquille", w: false, warm: false, s: Date().addingTimeInterval(-600), e: Date(), i: 0)]
+        let e = try XCTUnwrap(s.buildLog(day: day, week: "A", d).entries.first { $0.step == i })
+        XCTAssertEqual(e.result, "part")
+        XCTAssertEqual(e.mins, 10)
+    }
+
     /// Séance finie : affichée cochée pendant 24 h, puis la suivante ; la dernière du programme garde sa semaine
     func testSeanceFinieAffichee24h() {
         let dernier = P.days.last!.id, week = s.week

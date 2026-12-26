@@ -124,4 +124,70 @@ final class CardioTests: XCTestCase {
         XCTAssertNotEqual(P.name("velo", fmt: "cardio"), P.name("velo", fmt: "cardioF"))
         XCTAssertEqual(P.name("devInc", fmt: "37"), P.name("devInc"))
     }
+
+    /// App fermée par iOS pendant le vélo : 1 h de musculation, vélo lancé, puis retour bien plus tard
+    @MainActor private func veloLaisse(depuis: Double) throws -> (s: Store, day: Day, i: Int, fin: Date) {
+        let s = Store(), day = P.day("lun"), i = try XCTUnwrap(day.blocks("A").firstIndex { $0.kind == .cardio })
+        s.data = DataFile()
+        let depart = Date().addingTimeInterval(-depuis * 3600)
+        var d = Draft()
+        d.started = depart.addingTimeInterval(-3600)
+        d.res = ["rowing|37": ExRes(state: "ok")]
+        d.times = [TimeMark(b: 0, x: "rowing", l: "3", w: true, warm: false, s: depart.addingTimeInterval(-60), e: depart.addingTimeInterval(-30), i: 0),
+                   TimeMark(b: i, x: day.blocks("A")[i].ex[0], l: "", w: false, warm: false, s: depart, e: nil, i: 0)]
+        d.touche = depart
+        s.data.drafts[D.string(d.started!) + "lunA"] = d
+        s.data.coach = CoachSave(date: D.string(depart), day: "lun", week: "A", block: i, at: 0, end: depart.addingTimeInterval(1200))
+        return (s, day, i, depart.addingTimeInterval(1200))
+    }
+
+    /// 24 h ou 48 h plus tard : fermée toute seule, avec les bonnes heures et 20 min de vélo
+    @MainActor func testVeloOublieUnJourOuDeux() throws {
+        for h in [24.0, 48] {
+            let v = try veloLaisse(depuis: h)
+            v.s.closeStaleDrafts(save: false)
+            let l = try XCTUnwrap(v.s.data.logs.last)
+            XCTAssertEqual(l.auto, true)
+            XCTAssertEqual(l.entries.first { $0.step == v.i }?.mins, 20)
+            XCTAssertEqual(try XCTUnwrap(l.end).timeIntervalSince(v.fin), 0, accuracy: 1, "la séance finit avec le vélo")
+            XCTAssertEqual(l.duree ?? 0, 4800, accuracy: 1)
+            XCTAssertEqual(Sante.bikeIntervals(l).map(\.end), [l.end], "Santé : le vélo à son heure")
+            XCTAssertEqual(v.s.data.summary, l.id, "résumé et Santé au retour")
+            XCTAssertNil(v.s.openSession())
+        }
+    }
+
+    /// 2 h plus tard, « Terminer et enregistrer » : l'absence ne compte ni dans le vélo ni dans les heures
+    @MainActor func testVeloOublieDeuxHeures() throws {
+        let v = try veloLaisse(depuis: 2)
+        let l = try XCTUnwrap(v.s.finishSession(day: v.day, week: "A"))
+        XCTAssertEqual(l.entries.first { $0.step == v.i }?.mins, 20)
+        XCTAssertEqual(try XCTUnwrap(l.end).timeIntervalSince(v.fin), 0, accuracy: 1)
+        XCTAssertNil(l.coupures)
+        // En pause depuis 5 min quand l'app s'est fermée : 5 min pédalées
+        let p = try veloLaisse(depuis: 24)
+        p.s.data.coach?.paused = 900
+        p.s.data.coach?.end = nil
+        p.s.closeStaleDrafts(save: false)
+        XCTAssertEqual(p.s.data.logs.last?.entries.first { $0.step == p.i }?.mins, 5)
+        // Rouvert une première fois après 5 min, puis 3 min de plus avant la pause : 8 min, pas 13
+        let q = try veloLaisse(depuis: 24), cle = try XCTUnwrap(q.s.data.drafts.keys.first), t = try XCTUnwrap(q.s.data.drafts[cle]?.times.last)
+        q.s.data.drafts[cle]?.times[1].e = t.s.addingTimeInterval(300)
+        q.s.data.drafts[cle]?.times.append(TimeMark(b: q.i, x: t.x, l: "", w: false, warm: false, s: t.s.addingTimeInterval(300), e: nil, i: 0))
+        q.s.data.coach?.paused = 720
+        q.s.data.coach?.end = nil
+        q.s.closeStaleDrafts(save: false)
+        XCTAssertEqual(q.s.data.logs.last?.entries.first { $0.step == q.i }?.mins, 8)
+    }
+
+    /// 2 h plus tard, une autre étape est lancée : le vélo oublié garde ses 20 min
+    @MainActor func testVeloOubliePuisAutreEtape() throws {
+        let e = CoachEngine.shared, garde = Store.shared.data, v = try veloLaisse(depuis: 2)
+        defer { if e.active { e.quit() }; Store.shared.data = garde; Store.shared.save() }
+        Store.shared.data = v.s.data
+        e.start(day: "lun", week: "A", block: 1, at: 0)
+        e.quit()
+        let l = try XCTUnwrap(Store.shared.finishSession(day: v.day, week: "A"))
+        XCTAssertEqual(l.entries.first { $0.step == v.i }?.mins, 20)
+    }
 }

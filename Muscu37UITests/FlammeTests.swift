@@ -19,7 +19,7 @@ final class FlammeTests: RobotTestCase {
         XCTAssertTrue(t.waitForExistence(timeout: 5))
         XCTAssertTrue(t.label.contains(titre), "titre : \(t.label)")
         XCTAssertTrue(app.staticTexts["serie-echeance"].exists, "échéance affichée")
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'séance sur 7 jours' OR label CONTAINS 'séances sur 7 jours'")).firstMatch.exists)
+        XCTAssertTrue(app.buttons["serie-acheter-glacon"].exists)
         shot("flamme-\(nom)-01")
         let frise = app.descendants(matching: .any)["serie-frise"]
         var n = 0
@@ -47,7 +47,6 @@ final class FlammeTests: RobotTestCase {
         XCTAssertTrue(d.waitForExistence(timeout: 5))
         XCTAssertTrue(d.label.contains("Encore une séance d'ici"), "détail : \(d.label)")
         XCTAssertTrue(app.staticTexts["serie-titre"].label.contains("Pas encore de flamme"))
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Flamme · 1 séance sur 7 jours'")).firstMatch.exists)
         shot("flamme-une-01")
     }
 

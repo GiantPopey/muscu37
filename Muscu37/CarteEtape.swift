@@ -3,13 +3,14 @@ import SwiftUI
 /// Une étape : en-tête avec statut calculé, exercices, bouton du coach.
 struct StepCard: View {
     @Environment(Store.self) private var store
-    @Environment(UIState.self) private var ui
     let index: Int
     let block: Block
     let day: Day
     let week: String
     /// Séance déjà enregistrée : ses résultats et ses charges, en lecture seule (toucher une ligne ouvre la modification)
     var saved: Draft? = nil
+    /// Lance l'étape (la page de l'étape se ferme d'abord)
+    let lancer: () -> Void
     let onResult: (String) -> Void
     @State private var muscles = false
     /// Rangée ouverte par un glissement (une seule à la fois)
@@ -74,9 +75,7 @@ struct StepCard: View {
                 }
                 // Étape gardée en partie : on peut la reprendre où elle s'est arrêtée
                 if saved == nil && (!done || d.gardees.contains(index)) {
-                    Button {
-                        launchCoach(store: store, ui: ui, day: day, week: week, block: index)
-                    } label: {
+                    Button(action: lancer) {
                         Label("Lancer le coach", systemImage: "play.fill").font(.subheadline.weight(.bold))
                             .frame(maxWidth: .infinity, minHeight: 44)
                     }

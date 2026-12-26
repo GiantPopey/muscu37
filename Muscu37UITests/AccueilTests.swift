@@ -1,0 +1,60 @@
+import XCTest
+
+/// 2.16 : plein écran (glisser, changer d'étape sans rien perdre), et retour à la liste
+final class AccueilTests: RobotTestCase {
+    func testPleinEcranChangerDEtape() {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchArguments = ["-uitest", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
+        app.launch()
+        XCTAssertTrue(app.buttons["demarrer"].waitForExistence(timeout: 10))
+        shot("accueil-01-liste")
+        app.buttons["vue-plein"].tap()
+        let premiere = app.buttons["plein-0"], deuxieme = app.buttons["plein-1"], troisieme = app.buttons["plein-2"]
+        XCTAssertTrue(premiere.waitForExistence(timeout: 5))
+        sleep(1)
+        shot("accueil-02-plein")
+        app.swipeUp()
+        XCTAssertTrue(deuxieme.waitForExistence(timeout: 5))
+        sleep(1)
+        XCTAssertTrue(deuxieme.isHittable, "Une étape par écran")
+        shot("accueil-03-etape2")
+        deuxieme.tap()
+        XCTAssertTrue(app.buttons["fait"].waitForExistence(timeout: 8))
+        app.buttons["fait"].tap()
+        XCTAssertTrue(app.buttons["passer"].waitForExistence(timeout: 5))
+        app.buttons["fermer-coach"].tap()
+        XCTAssertTrue(app.buttons["mini-coach"].waitForExistence(timeout: 6), "La barre du coach reste")
+        sleep(1)
+        shot("accueil-04-en-cours")
+        app.swipeUp()
+        XCTAssertTrue(troisieme.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["mini-coach"].exists, "Glisser ne fait que regarder")
+        sleep(1)
+        shot("accueil-05-etape3")
+        troisieme.tap()
+        let passer = app.alerts.buttons["Passer à l'étape 3"]
+        XCTAssertTrue(passer.waitForExistence(timeout: 5))
+        shot("accueil-06-question")
+        passer.tap()
+        // Tirage serré : la charge peut manquer, le coach s'ouvre sinon directement
+        XCTAssertTrue(app.buttons["fait"].waitForExistence(timeout: 8))
+        app.buttons["fermer-coach"].tap()
+        XCTAssertTrue(app.buttons["mini-coach"].waitForExistence(timeout: 6))
+        app.swipeDown()
+        XCTAssertTrue(deuxieme.waitForExistence(timeout: 5))
+        sleep(1)
+        XCTAssertEqual(deuxieme.label, "Reprendre à la série 2")
+        shot("accueil-07-en-partie")
+        app.buttons["vue-liste"].tap()
+        XCTAssertTrue(app.buttons["etape-1"].waitForExistence(timeout: 5))
+        sleep(1)
+        shot("accueil-08-liste-en-partie")
+        // La vue choisie est gardée
+        app.buttons["vue-plein"].tap()
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.buttons["vue-liste"].waitForExistence(timeout: 10))
+        app.buttons["vue-liste"].tap()
+    }
+}

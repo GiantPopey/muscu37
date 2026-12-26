@@ -2,7 +2,7 @@
 """Contrôle de syntaxe Swift sans Mac (tree-sitter) : détecte accolades oubliées, parenthèses, etc.
 Usage : python3 scripts/outils/verifier_syntaxe.py [fichiers.swift…]  (par défaut : tout le projet)
 Sortie non nulle s'il y a une erreur. Ne remplace pas la compilation : seulement la syntaxe."""
-import sys, glob
+import sys, glob, re
 try:
     import tree_sitter_swift as tss
     from tree_sitter import Language, Parser
@@ -22,6 +22,12 @@ for f in files:
             return
         for c in n.children: walk(c)
     walk(tree.root_node)
+    # « $0 » dans une fermeture à paramètres nommés : accepté par la syntaxe, refusé par le compilateur (26/12)
+    def dollars(n, nomme):
+        if n.type == "lambda_literal": nomme = any(c.type == "lambda_function_type" for c in n.children)
+        if nomme and not n.children and re.fullmatch(rb"\$\d", src[n.start_byte:n.end_byte]): errs.append(n)
+        for c in n.children: dollars(c, nomme)
+    dollars(tree.root_node, False)
     for n in errs[:3]:
         l, c = n.start_point
         line = src.split(b"\n")[l].decode(errors="replace").strip()

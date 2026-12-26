@@ -118,7 +118,11 @@ final class CoachEngine {
         let blocks = d.blocks(week)
         guard !blocks.isEmpty else { return }
         // Une autre étape était ouverte : son chrono s'arrête (un échauffement déjà fait compte)
-        if active { closeMark(done: false) }
+        if active { closeMark(done: false) } else {
+            // Vélo oublié quand iOS avait fermé l'app : il s'arrête à sa fin prévue, avant que cette étape prenne sa place
+            let avant = store.draft(day, week), ferme = store.fermerVelo(avant, day: P.day(day), week: week)
+            if ferme.times != avant.times { store.setDraft(ferme, day, week) }
+        }
         let i = min(max(block, 0), blocks.count - 1)
         let b = blocks[i]
         let f = P.fmt(b, upper: d.upper, week: week)

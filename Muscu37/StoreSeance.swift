@@ -58,7 +58,9 @@ extension Store {
     /// Écrit sans passer par `setDraft` : ni heure de dernière action, ni inactivité déduite
     func fermerSansAction(day: String, week: String, pause: Date?) {
         let cle = draftKey(day, week)
-        guard var d = data.drafts[cle], let i = d.times.lastIndex(where: { $0.e == nil }) else { return }
+        guard var d = data.drafts[cle].map({ fermerVelo($0, day: P.day(day), week: week) }) else { return }
+        data.drafts[cle] = d
+        guard let i = d.times.lastIndex(where: { $0.e == nil }) else { return }
         if let pause, !d.times[i].w { d.times[i].e = max(pause, d.times[i].s) } else { d.times.remove(at: i) }
         data.drafts[cle] = d
         save()
@@ -310,11 +312,6 @@ extension Store {
         return sets >= n ? ExRes(state: "ok") : ExRes(state: "part", last: [sets])
     }
 
-    /// Minutes de vélo vraiment pédalées dans l'étape
-    static func minutesVelo(_ marks: [TimeMark], block: Int, now: Date = Date()) -> Int {
-        Int((marks.filter { $0.b == block && !$0.warm }.reduce(0.0) { $0 + max(0, ($1.e ?? now).timeIntervalSince($1.s)) } / 60).rounded())
-    }
-
     /// Durées par étape à partir des chronos
     static func timing(_ marks: [TimeMark], coupures: [Coupure] = []) -> [BlockTiming] {
         let real = marks.filter { !$0.warm && $0.e != nil }
@@ -355,7 +352,7 @@ extension Store {
             for x in b.ex {
                 let k = x + "|" + f
                 let real = actual(x, d)
-                guard let r = d.res[k] ?? Store.partial(d.times, block: i, ex: real, b: b) else { continue }
+                guard let r = d.res[k] ?? (b.kind == .cardio ? Store.veloEnPartie(d.times, block: i) : Store.partial(d.times, block: i, ex: real, b: b)) else { continue }
                 let kg = d.kg[k] ?? startKg(real, f) ?? 0
                 entries.append(Entry(ex: real, fmt: f, kg: kg, ok: r.state == "ok", step: i, res: r.state,
                                      last: r.last, why: r.why, feel: r.feel, fast: fast && r.state != "skip" ? true : nil,
@@ -373,7 +370,14 @@ extension Store {
         let real = d.times.filter { !$0.warm }
         log.start = d.started ?? d.times.map(\.s).min()
         log.end = live ? Date() : (d.lastActivity ?? log.start)
-        if !d.coupures.isEmpty { log.coupures = d.coupures }
+        var coupures = d.coupures
+        // Séance retrouvée puis enregistrée sans rien faire de plus : elle finit à la dernière action, pas au retour
+        if live, let c = coupures.last, let e = log.end, e.timeIntervalSince(c.e) < 120, c.s > log.start ?? c.s,
+           !d.times.contains(where: { $0.w && ($0.e ?? .distantPast) > c.e }) {
+            log.end = c.s
+            coupures.removeLast()
+        }
+        if !coupures.isEmpty { log.coupures = coupures }
         if let t = log.duree, t > 0 { log.active = max(0, t - d.pausedSecs) }
         if !real.isEmpty { log.timing = Store.timing(d.times, coupures: d.coupures) }
         let warm = d.times.filter(\.warm).reduce(0.0) { $0 + max(0, ($1.e ?? $1.s).timeIntervalSince($1.s)) }

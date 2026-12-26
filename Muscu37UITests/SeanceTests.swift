@@ -21,9 +21,7 @@ final class SeanceUITests: RobotTestCase {
         let basA = app.buttons["Bas A"].firstMatch
         scrollTo(basA, max: 3)
         basA.tap()
-        let coach = app.buttons["coach-2"]
-        scrollTo(coach)
-        coach.tap()
+        lancerEtape(2)
         let passer = app.buttons["etalonnage-passer"]
         XCTAssertTrue(passer.waitForExistence(timeout: 8))
         XCTAssertEqual(un("cote").label.uppercased(), "GAUCHE")
@@ -58,13 +56,13 @@ final class SeanceUITests: RobotTestCase {
         oui.tap()
         XCTAssertTrue(un("bandeau").waitForExistence(timeout: 5))
         shot("fin-03-gardee")
-        scrollTo(coach, max: 6)
+        ouvrirEtape(2)
         XCTAssertTrue(texte("En partie").waitForExistence(timeout: 5))
         XCTAssertTrue(texte("Non fait").exists, "Mollets jamais commencés")
         shot("fin-04-en-partie")
 
         // Reprendre l'étape là où elle s'est arrêtée, puis l'effacer
-        coach.tap()
+        app.buttons["coach-2"].tap()
         XCTAssertTrue(texte("4 rép.").waitForExistence(timeout: 6), "L'étape reprend à la série de 4")
         app.buttons["terminer-coach"].tap()
         XCTAssertTrue(abandonner.waitForExistence(timeout: 5))
@@ -83,9 +81,7 @@ final class SeanceUITests: RobotTestCase {
         let basA = app.buttons["Bas A"].firstMatch
         scrollTo(basA, max: 3)
         basA.tap()
-        let coach = app.buttons["coach-2"]
-        scrollTo(coach)
-        coach.tap()
+        lancerEtape(2)
         let passer = app.buttons["etalonnage-passer"], fini = app.buttons["serie-finie"]
         XCTAssertTrue(passer.waitForExistence(timeout: 8))
         passer.tap()
@@ -136,12 +132,12 @@ final class SeanceUITests: RobotTestCase {
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label ==[c] 'Étape 4'")).firstMatch.waitForExistence(timeout: 5))
         shot("arreter-03-coach-suivant")
         reduire.tap()
-        scrollTo(coach, max: 6)
+        ouvrirEtape(2)
         XCTAssertTrue(texte("En partie").waitForExistence(timeout: 5))
         shot("arreter-04-etape")
     }
 
-    /// Coach réduit : la carte « Séance en cours » est là ; abandonner demande confirmation ; « Restaurer » remet tout
+    /// Coach réduit : la carte dit « Reprendre » ; abandonner demande confirmation ; « Restaurer » remet tout
     func testAbandonnerPuisRestaurer() {
         lancer()
         app.buttons["demarrer"].tap()
@@ -149,7 +145,7 @@ final class SeanceUITests: RobotTestCase {
         app.buttons["fait"].tap()
         XCTAssertTrue(app.buttons["passer"].waitForExistence(timeout: 5))
         app.buttons["fermer-coach"].tap()
-        let menu = app.buttons["seance-en-cours-menu"]
+        let menu = app.buttons["reprendre"]
         XCTAssertTrue(menu.waitForExistence(timeout: 6), "Carte visible même coach réduit")
         shot("abandon-01-en-cours")
         XCTAssertFalse(app.buttons["demarrer"].exists, "Un seul bouton : « Reprendre »")
@@ -164,9 +160,9 @@ final class SeanceUITests: RobotTestCase {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
         XCTAssertTrue(menu.waitForExistence(timeout: 5))
         XCTAssertTrue(mini.exists)
-        menu.tap()
-        let abandonner = app.buttons["Abandonner la séance"].firstMatch
+        let abandonner = app.buttons["abandonner-seance"].firstMatch
         XCTAssertTrue(abandonner.waitForExistence(timeout: 5))
+        scrollTo(abandonner, max: 6)
         shot("abandon-02-menu")
         abandonner.tap()
         let oui = app.alerts.buttons["Abandonner la séance"]
@@ -189,11 +185,15 @@ final class SeanceUITests: RobotTestCase {
     /// Séance enregistrée : elle reste affichée, cochée ; « Séance suivante », retour par l'onglet, modification et « Refaire »
     func testSeanceEnregistreeResteAffichee() {
         lancer()
-        let rond = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'resultat-'")).firstMatch
-        scrollTo(rond, max: 6)
-        rond.tap()
-        XCTAssertTrue(app.buttons["enregistrer-resultat"].waitForExistence(timeout: 5))
-        app.buttons["enregistrer-resultat"].tap()
+        // Les deux exercices de la première étape
+        ouvrirEtape(0)
+        for i in 0..<2 {
+            app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'resultat-'")).element(boundBy: i).tap()
+            XCTAssertTrue(app.buttons["enregistrer-resultat"].waitForExistence(timeout: 5))
+            app.buttons["enregistrer-resultat"].tap()
+            XCTAssertTrue(app.buttons["enregistrer-resultat"].waitForNonExistence(timeout: 5))
+        }
+        fermerEtape()
         let fin = app.buttons["terminer"]
         sleep(2)
         scrollTo(fin, max: 18)
@@ -211,19 +211,19 @@ final class SeanceUITests: RobotTestCase {
         app.buttons["Terminé"].firstMatch.tap()
         sleep(1)
         enHaut()
-        XCTAssertTrue(texte("HAUT A").exists, "L'écran reste sur la séance faite")
-        XCTAssertTrue(texte("1/").exists)
+        XCTAssertEqual(un("carte-titre").label, "Haut A", "L'écran reste sur la séance faite")
+        XCTAssertTrue(texte("Terminée").exists)
         XCTAssertTrue(app.buttons["Refaire"].firstMatch.exists || app.buttons["demarrer"].label.uppercased() == "REFAIRE")
         shot("finie-01-haut")
         let suivante = app.buttons["seance-suivante"]
         scrollTo(suivante, max: 4)
         XCTAssertTrue(suivante.label.contains("Bas A"))
         XCTAssertFalse(fin.exists)
-        XCTAssertFalse(app.buttons["Modifier"].exists, "Pas de « Modifier » le programme à côté d'une séance enregistrée")
-        app.swipeUp(velocity: .slow)
-        XCTAssertTrue(texte("Toutes les séries réussies").exists, "Résultat affiché")
+        XCTAssertTrue(app.buttons["seance-du-jour"].exists, "« Modifier » corrige la séance, pas le programme")
+        let faite = app.buttons["etape-0"]
+        XCTAssertTrue((faite.value as? String)?.hasPrefix("Validé") == true, "Résultat affiché")
         shot("finie-02-cochee")
-        rond.tap()
+        faite.coordinate(withNormalizedOffset: CGVector(dx: 0.06, dy: 0.5)).tap()
         XCTAssertTrue(app.buttons["enregistrer-seance"].waitForExistence(timeout: 5), "Toucher une ligne ouvre la modification")
         app.navigationBars.buttons["Annuler"].firstMatch.tap()
         enHaut()
@@ -231,7 +231,8 @@ final class SeanceUITests: RobotTestCase {
         suivante.tap()
         sleep(1)
         enHaut()
-        XCTAssertTrue(texte("BAS A").waitForExistence(timeout: 5))
+        XCTAssertTrue(un("carte-titre").waitForExistence(timeout: 5))
+        XCTAssertEqual(un("carte-titre").label, "Bas A")
         shot("finie-03-suivante")
         scrollTo(app.buttons["Haut A"].firstMatch, max: 3)
         app.buttons["Haut A"].firstMatch.tap()

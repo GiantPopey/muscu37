@@ -117,10 +117,23 @@ struct PageHeader: View {
     let title: LocalizedStringKey
     var over: String?
     var help = false
+    /// Toucher la petite ligne (« Semaine B » : passer en semaine A)
+    var onOver: (() -> Void)?
     var body: some View {
         HStack(alignment: .center) {
             VStack(alignment: .leading, spacing: 2) {
-                if let over { Text(over).sectionLabel().lineLimit(1).minimumScaleFactor(0.7) }
+                if let over {
+                    let ligne = Text(over).sectionLabel().lineLimit(1).minimumScaleFactor(0.7)
+                    if let onOver {
+                        Button(action: onOver) {
+                            HStack(spacing: 5) { ligne; Image(systemName: "arrow.left.arrow.right").font(.system(size: 9, weight: .heavy)).foregroundStyle(T.sub) }
+                                .contentShape(Rectangle().inset(by: -8))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Inverse les semaines A et B")
+                        .accessibilityIdentifier("semaine")
+                    } else { ligne }
+                }
                 Text(title).font(.largeTitle.weight(.heavy)).foregroundStyle(T.ink)
                     .lineLimit(1).minimumScaleFactor(0.75)
             }
@@ -150,8 +163,8 @@ struct PageHeader: View {
 
 extension View {
     /// Pose l'en-tête figé en haut de la page et cache la barre de navigation
-    func pageHeader(title: LocalizedStringKey, over: String? = nil, help: Bool = false) -> some View {
-        safeAreaInset(edge: .top, spacing: 0) { PageHeader(title: title, over: over, help: help) }
+    func pageHeader(title: LocalizedStringKey, over: String? = nil, help: Bool = false, onOver: (() -> Void)? = nil) -> some View {
+        safeAreaInset(edge: .top, spacing: 0) { PageHeader(title: title, over: over, help: help, onOver: onOver) }
             .toolbar(.hidden, for: .navigationBar)
     }
 
@@ -164,6 +177,26 @@ extension View {
             Button("Annuler", role: .cancel) {}
         } message: { c in
             Text("Que veux-tu en faire avant de démarrer \(P.day(c.day).titleL) ?")
+        }
+    }
+
+    /// Une autre étape est commencée : ses séries sont gardées, on y revient où on l'a laissée
+    func changementDialog(ui: UIState, store: Store) -> some View {
+        alert(String(localized: "Étape \((ui.changement?.depuis ?? 0) + 1) commencée"), isPresented: Binding(get: { ui.changement != nil }, set: { if !$0 { ui.changement = nil } }),
+              presenting: ui.changement) { c in
+            Button("Passer à l'étape \(c.vers.block + 1)") {
+                ui.changement = nil
+                launchCoach(store: store, ui: ui, day: P.day(c.vers.day), week: c.vers.week, block: c.vers.block, accord: true)
+            }
+            Button("Rester sur l'étape \(c.depuis + 1)", role: .cancel) {}
+        } message: { c in
+            let blocks = P.day(c.vers.day).blocks(c.vers.week)
+            if c.depuis < blocks.count, blocks[c.depuis].kind != .cardio {
+                let b = blocks[c.depuis], d = store.draft(c.vers.day, c.vers.week)
+                let total = store.avancement(b, P.fmt(b, upper: P.day(c.vers.day).upper, week: c.vers.week), block: c.depuis, d).total
+                if c.faites == 1 { Text("1 série faite sur \(total). Elle est gardée, tu reprendras à la suivante.") }
+                else { Text("\(c.faites) séries faites sur \(total). Elles sont gardées, tu reprendras à la suivante.") }
+            } else { Text("Tes minutes sont gardées.") }
         }
     }
 
