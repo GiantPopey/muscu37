@@ -86,6 +86,8 @@ extension Store {
             let day = String(rest.dropLast()), wk = String(rest.suffix(1))
             guard Store.validDate(date), P.defaultDays.contains(where: { $0.id == day }), ["A", "B"].contains(wk) else { continue }
             var log = buildLog(day: P.day(day), week: wk, fermerVelo(d.rendue, day: P.day(day), week: wk, date: date), date: date, live: false)
+            // Sa place dans le coach part avec elle : sinon l'accueil propose de reprendre une séance déjà enregistrée
+            if data.coach?.day == day, data.coach?.week == wk { data.coach = nil }
             guard !log.entries.isEmpty else { continue }
             log.id = uniqueLogId(log.id)
             log.auto = true

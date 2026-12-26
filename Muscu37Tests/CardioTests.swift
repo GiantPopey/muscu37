@@ -141,9 +141,9 @@ final class CardioTests: XCTestCase {
         return (s, day, i, depart.addingTimeInterval(1200))
     }
 
-    /// 24 h ou 48 h plus tard : fermée toute seule, avec les bonnes heures et 20 min de vélo
+    /// 7 h, 24 h ou 48 h plus tard : fermée toute seule, avec les bonnes heures et 20 min de vélo
     @MainActor func testVeloOublieUnJourOuDeux() throws {
-        for h in [24.0, 48] {
+        for h in [7.0, 24, 48] {
             let v = try veloLaisse(depuis: h)
             v.s.closeStaleDrafts(save: false)
             let l = try XCTUnwrap(v.s.data.logs.last)

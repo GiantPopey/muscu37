@@ -82,7 +82,7 @@ extension SeanceUITests {
         XCTAssertTrue(texte("Haut 1").exists)
         shot("oubliee-01-resume")
         app.buttons["Terminé"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["seance-lun"].waitForExistence(timeout: 5) || app.buttons["Haut 1"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["seance-du-jour"].waitForExistence(timeout: 8), "La séance est gardée, cochée")
     }
 
     func testRetourApresUnePause() {
