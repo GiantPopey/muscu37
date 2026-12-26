@@ -6,6 +6,10 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 
 ## À venir
 
+## [2.16.2] – 2026-12-27
+### Corrections
+- L'app se refermait à l'ouverture quand une séance était restée ouverte plus de 6 h. Elle s'ouvre, et la séance est enregistrée avec ce qui était fait.
+
 ## [2.16.1] – 2026-12-26
 ### Nouveautés
 - Entre deux étapes : l'écran se vide pendant 2 min, le temps de souffler et d'aller à la machine. L'étape suivante démarre à la fin, ou dès que tu touches l'écran ; « +30 s » donne du temps.
