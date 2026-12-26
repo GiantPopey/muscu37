@@ -155,6 +155,10 @@ struct StepFeelSheet: View {
             }
             results.append(s)
         }
+        // Étape refaite : le nouveau résultat remplace l'ancien, sauf si aucune série n'a été faite
+        if let a = dd.avant, a.block == target.block {
+            if results.allSatisfy({ $0 == "skip" }) { dd = dd.rendue } else { dd.avant = nil }
+        }
         var xp = 0
         let fast = block.map { Store.tooFast(dd.times, block: target.block, b: $0, fmt: fmt) } ?? true
         if !dd.rewarded.contains(target.block) && dd.rewarded.count < Rewards.maxPaidSteps && !fast && !store.xpCapped() {

@@ -11,7 +11,7 @@ struct FinDuCoach: ViewModifier {
         content
             .confirmationDialog("Que veux-tu terminer ?", isPresented: $ouvert, titleVisibility: .visible) {
                 Button("Abandonner l'étape") {
-                    if engine.seriesFinies > 0 || engine.minutesVelo > 0 { garder = true } else { engine.abandonnerEtape(garder: false) }
+                    if !engine.refaite, engine.seriesFinies > 0 || engine.minutesVelo > 0 { garder = true } else { engine.abandonnerEtape(garder: false) }
                 }
                 Button("Terminer et enregistrer la séance") { engine.finishSession() }
             }

@@ -224,9 +224,7 @@ struct SessionSettingsView: View {
     }
 }
 
-/// Version affichée dans les réglages : numéro de version et numéro de compilation (lancement de la livraison)
+/// Version affichée dans les réglages
 enum AppVersion {
     static var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?" }
-    static var build: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?" }
-    static var texte: String { String(localized: "\(version) (compilation \(build))") }
 }

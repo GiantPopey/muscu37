@@ -167,6 +167,13 @@ struct ExRes: Codable, Hashable {
     var km: Double? = nil
 }
 
+/// Résultats et séries d'une étape avant de la refaire
+struct EtapeAvant: Codable {
+    var block: Int
+    var res: [String: ExRes]
+    var times: [TimeMark]
+}
+
 struct Draft: Codable {
     var started: Date? = nil
     var kg: [String: Double] = [:]
@@ -197,6 +204,8 @@ struct Draft: Codable {
     var coupures: [Coupure] = []
     /// Séance restaurée : les 6 h repartent d'ici
     var reouverte: Date? = nil
+    /// Étape en train d'être refaite : son ancien résultat revient si elle n'est pas terminée
+    var avant: EtapeAvant? = nil
 
     init() {}
     init(from decoder: Decoder) throws {
@@ -218,6 +227,7 @@ struct Draft: Codable {
         touche = try? c.decode(Date.self, forKey: .touche)
         coupures = (try? c.decode([Coupure].self, forKey: .coupures)) ?? []
         reouverte = try? c.decode(Date.self, forKey: .reouverte)
+        avant = try? c.decode(EtapeAvant.self, forKey: .avant)
     }
     /// Dernière action notée dans la séance
     var lastActivity: Date? { (times.map(\.s) + times.compactMap(\.e) + [started, declaredAt, touche].compactMap { $0 }).max() }

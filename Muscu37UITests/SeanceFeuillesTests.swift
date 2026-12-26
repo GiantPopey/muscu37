@@ -60,8 +60,8 @@ extension SeanceUITests {
         shot("rattrapage-04-coach")
         app.buttons["fermer-coach"].tap()
         ouvrirEtape(1)
-        let charge = app.textFields["kg-curlBarre"]
-        XCTAssertEqual(charge.value as? String, "25", "La charge saisie est gardée")
+        let charge = app.buttons["charge-curlBarre"]
+        XCTAssertEqual(charge.value as? String, "25 kg", "La charge saisie est gardée")
         shot("rattrapage-05-gardee")
     }
 

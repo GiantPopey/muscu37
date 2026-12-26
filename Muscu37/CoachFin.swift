@@ -54,12 +54,22 @@ extension CoachEngine {
     /// Minutes de vélo prévues
     var minutesPrevues: Int { steps.filter(\.isSegment).reduce(0) { $0 + $1.secs } / 60 }
 
+    /// L'étape du coach a déjà un résultat, mis de côté
+    var refaite: Bool { !free && store.draft(dayId, week).avant?.block == blockIndex }
+
     /// Abandonne l'étape seulement : ses séries finies sont gardées, ou elle est effacée. La séance continue dans les deux cas.
     /// Sans aucune série finie (ni minute de vélo), rien ne change : l'étape reste « À faire ».
     func abandonnerEtape(garder: Bool) {
-        let i = blockIndex, finies = max(seriesFinies, minutesVelo)
+        let i = blockIndex, finies = max(seriesFinies, minutesVelo), refaite = self.refaite
         quit()
-        guard !free, finies > 0 else { return }
+        guard !free else { return }
+        // Étape refaite puis abandonnée : l'ancien résultat revient, les séries refaites sont oubliées
+        if refaite {
+            store.rendreEtape(day: dayId, week: week)
+            arretee = EtapeArretee(block: i, gardee: true)
+            return
+        }
+        guard finies > 0 else { return }
         if garder { store.garderEtape(day: dayId, week: week, block: i) } else { store.effacerEtape(day: dayId, week: week, block: i) }
         arretee = EtapeArretee(block: i, gardee: garder)
     }

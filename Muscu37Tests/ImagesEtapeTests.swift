@@ -75,9 +75,10 @@ extension ImagesTests {
     func testEtapeSuivante() throws {
         let day = P.day("lun"), ex = ["poulPecs", "curlBarre"]
         var choix: Int?, lance: Int?
+        ExerciseAnimation.figee = true
+        addTeardownBlock { @MainActor in ExerciseAnimation.figee = false }
         let x = try ecran(EtapeSuivanteView(day: day, week: "A", block: 1, autres: [2, 3], choisir: { choix = $0 }, fini: { lance = $0 }))
-        // Les dessins bougent : couverts
-        verifier(x, "etape-suivante", masques: [CGRect(x: 240, y: 130, width: 140, height: 480)])
+        verifier(x, "etape-suivante", masques: [CGRect(x: 110, y: 60, width: 170, height: 50)])   // chrono de la séance
         XCTAssertTrue(x.contient(L("1 · En premier")))
         x.toucher("charge-plus-\(ex[0])")
         XCTAssertEqual(s.draft("lun", "A").kg[ex[0] + "|37"], 7.5 + P.step(ex[0]))

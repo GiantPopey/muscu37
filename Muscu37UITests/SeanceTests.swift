@@ -121,7 +121,7 @@ final class SeanceUITests: RobotTestCase {
             let etape = app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", "Étape \(n)")).firstMatch
             XCTAssertTrue(etape.waitForExistence(timeout: 5))
             etape.tap()
-            XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH[c] %@", "Étape \(n) ")).firstMatch.waitForExistence(timeout: 5))
+            XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", "Étape \(n)")).firstMatch.waitForExistence(timeout: 5))
         }
         // Leg curl : aucune charge connue, « Démarrer » attend qu'elle soit choisie
         demarrer.tap()
@@ -174,6 +174,15 @@ final class SeanceUITests: RobotTestCase {
         XCTAssertFalse(app.buttons["mini-coach"].exists)
         XCTAssertFalse(menu.exists)
         shot("abandon-04-restaurer")
+        // Glissée vers la gauche : « Supprimer » demande confirmation, « Annuler » ne perd rien
+        let ligne = texte("Séance abandonnée").coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
+        ligne.press(forDuration: 0.05, thenDragTo: ligne.withOffset(CGVector(dx: -160, dy: 0)))
+        let supprimer = app.buttons["glisser-retirer"].firstMatch
+        XCTAssertTrue(supprimer.waitForExistence(timeout: 5))
+        shot("abandon-04b-supprimer")
+        supprimer.tap()
+        XCTAssertTrue(app.alerts.buttons["Supprimer"].waitForExistence(timeout: 5))
+        app.alerts.buttons["Annuler"].tap()
         restaurer.tap()
         XCTAssertTrue(app.buttons["reprendre"].waitForExistence(timeout: 5))
         XCTAssertFalse(restaurer.exists)

@@ -191,7 +191,8 @@ extension View {
             Button("Rester sur l'étape \(c.depuis + 1)", role: .cancel) {}
         } message: { c in
             let blocks = P.day(c.vers.day).blocks(c.vers.week)
-            if c.depuis < blocks.count, blocks[c.depuis].kind != .cardio {
+            if store.draft(c.vers.day, c.vers.week).avant?.block == c.depuis { Text("Tu la refaisais : son ancien résultat revient.") }
+            else if c.depuis < blocks.count, blocks[c.depuis].kind != .cardio {
                 let b = blocks[c.depuis], d = store.draft(c.vers.day, c.vers.week)
                 let total = store.avancement(b, P.fmt(b, upper: P.day(c.vers.day).upper, week: c.vers.week), block: c.depuis, d).total
                 if c.faites == 1 { Text("1 série faite sur \(total). Elle est gardée, tu reprendras à la suivante.") }

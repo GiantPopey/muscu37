@@ -42,7 +42,7 @@ final class CoachGestesTests: XCTestCase {
     private func finir() {
         while let f = enVol {
             e.tourner(forward: f)
-            enVol = Geste.suivant(&file) { e.target(forward: $0) != nil }
+            enVol = Geste.suivant(&file, possible: e.suite)
         }
         XCTAssertEqual(file, [])
     }
@@ -105,18 +105,28 @@ final class CoachGestesTests: XCTestCase {
         XCTAssertEqual(e.at, 1)
     }
 
-    /// testRienAvantLaPremierePage : le bord gauche ne fait rien et ne bloque pas le bord droit ; pareil à la dernière page
-    func testRienAvantLaPremiereNiApresLaDernierePage() {
+    /// testRienAvantLaPremierePage : le bord gauche ne fait rien et ne bloque pas le bord droit
+    func testRienAvantLaPremierePage() {
         for _ in 0..<3 { doigt(false) }
         XCTAssertNil(enVol)
         XCTAssertEqual(file, [])
         XCTAssertEqual(e.at, 0)
         doigt(true); finir()
         XCTAssertEqual(e.at, 1)
-        e.jump(to: e.steps.count - 1)
-        doigt(true)
-        XCTAssertNil(enVol)
-        XCTAssertTrue(e.active, "Un bord ne termine jamais l'étape")
+    }
+
+    /// Étape passée en entier (26/12) : après la dernière page, le ressenti s'ouvre et aucune série n'est comptée
+    func testLaDernierePageMeneAuRessentiSansCompter() {
+        e.jump(to: e.steps.count - 2)
+        doigt(true); doigt(true); doigt(true)
+        finir()
+        XCTAssertEqual(e.at, e.steps.count - 1, "Des touchers rapides s'arrêtent à la dernière page")
+        XCTAssertTrue(e.active)
+        doigt(true); finir()
+        XCTAssertFalse(e.active, "L'étape se termine")
+        XCTAssertEqual(e.finished, 0)
+        XCTAssertEqual(s.draft("lun", "A").doneSets, 0, "La dernière série n'est pas comptée")
+        e.finished = nil
     }
 
     /// testPendantLeReposEtEnPause

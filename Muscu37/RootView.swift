@@ -24,6 +24,8 @@ final class UIState {
     var conflict: CoachStart?
     /// Étape commencée à quitter pour une autre
     var changement: ChangementEtape?
+    /// « Fin » touché entre deux étapes : Aujourd'hui demande la confirmation
+    var terminer: FeelTarget?
     /// Feuille de la série (pastille de l'en-tête)
     var showSerie = false
     /// La feuille s'ouvre sur la question d'achat (bouton de la notification)
@@ -144,17 +146,16 @@ struct RootView: View {
         .fullScreenCover(isPresented: Binding(get: { engine.active && !engine.minimized }, set: { if !$0 && engine.active { engine.minimized = true } })) {
             CoachView().environment(store)
         }
-        .sheet(item: $feelStep, onDismiss: {
+        .fullScreenCover(item: $feelStep, onDismiss: {
             guard let f = aLancer else { return }
             aLancer = nil
             launchCoach(store: store, ui: ui, day: P.day(f.day), week: f.week, block: f.block)
         }) { f in
-            FinEtapeSheet(target: f, ui: ui, ressenti: { showStepReward(f, xp: $0) }) { i in
+            FinEtapeSheet(target: f, ui: ui, ressenti: { showStepReward(f, xp: $0) }, terminer: { feelStep = nil; ui.tab = 0; ui.terminer = f }) { i in
                 aLancer = i.map { FeelTarget(day: f.day, week: f.week, block: $0) }
                 feelStep = nil
             }
             .environment(store)
-            .presentationDetents([.large])
         }
         .sheet(item: $summary, onDismiss: {
             celebrateIfLevelUp(store, ui)
@@ -210,7 +211,7 @@ struct RootView: View {
 
     /// Étape terminée avec le coach : bandeau avec l'XP gagnée, ou la raison s'il n'y en a pas
     private func showStepReward(_ f: FeelTarget, xp: Int) {
-        let reason: String? = xp > 0 ? nil : (store.xpCapped() ? L("déjà 2 séances récompensées en 24 h") : L("étape faite trop vite"))
+        let reason: String? = xp > 0 ? nil : store.draft(f.day, f.week).rewarded.contains(f.block) ? L("XP de cette étape déjà gagnés") : (store.xpCapped() ? L("déjà 2 séances récompensées en 24 h") : L("étape faite trop vite"))
         let day = P.day(f.day), blocks = day.blocks(f.week)
         let records = f.block < blocks.count
             ? store.newRecords(blocks[f.block], fmt: P.fmt(blocks[f.block], upper: day.upper, week: f.week), store.draft(f.day, f.week)) : []

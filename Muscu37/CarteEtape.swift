@@ -1,15 +1,10 @@
 import SwiftUI
 
-/// Une étape : en-tête avec statut calculé, exercices, bouton du coach.
-struct StepCard: View {
+/// Une étape dépliée dans la liste : muscles, charges, résultats, tempo, retirer un exercice, bouton du coach
+struct DetailEtape: View {
     @Environment(Store.self) private var store
-    let index: Int
-    let block: Block
-    let day: Day
-    let week: String
-    /// Séance déjà enregistrée : ses résultats et ses charges, en lecture seule (toucher une ligne ouvre la modification)
-    var saved: Draft? = nil
-    /// Lance l'étape (la page de l'étape se ferme d'abord)
+    let e: EtapeVue
+    let a: Accueil
     let lancer: () -> Void
     let onResult: (String) -> Void
     @State private var muscles = false
@@ -18,16 +13,36 @@ struct StepCard: View {
     @State private var retrait: String?
     @State private var tempoDe: String?
     @State private var remettre = false
+    private var index: Int { e.id }
+    private var block: Block { e.block }
+    private var day: Day { a.day }
+    private var week: String { a.week }
 
     var body: some View {
-        let fmt = P.fmt(block, upper: day.upper, week: week)
-        let d = saved ?? store.draft(day.id, week)
-        let res = block.ex.map { d.res[$0 + "|" + fmt]?.state }
-        let done = !res.isEmpty && res.allSatisfy { $0 != nil }
-        let skipped = res.filter { $0 == "skip" }.count
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text(P.stepTitle(block, index: index)).sectionLabel()
+        let fmt = e.fmt, d = a.draft
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 8) {
+                // Muscles principaux de l'étape, d'un coup d'œil avant le coach ; toucher : la planche de l'étape
+                let exs = block.ex.map { store.actual($0, d) }
+                let m = Anatomy.muscles(exs)
+                let fam = Anatomy.families(m.primary) + (Anatomy.cardio(exs) ? [L("Cœur et poumons")] : [])
+                if !fam.isEmpty {
+                    Button { muscles = true } label: {
+                        HStack(spacing: 6) {
+                            Circle().fill(T.accent).frame(width: 6, height: 6)
+                            Text(fam.joined(separator: " · ")).font(.caption.weight(.bold)).lineLimit(1).minimumScaleFactor(0.8)
+                        }
+                        .frame(minHeight: 32).contentShape(Rectangle())
+                    }
+                    .foregroundStyle(T.accent)
+                    .accessibilityIdentifier("muscles-etape-\(index)")
+                    .sheet(isPresented: $muscles) {
+                        MusclesDetailSheet(title: L("Muscles de l'étape"), subtitle: P.stepTitle(block, index: index),
+                                           primary: m.primary, support: m.support, cardio: Anatomy.cardio(exs))
+                        .environment(store)
+                    }
+                }
+                Spacer(minLength: 0)
                 if block.base != nil {
                     // Étape modifiée pour cette séance : toucher la pastille la remet comme au programme
                     Button { remettre = true } label: {
@@ -36,60 +51,20 @@ struct StepCard: View {
                     }
                     .accessibilityIdentifier("modifiee-\(index)")
                 }
-                Spacer()
-                status(done: done, skipped: skipped, all: res.count, part: res.contains("part") || (saved == nil && d.gardees.contains(index)))
             }
-            // Muscles principaux de l'étape, d'un coup d'œil avant le coach ; toucher : la planche de l'étape
-            let exs = block.ex.map { store.actual($0, d) }
-            let m = Anatomy.muscles(exs)
-            let fam = Anatomy.families(m.primary) + (Anatomy.cardio(exs) ? [L("Cœur et poumons")] : [])
-            if !fam.isEmpty {
-                Button { muscles = true } label: {
-                    HStack(spacing: 6) {
-                        Circle().fill(T.accent).frame(width: 6, height: 6)
-                        Text(fam.joined(separator: " · ")).font(.caption.weight(.bold)).lineLimit(1).minimumScaleFactor(0.8)
-                    }
-                }
-                .foregroundStyle(T.accent)
-                .accessibilityIdentifier("muscles-etape-\(index)")
-                .sheet(isPresented: $muscles) {
-                    MusclesDetailSheet(title: L("Muscles de l'étape"), subtitle: P.stepTitle(block, index: index),
-                                       primary: m.primary, support: m.support, cardio: Anatomy.cardio(exs))
-                    .environment(store)
+            ForEach(block.ex, id: \.self) { x in
+                let real = store.actual(x, d)
+                let tempo: (() -> Void)? = fmt == "37" && Tempo.connu(real) ? { tempoDe = real } : nil
+                Glissable(ouvert: Binding(get: { ouverte == x }, set: { ouverte = $0 ? x : nil }), tempo: tempo, retirer: { retrait = x }) {
+                    ExerciseLine(x: x, fmt: fmt, dayId: day.id, week: week, onResult: { onResult(x) })
                 }
             }
-            VStack(spacing: 0) {
-                ForEach(block.ex, id: \.self) { x in
-                    let real = store.actual(x, d)
-                    let tempo: (() -> Void)? = fmt == "37" && Tempo.connu(real) ? { tempoDe = real } : nil
-                    if saved != nil {
-                        ExerciseLine(x: x, fmt: fmt, dayId: day.id, week: week, saved: saved, onResult: { onResult(x) })
-                    } else {
-                    Glissable(ouvert: Binding(get: { ouverte == x }, set: { ouverte = $0 ? x : nil }), haut: x == block.ex.first,
-                              tempo: tempo,
-                              retirer: { retrait = x }) {
-                        ExerciseLine(x: x, fmt: fmt, dayId: day.id, week: week, onResult: { onResult(x) })
-                    }
-                    }
-                    if x != block.ex.last { Divider().padding(.leading, 56) }
-                }
-                // Étape gardée en partie : on peut la reprendre où elle s'est arrêtée
-                if saved == nil && (!done || d.gardees.contains(index)) {
-                    Button(action: lancer) {
-                        Label("Lancer le coach", systemImage: "play.fill").font(.subheadline.weight(.bold))
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                    }
-                    .foregroundStyle(T.accent)
-                    .accessibilityIdentifier("coach-\(index)")
-                    .padding(.top, 4)
-                }
-                Text(P.subtitle(block, fmt: fmt)).font(.caption).foregroundStyle(T.sub)
-                    .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 2)
-            }
-            .padding(12)
-            .card()
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            Text(P.subtitle(block, fmt: fmt)).font(.caption).foregroundStyle(T.sub)
+                .frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 6)
+                .accessibilityIdentifier("detail-\(index)")
+            BoutonEtape(e: e, a: a, id: "coach-\(index)", action: lancer)
         }
+        .padding(.horizontal, 12).padding(.bottom, 14)
         .confirmationDialog(retrait.map { String(localized: "Retirer « \(P.name(store.actual($0, d))) »") } ?? "",
                             isPresented: Binding(get: { retrait != nil }, set: { if !$0 { retrait = nil } }), titleVisibility: .visible) {
             Button("Pour la séance d'aujourd'hui seulement") { retirer(aujourdhui: true) }
@@ -122,16 +97,25 @@ struct StepCard: View {
         retrait = nil
         store.editer(day.id, week: week) { p, date in Edition.retirer(x, de: block.id, &p, jour: aujourdhui ? date : nil) }
     }
+}
 
-    private func status(done: Bool, skipped: Int, all: Int, part: Bool) -> some View {
-        let (text, fg, bg): (String, Color, Color) = !done
-            ? (L("À faire"), T.sub, T.skipSoft)
-            : part ? (L("En partie"), T.part, T.partSoft)
-            : (skipped == 0 ? (L("Validé"), T.ok, T.okSoft)
-               : (skipped == all ? (L("Non fait"), T.sub, T.skipSoft) : (String(localized: "Terminé · \(skipped) non fait"), T.part, T.partSoft)))
-        return Text(text).font(.caption.weight(.heavy)).foregroundStyle(fg)
-            .padding(.horizontal, 9).padding(.vertical, 3)
-            .background(Capsule().fill(bg))
+/// Lancer, reprendre ou refaire une étape : le même bouton dans la liste et en plein écran
+struct BoutonEtape: View {
+    let e: EtapeVue
+    let a: Accueil
+    let id: String
+    let action: () -> Void
+
+    var body: some View {
+        let faite = e.finie && !e.reprenable, ailleurs = a.coach != nil && a.coach != e.id
+        let (titre, icone): (String, String) = e.etat == .enCours ? (L("Reprendre"), "play.fill")
+            : e.reprenable ? (e.total > 0 ? String(localized: "Reprendre à la série \(e.faites + 1)") : L("Reprendre"), "play.fill")
+            : faite ? (String(localized: "Refaire l'étape \(e.id + 1)"), "arrow.clockwise")
+            : a.ouverte || a.prochaine != e.id ? (String(localized: "Démarrer l'étape \(e.id + 1)"), "play.fill") : (L("Démarrer"), "play.fill")
+        let b = Button(action: action) { Label(titre, systemImage: icone).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 8) }
+            .accessibilityIdentifier(id)
+        // Contour : l'étape n'est pas celle qui attend
+        if faite || ailleurs || e.etat == .nonFaite { b.buttonStyle(OutlineButton()) } else { b.buttonStyle(PrimaryButton()) }
     }
 }
 
@@ -142,11 +126,12 @@ struct Glissable<Content: View>: View {
     let haut: Bool
     let tempo: (() -> Void)?
     let retirer: () -> Void
+    let nom: String
     let content: Content
     @GestureState private var drag: CGFloat = 0
 
-    init(ouvert: Binding<Bool>, haut: Bool = false, tempo: (() -> Void)?, retirer: @escaping () -> Void, @ViewBuilder content: () -> Content) {
-        _ouvert = ouvert; self.haut = haut; self.tempo = tempo; self.retirer = retirer; self.content = content()
+    init(ouvert: Binding<Bool>, haut: Bool = false, tempo: (() -> Void)?, nom: String = L("Retirer"), retirer: @escaping () -> Void, @ViewBuilder content: () -> Content) {
+        _ouvert = ouvert; self.haut = haut; self.tempo = tempo; self.retirer = retirer; self.nom = nom; self.content = content()
     }
 
     private var largeur: CGFloat { tempo == nil ? 74 : 148 }
@@ -160,7 +145,7 @@ struct Glissable<Content: View>: View {
             .background(alignment: .trailing) {
                 HStack(spacing: 0) {
                     if let tempo { action(L("Tempo"), "arrow.counterclockwise", Color(hex: 0x8E8E93), "glisser-tempo") { ouvert = false; tempo() } }
-                    action(L("Retirer"), "trash.fill", T.accent, "glisser-retirer") { ouvert = false; retirer() }
+                    action(nom, "trash.fill", T.accent, "glisser-retirer") { ouvert = false; retirer() }
                 }
                 .opacity(x < 0 ? 1 : 0)
             }
@@ -172,7 +157,7 @@ struct Glissable<Content: View>: View {
                     guard abs(v.translation.width) > abs(v.translation.height) * 1.5 else { return }
                     withAnimation(.snappy) { ouvert = (ouvert ? -largeur : 0) + v.translation.width < -largeur / 2 }
                 })
-            .accessibilityAction(named: Text("Retirer")) { retirer() }
+            .accessibilityAction(named: Text(nom)) { retirer() }
     }
 
     private func action(_ t: String, _ icon: String, _ c: Color, _ id: String, _ a: @escaping () -> Void) -> some View {
@@ -187,6 +172,7 @@ struct Glissable<Content: View>: View {
     }
 }
 
+/// Un exercice de l'étape dépliée : son dessin, ce qui est noté, sa charge et son résultat
 struct ExerciseLine: View {
     @Environment(Store.self) private var store
     @Environment(UIState.self) private var ui
@@ -194,64 +180,47 @@ struct ExerciseLine: View {
     let fmt: String
     let dayId: String
     let week: String
-    var saved: Draft? = nil
     let onResult: () -> Void
     private var key: String { x + "|" + fmt }
     private var missingId: String { dayId + "|" + week + "|" + key }
     private var cardio: Bool { fmt.hasPrefix("cardio") }
 
     var body: some View {
-        let d = saved ?? store.draft(dayId, week)
+        let d = store.draft(dayId, week)
         let real = store.actual(x, d)
-        let last = store.last(real, fmt)
         let r = d.res[key]
-        // Séance enregistrée : sa charge ; sinon celle de la séance en cours
-        let kg: Binding<Double?> = saved.map { .constant($0.kg[key] ?? store.startKg(real, fmt)) } ?? store.charge(x, fmt, dayId, week)
         let missing = ui.missingKg.contains(missingId)
-        HStack(spacing: 12) {
-            Button(action: onResult) { ResultDot(state: r?.state) }
-                .accessibilityLabel("Résultat de \(P.name(real))")
-                .accessibilityIdentifier("resultat-\(x)")
-            Image(systemName: P.icon(real)).font(.title3).foregroundStyle(T.accent).frame(width: 28)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(P.name(real, fmt: fmt)).font(.subheadline.weight(.bold)).foregroundStyle(r?.state == "skip" ? T.sub : T.ink)
-                let n = note(r, last: last, swapped: real != x)
-                if !n.isEmpty {
-                    Text(n).font(.caption).foregroundStyle(r?.state == "part" ? T.part : T.sub).lineLimit(3)
+        HStack(spacing: 10) {
+            Group {
+                if ExerciseAnimation.available(real) { ExerciseAnimation(ex: real, paused: true) }
+                else { Image(systemName: P.icon(real)).font(.title2).foregroundStyle(T.accent) }
+            }
+            .frame(width: 58, height: 62).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 5) {
+                let n = note(r, last: store.last(real, fmt), swapped: real != x)
+                if !n.isEmpty { Text(n).font(.caption).foregroundStyle(r?.state == "part" ? T.part : T.sub).lineLimit(2) }
+                HStack(spacing: 6) {
+                    // Cardio et poids du corps : pas de charge
+                    if !cardio, !Store.bodyweight.contains(real) {
+                        ChargeCapsule(x: x, fmt: fmt, day: dayId, week: week, fond: T.bg, serree: true)
+                            .overlay(Capsule().strokeBorder(T.accent, lineWidth: missing ? 2.5 : 0))
+                    }
+                    Spacer(minLength: 0)
+                    Button(action: onResult) {
+                        if let e = r?.state { ResultDot(state: e).padding(.horizontal, 8).frame(minHeight: 44).contentShape(Rectangle()) } else {
+                            Text("Noter").font(.footnote.weight(.bold)).foregroundStyle(T.sub).fixedSize()
+                                .padding(.horizontal, 12).frame(height: 32).overlay(Capsule().strokeBorder(Color(hex: 0xD0D0CB), lineWidth: 1.5))
+                                .frame(minHeight: 44).contentShape(Rectangle())
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Résultat de \(P.name(real))")
+                    .accessibilityIdentifier("resultat-\(x)")
                 }
-            }
-            Spacer(minLength: 4)
-            // Cardio : pas de charge ; calories et résistance se notent en fin d'étape
-            if !cardio {
-            if saved != nil {
-                Text(kg.wrappedValue.map { nf($0) } ?? "–").font(.body.monospacedDigit().weight(.semibold))
-                    .frame(width: 58, alignment: .trailing)
-                    .padding(6).background(RoundedRectangle(cornerRadius: 8).fill(T.bg))
-            } else {
-            TextField("kg", value: kg, format: .number.precision(.fractionLength(0...1)))
-                .keyboardType(.decimalPad)
-                .multilineTextAlignment(.trailing)
-                .font(.body.monospacedDigit().weight(.semibold))
-                .frame(width: 58)
-                .padding(.vertical, 6).padding(.horizontal, 6)
-                .background(RoundedRectangle(cornerRadius: 8).fill(missing ? T.accentSoft : T.bg))
-                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(T.accent, lineWidth: missing ? 2.5 : 0))
-                .accessibilityLabel(missing ? Text("Charge à renseigner pour \(P.name(real))") : Text("Charge de \(P.name(real))"))
-                .accessibilityIdentifier("kg-\(x)")
-            }
-            Text("kg").font(.caption).foregroundStyle(missing ? T.accent : T.sub)
+                if missing { Text("Indique la charge pour lancer le coach").font(.caption2.weight(.bold)).foregroundStyle(T.accent) }
             }
         }
-        .padding(.vertical, 8)
-        .overlay(alignment: .bottomTrailing) {
-            if missing {
-                Text("Indique la charge pour lancer le coach").font(.caption2.weight(.bold)).foregroundStyle(T.accent)
-                    .offset(y: 6)
-            }
-        }
-        .contentShape(Rectangle())
-        .onTapGesture { if saved != nil { onResult() } }
-        .id(missingId)
+        .padding(.vertical, 6)
         .onChange(of: d.kg[key]) { _, v in if v != nil { ui.missingKg.remove(missingId) } }
     }
 

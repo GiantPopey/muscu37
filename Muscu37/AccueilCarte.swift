@@ -128,6 +128,25 @@ extension TodayView {
         .accessibilityIdentifier(id)
     }
 
+    /// « Dernière : Bas B · hier · 6 étapes sur 6 » : rappelle où on en est ; la toucher ouvre la séance
+    func derniere(_ l: LogItem) -> some View {
+        let d = P.day(l.day)
+        // Étapes du programme faites (ni ajouts, ni numéros hors programme)
+        let total = d.blocks(l.week).count
+        let faites = Set(l.entries.filter { $0.result != "skip" && $0.extra != true }.compactMap(\.step).filter { $0 < total }).count
+        let n = store.daysSinceLast() ?? 0
+        let quand = n == 0 ? L("aujourd'hui") : n == 1 ? L("hier") : String(localized: "il y a \(n) jours")
+        return Button { editLog = l } label: {
+            (Text("Dernière : ") + Text(d.titleL).foregroundColor(T.ink).bold()
+             + Text(" · \(quand) · ") + Text(faites == 1 ? String(localized: "1 étape sur \(total)") : String(localized: "\(faites) étapes sur \(total)")))
+                .font(.subheadline).foregroundStyle(T.sub).lineLimit(1).minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading).contentShape(Rectangle())
+                .padding(.horizontal, 6).padding(.vertical, -8)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("derniere-seance")
+    }
+
     /// Rien ne démarre tout seul : la ligne montre la séance suivante ; son onglet ramène à celle-ci
     @ViewBuilder func suivante(_ a: Accueil) -> some View {
         let next = store.nextDayId()

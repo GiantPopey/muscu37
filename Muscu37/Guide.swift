@@ -108,18 +108,12 @@ private struct BulleGuide: View {
     private var carte: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                HStack(spacing: 5) {
-                    ForEach(Guide.Bulle.allCases, id: \.self) { b in
-                        Capsule().fill(b == bulle ? T.accent : Color(hex: 0xD6D6D1)).frame(width: b == bulle ? 18 : 7, height: 7)
-                    }
-                }
-                .accessibilityHidden(true)
-                Spacer()
+                Text(bulle.titre).font(.headline.weight(.heavy)).foregroundStyle(T.ink)
+                Spacer(minLength: 8)
                 Button("Passer") { withAnimation { Guide.shared.passer(plusAfficher: plusAfficher) } }
                     .font(.subheadline.weight(.semibold)).foregroundStyle(T.sub).frame(minHeight: 36)
                     .accessibilityIdentifier("guide-passer")
             }
-            Text(bulle.titre).font(.headline.weight(.heavy)).foregroundStyle(T.ink)
             Text(bulle.texte).font(.subheadline).foregroundStyle(Color(hex: 0x3A3A3E)).fixedSize(horizontal: false, vertical: true)
             HStack {
                 Button { plusAfficher.toggle() } label: {

@@ -96,11 +96,45 @@ extension Store {
         return premier.allSatisfy(\.faite) ? Array(out.suffix(5)) : premier
     }
 
+    /// Refaire une étape déjà notée : l'ancien résultat est mis de côté, le nouveau le remplace une fois l'étape terminée
+    func refaireEtape(day: Day, week: String, block i: Int) {
+        let blocks = day.blocks(week)
+        var d = draft(day.id, week)
+        guard i < blocks.count, d.avant == nil, !d.gardees.contains(i) else { return }
+        let b = blocks[i], f = P.fmt(b, upper: day.upper, week: week)
+        guard stepDone(b, fmt: f, d) else { return }
+        let cles = b.ex.map { $0 + "|" + f }
+        d.avant = EtapeAvant(block: i, res: d.res.filter { cles.contains($0.key) }, times: d.times.filter { $0.b == i && !$0.warm })
+        for k in cles { d.res[k] = nil }
+        d.times.removeAll { $0.b == i && !$0.warm }
+        setDraft(d, day.id, week)
+    }
+
+    /// L'étape refaite n'a pas été terminée : son ancien résultat revient
+    func rendreEtape(day: String, week: String) {
+        let d = draft(day, week)
+        if d.avant != nil { setDraft(d.rendue, day, week) }
+    }
+
     /// Place où relancer l'étape : la première série pas encore faite, 0 pour une étape neuve ou déjà finie
     func reprise(day: Day, week: String, block i: Int) -> Int {
         let blocks = day.blocks(week), d = draft(day.id, week)
         guard i < blocks.count else { return 0 }
         if d.gardees.contains(i) { return reprendreEtape(day: day, week: week, block: i) }
         return stepDone(blocks[i], fmt: P.fmt(blocks[i], upper: day.upper, week: week), d) ? 0 : placeSuivante(day: day, week: week, block: i)
+    }
+}
+
+extension Draft {
+    /// La séance avec l'ancien résultat de l'étape qu'on refaisait
+    var rendue: Draft {
+        guard let a = avant else { return self }
+        var d = self
+        d.times.removeAll { $0.b == a.block && !$0.warm }
+        d.times = (d.times + a.times).sorted { $0.s < $1.s }
+        d.res.merge(a.res) { _, ancien in ancien }
+        d.gardees.removeAll { $0 == a.block }
+        d.avant = nil
+        return d
     }
 }

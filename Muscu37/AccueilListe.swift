@@ -88,34 +88,46 @@ extension TodayView {
         .card()
     }
 
-    /// Une étape : toucher un nom montre ses muscles, le reste de la ligne ouvre l'étape
+    /// Une étape : toucher un nom montre ses muscles, le reste de la ligne déplie l'étape (une seule à la fois)
     private func rangee(_ e: EtapeVue, _ a: Accueil, _ conseils: [Advice]) -> some View {
-        let calme = e.finie || e.etat == .nonFaite
-        return ZStack {
-            Button { ouvrir(e.id, a) } label: { Color.clear.contentShape(Rectangle()) }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text("Étape \(e.id + 1)")).accessibilityValue(valeur(e, a))
-                .accessibilityIdentifier("etape-\(e.id)")
-            HStack(spacing: 12) {
-                NumeroEtape(e: e, prochaine: e.id == a.prochaine).allowsHitTesting(false)
-                VStack(alignment: .leading, spacing: 5) {
-                    ForEach(Array(e.block.ex.enumerated()), id: \.element) { n, x in
-                        let real = store.actual(x, a.draft)
-                        HStack(spacing: 6) {
-                            NomExercice(ex: real, titre: P.name(real, fmt: e.fmt), couleur: calme ? T.sub : T.ink).lineLimit(1).minimumScaleFactor(0.75)
-                            Spacer(minLength: 4)
-                            if n == 0, e.etat == .enCours || e.etat == .enPartie { BadgeEtape(e: e).allowsHitTesting(false) }
-                            else { charge(x, real, e, a, conseils).allowsHitTesting(false) }
+        let calme = e.finie || e.etat == .nonFaite, ouverte = depliee == e.id && a.saved == nil
+        return VStack(spacing: 0) {
+            ZStack {
+                Button { ouvrir(e.id, a) } label: { Color.clear.contentShape(Rectangle()) }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text("Étape \(e.id + 1)")).accessibilityValue(valeur(e, a))
+                    .accessibilityHint(a.saved != nil ? Text("Modifie la séance") : ouverte ? Text("Replie l'étape") : Text("Déplie l'étape"))
+                    .accessibilityIdentifier("etape-\(e.id)")
+                HStack(spacing: 12) {
+                    NumeroEtape(e: e, prochaine: e.id == a.prochaine).allowsHitTesting(false)
+                    VStack(alignment: .leading, spacing: 5) {
+                        ForEach(Array(e.block.ex.enumerated()), id: \.element) { n, x in
+                            let real = store.actual(x, a.draft)
+                            HStack(spacing: 6) {
+                                NomExercice(ex: real, titre: P.name(real, fmt: e.fmt), couleur: calme ? T.sub : T.ink).lineLimit(1).minimumScaleFactor(0.75)
+                                Spacer(minLength: 4)
+                                if n == 0, e.etat == .enCours || e.etat == .enPartie { BadgeEtape(e: e).allowsHitTesting(false) }
+                                // Dépliée : la charge se règle dessous
+                                else if !ouverte { charge(x, real, e, a, conseils).allowsHitTesting(false) }
+                            }
+                        }
+                        if e.block.kind == .cardio {
+                            Text(P.subtitle(e.block, fmt: e.fmt)).font(.subheadline).foregroundStyle(T.sub).lineLimit(1).minimumScaleFactor(0.8).allowsHitTesting(false)
                         }
                     }
-                    if e.block.kind == .cardio {
-                        Text(P.subtitle(e.block, fmt: e.fmt)).font(.subheadline).foregroundStyle(T.sub).lineLimit(1).minimumScaleFactor(0.8).allowsHitTesting(false)
-                    }
+                    Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(ouverte ? T.accent : Color(hex: 0xA9A9AE))
+                        .rotationEffect(.degrees(ouverte ? 90 : 0)).allowsHitTesting(false).accessibilityHidden(true)
                 }
-                Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Color(hex: 0xA9A9AE)).allowsHitTesting(false).accessibilityHidden(true)
+                .padding(.horizontal, 14).padding(.vertical, 10)
             }
-            .padding(.horizontal, 14).padding(.vertical, 10)
+            if ouverte {
+                DetailEtape(e: e, a: a, lancer: { launchCoach(store: store, ui: ui, day: a.day, week: a.week, block: e.id) },
+                            onResult: { resultat = ResultTarget(day: a.day.id, week: a.week, block: e.id, ex: $0) })
+                    .transition(.opacity)
+            }
         }
+        .clipped()
+        .id("rangee-\(e.id)")
     }
 
     /// Charge de l'exercice ; en rouge avec une flèche quand elle est à revoir
@@ -142,50 +154,11 @@ extension TodayView {
         return ([etat] + e.block.ex.map { P.name(store.actual($0, a.draft)) }).joined(separator: ", ")
     }
 
-    /// Séance enregistrée : on la corrige ; sinon la page de l'étape
+    /// Séance enregistrée : on la corrige ; sinon l'étape se déplie, ou se replie
     func ouvrir(_ i: Int, _ a: Accueil) {
-        if let l = a.saved { editLog = l } else { etape = EtapeOuverte(day: a.day.id, week: a.week, id: i) }
-    }
-}
-
-struct EtapeOuverte: Identifiable, Equatable { var day: String, week: String, id: Int }
-
-/// Page d'une étape : charges, résultats, tempo, retirer un exercice, lancer le coach
-struct EtapeSheet: View {
-    @Environment(Store.self) private var store
-    @Environment(UIState.self) private var ui
-    @Environment(\.dismiss) private var dismiss
-    let cible: EtapeOuverte
-    /// Appelé avant la fermeture : le coach s'ouvre une fois la page fermée
-    let lancer: (Int) -> Void
-    @State private var resultat: ResultTarget?
-
-    var body: some View {
-        let day = P.day(cible.day), blocks = day.blocks(cible.week)
-        NavigationStack {
-            ScrollView {
-                if cible.id < blocks.count {
-                    StepCard(index: cible.id, block: blocks[cible.id], day: day, week: cible.week, lancer: {
-                        // Charge manquante : son champ s'entoure de rouge, la page reste ouverte
-                        guard kgReady(store: store, ui: ui, day: day, week: cible.week, block: cible.id) else { return }
-                        lancer(cible.id)
-                        dismiss()
-                    }, onResult: { resultat = ResultTarget(day: cible.day, week: cible.week, block: cible.id, ex: $0) })
-                    .padding(16)
-                }
-            }
-            .background(T.bg)
-            .scrollDismissesKeyboard(.interactively)
-            .navigationTitle(Text("Étape \(cible.id + 1) sur \(blocks.count)"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Fermer") { dismiss() }.accessibilityIdentifier("fermer-etape") }
-                ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("OK") { hideKeyboard() } }
-            }
-            .sheet(item: $resultat) { ResultSheet(target: $0).environment(store).presentationDetents([.large]) }
-            // Étape retirée : la page n'a plus rien à montrer
-            .onChange(of: blocks.count) { dismiss() }
-        }
+        if let l = a.saved { editLog = l; return }
+        hideKeyboard()
+        withAnimation(.snappy) { depliee = depliee == i ? nil : i }
     }
 }
 

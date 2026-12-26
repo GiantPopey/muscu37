@@ -9,13 +9,13 @@ final class EditionTests: RobotTestCase {
         app.launch()
     }
 
-    /// Glisser la rangée vers la gauche depuis le nom de l'exercice (à droite du rond « résultat »)
+    /// Glisser la rangée vers la gauche depuis la ligne de texte, au-dessus du résultat
     private func ouvrirLigne(_ x: String) {
-        if !app.buttons["fermer-etape"].exists { ouvrirEtape(1) }
+        if etapeDepliee != 1 { ouvrirEtape(1) }
         let rond = app.buttons["resultat-\(x)"]
         XCTAssertTrue(rond.waitForExistence(timeout: 8))
         scrollTo(rond)
-        let depart = rond.coordinate(withNormalizedOffset: CGVector(dx: 4, dy: 0.5))
+        let depart = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: rond.frame.midX, dy: rond.frame.minY - 8))
         depart.press(forDuration: 0.05, thenDragTo: depart.withOffset(CGVector(dx: -220, dy: 0)))
     }
 
@@ -152,7 +152,7 @@ final class EditionTests: RobotTestCase {
         lien.tap()
         app.alerts.buttons["Réinitialiser"].tap()
         XCTAssertFalse(lien.waitForExistence(timeout: 2), "Remis à zéro : la ligne disparaît")
-        app.buttons.matching(NSPredicate(format: "label == 'Fermer' AND identifier != 'fermer-etape'")).firstMatch.tap()
+        app.buttons["Fermer"].firstMatch.tap()
         fermerEtape()
 
         app.buttons["Profil"].tap()

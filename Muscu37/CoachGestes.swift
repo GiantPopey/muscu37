@@ -35,12 +35,15 @@ enum Geste {
 }
 
 extension CoachEngine {
-    /// Page d'arrivée : en avant, comme « Fait » / « Passer » (les repos ne sont jamais sautés en silence) ; en arrière, la page précédente
+    /// Page d'arrivée : en avant, comme « Fait » / « Passer » (les repos ne sont jamais sautés en silence) ; en arrière, la page précédente.
+    /// Après la dernière page, l'étape se termine : le ressenti s'ouvre, sans compter la série passée
     func target(forward: Bool) -> Int? {
-        if forward { return at + 1 < steps.count ? at + 1 : nil }
+        if forward { return at < steps.count ? at + 1 : nil }
         return at > 0 ? at - 1 : nil
     }
     /// Change de page depuis un bord ou un glissement (la série sautée n'est pas comptée)
+    /// Touchers rapides : ceux en attente s'arrêtent à la dernière page, ils ne terminent pas l'étape
+    func suite(_ forward: Bool) -> Bool { target(forward: forward).map { $0 < steps.count } ?? false }
     func tourner(forward: Bool) {
         if forward { advance(timed: false) } else if let i = target(forward: false) { jump(to: i) }
     }
@@ -70,7 +73,7 @@ extension CoachView {
             turning = false
             // Touchers faits pendant l'animation : on les rejoue un par un
             // Une file et non un compteur : droite puis gauche ne s'annulent plus
-            if let f = Geste.suivant(&queued, possible: { target(forward: $0) != nil }) { turn(forward: f) }
+            if let f = Geste.suivant(&queued, possible: engine.suite) { turn(forward: f) }
         }
     }
 
