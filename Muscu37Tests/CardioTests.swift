@@ -170,6 +170,14 @@ final class CardioTests: XCTestCase {
         p.s.data.coach?.end = nil
         p.s.closeStaleDrafts(save: false)
         XCTAssertEqual(p.s.data.logs.last?.entries.first { $0.step == p.i }?.mins, 5)
+        // Rouvert une première fois après 5 min, puis 3 min de plus avant la pause : 8 min, pas 13
+        let q = try veloLaisse(depuis: 24), cle = try XCTUnwrap(q.s.data.drafts.keys.first), t = try XCTUnwrap(q.s.data.drafts[cle]?.times.last)
+        q.s.data.drafts[cle]?.times[1].e = t.s.addingTimeInterval(300)
+        q.s.data.drafts[cle]?.times.append(TimeMark(b: q.i, x: t.x, l: "", w: false, warm: false, s: t.s.addingTimeInterval(300), e: nil, i: 0))
+        q.s.data.coach?.paused = 720
+        q.s.data.coach?.end = nil
+        q.s.closeStaleDrafts(save: false)
+        XCTAssertEqual(q.s.data.logs.last?.entries.first { $0.step == q.i }?.mins, 8)
     }
 
     /// 2 h plus tard, une autre étape est lancée : le vélo oublié garde ses 20 min

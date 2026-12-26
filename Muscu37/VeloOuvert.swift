@@ -26,7 +26,7 @@ extension Store {
         var fin = m.s.addingTimeInterval(prevu)
         if let c = data.coach, c.day == day.id, c.week == week, c.block == m.b {
             // Même minuteur déjà compté avant une première fermeture de l'app
-            let deja = d.times.filter { $0.b == m.b && $0.i == m.i && !$0.warm }.reduce(0.0) { $0 + ($1.e.map { e in e.timeIntervalSince($1.s) } ?? 0) }
+            let deja = d.times.filter { $0.b == m.b && $0.i == m.i && !$0.warm }.reduce(0.0) { $0 + max(0, ($1.e ?? $1.s).timeIntervalSince($1.s)) }
             if let reste = c.paused { fin = m.s.addingTimeInterval(max(0, prevu - reste - deja)) } else if let e = c.end { fin = e }
         }
         d.times[i].e = max(m.s, min(fin, now))
