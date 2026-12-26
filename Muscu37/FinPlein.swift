@@ -14,6 +14,8 @@ struct FinPlein: View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(a.aEnregistrer ? L("Bravo") : L("Fin de séance")).font(T.display(42)).foregroundStyle(T.ink).lineLimit(1).minimumScaleFactor(0.7)
+                    // À gauche du choix plein écran ou liste
+                    .padding(.trailing, 36)
                 TimelineView(.everyMinute) { tl in
                     let coupe = a.draft.coupures.reduce(0) { $0 + $1.duree }, debut = a.draft.startedAt ?? tl.date
                     let min = max(0, Int((tl.date.timeIntervalSince(debut) - coupe) / 60))

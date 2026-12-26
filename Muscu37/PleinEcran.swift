@@ -7,7 +7,8 @@ struct PleinEcran: View {
     let a: Accueil
     @Binding var dayId: String
     @Binding var etape: Int?
-    let versListe: () -> Void
+    /// Ce que montre Aujourd'hui : plein écran ou liste
+    @Binding var pleinEcran: Bool
     let muscles: () -> Void
     let modifier: () -> Void
     /// Charges à revoir : une ligne sous le poids, qui ouvre la raison et le choix
@@ -53,6 +54,7 @@ struct PleinEcran: View {
             .ignoresSafeArea(edges: .bottom)
             }
             .overlay(alignment: .trailing) { colonne }
+            .overlay(alignment: .topTrailing) { ChoixVue(pleinEcran: $pleinEcran).padding(.top, 4).padding(.trailing, 14) }
         }
         // Au milieu de l'écran entier
         .overlay(alignment: .leading) { reperes.frame(maxHeight: .infinity).ignoresSafeArea() }
@@ -70,14 +72,9 @@ struct PleinEcran: View {
 
     private var visible: Int { min(etape ?? a.prochaine ?? 0, max(0, a.etapes.count - (a.commencee ? 0 : 1))) }
 
-    /// Retour à la liste, puis les séances
+    /// Les séances de la semaine
     private var onglets: some View {
         HStack(spacing: 0) {
-            Button(action: versListe) {
-                Image(systemName: "line.3.horizontal").font(.title3.weight(.bold)).foregroundStyle(T.ink)
-                    .frame(width: 44, height: 44).contentShape(Rectangle())
-            }
-            .accessibilityLabel(Text("Liste")).accessibilityIdentifier("vue-liste")
             ForEach(P.days) { d in
                 let ici = d.id == a.day.id
                 Button { withAnimation(.snappy) { dayId = d.id } } label: {
@@ -91,7 +88,7 @@ struct PleinEcran: View {
             }
         }
         .buttonStyle(.plain)
-        .padding(.leading, 12).padding(.trailing, 8).padding(.top, 4)
+        .padding(.horizontal, 8).padding(.top, 4)
     }
 
     /// Où l'on est dans la séance
@@ -181,7 +178,8 @@ struct EtapePlein: View {
                 Text(info).font(.footnote.weight(.semibold)).foregroundStyle(T.sub).lineLimit(1).minimumScaleFactor(0.75)
                 BadgeSimple(e: e)
             }
-            .frame(maxWidth: .infinity)
+            // À gauche du choix plein écran ou liste
+            .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading).padding(.trailing, 36)
             .accessibilityIdentifier("plein-info-\(e.id)")
             ForEach(Array(e.block.ex.enumerated()), id: \.element) { n, x in
                 exercice(x, n, bouge: scene.ex == n, cote: scene.cote)

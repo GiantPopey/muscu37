@@ -72,28 +72,11 @@ extension TodayView {
                 // Séance enregistrée : on corrige la séance, pas le programme par erreur
                 .accessibilityIdentifier(a.saved != nil ? "seance-du-jour" : "Modifier")
             Spacer()
-            HStack(spacing: 2) {
-                vue("square", L("Plein écran"), choisie: false, id: "vue-plein") { withAnimation(.snappy) { pleinEcran = true } }
-                vue("line.3.horizontal", L("Liste"), choisie: true, id: "vue-liste") {}
-            }
-            .padding(3).background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Color(hex: 0xE6E6E1)))
+            ChoixVue(pleinEcran: $pleinEcran)
         }
     }
 
     func modifier(_ a: Accueil) { if let l = a.saved { editLog = l } else { showEditor = true } }
-
-    private func vue(_ icone: String, _ nom: String, choisie: Bool, id: String, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: icone).font(.system(size: 15, weight: .bold)).foregroundStyle(choisie ? T.accent : T.sub)
-                .frame(width: 38, height: 30)
-                .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(choisie ? T.card : .clear))
-                .contentShape(Rectangle().inset(by: -6))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(nom)
-        .accessibilityAddTraits(choisie ? .isSelected : [])
-        .accessibilityIdentifier(id)
-    }
 
     func listeEtapes(_ a: Accueil, _ conseils: [Advice]) -> some View {
         VStack(spacing: 0) {
@@ -203,5 +186,31 @@ struct EtapeSheet: View {
             // Étape retirée : la page n'a plus rien à montrer
             .onChange(of: blocks.count) { dismiss() }
         }
+    }
+}
+
+/// Plein écran ou liste : le même bouton double dans les deux vues, la vue affichée en blanc
+struct ChoixVue: View {
+    @Binding var pleinEcran: Bool
+
+    var body: some View {
+        HStack(spacing: 2) {
+            vue("square", L("Plein écran"), choisie: pleinEcran, id: "vue-plein") { withAnimation(.snappy) { pleinEcran = true } }
+            vue("line.3.horizontal", L("Liste"), choisie: !pleinEcran, id: "vue-liste") { withAnimation(.snappy) { pleinEcran = false } }
+        }
+        .padding(3).background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Color(hex: 0xE6E6E1)))
+    }
+
+    private func vue(_ icone: String, _ nom: String, choisie: Bool, id: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icone).font(.system(size: 15, weight: .bold)).foregroundStyle(choisie ? T.accent : T.sub)
+                .frame(width: 38, height: 30)
+                .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(choisie ? T.card : .clear))
+                .contentShape(Rectangle().inset(by: -6))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(nom)
+        .accessibilityAddTraits(choisie ? .isSelected : [])
+        .accessibilityIdentifier(id)
     }
 }

@@ -133,6 +133,7 @@ Marqueurs : ✚ nouveau, ✎ modifié. « Flamme » remplace « série » dans t
 - Semaine A/B : toucher « Semaine B ⇆ » dans l'en-tête, avant de commencer.
 - Changement de poste : tout l'écran est un liquide framboise qui baisse avec le temps et balance d'un bord à l'autre comme dans un verre (1,5 s par aller-retour, dessus du liquide en plus clair) ; grand chiffre, blanc dans le liquide et encre au-dessus ; carte blanche fixe avec l'exercice qui suit et sa charge ; un toucher le coupe.
 - Charge conseillée en plein écran : « ↑ Passer à 22,5 kg ? » en rose sous le poids ; la toucher ouvre la raison et deux choix, rien ne change sans réponse.
+- Plein écran ou liste : le même bouton double (carré / trois traits), vue affichée en blanc ; à droite de « Les 6 étapes » en liste, en haut à droite en plein écran (planche 37 B, 26/12). Jamais de trois traits seuls : on croit à un menu.
 - Fin de séance : dernier écran du plein écran, ce qui reste (toucher y va), « Terminer et enregistrer » en encre, ou « Bravo » et « Enregistrer » en framboise ; « Abandonner la séance » en gris dessous.
 - Boutons du bas et traits de gauche centrés sur l'écran entier, comme la barre d'onglets.
 - Jour de repos : seulement si des jours sont choisis dans Rappels et si la flamme ne risque rien.

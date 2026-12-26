@@ -93,7 +93,8 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 - [ ] **Snyk et Sonar en place depuis le 25/12.** Snyk : rouge seulement pour une faille grave ; ses remarques sur l'app (fichiers « non protégés ») sont fausses, la protection iOS est choisie exprès pour que le coach écrive écran verrouillé. Sonar : couverture des tests pas envoyée ; fausse alerte à écarter dans Sonar (web/app.js, photo de profil, déjà nettoyée par `esc`). CodeQL : avant chaque version et le lundi soir.
 - [ ] **Notes publiées de la 2.15** : la phrase sur CodeQL est à corriger à la main sur GitHub (interdit depuis la session).
 - [x] **Étape commencée puis quittée** : lancer une autre étape garde les séries finies, mais l'étape reste « À faire » et repart à la série 1. À corriger en 2.16 : demander, garder « En partie », reprendre à la bonne série.
-- [ ] **À vérifier sur l'iPhone après la 2.16** : glisser d'une étape à l'autre pendant un repos (le chrono continue), le liquide du changement de poste, la flamme animée, la notification de la flamme avec « Prendre un glaçon », le guide puis « Revoir le guide ».
+- [ ] **Début de la 2.17 (décidé le 26/12)** : mettre à jour les outils d'analyse (demandes Dependabot 25 et 26 ; 10 alertes wcmatch et mcp dans semgrep.txt et mobsfscan.txt, outils seulement, rien dans l'app).
+- [ ] **À vérifier sur l'iPhone après la 2.16** : glisser d'une étape à l'autre pendant un repos (le chrono continue), la fluidité des mouvements d'exercice (60 images par seconde), le bouton plein écran ou liste, le liquide du changement de poste, la flamme animée, la notification de la flamme avec « Prendre un glaçon », le guide puis « Revoir le guide ».
 - Limite : rien qui pousse à sauter un repos ou à cocher une série non faite.
 
 ## À rappeler à Yen à chaque livraison, tant que ce n'est pas réglé (décidé le 20/12)

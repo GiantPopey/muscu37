@@ -74,7 +74,7 @@ struct TodayView: View {
     private func plein(_ a: Accueil) -> some View {
         VStack(spacing: 0) {
             if let x = store.data.abandon, x.valable() { abandonnee(x).padding(.horizontal, 16).padding(.top, 6) }
-            PleinEcran(a: a, dayId: $dayId, etape: $pageEtape, versListe: { withAnimation(.snappy) { pleinEcran = false } },
+            PleinEcran(a: a, dayId: $dayId, etape: $pageEtape, pleinEcran: $pleinEcran,
                        muscles: { showMuscles = true }, modifier: { modifier(a) }, conseils: conseils(a), revoir: { conseil = $0 },
                        terminer: { demanderFin(a.day.id, a.week) }, abandonner: { confirmAbandon = true }) { i in
                 if let i { launchCoach(store: store, ui: ui, day: a.day, week: a.week, block: i) } else { action(a) }
