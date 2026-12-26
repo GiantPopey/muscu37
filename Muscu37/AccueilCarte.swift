@@ -103,8 +103,8 @@ extension TodayView {
     func action(_ a: Accueil) {
         if a.aEnregistrer { finish(day: a.day, week: a.week); return }
         if a.ouverte, let o = store.openSession() { resume(o); return }
-        // Séance déjà enregistrée : on en refait une, gardée à côté de la première
-        launchCoach(store: store, ui: ui, day: a.day, week: a.saved == nil ? a.week : store.week, block: a.prochaine ?? 0)
+        // Séance déjà enregistrée : on en refait une, de la même semaine, gardée à côté de la première
+        launchCoach(store: store, ui: ui, day: a.day, week: a.week, block: a.prochaine ?? 0)
     }
 
     // MARK: Lignes affichées seulement quand elles servent

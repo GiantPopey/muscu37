@@ -1135,3 +1135,6 @@
 "Garder %@ kg" = "Keep %@ kg";
 "Passer à %@ kg ?" = "Go to %@ kg?";
 "%lld min · 1 étape sur %lld" = "%lld min · 1 of %lld steps";
+"Il manque 2 séances : une ce soir, une demain." = "You need 2 workouts: one tonight, one tomorrow.";
+"Il manque 2 séances et une seule compte par jour. Un glaçon peut encore la garder." = "You need 2 workouts and only one counts per day. An ice cube can still keep it.";
+"Une séance aujourd'hui, une autre cette semaine, et elle se rallume." = "One workout today, another this week, and it lights up again.";

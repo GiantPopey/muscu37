@@ -53,6 +53,8 @@ struct TodayView: View {
             checkCatchUp()
         }
         .onChange(of: phase) { _, p in if p == .active { checkCatchUp() } }
+        // Séance lancée depuis une notification
+        .onChange(of: ui.jour) { _, j in if let j { dayId = j; ui.jour = nil } }
         // Séance enregistrée (coach, mini-barre…) : l'écran reste sur elle
         .onChange(of: store.data.logs.count) { proposee = store.jourAffiche(); dayId = proposee }
     }
@@ -113,7 +115,7 @@ struct TodayView: View {
 
     /// Un conseil disparaît une fois la charge du jour choisie
     private func conseils(_ a: Accueil) -> [Advice] {
-        a.saved == nil && !a.draft.advised ? store.advices(day: a.day, week: a.week).filter { a.draft.kg[$0.key] == nil } : []
+        a.saved == nil && !a.draft.advised ? store.conseils(day: a.day, week: a.week).filter { a.draft.kg[$0.key] == nil } : []
     }
 
     /// Contenu de la page, de haut en bas

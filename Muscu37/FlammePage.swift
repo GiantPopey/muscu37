@@ -171,7 +171,7 @@ struct GlaconCarte: View {
         .disabled(!possible)
         .accessibilityIdentifier("serie-acheter-glacon")
         // Ouverte par « Prendre un glaçon » dans la notification : la question d'achat vient tout de suite, rien n'est dépensé sans réponse
-        .onAppear { if ui.acheterGlacon { ui.acheterGlacon = false; if possible { achat = true } } }
+        .onChange(of: ui.acheterGlacon, initial: true) { _, oui in if oui { ui.acheterGlacon = false; if possible { achat = true } } }
         .confirmationDialog("Acheter un glaçon pour \(Series.prixGlacon) XP ?", isPresented: $achat, titleVisibility: .visible) {
             Button("Acheter") { store.acheterGlacon(); Haptics.success(); Relances.reschedule(store) }
             Button("Annuler", role: .cancel) {}

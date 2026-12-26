@@ -106,8 +106,8 @@ extension TodayView {
         }
         let d = P.day(o.day)
         let blocks = d.blocks(o.week)
-        let i = blocks.indices.first { !store.stepDone(blocks[$0], fmt: P.fmt(blocks[$0], upper: d.upper, week: o.week), o.draft) } ?? 0
-        e.start(day: o.day, week: o.week, block: i, at: store.placeSuivante(day: d, week: o.week, block: i), warm: false)
+        let i = blocks.indices.first { !store.stepDone(blocks[$0], fmt: P.fmt(blocks[$0], upper: d.upper, week: o.week), o.draft) } ?? o.draft.gardees.min() ?? 0
+        e.start(day: o.day, week: o.week, block: i, at: store.reprise(day: d, week: o.week, block: i), warm: false)
     }
 
     func questionFin(_ carte: some View) -> some View {

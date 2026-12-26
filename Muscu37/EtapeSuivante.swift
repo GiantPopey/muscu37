@@ -1,10 +1,10 @@
 import SwiftUI
 
 extension Store {
-    /// Étapes pas encore faites : d'abord celles qui suivent l'étape `i`, puis celles laissées avant elle
+    /// Étapes pas encore faites, ou laissées en partie : d'abord celles qui suivent l'étape `i`, puis celles laissées avant elle
     func etapesRestantes(_ day: Day, _ week: String, apres i: Int) -> [Int] {
         let d = draft(day.id, week), b = day.blocks(week)
-        let r = b.indices.filter { $0 != i && !stepDone(b[$0], fmt: P.fmt(b[$0], upper: day.upper, week: week), d) }
+        let r = b.indices.filter { $0 != i && (d.gardees.contains($0) || !stepDone(b[$0], fmt: P.fmt(b[$0], upper: day.upper, week: week), d)) }
         return r.filter { $0 > i } + r.filter { $0 < i }
     }
 

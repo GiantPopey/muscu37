@@ -468,13 +468,15 @@ jobs:
           cd src
           ../sg/bin/semgrep scan --metrics=off \
             --config p/owasp-top-ten --config p/swift --config p/secrets --config p/github-actions \
-            --sarif-output=../semgrep.sarif --text-output=../semgrep.txt > ../semgrep-log.txt 2>&1 || true
+            --sarif-output=../semgrep.sarif --text-output=../semgrep.txt > ../semgrep-log.txt 2>&1 || echo "$?" > ../semgrep.code
           cd ..
           [ -s semgrep.txt ] || cp semgrep-log.txt semgrep.txt
-          [ -s semgrep.sarif ] || echo '{"runs":[{"results":[]}]}' > semgrep.sarif
-          for t in 1 2 3; do gh release upload securite semgrep.sarif semgrep.txt semgrep-log.txt --repo "$REPO" --clobber && break; [ $t = 3 ] && echo "::warning::Envoi du rapport impossible (GitHub) — le build continue"; sleep 15; done
+          # Pas de rapport de secours : une analyse qui n'a pas tourné ne doit jamais passer pour « 0 résultat »
+          for t in 1 2 3; do gh release upload securite $(ls semgrep.sarif 2>/dev/null) semgrep.txt semgrep-log.txt --repo "$REPO" --clobber && break; [ $t = 3 ] && echo "::warning::Envoi du rapport impossible (GitHub) — le build continue"; sleep 15; done
       - name: Contrôle
-        run: python3 -c "import json,sys;r=json.load(open('semgrep.sarif'))['runs'][0]['results'];print(len(r),'résultat(s)');sys.exit(1 if any(x.get('level')=='error' for x in r) else 0)"
+        run: |
+          if [ -s semgrep.code ] || ! [ -s semgrep.sarif ]; then echo "::error::Semgrep n'a pas tourné jusqu'au bout"; tail -20 semgrep-log.txt; exit 1; fi
+          python3 -c "import json,sys;r=json.load(open('semgrep.sarif'))['runs'][0]['results'];print(len(r),'résultat(s)');sys.exit(1 if any(x.get('level')=='error' for x in r) else 0)"
 
   gitleaks:
     permissions:

@@ -216,16 +216,18 @@ struct ExerciseAnimation: View {
     /// Séries automatiques : une répétition dessinée par répétition comptée, à partir de `origin`
     var period: Double? = nil
     var origin: Date? = nil
+    /// Sans origine donnée : la première répétition part de l'affichage, jamais du milieu
+    @State private var affichage = Date()
     /// Dessin immobile : photographié par les tests
     static var figee = false
     static func available(_ ex: String) -> Bool { ["squat", "biceps", "devInc"].contains(ex) || AnimSpec.all[ex] != nil }
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30, paused: paused || Self.figee)) { tl in
+        TimelineView(.animation(minimumInterval: 1 / 60, paused: paused || Self.figee)) { tl in
             Canvas { ctx, size in
                 let t: Double = {
                     if Self.figee { return 0 }
-                    guard let period, let origin, period > 0 else { return tl.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: Pose.cycle) }
+                    guard let period, let origin, period > 0 else { return max(0, tl.date.timeIntervalSince(affichage)).truncatingRemainder(dividingBy: Pose.cycle) }
                     return max(0, tl.date.timeIntervalSince(origin)).truncatingRemainder(dividingBy: period) * Pose.cycle / period
                 }()
                 // Cadre 240 × 220, plus une marge en haut pour les bras et les têtes levés

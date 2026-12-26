@@ -28,6 +28,8 @@ final class UIState {
     var showSerie = false
     /// La feuille s'ouvre sur la question d'achat (bouton de la notification)
     var acheterGlacon = false
+    /// Séance à montrer sur Aujourd'hui (lancée depuis une notification)
+    var jour: String?
     /// Écran de série à montrer, et celui qui attend la fin d'une autre récompense
     var serieFete: SerieFete?
     var serieFeteEnAttente: SerieFete?
@@ -110,11 +112,20 @@ struct RootView: View {
         .onChange(of: store.ouverture, initial: true) { _, o in
             guard let o else { return }
             store.ouverture = nil
-            engine.minimized = true
             ui.tab = 0
-            if o == .glacon { ui.acheterGlacon = true; ui.showSerie = true; return }
-            let day = P.day(store.jourAffiche())
-            if store.openSession() == nil { launchCoach(store: store, ui: ui, day: day, week: store.week, block: 0) }
+            if o == .glacon {
+                // Le coach plein écran se referme d'abord : iOS n'ouvre pas une feuille pendant ce temps
+                let attente = engine.active && !engine.minimized ? 0.7 : 0
+                engine.minimized = true
+                ui.acheterGlacon = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + attente) { ui.showSerie = true }
+                return
+            }
+            // La séance suivante, jamais celle d'hier encore affichée
+            guard store.openSession() == nil else { return }
+            let day = P.day(store.nextDayId())
+            ui.jour = day.id
+            launchCoach(store: store, ui: ui, day: day, week: store.week, block: 0)
         }
         .animation(.spring(duration: 0.35), value: ui.banner)
         .animation(.snappy, value: engine.minimized)

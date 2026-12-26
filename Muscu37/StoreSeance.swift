@@ -315,6 +315,15 @@ extension Store {
         Int((marks.filter { $0.b == block && !$0.warm }.reduce(0.0) { $0 + max(0, ($1.e ?? now).timeIntervalSince($1.s)) } / 60).rounded())
     }
 
+    /// Vélo arrêté avec la séance : ses minutes sont gardées (il n'a pas de séries)
+    static func veloEnPartie(_ marks: [TimeMark], block: Int) -> ExRes? {
+        let m = minutesVelo(marks, block: block)
+        guard m > 0 else { return nil }
+        var r = ExRes(state: "part")
+        r.mins = m
+        return r
+    }
+
     /// Durées par étape à partir des chronos
     static func timing(_ marks: [TimeMark], coupures: [Coupure] = []) -> [BlockTiming] {
         let real = marks.filter { !$0.warm && $0.e != nil }
@@ -355,7 +364,7 @@ extension Store {
             for x in b.ex {
                 let k = x + "|" + f
                 let real = actual(x, d)
-                guard let r = d.res[k] ?? Store.partial(d.times, block: i, ex: real, b: b) else { continue }
+                guard let r = d.res[k] ?? (b.kind == .cardio ? Store.veloEnPartie(d.times, block: i) : Store.partial(d.times, block: i, ex: real, b: b)) else { continue }
                 let kg = d.kg[k] ?? startKg(real, f) ?? 0
                 entries.append(Entry(ex: real, fmt: f, kg: kg, ok: r.state == "ok", step: i, res: r.state,
                                      last: r.last, why: r.why, feel: r.feel, fast: fast && r.state != "skip" ? true : nil,

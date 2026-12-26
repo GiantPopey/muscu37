@@ -97,7 +97,8 @@ private struct BulleGuide: View {
                 .onTapGesture {}
                 .accessibilityHidden(true)
                 carte.padding(.horizontal, 16)
-                    .padding(dessous ? .top : .bottom, max(12, dessous ? r.maxY + 16 : g.size.height - r.minY + 16))
+                    .padding(dessous ? .top : .bottom, // Petit iPhone : la bulle reste entière, quitte à couvrir un peu la zone montrée
+                    max(12, min(dessous ? r.maxY + 16 : g.size.height - r.minY + 16, g.size.height - 250)))
             }
         }
         .transition(.opacity)

@@ -39,7 +39,9 @@ struct CoachStart: Equatable {
                 return
             }
             e.quit()
-            store.garderEtape(day: day.id, week: week, block: depuis)
+            // Déjà notée à la main (résultat, ressenti) : on n'y touche pas
+            let b = day.blocks(week)[depuis]
+            if !store.stepDone(b, fmt: P.fmt(b, upper: day.upper, week: week), store.draft(day.id, week)) { store.garderEtape(day: day.id, week: week, block: depuis) }
         }
     }
     if open == nil { Sante.shared.startLive() }

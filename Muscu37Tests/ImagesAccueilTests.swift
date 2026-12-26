@@ -96,6 +96,19 @@ extension ImagesTests {
         XCTAssertFalse(e.active, "rien ne démarre")
     }
 
+    /// « Refaire » la dernière séance du programme : la même semaine, même si le cycle a déjà changé
+    func testRefaireGardeLaSemaine() throws {
+        let d = P.days.last!, b = d.blocks("A")[0]
+        s.data.cycleWeek = "B"
+        s.data.logs = [LogItem(id: "f", date: Store.today(), day: d.id, week: "A", entries: b.ex.map { Entry(ex: $0, fmt: P.fmt(b, upper: d.upper, week: "A"), kg: 20, ok: true, step: 0, res: "ok") },
+                               start: Date().addingTimeInterval(-3000), end: Date())]
+        let x = try fige(TodayView())
+        x.toucher("demarrer")
+        x.jusqua("le coach démarre") { self.e.active }
+        XCTAssertEqual(e.dayId, d.id)
+        XCTAssertEqual(e.week, "A")
+    }
+
     func testPleinEcran() throws {
         let x = try fige(TodayView())
         x.toucher("vue-plein")

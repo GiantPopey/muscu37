@@ -242,6 +242,11 @@ final class SerieTests: XCTestCase {
         XCTAssertTrue(t().boutons)
         XCTAssertFalse(t(achat: false).boutons)
         XCTAssertEqual(Set(["gentil", "taquin", "coach"].map { t("jour", $0).corps }).count, 3)
+        s.manque = 2
+        XCTAssertTrue(t("veille").corps.contains("2"), "une seule séance ne suffirait pas")
+        XCTAssertTrue(t().corps.contains("2"))
+        XCTAssertFalse(t(achat: false).boutons)
+        s.manque = 1
         s.etat = .faible; s.glacons = 1
         XCTAssertEqual(t().titre, L("Ta flamme est protégée"))
         s.etat = .glace

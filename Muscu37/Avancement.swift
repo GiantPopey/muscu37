@@ -76,7 +76,8 @@ extension Store {
                 : saved != nil ? .nonFaite : .aFaire
             return EtapeVue(id: i, block: b, fmt: f, etat: etat, faites: a.faites, total: a.total, reprenable: reprenable)
         }
-        let prochaine = coach ?? etapes.first { !stepDone($0.block, fmt: $0.fmt, d) }?.id
+        // Une fois le reste fait, une étape laissée « En partie » est la prochaine : jamais « Bravo » alors qu'elle attend
+        let prochaine = coach ?? etapes.first { !stepDone($0.block, fmt: $0.fmt, d) }?.id ?? etapes.first(where: \.reprenable)?.id
         return Accueil(day: day, week: week, saved: saved, ouverte: ouverte, coach: coach, draft: d, etapes: etapes, prochaine: saved == nil ? prochaine : nil)
     }
 

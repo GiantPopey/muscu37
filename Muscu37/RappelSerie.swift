@@ -35,6 +35,12 @@ enum RappelSerie {
                     : tone == "coach" ? L("Glaçon prêt : flamme protégée 5 jours. Reviens avant.") : L("Tu as un glaçon. Ta flamme respire… mais elle te juge un peu."), false)
         }
         let titre = soir ? L("Ta flamme s'éteint ce soir") : L("Ta flamme s'éteint demain soir")
+        // Il manque 2 séances, et une seule compte par jour : promettre qu'une seule suffit serait faux
+        if s.manque >= 2, s.etat != .glace, s.etat != .faible {
+            if !soir { return (titre, L("Il manque 2 séances : une ce soir, une demain."), achat) }
+            return achat ? (titre, L("Il manque 2 séances et une seule compte par jour. Un glaçon peut encore la garder."), true)
+                         : (titre, L("Une séance aujourd'hui, une autre cette semaine, et elle se rallume."), false)
+        }
         if achat, s.etat != .glace {
             return (titre, tone == "gentil" ? String(localized: "Une petite séance, ou un glaçon pour protéger tes \(s.jours) jours ?")
                     : tone == "coach" ? String(localized: "Flamme en danger. Séance maintenant, ou glaçon : \(Series.prixGlacon) XP.")
