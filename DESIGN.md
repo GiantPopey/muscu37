@@ -131,7 +131,7 @@ Marqueurs : ✚ nouveau, ✎ modifié. « Flamme » remplace « série » dans t
 - Plein écran : fond clair, une étape par écran ; un seul dessin bouge à la fois (deux répétitions chacun, l'autre à 30 %), dessin retourné et pastille bleue pour la droite ; Profil, Muscles (bras contracté) et Modifier à droite ; traits verticaux à gauche. Pas de texte sur l'ordre ni sur les 30 s.
 - Étape quittée pour une autre : une question, seulement si une série est faite ; rien n'est perdu dans les deux cas. Glisser d'une étape à l'autre n'arrête jamais le coach.
 - Semaine A/B : toucher « Semaine B ⇆ » dans l'en-tête, avant de commencer.
-- Changement de poste : tout l'écran est un liquide framboise qui baisse avec le temps (deux vagues) ; grand chiffre, blanc dans le liquide et encre au-dessus ; carte blanche fixe avec l'exercice qui suit et sa charge ; un toucher le coupe.
+- Changement de poste : tout l'écran est un liquide framboise qui baisse avec le temps et balance d'un bord à l'autre comme dans un verre (1,5 s par aller-retour, dessus du liquide en plus clair) ; grand chiffre, blanc dans le liquide et encre au-dessus ; carte blanche fixe avec l'exercice qui suit et sa charge ; un toucher le coupe.
 - Charge conseillée en plein écran : « ↑ Passer à 22,5 kg ? » en rose sous le poids ; la toucher ouvre la raison et deux choix, rien ne change sans réponse.
 - Fin de séance : dernier écran du plein écran, ce qui reste (toucher y va), « Terminer et enregistrer » en encre, ou « Bravo » et « Enregistrer » en framboise ; « Abandonner la séance » en gris dessous.
 - Boutons du bas et traits de gauche centrés sur l'écran entier, comme la barre d'onglets.

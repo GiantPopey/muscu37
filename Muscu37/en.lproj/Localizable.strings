@@ -1134,3 +1134,4 @@
 "Passer à %@ kg" = "Go to %@ kg";
 "Garder %@ kg" = "Keep %@ kg";
 "Passer à %@ kg ?" = "Go to %@ kg?";
+"%lld min · 1 étape sur %lld" = "%lld min · 1 of %lld steps";

@@ -16,7 +16,8 @@ struct FinPlein: View {
                 Text(a.aEnregistrer ? L("Bravo") : L("Fin de séance")).font(T.display(42)).foregroundStyle(T.ink).lineLimit(1).minimumScaleFactor(0.7)
                 TimelineView(.everyMinute) { tl in
                     let coupe = a.draft.coupures.reduce(0) { $0 + $1.duree }, debut = a.draft.startedAt ?? tl.date
-                    Text("\(max(0, Int((tl.date.timeIntervalSince(debut) - coupe) / 60))) min · \(a.finies) étapes sur \(a.etapes.count)")
+                    let min = max(0, Int((tl.date.timeIntervalSince(debut) - coupe) / 60))
+                    (a.finies == 1 ? Text("\(min) min · 1 étape sur \(a.etapes.count)") : Text("\(min) min · \(a.finies) étapes sur \(a.etapes.count)"))
                         .font(.subheadline).foregroundStyle(T.sub)
                 }
                 VStack(spacing: 0) {
@@ -24,9 +25,12 @@ struct FinPlein: View {
                         Button { aller(e.id) } label: {
                             HStack(spacing: 12) {
                                 NumeroEtape(e: e, prochaine: false)
-                                Text(e.block.ex.map { P.name(store.actual($0, a.draft)) }.joined(separator: " · "))
-                                    .font(.subheadline.weight(.semibold)).foregroundStyle(e.finie ? T.sub : T.ink).lineLimit(2).minimumScaleFactor(0.8)
-                                    .multilineTextAlignment(.leading)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    ForEach(e.block.ex, id: \.self) { x in
+                                        Text(P.name(store.actual(x, a.draft), fmt: e.fmt)).lineLimit(1).minimumScaleFactor(0.75)
+                                    }
+                                }
+                                .font(.subheadline.weight(.semibold)).foregroundStyle(e.finie ? T.sub : T.ink)
                                 Spacer(minLength: 0)
                                 BadgeSimple(e: e)
                             }
