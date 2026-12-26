@@ -17,9 +17,9 @@ extension Store {
     }
 
     /// Vélo laissé ouvert : il s'arrête à la fin prévue du minuteur, ou au début de la pause, jamais au moment du retour
-    func fermerVelo(_ d: Draft, day: Day, week: String, now: Date = Date()) -> Draft {
+    func fermerVelo(_ d: Draft, day: Day, week: String, date: String? = nil, now: Date = Date()) -> Draft {
         var d = d
-        let blocks = day.blocks(week)
+        let blocks = day.blocks(week, on: date ?? draftDate(day.id, week))
         guard let i = d.times.lastIndex(where: { $0.e == nil && !$0.warm }), d.times[i].b < blocks.count, blocks[d.times[i].b].kind == .cardio else { return d }
         let m = d.times[i], b = blocks[m.b], st = P.steps(b, fmt: P.fmt(b, upper: day.upper, week: week))
         let prevu = m.i.flatMap { st.indices.contains($0) ? Double(st[$0].secs) : nil } ?? P.minutes(b) * 60

@@ -100,7 +100,8 @@ final class Store {
             load()
         }
         applyProgram()
-        closeStaleDrafts()
+        // Les séances oubliées sont fermées ensuite, par Muscu37App : ce code peut appeler `Store.shared`,
+        // qui n'existe pas encore ici (l'app plantait à l'ouverture)
     }
 
     func load() {
