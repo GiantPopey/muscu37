@@ -21,7 +21,7 @@ final class SeanceTests: XCTestCase {
     private func marque(_ b: Int, _ x: String, _ l: String, _ fin: Date?, _ i: Int? = nil) -> TimeMark {
         TimeMark(b: b, x: x, l: l, w: true, warm: false, s: (fin ?? Date()).addingTimeInterval(-30), e: fin, i: i)
     }
-    /// Première étape 3/7 de Haut A
+    /// Première étape 3/7 de Haut 1
     private func etape37() -> (i: Int, b: Block) {
         let b = P.day("lun").blocks("A")
         let i = b.firstIndex { $0.kind == .k37 }!

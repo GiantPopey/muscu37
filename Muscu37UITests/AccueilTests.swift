@@ -14,6 +14,39 @@ final class AccueilTests: RobotTestCase {
         XCTAssertTrue(premiere.waitForExistence(timeout: 5))
         sleep(1)
         shot("accueil-02-plein")
+        // Glisser à gauche puis à droite : un autre jour, rien ne démarre ; après Haut 1, il n'y a rien avant
+        let titre = { (t: String) in self.app.buttons.matching(NSPredicate(format: "label == %@ AND selected == true", t)).firstMatch }
+        app.swipeRight()
+        XCTAssertTrue(titre("Haut 1").waitForExistence(timeout: 3), "Le glissement s'arrête au premier jour")
+        // Glissement commencé sur « + » : le jour change, pas la charge
+        let plus = app.buttons["charge-plus-devInc"], charge = app.buttons["charge-devInc"], avant = charge.value as? String
+        let p = plus.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        p.press(forDuration: 0.05, thenDragTo: p.withOffset(CGVector(dx: -150, dy: 0)))
+        XCTAssertTrue(titre("Bas 1").waitForExistence(timeout: 5))
+        sleep(1)
+        app.swipeRight()
+        XCTAssertTrue(titre("Haut 1").waitForExistence(timeout: 5))
+        sleep(1)
+        XCTAssertEqual(charge.value as? String, avant, "La charge n'a pas bougé")
+        app.swipeLeft()
+        XCTAssertTrue(titre("Bas 1").waitForExistence(timeout: 5), "Glisser à gauche montre Bas 1")
+        sleep(1)
+        shot("accueil-02b-bas-a")
+        XCTAssertFalse(app.buttons["fait"].exists)
+        app.swipeRight()
+        XCTAssertTrue(titre("Haut 1").waitForExistence(timeout: 5))
+        sleep(1)
+        // La semaine, avec sa question : aller, puis retour
+        for n in 0..<2 {
+            let avant = app.buttons["semaine-plein"].label, apres = avant.hasSuffix("A") ? "B" : "A"
+            app.buttons["semaine-plein"].tap()
+            let oui = app.alerts.buttons["Passer en semaine \(apres)"]
+            XCTAssertTrue(oui.waitForExistence(timeout: 5))
+            if n == 0 { shot("accueil-02c-semaine") }
+            oui.tap()
+            sleep(1)
+            XCTAssertEqual(app.buttons["semaine-plein"].label, "Semaine \(apres)")
+        }
         app.swipeUp()
         XCTAssertTrue(deuxieme.waitForExistence(timeout: 5))
         sleep(1)
@@ -53,6 +86,7 @@ final class AccueilTests: RobotTestCase {
         // La vue choisie est gardée
         app.buttons["vue-plein"].tap()
         app.terminate()
+        app.launchArguments.append("-garde-vue")
         app.launch()
         XCTAssertTrue(app.buttons["vue-liste"].waitForExistence(timeout: 10))
         app.buttons["vue-liste"].tap()

@@ -272,7 +272,7 @@ final class ImagesTests: XCTestCase {
         XCTAssertEqual(e.dayId, "jeu")
         XCTAssertEqual(s.data.abandon?.day, "lun")
         e.quit()
-        x.jusqua("Haut A est restaurable") { x.element("restaurer-seance") != nil }
+        x.jusqua("Haut 1 est restaurable") { x.element("restaurer-seance") != nil }
     }
 
     // MARK: Réglage des séries automatiques, échauffement

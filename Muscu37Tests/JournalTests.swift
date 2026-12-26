@@ -181,7 +181,7 @@ final class BannerTests: XCTestCase {
 /// Volume par muscle (méthode fractionnelle) et couverture du programme de départ
 final class VolumeTests: XCTestCase {
     func testFractionalSets() {
-        let d = Day(id: "lun", name: "Lundi", short: "Lun", title: "Haut A", upper: false,
+        let d = Day(id: "lun", name: "Lundi", short: "Lun", title: "Haut 1", upper: false,
                     plan: [Block(kind: .classic, ex: ["legCurl"], sets: 3), Block(kind: .k37, ex: ["legExt"])])
         let v = Dictionary(uniqueKeysWithValues: Volume.weekly([d], week: "A").map { ($0.muscle, $0) })
         XCTAssertEqual(v["ischios"]?.sets, 3, "3 séries, ischios principal")

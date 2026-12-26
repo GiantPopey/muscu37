@@ -9,7 +9,7 @@ final class SeriesAutoTests: RobotTestCase {
         app.launch()
     }
 
-    /// Étape 2 de Haut A : superset 3/7
+    /// Étape 2 de Haut 1 : superset 3/7
     private func ouvrirEtape37() {
         lancerEtape(1)
     }

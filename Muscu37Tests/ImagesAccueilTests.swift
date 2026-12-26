@@ -6,7 +6,7 @@ import XCTest
 extension ImagesTests {
     private var masque: CGRect { CGRect(x: 14, y: 60, width: 290, height: 24) }
 
-    /// Haut A commencée il y a une heure (dans une heure pour l'horloge de la carte, qui reste à 0 min) : étape 1 faite, `n` séries de l'étape 2
+    /// Haut 1 commencée il y a une heure (dans une heure pour l'horloge de la carte, qui reste à 0 min) : étape 1 faite, `n` séries de l'étape 2
     private func commencee(series n: Int, coach: Bool) {
         let blocks = P.day("lun").blocks("A"), f = P.fmt(blocks[0], upper: true, week: "A")
         var d = Draft()
@@ -36,16 +36,18 @@ extension ImagesTests {
         x.toucher("muscles-du-jour")
         x.jusqua("muscles de la séance") { x.contient(L("Muscles de la séance")) }
         x.toucher(L("Fermer"))
-        // Le nom montre ses muscles, le reste de la ligne ouvre l'étape
+        // Le nom montre ses muscles, le reste de la ligne déplie l'étape, une seule à la fois
+        x.toucher("etape-0")
+        x.jusqua("l'étape se déplie") { x.element("coach-0") != nil }
+        x.attendre(0.8)
+        verifier(x, "accueil-etape", masques: [masque])
         x.toucher("etape-1")
-        x.jusqua("la page de l'étape s'ouvre") { x.element("coach-1") != nil }
-        x.attendre(0.6)
-        verifier(x, "accueil-etape")
-        x.toucher("fermer-etape")
-        x.jusqua("elle se ferme") { x.element("coach-1") == nil }
+        x.jusqua("l'autre se replie") { x.element("coach-1") != nil && x.element("coach-0") == nil }
+        x.toucher("etape-1")
+        x.jusqua("elle se replie") { x.element("coach-1") == nil }
         x.toucher("etape-0")
         x.toucher("coach-0")
-        x.jusqua("le coach démarre une fois la page fermée") { self.e.active }
+        x.jusqua("le coach démarre") { self.e.active }
         XCTAssertEqual(e.blockIndex, 0)
     }
 
@@ -92,7 +94,7 @@ extension ImagesTests {
         let x = try fige(TodayView())
         verifier(x, "accueil-finie", masques: [masque])
         x.toucher("seance-suivante")
-        x.jusqua("Bas A s'affiche") { x.contient(P.day("mar").titleL) }
+        x.jusqua("Bas 1 s'affiche") { x.contient(P.day("mar").titleL) }
         XCTAssertFalse(e.active, "rien ne démarre")
     }
 
@@ -123,7 +125,7 @@ extension ImagesTests {
     func testPleinEcranSelonLEtape() throws {
         func plein(_ i: Int, _ hauteur: CGFloat = 852) throws -> Ecran {
             let a = s.accueil("lun", week: "A", saved: nil, ouverte: s.openSession()?.day == "lun", coach: e.active ? e.blockIndex : nil)
-            return try fige(PleinEcran(a: a, dayId: .constant("lun"), etape: .constant(i), pleinEcran: .constant(true), muscles: {}, modifier: {}, conseils: s.advices(day: a.day, week: "A"), revoir: { _ in }, terminer: {}, abandonner: {}, action: { _ in }), hauteur: hauteur)
+            return try fige(PleinEcran(a: a, dayId: .constant("lun"), etape: .constant(i), pleinEcran: .constant(true), voisin: { j in self.s.accueil(j, week: "A", saved: nil, ouverte: false, coach: nil) }, changerSemaine: a.ouverte ? nil : {}, muscles: {}, modifier: {}, conseils: s.advices(day: a.day, week: "A"), revoir: { _ in }, terminer: {}, abandonner: {}, action: { _ in }), hauteur: hauteur)
         }
         verifier(try plein(1, 667), "plein-petit")
         verifier(try plein(4), "plein-cote")
@@ -143,6 +145,7 @@ extension ImagesTests {
         for b in P.day("lun").blocks("A") { for x in b.ex { d.res[x + "|" + P.fmt(b, upper: true, week: "A")] = ExRes(state: "ok") } }
         s.data.drafts[Store.today() + "lunA"] = d
         verifier(try plein(6), "plein-bravo")
+        verifier(try plein(1), "plein-faite")
         s.data.drafts = [:]
         let f = P.day("lun").blocks("A")[0]
         s.data.logs = [LogItem(id: "c", date: D.string(Date().addingTimeInterval(-2 * 86_400)), day: "sam", week: "B",
@@ -175,7 +178,8 @@ extension ImagesTests {
         s.maintenant = { [jeudi] in jeudi }
         s.data.logs = seances(jeudi, avant: [2, 4])
         let y = try fige(SerieSheet())
-        verifier(y, "guide-4")
+        // Bouton « OK » couvert : iOS dessine son verre tantôt clair, tantôt transparent sous le voile
+        verifier(y, "guide-4", masques: [CGRect(x: 316, y: 54, width: 66, height: 54)])
         y.toucher("guide-suivant")
         XCTAssertTrue(g.termine, "« Ne plus afficher » est coché sur la dernière")
         g.revoir()
@@ -184,19 +188,29 @@ extension ImagesTests {
         XCTAssertFalse(g.termine, "il revient à la prochaine ouverture")
     }
 
-    /// Superset : décompte sur tout l'écran entre les deux machines ; un toucher le coupe
+    /// Superset : entre les deux machines, l'anneau du repos (le liquide est réservé à l'étape suivante)
     func testChangeDePoste() throws {
         commencee(series: 0, coach: true)
         let i = try XCTUnwrap(e.steps.firstIndex { $0.label == L("Change de poste") })
         e.jump(to: i)
         e.minimized = false
-        XCTAssertTrue(e.changeDePoste)
         let x = try fige(CoachView())
         x.jusqua("le décompte") { x.contient(L("Change de poste")) }
-        verifier(x, "change-de-poste", masques: [CGRect(x: 110, y: 60, width: 150, height: 50)])   // chrono de la séance
         x.toucher("passer")
         XCTAssertEqual(e.at, i + 1)
         XCTAssertTrue(e.step?.work == true)
+    }
+
+    /// « Dernière : … » et la séance abandonnée, sur l'accueil
+    func testDerniereSeanceEtAbandon() throws {
+        s.data.logs = [LogItem(id: "h", date: D.string(Date().addingTimeInterval(-86_400)), day: "sam", week: "A",
+                               entries: [Entry(ex: "superSquat", fmt: "4×5", kg: 60, ok: true, step: 1, res: "ok")])]
+        commencee(series: 3, coach: false)
+        s.abandonSession(day: "lun", week: "A", coach: nil)
+        let x = try fige(TodayView())
+        XCTAssertNotNil(x.element("derniere-seance"))
+        XCTAssertNotNil(x.element("restaurer-seance"))
+        verifier(x, "accueil-abandon", masques: [masque, CGRect(x: 60, y: 130, width: 200, height: 70)])
     }
 
     /// Repos seulement si des jours sont choisis dans Rappels, et si la flamme ne risque rien

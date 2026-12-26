@@ -6,6 +6,22 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 
 ## À venir
 
+## [2.16.1] – 2026-12-26
+### Nouveautés
+- Entre deux étapes : l'écran se vide pendant 2 min, le temps de souffler et d'aller à la machine. L'étape suivante démarre à la fin, ou dès que tu touches l'écran ; « +30 s » donne du temps.
+- Liste : l'étape s'ouvre sous sa ligne, une seule à la fois, sans fenêtre.
+- Plein écran : glisser à gauche ou à droite change de jour, et un bouton change de semaine (A ou B).
+- « Refaire l'étape », en liste et en plein écran. L'ancien résultat reste tant que la nouvelle n'est pas terminée ; les XP ne comptent qu'une fois.
+- Séance abandonnée : la glisser vers la gauche la supprime pour de bon, après confirmation.
+- Changement de poste d'un superset : l'anneau du repos revient.
+- Les séances s'appellent « Haut 1, Bas 1, Haut 2, Bas 2 » : les lettres A et B sont réservées aux semaines.
+### Corrections
+- Coach : la dernière série se passe aussi en glissant ou en touchant le bord droit, sans être comptée.
+- Coach : les bords répondent dès le décompte de départ.
+- La ligne « Dernière : … » est de retour sur l'accueil.
+- Guide : plus de points de progression, chaque bulle s'affiche sur son écran.
+- Réglages : la version seule, sans numéro de compilation.
+
 ## [2.16.0] – 2026-12-26
 ### Nouveautés
 - Aujourd'hui, plus simple : une carte avec un seul bouton et les muscles de la séance, puis les étapes en liste. Toucher un nom montre ses muscles, toucher la ligne ouvre l'étape.

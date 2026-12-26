@@ -103,7 +103,7 @@ enum P {
     /// Force en premier mouvement de base, le reste en 3/7 (masse) ; semaine A : haut lourd (4×5), bas en volume (4×8) ;
     /// semaine B : l'inverse, et le hip thrust remplace le soulevé de terre roumain.
     /// Chaque appel crée des étapes neuves (identifiants distincts pour lundi et jeudi, mardi et samedi)
-    /// Cardio en fin de séance du haut : vélo 20 min, à allure tranquille (Haut A) ou en fractionné (Haut B)
+    /// Cardio en fin de séance du haut : vélo 20 min, à allure tranquille (Haut 1) ou en fractionné (Haut 2)
     static func upperPlan(fractionne: Bool = false) -> [Block] { [
         Block(kind: .heavy, ex: ["devInc", "tirageHoriz"]),
         Block(kind: .k37, ex: ["poulPecs", "curlBarre"]),
@@ -136,10 +136,10 @@ enum P {
         Block(kind: .classic, ex: ["relevesPointes", "vLateral"], sets: 3, reps: "15-20", rest: 45, sw: 15)
     ] }
     static let defaultDays: [Day] = [
-        Day(id: "lun", name: "Lundi", short: "Lun", title: "Haut A", upper: true, plan: upperPlan()),
-        Day(id: "mar", name: "Mardi", short: "Mar", title: "Bas A", upper: false, plan: lowerPlan()),
-        Day(id: "jeu", name: "Jeudi", short: "Jeu", title: "Haut B", upper: true, plan: upperPlan(fractionne: true)),
-        Day(id: "sam", name: "Samedi", short: "Sam", title: "Bas B", upper: false, plan: lowerPlan())
+        Day(id: "lun", name: "Lundi", short: "Lun", title: "Haut 1", upper: true, plan: upperPlan()),
+        Day(id: "mar", name: "Mardi", short: "Mar", title: "Bas 1", upper: false, plan: lowerPlan()),
+        Day(id: "jeu", name: "Jeudi", short: "Jeu", title: "Haut 2", upper: true, plan: upperPlan(fractionne: true)),
+        Day(id: "sam", name: "Samedi", short: "Sam", title: "Bas 2", upper: false, plan: lowerPlan())
     ]
 
     static var days: [Day] { program }

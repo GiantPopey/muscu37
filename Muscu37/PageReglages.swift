@@ -29,7 +29,7 @@ struct SettingsPage: View {
                 NavigationLink { AideView() } label: { LigneReglage(L("Aide"), L("Mémo de la méthode, bouton « ? »"), "questionmark") }
                     .accessibilityIdentifier("reglages-aide")
             } footer: {
-                Text("Muscu 3/7 · \(AppVersion.texte)").frame(maxWidth: .infinity).padding(.top, 8)
+                Text("Muscu 3/7 · \(AppVersion.version)").frame(maxWidth: .infinity).padding(.top, 8)
                     .accessibilityIdentifier("version-app")
             }
         }

@@ -21,7 +21,7 @@ final class ReglesTests: XCTestCase {
         Tempo.remplacer(tempo)
     }
 
-    /// Étape 2 de Haut A : écarté à la poulie et curl à la barre, en 3/7
+    /// Étape 2 de Haut 1 : écarté à la poulie et curl à la barre, en 3/7
     private var etape2: Block { P.day("lun").blocks("A")[1] }
 
     // MARK: Programme

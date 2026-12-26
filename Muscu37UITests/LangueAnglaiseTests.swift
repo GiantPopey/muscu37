@@ -42,7 +42,7 @@ final class LangueAnglaiseTests: RobotTestCase {
 
     private func fermerFeuille() {
         if app.buttons["Done"].exists { app.buttons["Done"].tap() }
-        else if app.buttons["Close"].exists { app.buttons.matching(NSPredicate(format: "label == 'Close' AND identifier != 'fermer-etape'")).firstMatch.tap() }
+        else if app.buttons["Close"].exists { app.buttons["Close"].firstMatch.tap() }
         else { app.swipeDown(velocity: .fast) }
     }
 
@@ -77,7 +77,7 @@ final class LangueAnglaiseTests: RobotTestCase {
             if app.buttons["option-part"].exists { app.buttons["option-part"].tap(); releve("resultat-partiel") }
             fermerFeuille()
         }
-        if app.buttons["fermer-etape"].exists { fermerEtape() }
+        if etapeDepliee != nil { fermerEtape() }
         app.swipeDown(velocity: .fast)
         app.buttons["vue-plein"].tap(); sleep(1); releve("plein-ecran")
         app.buttons["vue-liste"].tap()

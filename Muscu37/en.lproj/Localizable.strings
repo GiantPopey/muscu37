@@ -73,8 +73,8 @@
 "Barres" = "Bars";
 "Barres à débloquer" = "Bars to unlock";
 "Bas" = "Lower";
-"Bas A" = "Lower A";
-"Bas B" = "Lower B";
+"Bas 1" = "Lower 1";
+"Bas 2" = "Lower 2";
 "Bas du dos" = "Lower back";
 "Basé sur les études sur l'arrêt de l'entraînement : presque aucune perte les 3-4 premières semaines, puis environ 2 % par semaine." = "Based on detraining studies: almost no loss in the first 3-4 weeks, then about 2% per week.";
 "Beaucoup de répétitions avec très peu de repos : plus de travail utile en moins de temps." = "Lots of reps with very little rest: more useful work in less time.";
@@ -172,8 +172,8 @@
 "Grand droit de l'abdomen" = "Rectus abdominis";
 "Grand fessier" = "Gluteus maximus";
 "Haut" = "Upper";
-"Haut A" = "Upper A";
-"Haut B" = "Upper B";
+"Haut 1" = "Upper 1";
+"Haut 2" = "Upper 2";
 "Heure" = "Time";
 "Homme" = "Man";
 "Importe tes pesées (ex. Feelfit), affiche tes apports du jour (ex. CalAI) et enregistre chaque séance comme entraînement « Musculation » (le vélo à part, comme « Vélo »), visible dans Forme. Strava ne reprend pas ces séances : il faut une app passerelle. Rien ne quitte ton téléphone." = "Imports your weigh-ins (e.g. Feelfit), shows today's intake (e.g. CalAI) and saves each workout as a “Strength Training” workout (cycling separately, as “Cycling”), visible in Fitness. Strava doesn't pick these up: you need a bridge app. Nothing leaves your phone.";
@@ -194,7 +194,6 @@
 "La charge reste la même tant que ce n'est pas facile plusieurs fois de suite." = "The load stays the same until it feels easy several times in a row.";
 "La méthode 3/7" = "The 3/7 method";
 "La technique avant la charge." = "Form before load.";
-"Lancer le coach" = "Start the coach";
 "Le coach les chronomètre pour toi." = "The coach times them for you.";
 "Le rappel continue sans date d'arrêt." = "The reminder keeps going with no end date.";
 "Le rappel s'arrête après la date de fin." = "The reminder stops after the end date.";
@@ -341,7 +340,6 @@
 "Santé (Apple)" = "Health (Apple)";
 "Santé n'est pas disponible sur cet appareil." = "Health isn't available on this device.";
 "Sauvegarde" = "Backup";
-"Sem. %@" = "Wk %@";
 "Semaine" = "Week";
 "Semaine %@" = "Week %@";
 "Semaine A" = "Week A";
@@ -378,7 +376,6 @@
 "Terminer et enregistrer" = "Finish and save";
 "Terminer la séance" = "Finish the workout";
 "Terminé" = "Done";
-"Terminé · %lld non fait" = "Done · %lld not done";
 "Pour envoyer tes données vers l'app web ou un autre téléphone. Pour ne rien perdre, active plutôt la sauvegarde automatique." = "To send your data to the web app or another phone. To lose nothing, turn on automatic backup instead.";
 "Texte non reconnu." = "Text not recognised.";
 "Titane" = "Titanium";
@@ -792,7 +789,6 @@
 "À 19 h : séances faites, minutes de cardio, flamme et records de la semaine." = "At 7 pm: workouts done, cardio minutes, flame and records of the week.";
 
 "Aucun repas enregistré dans Santé ce jour-là." = "No meals recorded in Health that day.";
-"%@ (compilation %@)" = "%@ (build %@)";
 "fractionné" = "intervals";
 "allure tranquille" = "easy pace";
 "Fort %lld/%lld" = "Hard %lld/%lld";
@@ -1128,8 +1124,6 @@
 "Fin de séance" = "End of workout";
 "%lld min · %lld étapes sur %lld" = "%lld min · %lld of %lld steps";
 "Ouvre les charges à revoir" = "Opens the loads to review";
-"secondes" = "seconds";
-"Touche l'écran si tu es déjà prêt" = "Tap the screen if you're ready";
 "Ensuite" = "Next";
 "Passer à %@ kg" = "Go to %@ kg";
 "Garder %@ kg" = "Keep %@ kg";
@@ -1138,3 +1132,15 @@
 "Il manque 2 séances : une ce soir, une demain." = "You need 2 workouts: one tonight, one tomorrow.";
 "Il manque 2 séances et une seule compte par jour. Un glaçon peut encore la garder." = "You need 2 workouts and only one counts per day. An ice cube can still keep it.";
 "Une séance aujourd'hui, une autre cette semaine, et elle se rallume." = "One workout today, another this week, and it lights up again.";
+"Dernière : " = "Last: ";
+"Modifie la séance" = "Edits the workout";
+"Replie l'étape" = "Collapses the step";
+"Déplie l'étape" = "Expands the step";
+"Refaire l'étape %lld" = "Redo step %lld";
+"Noter" = "Log";
+"Tu la refaisais : son ancien résultat revient." = "You were redoing it: its previous result comes back.";
+"Change de semaine" = "Changes the week";
+"XP de cette étape déjà gagnés" = "XP already earned for this step";
+"Supprimer cette séance abandonnée ?" = "Delete this discarded workout?";
+"Ses séries sont perdues : tu ne pourras plus la restaurer." = "Its sets will be lost: you won't be able to restore it.";
+"Sem. %@" = "Wk %@";

@@ -7,7 +7,9 @@ extension TodayView {
         let n = store.etapesFaites(day: a.day, week: a.week, a.draft, on: String(a.cle.prefix(10)))
         let heure = a.date.formatted(date: .omitted, time: .shortened)
         let etapes = n == 0 ? L("étape en cours") : n == 1 ? L("1 étape faite") : String(localized: "\(n) étapes faites")
-        return HStack(spacing: 8) {
+        // Glisser vers la gauche : « Supprimer », pour de bon
+        return Glissable(ouvert: $ligneGlissee, tempo: nil, nom: L("Supprimer"), retirer: { ligneGlissee = false; confirmSupprimer = true }) {
+        HStack(spacing: 8) {
             Image(systemName: "clock.arrow.circlepath").font(.title3.bold()).foregroundStyle(T.accent)
                 .frame(width: 44, height: 44).background(Circle().fill(T.accentSoft))
             VStack(alignment: .leading, spacing: 2) {
@@ -19,7 +21,16 @@ extension TodayView {
                 .buttonStyle(CapsuleRouge())
                 .accessibilityIdentifier("restaurer-seance")
         }
-        .padding(12).card()
+        .padding(.vertical, 12)
+        }
+        .padding(.horizontal, 12).card()
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .alert("Supprimer cette séance abandonnée ?", isPresented: $confirmSupprimer) {
+            Button("Supprimer", role: .destructive) { withAnimation(.snappy) { store.data.abandon = nil }; store.save() }
+            Button("Annuler", role: .cancel) {}
+        } message: {
+            Text("Ses séries sont perdues : tu ne pourras plus la restaurer.")
+        }
         // Une seule séance à la fois
         .alert("Une séance est déjà en cours", isPresented: $confirmRestaurer) {
             Button("L'enregistrer et restaurer") {
@@ -116,7 +127,7 @@ extension TodayView {
                 Button("Terminer et enregistrer") { finish(day: P.day(a.day), week: a.week) }
                 Button("Continuer la séance", role: .cancel) {}
             } message: { a in
-                let n = store.etapesFaites(day: a.day, week: a.week, store.draft(a.day, a.week)), total = P.day(a.day).blocks(a.week).count
+                let n = store.etapesFaites(day: a.day, week: a.week, store.draft(a.day, a.week).rendue), total = P.day(a.day).blocks(a.week).count
                 let finies = n == 0 ? String(localized: "Aucune étape finie sur \(total).") : n == 1 ? String(localized: "1 étape finie sur \(total).") : String(localized: "\(n) étapes finies sur \(total).")
                 Text(finies + " " + L("Les séries déjà faites sont gardées, le reste sera noté « Non fait »."))
             }
@@ -124,7 +135,7 @@ extension TodayView {
 
     /// Il reste des étapes : on confirme avant d'enregistrer
     func demanderFin(_ day: String, _ week: String) {
-        let d = store.draft(day, week)
+        let d = store.draft(day, week).rendue
         if store.etapesFaites(day: day, week: week, d) < P.day(day).blocks(week).count, !d.res.isEmpty || d.doneSets > 0 { aFinir = (day, week) }
         else { finish(day: P.day(day), week: week) }
     }

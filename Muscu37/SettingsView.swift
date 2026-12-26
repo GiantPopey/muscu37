@@ -150,7 +150,7 @@ struct MotivationView: View {
                     ForEach(Relances.tones.indices, id: \.self) { i in Text(Relances.tones[i].1).tag(Relances.tones[i].0) }
                 }
                 .pickerStyle(.segmented)
-                if let m = Relances.message(tone: tone, name: store.data.profile.name, seance: L("Haut A"), seed: tone.count * 37) {
+                if let m = Relances.message(tone: tone, name: store.data.profile.name, seance: L("Haut 1"), seed: tone.count * 37) {
                     Text("« \(m) »").font(.footnote).italic().foregroundStyle(T.sub)
                 }
             } header: {
@@ -224,9 +224,7 @@ struct SessionSettingsView: View {
     }
 }
 
-/// Version affichée dans les réglages : numéro de version et numéro de compilation (lancement de la livraison)
+/// Version affichée dans les réglages
 enum AppVersion {
     static var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?" }
-    static var build: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?" }
-    static var texte: String { String(localized: "\(version) (compilation \(build))") }
 }

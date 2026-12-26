@@ -22,6 +22,8 @@ struct FinEtapeSheet: View {
     let target: FeelTarget
     let ui: UIState
     let ressenti: (Int) -> Void
+    /// « Fin » : terminer la séance depuis l'accueil
+    let terminer: () -> Void
     /// nil : retour à l'accueil
     let fini: (Int?) -> Void
     @State private var suivante: Int?
@@ -31,7 +33,7 @@ struct FinEtapeSheet: View {
         let day = P.day(target.day)
         if let i = suivante {
             EtapeSuivanteView(day: day, week: target.week, block: i, autres: store.etapesRestantes(day, target.week, apres: target.block).filter { $0 != i },
-                              bandeau: bandeau, choisir: { suivante = $0 }, fini: fini)
+                              bandeau: bandeau, choisir: { suivante = $0 }, terminer: terminer, fini: fini)
         } else {
             StepFeelSheet(target: target) { xp in
                 ressenti(xp)
@@ -44,7 +46,8 @@ struct FinEtapeSheet: View {
     }
 }
 
-/// Étape suivante : ses exercices en mouvement, dans l'ordre, avec leur charge, pour savoir vers quelle machine aller
+/// Entre deux étapes : l'écran se vide pendant 2 min, le temps de souffler, de boire et d'aller à la machine.
+/// À la fin, ou en touchant l'écran, l'étape démarre ; « + 30 s » donne du temps.
 struct EtapeSuivanteView: View {
     @Environment(Store.self) private var store
     let day: Day
@@ -53,51 +56,151 @@ struct EtapeSuivanteView: View {
     let autres: [Int]
     var bandeau: Banner?
     let choisir: (Int) -> Void
+    var terminer: () -> Void = {}
     let fini: (Int?) -> Void
+    static let duree: Double = 120
     /// « Démarrer » touché sans charge : les charges vides s'entourent de rouge
     @State private var rouge = false
+    @State private var fin = Date().addingTimeInterval(Self.duree)
+    @State private var total = Self.duree
+    /// Charge en cours de saisie : le décompte attend
+    @State private var suspendu: Double?
+    @State private var parti = false
+    @State private var ouvert = Date()
+    @State private var bandeauVu = true
+
+    private func reste(_ now: Date) -> Double { ExerciseAnimation.figee ? Self.duree * 0.85 : suspendu ?? max(0, fin.timeIntervalSince(now)) }
 
     var body: some View {
         let blocks = day.blocks(week), b = blocks[block], fmt = P.fmt(b, upper: day.upper, week: week)
         let manque = store.missingKg(day: day, week: week, block: block)
-        ScrollView {
-            VStack(spacing: 12) {
-                if let bandeau { BannerView(banner: bandeau).padding(.horizontal, -16) }
-                VStack(spacing: 4) {
-                    Text("Étape suivante").font(T.display(38)).foregroundStyle(T.ink)
-                        .accessibilityIdentifier("etape-suivante")
-                    Text(P.stepTitle(b, index: block)).sectionLabel()
-                    Text(P.subtitle(b, fmt: fmt)).font(.footnote).foregroundStyle(T.sub)
-                }
-                .multilineTextAlignment(.center)
-                ForEach(Array(b.ex.enumerated()), id: \.element) { n, x in
-                    if n > 0 { Image(systemName: "arrow.down").font(.subheadline.bold()).foregroundStyle(T.sub).accessibilityHidden(true) }
-                    carte(x, ordre: b.ex.count > 1 ? n : nil, fmt: fmt, cardio: b.kind == .cardio, vide: rouge && manque.contains(x + "|" + fmt))
-                }
-            }
-            .padding(16)
-        }
-        .background(T.bg)
-        .safeAreaInset(edge: .bottom) {
-            VStack(spacing: 4) {
-                Button("J'y suis, démarrer") {
-                    if manque.isEmpty { fini(block) } else { rouge = true; Haptics.missing() }
-                }
-                .buttonStyle(PrimaryButton())
-                .accessibilityIdentifier("demarrer-suivante")
-                Menu {
-                    ForEach(autres, id: \.self) { i in
-                        Button { rouge = false; choisir(i) } label: { Text(P.stepTitle(blocks[i], index: i)); Text(noms(blocks[i])) }
+        GeometryReader { g in
+            // Titre et chiffre dans le liquide ; les cartes et les boutons par-dessus
+            let chiffre = min(150, g.size.height * 0.18)
+            ZStack(alignment: .top) {
+                FondLiquide(reste: reste, total: total) { n, encre, _ in
+                    VStack(spacing: 0) {
+                        Text("Étape suivante").font(T.display(46)).foregroundStyle(encre).lineLimit(1).minimumScaleFactor(0.6)
+                            .accessibilityIdentifier("etape-suivante")
+                        Text(mmss(Double(n))).font(.system(size: chiffre, weight: .heavy).monospacedDigit()).foregroundStyle(encre)
+                            .lineLimit(1).minimumScaleFactor(0.5).frame(height: chiffre).accessibilityIdentifier("chrono")
+                        Spacer(minLength: 0)
                     }
-                    Button("Revenir à l'accueil", systemImage: "house") { fini(nil) }
-                } label: {
-                    Text("Machine prise ? Faire une autre étape").font(.subheadline.weight(.semibold)).foregroundStyle(T.accent)
-                        .frame(maxWidth: .infinity, minHeight: 44)
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, 16).padding(.top, 60)
                 }
-                .accessibilityIdentifier("autre-etape")
+                .contentShape(Rectangle())
+                // Le doigt qui vient de donner le ressenti ne lance pas l'étape
+                .onTapGesture { if Date().timeIntervalSince(ouvert) > 0.8 { demarrer(manque) } }
+                VStack(spacing: 0) {
+                    entete
+                    Spacer(minLength: chiffre + 66)
+                    ScrollView {
+                        VStack(spacing: 10) {
+                            ForEach(Array(b.ex.enumerated()), id: \.element) { n, x in
+                                carte(x, ordre: b.ex.count > 1 ? n : nil, fmt: fmt, cardio: b.kind == .cardio, vide: rouge && manque.contains(x + "|" + fmt))
+                                    .contentShape(Rectangle())
+                                    .onTapGesture { demarrer(manque) }
+                            }
+                        }
+                    }
+                    .scrollBounceBehavior(.basedOnSize)
+                    .frame(maxHeight: CGFloat(b.ex.count) * 176)
+                    // Entre les cartes et les boutons : l'écran, comme ailleurs
+                    .contentShape(Rectangle())
+                    .onTapGesture { demarrer(manque) }
+                    Spacer(minLength: 8)
+                    boutons(manque, blocks)
+                }
+                .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 8)
+                if let bandeau, bandeauVu { BannerView(banner: bandeau).transition(.move(edge: .top).combined(with: .opacity)) }
             }
-            .padding(.horizontal, 16).padding(.top, 8)
-            .background(T.bg)
+        }
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .task(id: Attente(fin: fin, suspendu: suspendu != nil, block: block)) { await attendre(manque) }
+        .task {
+            try? await Task.sleep(for: .seconds(3.5))
+            withAnimation(.snappy) { bandeauVu = false }
+        }
+        .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
+        .onDisappear {
+            UIApplication.shared.isIdleTimerDisabled = false
+            if !parti { Notif.cancel("coach") }
+        }
+    }
+
+    private struct Attente: Equatable { var fin: Date, suspendu: Bool, block: Int }
+
+    /// Fin du décompte : l'étape démarre. Revenu bien plus tard (téléphone verrouillé), l'écran attend un toucher.
+    private func attendre(_ manque: [String]) async {
+        Notif.cancel("coach")
+        guard suspendu == nil, !ExerciseAnimation.figee else { return }
+        let d = fin.timeIntervalSinceNow
+        guard d > 0 else { return }
+        Notif.schedule(id: "coach", at: fin, title: L("Étape suivante"), body: noms(day.blocks(week)[block]), sound: Prefs.sound ? .default : nil, urgent: true)
+        try? await Task.sleep(for: .seconds(d))
+        guard !Task.isCancelled, Date().timeIntervalSince(fin) < 60 else { return }
+        Haptics.alert()
+        demarrer(store.missingKg(day: day, week: week, block: block))
+    }
+
+    private func demarrer(_ manque: [String]) {
+        guard !parti else { return }
+        guard manque.isEmpty else { rouge = true; Haptics.missing(); return }
+        parti = true
+        fini(block)
+    }
+
+    private var entete: some View {
+        TimelineView(.periodic(from: .now, by: 0.5)) { tl in
+            let blanc = !ExerciseAnimation.figee && reste(tl.date) / max(total, 1) > 0.9
+            HStack {
+                Button { fini(nil) } label: {
+                    Image(systemName: "chevron.down").font(.headline.bold()).foregroundStyle(T.ink)
+                        .frame(width: 44, height: 44).background(Circle().fill(T.card))
+                }
+                .accessibilityLabel(Text("Revenir à l'accueil")).accessibilityIdentifier("suivante-accueil")
+                Spacer()
+                VStack(spacing: 2) {
+                    Text("Étape \(block + 1)").sectionLabel(blanc ? .white : T.sub)
+                    SessionClock(dayId: day.id, week: week, tint: blanc ? .white : T.sub)
+                }
+                Spacer()
+                Button("Fin", action: terminer)
+                    .font(.subheadline.weight(.heavy)).foregroundStyle(T.accent)
+                    .padding(.horizontal, 14).frame(height: 44).background(Capsule().fill(T.card))
+                    .accessibilityIdentifier("suivante-fin")
+            }
+        }
+        .frame(height: 44)
+    }
+
+    private func boutons(_ manque: [String], _ blocks: [Block]) -> some View {
+        VStack(spacing: 10) {
+            HStack(spacing: 10) {
+                Button("J'y suis, démarrer") { demarrer(manque) }
+                    .buttonStyle(OutlineButton())
+                    .accessibilityIdentifier("demarrer-suivante")
+                Button("+30 s") {
+                    Haptics.tap()
+                    // Décompte déjà fini : 30 s à partir de maintenant
+                    fin = max(fin, Date()).addingTimeInterval(30)
+                    total = max(total, fin.timeIntervalSinceNow)
+                }
+                .font(.headline.weight(.heavy)).foregroundStyle(T.ink).fixedSize()
+                .padding(.horizontal, 18).frame(height: 54).background(Capsule().fill(T.card))
+                .accessibilityIdentifier("suivante-plus-30")
+            }
+            Menu {
+                ForEach(autres, id: \.self) { i in
+                    Button { rouge = false; choisir(i) } label: { Text(P.stepTitle(blocks[i], index: i)); Text(noms(blocks[i])) }
+                }
+                Button("Revenir à l'accueil", systemImage: "house") { fini(nil) }
+            } label: {
+                Text("Machine prise ? Faire une autre étape").font(.subheadline.weight(.semibold)).foregroundStyle(T.accent).lineLimit(1).minimumScaleFactor(0.8)
+                    .padding(.horizontal, 16).frame(minHeight: 44).background(Capsule().fill(T.card))
+            }
+            .accessibilityIdentifier("autre-etape")
         }
     }
 
@@ -109,7 +212,7 @@ struct EtapeSuivanteView: View {
     private func carte(_ x: String, ordre: Int?, fmt: String, cardio: Bool, vide: Bool) -> some View {
         let real = store.actual(x, store.draft(day.id, week)), premier = ordre ?? 0 == 0
         return HStack(spacing: 8) {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 6) {
                 if let ordre {
                     Text(premier ? L("1 · En premier") : String(localized: "\(ordre + 1) · Ensuite"))
                         .font(.footnote.weight(.heavy)).foregroundStyle(.white)
@@ -119,21 +222,23 @@ struct EtapeSuivanteView: View {
                 Text(P.name(real)).font(.title3.weight(.heavy)).foregroundStyle(T.ink).fixedSize(horizontal: false, vertical: true)
                 if P.unCote(real) { Text("1 côté à la fois").font(.footnote).foregroundStyle(T.sub) }
                 if !cardio && !Store.bodyweight.contains(real) {
-                    ChargeCapsule(x: x, fmt: fmt, day: day.id, week: week, fond: T.bg)
+                    ChargeCapsule(x: x, fmt: fmt, day: day.id, week: week, fond: T.bg, saisie: { oui in
+                        // Le temps d'écrire la charge ne compte pas
+                        if oui { suspendu = reste(Date()) } else if let s = suspendu { fin = Date().addingTimeInterval(max(s, 10)); suspendu = nil }
+                    })
                         .overlay(Capsule().strokeBorder(T.accent, lineWidth: vide ? 2.5 : 0))
                     if vide { Text("Indique la charge pour lancer le coach").font(.caption.weight(.bold)).foregroundStyle(T.accent) }
                 }
             }
             Spacer(minLength: 0)
             if ExerciseAnimation.available(real) {
-                ExerciseAnimation(ex: real).frame(width: 118, height: 140)
+                ExerciseAnimation(ex: real).frame(width: 112, height: 116)
             } else {
                 Image(systemName: P.icon(real)).font(.system(size: 40)).foregroundStyle(T.accent).frame(width: 118)
             }
         }
-        .padding(14)
+        .padding(12)
         .card()
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(T.accent, lineWidth: premier && ordre != nil ? 2.5 : 0))
     }
 }
 
@@ -146,6 +251,8 @@ struct ChargeCapsule: View {
     var serree = false
     /// Dans le coach : la série automatique attend la fin de la saisie (sinon le repos remplace la page, et le texte est perdu)
     var coach: CoachEngine?
+    /// Le clavier s'ouvre ou se ferme
+    var saisie: ((Bool) -> Void)?
     @State private var suspendue = false
     @State private var saisir = false
     @State private var texte = ""
@@ -172,6 +279,7 @@ struct ChargeCapsule: View {
         .buttonStyle(.plain)
         .background(Capsule().fill(fond))
         .onChange(of: saisir) { _, ouvert in
+            saisie?(ouvert)
             guard let coach else { return }
             if ouvert, coach.autoWork, coach.paused == nil { coach.togglePause(); suspendue = true }
             if !ouvert, suspendue { suspendue = false; if coach.autoWork, coach.paused != nil { coach.togglePause() } }

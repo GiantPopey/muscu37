@@ -1,7 +1,7 @@
 import XCTest
 @testable import Muscu37
 
-/// Étape cardio : vélo en fin de Haut A (allure tranquille) et Haut B (fractionné), minuteurs, volume, validation, minutes.
+/// Étape cardio : vélo en fin de Haut 1 (allure tranquille) et Haut 2 (fractionné), minuteurs, volume, validation, minutes.
 final class CardioTests: XCTestCase {
     private func entry(_ ex: String, step: Int, fmt: String = "37", res: String = "ok") -> Entry {
         Entry(ex: ex, fmt: fmt, kg: P.cardioEx.contains(ex) ? 0 : 20, ok: res == "ok", step: step, res: res)
@@ -10,8 +10,8 @@ final class CardioTests: XCTestCase {
     func testVeloEnFinDeSeanceDuHaut() {
         let lun = P.defaultDays.first { $0.id == "lun" }!, jeu = P.defaultDays.first { $0.id == "jeu" }!
         XCTAssertEqual(lun.plan.last?.kind, .cardio)
-        XCTAssertEqual(lun.plan.last?.fractionne, false, "Haut A : allure tranquille")
-        XCTAssertEqual(jeu.plan.last?.fractionne, true, "Haut B : fractionné")
+        XCTAssertEqual(lun.plan.last?.fractionne, false, "Haut 1 : allure tranquille")
+        XCTAssertEqual(jeu.plan.last?.fractionne, true, "Haut 2 : fractionné")
         for d in P.defaultDays where !d.upper { XCTAssertFalse(d.plan.contains { $0.kind == .cardio }, "pas de cardio en séance du bas") }
     }
 

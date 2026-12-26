@@ -47,6 +47,8 @@ Plusieurs agents (validées le 2026-12-24)
 
 Leçons du 24/12 (chacune a son contrôle)
 - Base donnée aux agents sans l'avoir compilée : 4 imports perdus, 3 agents bloqués. Do instead: compilation verte sur un Mac AVANT de lancer des agents sur une base ; consignes dans `decouper.py`.
+- Dernière petite correction envoyée au test global sans avoir été compilée : échec en 1 min, puis 30 min d'attente (26/12). Do instead: rien n'entre dans le test global sans une compilation ciblée réussie du même commit.
+- IPA envoyé à Yen sans sa version dans le nom (2.16, signalé le 26/12). Do instead: copier `Muscu37.ipa` en `Muscu37 X.Y.Z.ipa` après `sha256sum -c`, envoyer cette copie.
 - `inputs[seuls]=Muscu37Tests` sans classe : compile, ne lance rien, échoue (26/12). Do instead: écrire toutes les classes (`Muscu37Tests/Classe …`).
 - Contrôle « tests » vert sans test complet (étape seule, demande vide). Do instead: à chaque changement de la chaîne, écrire la liste des façons d'être vert (Mac annulé, étape seule, demande vide ou mal écrite, contenu déjà testé, documents seuls) et vérifier chacune ; le second Claude la refait.
 - Parcours retiré du test global avec des boutons que plus rien ne touchait. Do instead: `tests_a_lancer.py --verifier` refuse un bouton que seuls des parcours de nuit citent ; il voit une citation, pas le toucher : relire BoutonsTests.

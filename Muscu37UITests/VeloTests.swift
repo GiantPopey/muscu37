@@ -22,7 +22,7 @@ final class VeloTests: RobotTestCase {
         XCTAssertFalse(texte("Calories et résistance").exists, "Pas de consigne de saisie sur la ligne du vélo")
         // Chaque étape dit ses muscles principaux avant le coach
         ouvrirEtape(0)
-        XCTAssertTrue(app.buttons["muscles-etape-0"].exists, "Ligne des muscles sous le titre de l'étape")
+        XCTAssertTrue(app.buttons["muscles-etape-0"].exists, "Ligne des muscles de l'étape dépliée")
         XCTAssertTrue(app.buttons["muscles-etape-0"].label.contains("Cœur et poumons"), "Le vélo compte pour le cœur et les poumons")
         XCTAssertFalse(texte("Quadriceps").exists, "Plus de muscles des jambes pour le vélo")
         fermerEtape()

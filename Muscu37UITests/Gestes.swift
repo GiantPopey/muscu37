@@ -25,22 +25,39 @@ class RobotTestCase: XCTestCase {
         guard trop > 0, e.frame.height < app.frame.height / 2 else { return }
         glisser(-min(trop + 12, app.frame.height * 0.35))
     }
-    /// Page de l'étape `i` (0 pour la première), ouverte depuis la liste de l'accueil
+    /// Étape `i` (0 pour la première) dépliée dans la liste de l'accueil
     func ouvrirEtape(_ i: Int, file: StaticString = #filePath, line: UInt = #line) {
         let e = app.buttons["etape-\(i)"]
         XCTAssertTrue(e.waitForExistence(timeout: 8), "Étape \(i + 1) absente de la liste", file: file, line: line)
         scrollTo(e, max: 6)
         // Le numéro, à gauche : les noms d'exercices ouvrent leurs muscles
         e.coordinate(withNormalizedOffset: CGVector(dx: 0.06, dy: 0.5)).tap()
-        XCTAssertTrue(app.buttons["fermer-etape"].waitForExistence(timeout: 8), "La page de l'étape s'ouvre", file: file, line: line)
+        XCTAssertTrue(app.staticTexts["detail-\(i)"].waitForExistence(timeout: 8), "L'étape se déplie", file: file, line: line)
+        sleep(1)
+    }
+    var etapeDepliee: Int? {
+        let d = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'detail-'")).firstMatch
+        return d.exists ? Int(d.identifier.dropFirst(7)) : nil
     }
     func fermerEtape() {
-        app.buttons["fermer-etape"].tap()
-        XCTAssertTrue(app.buttons["fermer-etape"].waitForNonExistence(timeout: 5))
+        guard let i = etapeDepliee else { return XCTFail("Aucune étape dépliée") }
+        let e = app.buttons["etape-\(i)"]
+        scrollTo(e, max: 6)
+        e.coordinate(withNormalizedOffset: CGVector(dx: 0.06, dy: 0.5)).tap()
+        XCTAssertTrue(app.staticTexts["detail-\(i)"].waitForNonExistence(timeout: 5))
     }
-    /// « Lancer le coach » dans la page de l'étape
+    /// Charge d'un exercice : toucher le poids, écrire, valider
+    func noterCharge(_ kg: String, _ x: String) {
+        app.buttons["charge-\(x)"].tap()
+        let champ = app.alerts.textFields.firstMatch
+        XCTAssertTrue(champ.waitForExistence(timeout: 6))
+        champ.typeText(kg)
+        app.alerts.buttons["OK"].tap()
+    }
+    /// Lancer le coach depuis l'étape dépliée
     func lancerEtape(_ i: Int, file: StaticString = #filePath, line: UInt = #line) {
         ouvrirEtape(i, file: file, line: line)
+        scrollTo(app.buttons["coach-\(i)"], max: 4)
         app.buttons["coach-\(i)"].tap()
     }
     /// Déplace la page de `dy` points, sans élan
