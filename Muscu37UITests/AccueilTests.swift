@@ -36,17 +36,17 @@ final class AccueilTests: RobotTestCase {
         app.swipeRight()
         XCTAssertTrue(titre("Haut 1").waitForExistence(timeout: 5))
         sleep(1)
-        // La semaine, avec sa question
-        app.buttons["semaine-plein"].tap()
-        sleep(1)
-        shot("accueil-02c-semaine")
-        XCTAssertTrue(app.buttons["Passer en semaine B"].firstMatch.waitForExistence(timeout: 5), app.debugDescription)
-        app.buttons["Passer en semaine B"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["Semaine B"].waitForExistence(timeout: 5))
-        app.buttons["semaine-plein"].tap()
-        XCTAssertTrue(app.buttons["Passer en semaine A"].firstMatch.waitForExistence(timeout: 5))
-        app.buttons["Passer en semaine A"].firstMatch.tap()
-        sleep(1)
+        // La semaine, avec sa question : aller, puis retour
+        for n in 0..<2 {
+            let avant = app.buttons["semaine-plein"].label, apres = avant.hasSuffix("A") ? "B" : "A"
+            app.buttons["semaine-plein"].tap()
+            let oui = app.alerts.buttons["Passer en semaine \(apres)"]
+            XCTAssertTrue(oui.waitForExistence(timeout: 5))
+            if n == 0 { shot("accueil-02c-semaine") }
+            oui.tap()
+            sleep(1)
+            XCTAssertEqual(app.buttons["semaine-plein"].label, "Semaine \(apres)")
+        }
         app.swipeUp()
         XCTAssertTrue(deuxieme.waitForExistence(timeout: 5))
         sleep(1)

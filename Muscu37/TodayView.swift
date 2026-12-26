@@ -86,7 +86,7 @@ struct TodayView: View {
             .background(T.bg)
             .guide(.demarrer, si: repos == nil)
             .toolbar(.hidden, for: .navigationBar)
-            .confirmationDialog("Passer en semaine \(a.week == "A" ? "B" : "A") ?", isPresented: $confirmWeek, titleVisibility: .visible) {
+            .alert("Passer en semaine \(a.week == "A" ? "B" : "A") ?", isPresented: $confirmWeek) {
                 Button("Passer en semaine \(a.week == "A" ? "B" : "A")") { store.toggleWeek() }
                 Button("Annuler", role: .cancel) {}
             } message: {
