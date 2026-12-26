@@ -140,13 +140,15 @@ extension CoachView {
                     Text(P.changeDe(s.ex)).font(.title3.weight(.heavy))
                     Text("La série repart toute seule.").font(.subheadline).foregroundStyle(T.sub)
                 } else {
+                    // Seul le dessin reste, estompé : plus de texte derrière le chiffre
+                    if let s = engine.step, ExerciseAnimation.available(s.ex) { ExerciseAnimation(ex: s.ex, paused: true).frame(height: 170).opacity(0.16).accessibilityHidden(true) }
                     Text("\(left)").font(T.display(170)).foregroundStyle(T.accent).monospacedDigit()
                     Text("Pose ton téléphone").font(.title3.weight(.heavy))
                     Text("Touche l'écran pour partir tout de suite.").font(.subheadline).foregroundStyle(T.sub)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(T.bg.opacity(0.88))
+            .background(T.bg.opacity(engine.changement ? 0.88 : 1))
             .contentShape(Rectangle())
             .onTapGesture { engine.skipLead() }
             .accessibilityIdentifier(engine.changement ? "changement-cote" : "decompte-depart")

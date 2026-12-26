@@ -113,7 +113,7 @@ final class SeanceUITests: RobotTestCase {
         app.buttons["ressenti-fentesHack-1"].tap()
         let demarrer = app.buttons["demarrer-suivante"]
         XCTAssertTrue(demarrer.waitForExistence(timeout: 8), "L'étape suivante s'ouvre après la réponse")
-        XCTAssertTrue(app.staticTexts["1 · En premier"].exists)
+        XCTAssertTrue(app.staticTexts["1 · En premier"].exists, "Le rond « 1 »")
         shot("arreter-02-etape-suivante")
         // Machine prise : une autre étape, puis retour à la première proposée
         for n in [5, 4] {

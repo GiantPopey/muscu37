@@ -38,7 +38,7 @@ struct BadgeEtape: View {
         let n = e.total > 0 ? "\(e.faites)/\(e.total)" : nil
         switch e.etat {
         case .enCours: return n ?? L("En cours")
-        case .enPartie: return e.reprenable && n != nil ? L("En partie") + " · " + (n ?? "") : L("En partie")
+        case .enPartie: return e.reprenable ? n ?? L("En partie") : L("En partie")
         default: return nil
         }
     }
@@ -67,7 +67,7 @@ extension TodayView {
     /// « Les 6 étapes · Modifier », et le choix entre liste et plein écran
     func enTeteEtapes(_ a: Accueil) -> some View {
         HStack(spacing: 12) {
-            Text(a.saved != nil ? L("Ce que tu as fait") : String(localized: "Les \(a.etapes.count) étapes")).font(.headline.weight(.heavy)).foregroundStyle(T.ink)
+            Text(a.saved != nil ? L("Ce que tu as fait") : a.etapes.count == 1 ? L("1 étape") : String(localized: "Les \(a.etapes.count) étapes")).font(.headline.weight(.heavy)).foregroundStyle(T.ink)
             Button("Modifier") { modifier(a) }.font(.subheadline.weight(.semibold))
                 // Séance enregistrée : on corrige la séance, pas le programme par erreur
                 .accessibilityIdentifier(a.saved != nil ? "seance-du-jour" : "Modifier")
@@ -103,8 +103,10 @@ extension TodayView {
                     VStack(alignment: .leading, spacing: 5) {
                         ForEach(Array(e.block.ex.enumerated()), id: \.element) { n, x in
                             let real = store.actual(x, a.draft)
-                            HStack(spacing: 6) {
-                                NomExercice(ex: real, titre: P.name(real, fmt: e.fmt), couleur: calme ? T.sub : T.ink).lineLimit(1).minimumScaleFactor(0.75)
+                            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                                // Une seule taille pour tous les noms : un nom très long passe sur 2 lignes
+                                NomExercice(ex: real, titre: P.name(real, fmt: e.fmt), police: .system(size: 14, weight: .semibold), couleur: calme ? T.sub : T.ink)
+                                    .lineLimit(2).fixedSize(horizontal: false, vertical: true)
                                 Spacer(minLength: 4)
                                 if n == 0, e.etat == .enCours || e.etat == .enPartie { BadgeEtape(e: e).allowsHitTesting(false) }
                                 // Dépliée : la charge se règle dessous
@@ -121,7 +123,7 @@ extension TodayView {
                 .padding(.horizontal, 14).padding(.vertical, 10)
             }
             if ouverte {
-                DetailEtape(e: e, a: a, lancer: { launchCoach(store: store, ui: ui, day: a.day, week: a.week, block: e.id) },
+                DetailEtape(e: e, a: a, conseils: conseils, revoir: { conseil = $0 }, lancer: { launchCoach(store: store, ui: ui, day: a.day, week: a.week, block: e.id) },
                             onResult: { resultat = ResultTarget(day: a.day.id, week: a.week, block: e.id, ex: $0) })
                     .transition(.opacity)
             }

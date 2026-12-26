@@ -5,6 +5,8 @@ struct DetailEtape: View {
     @Environment(Store.self) private var store
     let e: EtapeVue
     let a: Accueil
+    let conseils: [Advice]
+    let revoir: (Advice) -> Void
     let lancer: () -> Void
     let onResult: (String) -> Void
     @State private var muscles = false
@@ -13,6 +15,7 @@ struct DetailEtape: View {
     @State private var retrait: String?
     @State private var tempoDe: String?
     @State private var remettre = false
+    @State private var depart = Date()
     private var index: Int { e.id }
     private var block: Block { e.block }
     private var day: Day { a.day }
@@ -52,11 +55,12 @@ struct DetailEtape: View {
                     .accessibilityIdentifier("modifiee-\(index)")
                 }
             }
-            ForEach(block.ex, id: \.self) { x in
+            ForEach(Array(block.ex.enumerated()), id: \.element) { n, x in
                 let real = store.actual(x, d)
                 let tempo: (() -> Void)? = fmt == "37" && Tempo.connu(real) ? { tempoDe = real } : nil
                 Glissable(ouvert: Binding(get: { ouverte == x }, set: { ouverte = $0 ? x : nil }), tempo: tempo, retirer: { retrait = x }) {
-                    ExerciseLine(x: x, fmt: fmt, dayId: day.id, week: week, onResult: { onResult(x) })
+                    ExerciseLine(x: x, fmt: fmt, dayId: day.id, week: week, tour: (n, block.ex.count), depart: depart,
+                                 conseil: conseils.first { $0.ex == x && $0.fmt == fmt }, revoir: revoir, onResult: { onResult(x) })
                 }
             }
             Text(P.subtitle(block, fmt: fmt)).font(.caption).foregroundStyle(T.sub)
@@ -182,7 +186,13 @@ struct ExerciseLine: View {
     let fmt: String
     let dayId: String
     let week: String
+    /// Place de l'exercice dans l'étape : les dessins bougent l'un après l'autre
+    let tour: (n: Int, sur: Int)
+    let depart: Date
+    let conseil: Advice?
+    let revoir: (Advice) -> Void
     let onResult: () -> Void
+    private static let duree = Pose.cycle * 2
     private var key: String { x + "|" + fmt }
     private var missingId: String { dayId + "|" + week + "|" + key }
     private var cardio: Bool { fmt.hasPrefix("cardio") }
@@ -194,7 +204,12 @@ struct ExerciseLine: View {
         let missing = ui.missingKg.contains(missingId)
         HStack(spacing: 10) {
             Group {
-                if ExerciseAnimation.available(real) { ExerciseAnimation(ex: real, paused: true) }
+                if ExerciseAnimation.available(real) {
+                    TimelineView(.periodic(from: depart, by: Self.duree)) { tl in
+                        let actif = Int((tl.date.timeIntervalSince(depart) + 0.05) / Self.duree) % max(tour.sur, 1) == tour.n
+                        ExerciseAnimation(ex: real, paused: !actif, period: Pose.cycle, origin: actif ? depart : .distantFuture)
+                    }
+                }
                 else { Image(systemName: P.icon(real)).font(.title2).foregroundStyle(T.accent) }
             }
             .frame(width: 58, height: 62).accessibilityHidden(true)
@@ -219,6 +234,15 @@ struct ExerciseLine: View {
                     .accessibilityLabel("Résultat de \(P.name(real))")
                     .accessibilityIdentifier("resultat-\(x)")
                 }
+                // Conseil de charge, discret : le toucher ouvre la même fiche qu'en plein écran
+                if let c = conseil {
+                    Button { revoir(c) } label: {
+                        Label("Passer à \(nf(c.to)) kg ?", systemImage: c.to >= c.from ? "arrow.up" : "arrow.down").labelStyle(.titleAndIcon)
+                            .font(.caption.weight(.semibold)).foregroundStyle(T.accent).contentShape(Rectangle().inset(by: -8))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("conseil-\(x)")
+                }
                 if missing { Text("Indique la charge pour lancer le coach").font(.caption2.weight(.bold)).foregroundStyle(T.accent) }
             }
         }
@@ -234,15 +258,13 @@ struct ExerciseLine: View {
         case "part": s = L("En partie") + (r?.last.map { " · " + $0.map(String.init).joined(separator: " / ") } ?? "")
         case "skip": s = L("Non fait") + (r?.why.map { " · " + L($0).lowercased() } ?? "")
         default:
-            if cardio { s = last.map { Self.cardioNote($0.entry) + " · " + D.label($0.date) } ?? "" }
-            else if let l = last { s = String(localized: "Dernière fois (\(D.label(l.date))) : \(nf(l.entry.kg)) kg") }
+            // La dernière charge est déjà dans la capsule
+            if cardio || last != nil { s = "" }
             else if P.defaults[x] != nil { s = L("Charge de départ, à ajuster") }
             else { s = L("Pas encore de charge notée") }
         }
-        if swapped { s = String(localized: "Remplace \(P.name(x)) · ") + s }
-        if cardio { return s }
-        if P.unCote(x) && r == nil { s += L(" · 1 côté à la fois") }
-        return s
+        return [swapped ? String(localized: "Remplace \(P.name(x))") : "", s, !cardio && P.unCote(x) && r == nil ? L("1 côté à la fois") : ""]
+            .filter { !$0.isEmpty }.joined(separator: " · ")
     }
 }
 
