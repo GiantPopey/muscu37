@@ -23,6 +23,8 @@ final class Store {
 
     init() {
         if Store.isUITest {
+            // La vue choisie dans un parcours ne doit pas servir au suivant
+            if !ProcessInfo.processInfo.arguments.contains("-garde-vue") { UserDefaults.standard.removeObject(forKey: "accueilPleinEcran") }
             UserDefaults.standard.set(true, forKey: "sound")
             UserDefaults.standard.set(true, forKey: "haptics")
             UserDefaults.standard.set(ProcessInfo.processInfo.arguments.contains("-warmup"), forKey: "warmup")

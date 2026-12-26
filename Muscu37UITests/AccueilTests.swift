@@ -38,8 +38,9 @@ final class AccueilTests: RobotTestCase {
         sleep(1)
         // La semaine, avec sa question
         app.buttons["semaine-plein"].tap()
-        XCTAssertTrue(app.buttons["Passer en semaine B"].firstMatch.waitForExistence(timeout: 5))
+        sleep(1)
         shot("accueil-02c-semaine")
+        XCTAssertTrue(app.buttons["Passer en semaine B"].firstMatch.waitForExistence(timeout: 5), app.debugDescription)
         app.buttons["Passer en semaine B"].firstMatch.tap()
         XCTAssertTrue(app.buttons["Semaine B"].waitForExistence(timeout: 5))
         app.buttons["semaine-plein"].tap()
@@ -85,6 +86,7 @@ final class AccueilTests: RobotTestCase {
         // La vue choisie est gardée
         app.buttons["vue-plein"].tap()
         app.terminate()
+        app.launchArguments.append("-garde-vue")
         app.launch()
         XCTAssertTrue(app.buttons["vue-liste"].waitForExistence(timeout: 10))
         app.buttons["vue-liste"].tap()
