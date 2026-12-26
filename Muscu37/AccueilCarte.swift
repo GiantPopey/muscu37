@@ -37,7 +37,7 @@ extension TodayView {
             HStack(alignment: .bottom, spacing: 10) {
                 VStack(alignment: .leading, spacing: 8) {
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(a.day.titleL.uppercased()).font(T.display(44)).foregroundStyle(T.ink).lineLimit(1).minimumScaleFactor(0.6)
+                        Text(a.day.titleL).font(T.display(42)).accessibilityIdentifier("carte-titre").foregroundStyle(T.ink).lineLimit(1).minimumScaleFactor(0.6)
                         sousTitre(a).font(.subheadline).foregroundStyle(T.sub).lineLimit(1).minimumScaleFactor(0.75)
                     }
                     bouton(a)

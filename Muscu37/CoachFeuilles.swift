@@ -53,7 +53,7 @@ struct MemoView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("La méthode 3/7").font(T.display(48)).textCase(.uppercase)
+                    Text("La méthode 3/7").font(T.display(48))
                     Text("Beaucoup de répétitions avec très peu de repos : plus de travail utile en moins de temps.")
                         .foregroundStyle(Color(hex: 0x3A3A3C))
                     card(L("1 · Un cycle 3/7")) {

@@ -71,7 +71,8 @@ struct TodayView: View {
         VStack(spacing: 0) {
             if let x = store.data.abandon, x.valable() { abandonnee(x).padding(.horizontal, 16).padding(.top, 6) }
             PleinEcran(a: a, dayId: $dayId, etape: $pageEtape, versListe: { withAnimation(.snappy) { pleinEcran = false } },
-                       muscles: { showMuscles = true }, modifier: { modifier(a) }) { i in
+                       muscles: { showMuscles = true }, modifier: { modifier(a) }, conseils: conseils(a), revoir: { showAdvice = true },
+                       terminer: { demanderFin(a.day.id, a.week) }, abandonner: { confirmAbandon = true }) { i in
                 if let i { launchCoach(store: store, ui: ui, day: a.day, week: a.week, block: i) } else { action(a) }
             }
         }
@@ -108,9 +109,11 @@ struct TodayView: View {
         }
     }
 
+    private func conseils(_ a: Accueil) -> [Advice] { a.saved == nil && !a.draft.advised ? store.advices(day: a.day, week: a.week) : [] }
+
     /// Contenu de la page, de haut en bas
     private func liste(_ a: Accueil) -> some View {
-        let conseils = a.saved == nil && !a.draft.advised ? store.advices(day: a.day, week: a.week) : []
+        let conseils = self.conseils(a)
         return VStack(alignment: .leading, spacing: 14) {
             if let x = store.data.abandon, x.valable() { abandonnee(x) }
             carte(a)

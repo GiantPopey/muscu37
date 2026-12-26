@@ -1124,3 +1124,7 @@
 "Une séance avant minuit. C'est la seule façon de garder tes %lld jours." = "One workout before midnight. It's the only way to keep your %lld days.";
 "Une séance d'ici demain minuit. C'est la seule façon de garder tes %lld jours." = "One workout by midnight tomorrow. It's the only way to keep your %lld days.";
 "Plus de glaçon, plus d'excuse. Ta flamme t'attend." = "No ice cube, no excuse. Your flame is waiting.";
+"Bravo" = "Well done";
+"Fin de séance" = "End of workout";
+"%lld min · %lld étapes sur %lld" = "%lld min · %lld of %lld steps";
+"Ouvre les charges à revoir" = "Opens the loads to review";

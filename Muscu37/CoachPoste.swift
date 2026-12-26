@@ -14,7 +14,7 @@ struct ChangeDePosteView: View {
         Button { Haptics.tap(); engine.advance() } label: {
             VStack(spacing: 6) {
                 Spacer(minLength: 0)
-                Text("Change de poste").font(T.display(34)).textCase(.uppercase).foregroundStyle(T.ink).lineLimit(1).minimumScaleFactor(0.6)
+                Text("Change de poste").font(T.display(34)).foregroundStyle(T.ink).lineLimit(1).minimumScaleFactor(0.6)
                 TimelineView(.periodic(from: .now, by: 0.1)) { tl in
                     let reste = Int(engine.remaining(tl.date).rounded(.up))
                     Text("\(max(0, reste))").font(T.display(190)).monospacedDigit().foregroundStyle(reste <= 5 ? T.accent : T.ink)

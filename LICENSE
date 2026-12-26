@@ -12,6 +12,8 @@ sans droit d'utiliser ni de redistribuer ces copies.
 Contenus de tiers : les planches anatomiques (Muscu37/Assets.xcassets/anat_*, mg_*, et leurs copies dans
 web/img) sont des illustrations sous licence de leurs auteurs ; elles ne sont pas couvertes par le présent
 texte et restent soumises à leur propre licence.
+Le dessin du bras contracté (Muscu37/Assets.xcassets/bras.imageset) vient de Lucide, licence ISC,
+Copyright (c) Lucide Contributors (https://lucide.dev/license).
 
 Le logiciel est fourni « tel quel », sans garantie d'aucune sorte.
 Demande d'autorisation ou de licence commerciale : ouvrir une discussion privée avec l'auteur sur GitHub (@GiantPopey).
@@ -25,6 +27,8 @@ redistribute such copies.
 
 Third-party content: the anatomy illustrations (Muscu37/Assets.xcassets/anat_*, mg_*, and their copies in
 web/img) are licensed from their authors; they are not covered by this notice and remain under their own license.
+The flexed-arm icon (Muscu37/Assets.xcassets/bras.imageset) comes from Lucide, ISC License,
+Copyright (c) Lucide Contributors (https://lucide.dev/license).
 
 The software is provided "as is", without warranty of any kind.
 Permission or commercial licensing requests: contact the author privately on GitHub (@GiantPopey).

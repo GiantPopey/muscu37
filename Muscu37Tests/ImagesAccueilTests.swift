@@ -92,7 +92,7 @@ extension ImagesTests {
         let x = try fige(TodayView())
         verifier(x, "accueil-finie", masques: [masque])
         x.toucher("seance-suivante")
-        x.jusqua("Bas A s'affiche") { x.contient(P.day("mar").titleL.uppercased()) }
+        x.jusqua("Bas A s'affiche") { x.contient(P.day("mar").titleL) }
         XCTAssertFalse(e.active, "rien ne démarre")
     }
 
@@ -110,7 +110,7 @@ extension ImagesTests {
     func testPleinEcranSelonLEtape() throws {
         func plein(_ i: Int, _ hauteur: CGFloat = 852) throws -> Ecran {
             let a = s.accueil("lun", week: "A", saved: nil, ouverte: s.openSession()?.day == "lun", coach: e.active ? e.blockIndex : nil)
-            return try fige(PleinEcran(a: a, dayId: .constant("lun"), etape: .constant(i), versListe: {}, muscles: {}, modifier: {}, action: { _ in }), hauteur: hauteur)
+            return try fige(PleinEcran(a: a, dayId: .constant("lun"), etape: .constant(i), versListe: {}, muscles: {}, modifier: {}, conseils: s.advices(day: a.day, week: "A"), revoir: {}, terminer: {}, abandonner: {}, action: { _ in }), hauteur: hauteur)
         }
         verifier(try plein(1, 667), "plein-petit")
         verifier(try plein(4), "plein-cote")
@@ -124,6 +124,19 @@ extension ImagesTests {
         x.jusqua("le coach y va et s'ouvre") { self.e.step?.reps == 7 && !self.e.minimized }
         e.abandonnerEtape(garder: true)
         verifier(try plein(1), "plein-en-partie")
+        verifier(try plein(6), "plein-fin")
+        var d = s.draft("lun", "A")
+        d.gardees = []
+        for b in P.day("lun").blocks("A") { for x in b.ex { d.res[x + "|" + P.fmt(b, upper: true, week: "A")] = ExRes(state: "ok") } }
+        s.data.drafts[Store.today() + "lunA"] = d
+        verifier(try plein(6), "plein-bravo")
+        s.data.drafts = [:]
+        let f = P.day("lun").blocks("A")[0]
+        s.data.logs = [LogItem(id: "c", date: D.string(Date().addingTimeInterval(-2 * 86_400)), day: "sam", week: "B",
+                               entries: f.ex.map { Entry(ex: $0, fmt: "4×5", kg: 40, ok: true, step: 0, res: "ok", feel: 0) })]
+        let y = try plein(0)
+        XCTAssertNotNil(y.element("revoir-\(f.ex[0])"))
+        verifier(y, "plein-charges")
     }
 
     /// Une bulle par écran ; « Passer » l'arrête pour cette ouverture, « Ne plus afficher » pour de bon, l'Aide la ramène

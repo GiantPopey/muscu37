@@ -17,7 +17,8 @@ enum T {
     static let skip = Color(hex: 0x5C5C60)
     static let skipSoft = Color(hex: 0xEDEDE9)
 
-    static func display(_ size: CGFloat) -> Font { .system(size: size, weight: .heavy, design: .default).width(.condensed) }
+    /// Grands titres : même police que le reste (plus de version étroite ni de majuscules depuis la 2.16), réduite pour garder la même largeur
+    static func display(_ size: CGFloat) -> Font { .system(size: (size * 0.8).rounded(), weight: .heavy) }
     static let feelLabels = [L("Trop facile"), L("Facile"), L("Normal"), L("Difficile"), L("Très difficile")]
     static let feelHints = [L("J'aurais pu en faire 4 de plus"), L("2 ou 3 de plus"), L("1 ou 2 de plus, bonne technique"),
                             L("Plus rien dans le réservoir"), L("Technique dégradée ou série ratée")]

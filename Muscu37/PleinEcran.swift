@@ -10,6 +10,11 @@ struct PleinEcran: View {
     let versListe: () -> Void
     let muscles: () -> Void
     let modifier: () -> Void
+    /// Charges à revoir : pastille à côté de l'exercice, qui ouvre les conseils
+    let conseils: [Advice]
+    let revoir: () -> Void
+    let terminer: () -> Void
+    let abandonner: () -> Void
     /// « Enregistrer » ou « Refaire » ; nil : lancer l'étape montrée
     let action: (Int?) -> Void
     @State private var engine = CoachEngine.shared
@@ -26,10 +31,18 @@ struct PleinEcran: View {
                 LazyVStack(spacing: 0) {
                     ForEach(a.etapes) { e in
                         EtapePlein(a: a, e: e, visible: visible == e.id && !(engine.active && !engine.minimized), mini: engine.active && engine.minimized,
-                                   toucher: { serie = SerieTouchee(id: $0) }, action: action)
+                                   conseils: conseils, revoir: revoir, toucher: { serie = SerieTouchee(id: $0) }, action: action)
                             .padding(.bottom, bas)
                             .frame(width: g.size.width, height: g.size.height + bas)
                             .id(e.id)
+                    }
+                    // Après la dernière étape : ce qui reste, terminer ou abandonner
+                    if a.commencee {
+                        FinPlein(a: a, mini: engine.active && engine.minimized, aller: { i in withAnimation(.snappy) { etape = i } },
+                                 terminer: { if a.aEnregistrer { action(nil) } else { terminer() } }, abandonner: abandonner)
+                            .padding(.bottom, bas)
+                            .frame(width: g.size.width, height: g.size.height + bas)
+                            .id(a.etapes.count)
                     }
                 }
                 .scrollTargetLayout()
@@ -39,9 +52,10 @@ struct PleinEcran: View {
             .scrollIndicators(.hidden)
             .ignoresSafeArea(edges: .bottom)
             }
-            .overlay(alignment: .leading) { reperes }
             .overlay(alignment: .trailing) { colonne }
         }
+        // Au milieu de l'écran entier
+        .overlay(alignment: .leading) { reperes.frame(maxHeight: .infinity).ignoresSafeArea() }
         .background(LinearGradient(colors: [T.bg, Color(hex: 0xE6E6E0)], startPoint: .top, endPoint: .bottom).ignoresSafeArea())
         .onAppear { if etape == nil { etape = a.prochaine ?? 0 } }
         .onChange(of: a.day.id) { etape = a.prochaine ?? 0 }
@@ -54,7 +68,7 @@ struct PleinEcran: View {
         }
     }
 
-    private var visible: Int { min(etape ?? a.prochaine ?? 0, max(0, a.etapes.count - 1)) }
+    private var visible: Int { min(etape ?? a.prochaine ?? 0, max(0, a.etapes.count - (a.commencee ? 0 : 1))) }
 
     /// Retour à la liste, puis les séances
     private var onglets: some View {
@@ -86,6 +100,10 @@ struct PleinEcran: View {
             ForEach(a.etapes) { e in
                 Capsule().fill(e.id == visible ? T.accent : e.finie ? T.ok : Color(hex: 0xCDCDC7)).frame(width: 4, height: e.id == visible ? 26 : 12)
             }
+            if a.commencee {
+                let ici = visible == a.etapes.count
+                Capsule().fill(ici ? T.accent : Color(hex: 0xCDCDC7)).frame(width: 4, height: ici ? 26 : 12)
+            }
         }
         .padding(.leading, 6)
         .animation(.snappy, value: visible)
@@ -103,7 +121,7 @@ struct PleinEcran: View {
             rond(L("Muscles"), id: "muscles-du-jour", muscles) { Image("bras").resizable().scaledToFit().frame(width: 25, height: 25) }
             rond(L("Modifier"), id: a.saved != nil ? "seance-du-jour" : "Modifier", modifier) { Image(systemName: "square.and.pencil").font(.system(size: 18, weight: .semibold)) }
         }
-        .padding(.trailing, 14).padding(.top, 60)
+        .padding(.trailing, 14)
     }
 
     private func rond(_ nom: String, id: String, _ action: @escaping () -> Void, @ViewBuilder icone: () -> some View) -> some View {
@@ -131,6 +149,8 @@ struct EtapePlein: View {
     let visible: Bool
     /// Mini-barre du coach en bas
     let mini: Bool
+    let conseils: [Advice]
+    let revoir: () -> Void
     /// Rond touché pendant l'étape (place dans le coach)
     let toucher: (Int) -> Void
     let action: (Int?) -> Void
@@ -155,6 +175,7 @@ struct EtapePlein: View {
     }
 
     private func page(_ scene: (ex: Int, cote: Cote?)) -> some View {
+        VStack(spacing: 8) {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 Text(info).font(.footnote.weight(.semibold)).foregroundStyle(T.sub).lineLimit(1).minimumScaleFactor(0.75)
@@ -165,10 +186,13 @@ struct EtapePlein: View {
             ForEach(Array(e.block.ex.enumerated()), id: \.element) { n, x in
                 exercice(x, n, bouge: scene.ex == n, cote: scene.cote)
             }
+        }
+        // La colonne de droite s'arrête au-dessus du bouton : lui est centré sur l'écran, comme la barre d'onglets
+        .padding(.trailing, 62)
             if let ordre { Text(ordre).font(.footnote.weight(.semibold)).foregroundStyle(T.sub).lineLimit(2).frame(maxWidth: .infinity) }
             bas.guideCible(visible && a.saved == nil && !a.ouverte ? .demarrer : nil)
         }
-        .padding(.leading, 22).padding(.trailing, 84).padding(.top, 6)
+        .padding(.horizontal, 22).padding(.top, 6)
         // Place de la mini-barre du coach
         .padding(.bottom, mini ? 86 : 12)
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
@@ -211,12 +235,23 @@ struct EtapePlein: View {
             .animation(.easeInOut(duration: 0.25), value: bouge)
             HStack(spacing: 6) {
                 if deux { pastille(n == 0 ? L("1 · En premier") : String(localized: "\(n + 1) · Ensuite"), .white, n == 0 ? T.accent : T.ink) }
+                if let c = conseils.first(where: { $0.ex == x && $0.fmt == e.fmt }) {
+                    Button(action: revoir) {
+                        Label(nf(c.to) + " kg", systemImage: c.to >= c.from ? "arrow.up" : "arrow.down").labelStyle(.titleAndIcon)
+                            .font(.caption.weight(.heavy)).foregroundStyle(T.accent).fixedSize()
+                            .padding(.horizontal, 10).padding(.vertical, 5).background(Capsule().fill(T.accentSoft))
+                            .contentShape(Rectangle().inset(by: -8))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint(Text("Ouvre les charges à revoir"))
+                    .accessibilityIdentifier("revoir-\(x)")
+                }
                 if unCote {
                     cotePastille(L("Gauche"), T.accent, bouge && cote == .gauche)
                     cotePastille(L("Droite"), Color(hex: 0x2F6FDB), bouge && cote == .droite)
                 }
             }
-            NomExercice(ex: real, titre: P.name(real, fmt: e.fmt), police: .title3.weight(.heavy)).lineLimit(2).minimumScaleFactor(0.7)
+            NomExercice(ex: real, titre: P.name(real, fmt: e.fmt), police: .title3.weight(.heavy), souligne: true).lineLimit(2).minimumScaleFactor(0.7)
             if e.block.kind != .cardio { series(x, real) }
         }
     }

@@ -31,16 +31,15 @@ Claire, énergique, sportive (esprit Nike Training / App Store). Un seul accent 
 - Barre d'onglets façon App Store : Aujourd'hui, Rangs, Progrès.
 - Avatar : anneau d'XP aux couleurs du rang + pastille du niveau ; silhouette grise sans photo.
 - Série : badge blanc en haut à droite de la photo (onglets Aujourd'hui, Progrès, Rangs), flamme + nombre de semaines ; un toucher ouvre la feuille de série. Pas de grande carte dans les en-têtes.
-- Flamme : forme ondulée unique (référence validée), seules les pointes bougent ; 18 paliers ; états halo (contour doré + rayons), faible, glace (glaçon réaliste), braise, éteinte (flamme grise immobile). Immobile sous « Réduire les animations » et sous le coach.
+- Flamme : forme ondulée unique (référence validée) ; en grand, 38 dessins en boucle à 12 par seconde (`flamme.bin`), immobile dans le petit badge ; 18 paliers ; états halo (contour doré + rayons), faible, glace (glaçon réaliste), braise, éteinte (flamme grise immobile). Immobile sous « Réduire les animations » et sous le coach.
 - En-têtes : titre et ligne de date sur une seule ligne (réduction de taille plutôt que retour à la ligne).
 - Éléments flottants : mini-barre du coach (matériau translucide, coins 20 pt) et bulle du mémo (cercle framboise 56 pt).
 - Coach : anneau de minuteur façon Horloge ; décompte des 5 dernières secondes en framboise. Échauffement : chrono seul qui monte (sans anneau), « conseillé : 5 à 10 min » sous le chiffre, aucun signal, pas de « +15 s », grand bouton « Fait ». Mini-barre en repos : titre du repos, puis « Ensuite : … ». Vélo : cardio, pas de muscles ; pastille « Cœur et poumons », fiche CardioCard (dessin plat cœur et poumons, deux calques `cardio_base` et `cardio_coeur` : battement ≈ 72/min, respiration 4 s, 6 %), image générée par Z-Image Turbo (Hugging Face) puis détourée, petit cœur framboise sur la poitrine du croquis. Étape sur Aujourd'hui : sous le titre, une ligne framboise des muscles principaux (point + « · ») qui ouvre la planche de l'étape. Fin d'étape avec record battu : titre « Nouveau record ! », détail « exercice · charge · +XP », jackpot. Fin du vélo : ressenti d'abord, chiffres repliés derrière « Ajouter mes chiffres (facultatif) ».
 - Fin d'étape (2.15) : une carte par exercice, résultat déjà rempli (« Corriger » l'ouvre), cinq ressentis sur une ligne ; la dernière réponse ouvre la suite. « Passer » pour ne pas répondre ; « Continuer » seulement pour le vélo, une étape vide, ou après « Corriger » (l'avance automatique s'arrête).
 - Étape suivante (2.15) : même feuille ; exercices animés dans l'ordre, « 1 · En premier » (contour framboise) puis « 2 · Ensuite » (encre) ; « J'y suis, démarrer » ; « Machine prise ? » propose les autres étapes.
-- Charge en séance (2.15) : capsule « − poids + » (coach et étape suivante), un cran = 2,5 kg (5 kg pour les grosses machines) ; toucher le poids ouvre le clavier sur place. Pas de « − + » sur Aujourd'hui.
+- Charge en séance (2.15) : capsule « − poids + » (coach et étape suivante), un cran = 2,5 kg (5 kg pour les grosses machines) ; toucher le poids ouvre le clavier sur place. « − + » aussi en plein écran, pas dans la liste.
 - Réglages (2.15) : six lignes, pastille rose (`T.accentSoft`) et ce qu'on y trouve sous le nom ; explications derrière un petit « i », jamais de long texte affiché.
 - Vélo : deux entrées dans la bibliothèque (« Vélo tranquille », « Vélo fractionné ») ; le type ne change pas dans l'éditeur (retirer et ajouter l'autre). Menu « Cardio » : Durée ou Répétitions (avec la durée totale), puis Semaines (3 lignes).
-- Ligne « Dernière : **séance** · quand · n étapes sur N » en gris sous la carte de séance d'Aujourd'hui, touchable (ouvre la séance). Absente sans séance enregistrée.
 - Séries automatiques (3/7) : interrupteur « Auto » dans l'en-tête du coach (à côté de « Fin »), barre des répétitions + « Encore n » puis « Dernière ! » (même compte que la voix) sous les ronds 3-7, « Je n'y arrive plus » et « +5 s » en capsules, « Série finie » en contour rouge ; pause = grande icône rouge sur l'animation ; décompte 3 s en grand chiffre rouge « Pose ton téléphone » ; étalonnage = encadré rouge avec « Démarrer » (plein) et « Passer (auto 4 s) » (gris). Réglages › Échauffement et séance : « Réinitialiser le tempo appris » en rouge sous « Tempo », alerte de confirmation (Réinitialiser / Annuler).
 - Records du vélo : même bandeau « Nouveau record ! », détail « Vélo · 312 kcal » ou « Vélo · 9 km ».
 - Sauvegarde automatique (Profil, sous « Mes données ») : ligne « Dossier des copies » (nom du dossier en gris à droite) et lien « Restaurer une sauvegarde » ; liste des copies par date complète, confirmation rouge « Restaurer » avant de remplacer. Aucun message après une copie (silencieuse). La note de « Mes données » renvoie vers la sauvegarde automatique.
@@ -107,9 +106,10 @@ Marqueurs : ✚ nouveau, ✎ modifié. « Flamme » remplace « série » dans t
 - ✎ Tout est recalculé sur l'historique (flamme actuelle comprise).
 
 ### Écran de la flamme
-- Deux lignes séparées : « Flamme : n séances sur les 7 derniers jours » et « Bonus de la semaine : n séances · +100 XP à 3, +250 XP à 4 ».
-- Frise des 4 dernières semaines (lundi → dimanche), aujourd'hui en pointillé : séance, rattrapage (↺), glaçon, pause.
-- Animations : allumée, les pointes vacillent ; en danger, flamme pâlie qui bouge à peine et badge qui clignote ; glacée, bloc et flamme fixes, flocons gros et petits qui tombent ; tout s'arrête avec « Réduire les animations ».
+- De haut en bas (2.16) : carte de la flamme (« 31 jours sans lâcher », prochain changement avec sa date, échéance en framboise, taille d'avant / « Tu es ici » / prochaine), carte du glaçon, calendrier, bonus de la semaine, règles.
+- Glaçon : carte blanche, seul l'objet est en relief ; capsule encre « 300 XP » si l'achat est possible, sinon barre bleue des XP du rang ; un rayon passe sur le glaçon, jamais sur le bouton.
+- Calendrier : 4 semaines datées, semaine en cours en rose, aujourd'hui cerclé ; légende seulement pour ce qui est présent (glaçon, pause, rattrapage).
+- Animations : allumée, elle danse et lâche des étincelles ; en danger, flamme pâlie deux fois plus lente et badge qui clignote ; glacée, bloc et flamme fixes, flocons gros et petits qui tombent ; tout s'arrête avec « Réduire les animations ».
 - Moteur (Serie.swift) : jours comptés = jours sans pause ; décrochage vérifié en fin de journée (jamais aujourd'hui) ; après un rattrapage ou un dégel, les séances d'avant ne comptent plus et 7 jours de grâce laissent le temps de faire 2 séances.
 
 ### Sauvegardes
@@ -120,10 +120,17 @@ Marqueurs : ✚ nouveau, ✎ modifié. « Flamme » remplace « série » dans t
 - En-tête du coach : « Étape 1 ⏱ 0:04 », dessous « 1/8 séries » (finies sur le total de l'étape, jamais les repos). Barre : noir = fini, rouge = en cours, clair = à faire ou sauté. Repos : « Ensuite : exercice », dessous la charge en framboise puis la série.
 - Un bouton dit son résultat : « Retirer du programme », « Continuer la séance », « L'abandonner (restaurable 24 h) ». Un seul mot par résultat : Réussi, En partie, Non fait. Rien n'est enregistré ni effacé sans question s'il reste quelque chose à perdre.
 - Feuille avec une liste et des boutons (« Tu as continué sans l'appli ? ») : boutons fixes en bas, jamais au bout de la liste ; une valeur modifiable a sa case grise.
-- Séance en cours : un seul bouton, dans la carte du haut ; la carte grise n'a « Démarrer » que sans séance en cours.
 - « Fin » : menu à deux choix (étape ou séance), toucher à côté pour continuer ; la question « Enregistrer l'étape N ? » n'apparaît que s'il y a au moins une série finie. Résultat par exercice : aucune série finie = Non fait, au moins une = En partie, toutes = Réussi ; jamais la série en cours.
-- Cartes d'Aujourd'hui, de haut en bas : « Séance abandonnée » (24 h, « Restaurer »), « Séance en cours » (« ··· », « Reprendre »), la séance. Boutons sur une seule ligne.
-- Séance enregistrée : 24 h affichée et cochée, en lecture seule (toucher une ligne ouvre la modification) ; carte « Séance enregistrée » + ligne « Séance suivante : … › » ; rien ne démarre seul.
-- Bouton glaçon : fond bleu clair (CDE0FC) rempli en 4D8DF0 selon les XP du rang (sur 300) ; texte blanc quand il est plein. Rattrapage de la frise en orange (F08A24).
 - Cartes à un bouton : titre toujours entier (« Séance en cours »), quitte à rétrécir ; vérifier la capture, un test ne voit pas un « … ».
 - Échauffement d'une étape de Force : deux conseils généraux + une ligne par exercice, de plus en plus lourd (10 rép. à 40 %, 6 à 60 %, 3 à 80 %).
+
+## Aujourd'hui (2.16)
+- Carte : nom de la séance (44 pt condensé), une ligne grise (« 81 min · Force 4×8 », « 42 min · 3 sur 6 », « Terminée en 81 min »), un seul bouton (« Démarrer », « Reprendre », « Étape 3 », « Enregistrer », « Refaire » en gris), un trait par étape. Muscles à droite : 134 × 102 pt, buste les jours du haut, jambes les jours du bas, bas du dessin aligné sur le bas du bouton.
+- Lignes affichées seulement quand elles servent : « Séance abandonnée », « 2 charges à revoir » (charges en framboise avec une flèche dans la liste), « Prochaine séance ».
+- Liste : deux noms par étape, soulignés en pointillé (muscles au toucher), charge à droite ; coche verte = faite, rond framboise = la suivante ; « 3/20 » pendant l'étape, « En partie · 3/20 » une fois laissée. Le reste de la ligne ouvre la page de l'étape (résultat, charge, tempo, retirer).
+- Plein écran : fond clair, une étape par écran ; un seul dessin bouge à la fois (deux répétitions chacun, l'autre à 30 %), dessin retourné et pastille bleue pour la droite ; Profil, Muscles (bras contracté) et Modifier à droite ; traits verticaux à gauche. Pas de texte sur l'ordre ni sur les 30 s.
+- Étape quittée pour une autre : une question, seulement si une série est faite ; rien n'est perdu dans les deux cas. Glisser d'une étape à l'autre n'arrête jamais le coach.
+- Semaine A/B : toucher « Semaine B ⇆ » dans l'en-tête, avant de commencer.
+- Changement de poste : décompte sur tout l'écran sous l'en-tête du coach, dessin et charge de l'exercice qui suit ; un toucher le coupe.
+- Jour de repos : seulement si des jours sont choisis dans Rappels et si la flamme ne risque rien.
+- Guide : une bulle par écran, à son premier affichage (accueil, série, ressenti, flamme) ; la zone montrée reste éclairée ; « Ne plus afficher » est coché d'avance sur la dernière.

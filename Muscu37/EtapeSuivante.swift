@@ -64,7 +64,7 @@ struct EtapeSuivanteView: View {
             VStack(spacing: 12) {
                 if let bandeau { BannerView(banner: bandeau).padding(.horizontal, -16) }
                 VStack(spacing: 4) {
-                    Text("Étape suivante").font(T.display(38)).textCase(.uppercase).foregroundStyle(T.ink)
+                    Text("Étape suivante").font(T.display(38)).foregroundStyle(T.ink)
                         .accessibilityIdentifier("etape-suivante")
                     Text(P.stepTitle(b, index: block)).sectionLabel()
                     Text(P.subtitle(b, fmt: fmt)).font(.footnote).foregroundStyle(T.sub)

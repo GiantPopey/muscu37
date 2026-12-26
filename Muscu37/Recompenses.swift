@@ -30,7 +30,7 @@ struct RewardOverlay: View {
                     .frame(height: 320)
                     .scaleEffect(pop ? 1 : 0.5)
                     .opacity(pop ? 1 : 0)
-                    Text(event.newRank.map { Ranks.get($0).name.uppercased() } ?? event.label.uppercased())
+                    Text(event.newRank.map { Ranks.get($0).name } ?? event.label)
                         .font(T.display(60)).foregroundStyle(.white)
                     Text(event.newRank != nil ? String(localized: "\(event.label) · nouveau rang et nouvelle pose") : L("Continue comme ça"))
                         .font(.headline).foregroundStyle(Color(hex: 0xC7C7CC))
@@ -148,7 +148,7 @@ struct SkinDetail: View {
             }
             BarbellView(skin: skin).frame(width: 300).padding(.vertical, 20)
                 .shadow(color: skin.rarity.shiny ? skin.plate.0.opacity(0.6) : .clear, radius: 20)
-            Text(skin.name.uppercased()).font(T.display(44))
+            Text(skin.name).font(T.display(44))
             if ok {
                 Text(store.data.skin == skin.id ? L("Équipée : elle apparaît dans le coach.") : L("Débloquée.")).foregroundStyle(T.sub)
             } else {

@@ -25,7 +25,7 @@ extension CoachView {
     /// Aperçu simplifié de la page d'arrivée pendant le glissement
     func preview(_ s: Step) -> some View {
         VStack(spacing: 10) {
-            Text(s.work ? P.name(s.ex) : s.label).font(T.display(s.work ? 40 : 44)).textCase(.uppercase)
+            Text(s.work ? P.name(s.ex) : s.label).font(T.display(s.work ? 40 : 44))
                 .foregroundStyle(s.work ? T.ink : T.accent)
                 .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.6).padding(.horizontal, 20)
             if s.work { Text(s.label).font(.system(size: 26, weight: .bold)).foregroundStyle(T.ink) }
@@ -59,7 +59,7 @@ extension CoachView {
             } else {
                 Image(systemName: P.icon(s.ex)).font(.system(size: 40)).foregroundStyle(T.accent)
             }
-            Text(P.name(s.ex)).font(T.display(40)).textCase(.uppercase).multilineTextAlignment(.center)
+            Text(P.name(s.ex)).font(T.display(40)).multilineTextAlignment(.center)
                 .lineLimit(2).minimumScaleFactor(0.6).padding(.horizontal, 20)
             HStack(spacing: 10) {
                 Text(s.court ?? s.label).font(.system(size: 30, weight: .bold)).foregroundStyle(T.ink).multilineTextAlignment(.center)
@@ -166,7 +166,7 @@ extension CoachView {
             // Fractionné : minute forte en framboise, minute facile en encre, reconnaissables sans lire
             // Minute forte : fond framboise, donc titre et anneau en blanc
             let tint = engine.hot ? Color.white : (s.isSegment && !s.hard ? T.ink : T.accent)
-            Text(engine.free ? String(localized: "Minuteur") : s.label).font(T.display(s.isSegment ? 64 : 44)).textCase(.uppercase)
+            Text(engine.free ? String(localized: "Minuteur") : s.label).font(T.display(s.isSegment ? 64 : 44))
                 .foregroundStyle(tint).lineLimit(1).minimumScaleFactor(0.5).padding(.horizontal, 20)
             if let n = engine.nextWork {
                 ensuite(n)
