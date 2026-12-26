@@ -62,6 +62,8 @@ struct PleinEcran: View {
             .scrollPosition(id: $etape)
             .scrollIndicators(.hidden)
             .scrollDisabled(dx != 0)
+            // Un glissement commencé sur « + » ou un rond ne le touche pas
+            .disabled(dx != 0)
             .ignoresSafeArea(edges: .bottom)
             .offset(x: dx)
             .background { if dx != 0, let j = jour(suivant: dx < 0) { apercu(voisin(j), g.size, bas).offset(x: dx + (dx < 0 ? l : -l)) } }

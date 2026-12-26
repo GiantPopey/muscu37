@@ -127,7 +127,7 @@ extension TodayView {
                 Button("Terminer et enregistrer") { finish(day: P.day(a.day), week: a.week) }
                 Button("Continuer la séance", role: .cancel) {}
             } message: { a in
-                let n = store.etapesFaites(day: a.day, week: a.week, store.draft(a.day, a.week)), total = P.day(a.day).blocks(a.week).count
+                let n = store.etapesFaites(day: a.day, week: a.week, store.draft(a.day, a.week).rendue), total = P.day(a.day).blocks(a.week).count
                 let finies = n == 0 ? String(localized: "Aucune étape finie sur \(total).") : n == 1 ? String(localized: "1 étape finie sur \(total).") : String(localized: "\(n) étapes finies sur \(total).")
                 Text(finies + " " + L("Les séries déjà faites sont gardées, le reste sera noté « Non fait »."))
             }
@@ -135,7 +135,7 @@ extension TodayView {
 
     /// Il reste des étapes : on confirme avant d'enregistrer
     func demanderFin(_ day: String, _ week: String) {
-        let d = store.draft(day, week)
+        let d = store.draft(day, week).rendue
         if store.etapesFaites(day: day, week: week, d) < P.day(day).blocks(week).count, !d.res.isEmpty || d.doneSets > 0 { aFinir = (day, week) }
         else { finish(day: P.day(day), week: week) }
     }

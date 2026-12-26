@@ -33,7 +33,12 @@ final class RefaireTests: XCTestCase {
         XCTAssertEqual(e.at, 0, "elle repart du début")
         XCTAssertNil(s.draft("lun", "A").res[cles[0]])
         XCTAssertEqual(s.draft("lun", "A").rewarded, [1], "XP déjà gagnés : une seule fois")
+        // Charge changée puis étape abandonnée : l'ancienne réussite garde sa charge
+        var plus = s.draft("lun", "A")
+        plus.kg[cles[0]] = 25
+        s.setDraft(plus, "lun", "A")
         e.abandonnerEtape(garder: false)
+        XCTAssertEqual(s.draft("lun", "A").kg[cles[0]], 20)
         XCTAssertEqual(s.draft("lun", "A").res[cles[0]]?.feel, 1, "abandonnée : l'ancien résultat revient")
         XCTAssertEqual(s.draft("lun", "A").times.filter { $0.b == 1 && $0.w }.count, 1)
         // Séance terminée au milieu : l'ancien résultat est enregistré
@@ -43,5 +48,20 @@ final class RefaireTests: XCTestCase {
         XCTAssertEqual(relu.avant?.block, 1, "gardé dans la sauvegarde")
         let l = try XCTUnwrap(s.finishSession(day: day, week: "A"))
         XCTAssertEqual(l.entries.filter { $0.step == 1 }.map(\.result), ["ok", "ok"])
+    }
+
+    /// Notée à la main pendant qu'on la refait : c'est le nouveau résultat qui compte
+    func testNoteeALaMainPendantQuOnLaRefait() throws {
+        let day = P.day("lun"), b = day.blocks("A")[1]
+        var d = Draft()
+        d.started = Date().addingTimeInterval(-1200)
+        for x in b.ex { d.kg[x + "|37"] = 20; d.res[x + "|37"] = ExRes(state: "ok") }
+        s.setDraft(d, "lun", "A")
+        s.refaireEtape(day: day, week: "A", block: 1)
+        d = s.draft("lun", "A")
+        for x in b.ex { d.res[x + "|37"] = ExRes(state: "part", last: [5, 4]) }
+        s.setDraft(d, "lun", "A")
+        let l = try XCTUnwrap(s.finishSession(day: day, week: "A"))
+        XCTAssertEqual(l.entries.filter { $0.step == 1 }.map(\.result), ["part", "part"])
     }
 }

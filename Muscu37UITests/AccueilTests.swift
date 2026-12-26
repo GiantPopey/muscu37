@@ -18,6 +18,16 @@ final class AccueilTests: RobotTestCase {
         let titre = { (t: String) in self.app.buttons.matching(NSPredicate(format: "label == %@ AND selected == true", t)).firstMatch }
         app.swipeRight()
         XCTAssertTrue(titre("Haut 1").waitForExistence(timeout: 3), "Le glissement s'arrête au premier jour")
+        // Glissement commencé sur « + » : le jour change, pas la charge
+        let plus = app.buttons["charge-plus-devInc"], charge = app.buttons["charge-devInc"], avant = charge.value as? String
+        let p = plus.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        p.press(forDuration: 0.05, thenDragTo: p.withOffset(CGVector(dx: -150, dy: 0)))
+        XCTAssertTrue(titre("Bas 1").waitForExistence(timeout: 5))
+        sleep(1)
+        app.swipeRight()
+        XCTAssertTrue(titre("Haut 1").waitForExistence(timeout: 5))
+        sleep(1)
+        XCTAssertEqual(charge.value as? String, avant, "La charge n'a pas bougé")
         app.swipeLeft()
         XCTAssertTrue(titre("Bas 1").waitForExistence(timeout: 5), "Glisser à gauche montre Bas 1")
         sleep(1)

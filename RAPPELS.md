@@ -95,6 +95,7 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 - [x] **Étape commencée puis quittée** : lancer une autre étape garde les séries finies, mais l'étape reste « À faire » et repart à la série 1. À corriger en 2.16 : demander, garder « En partie », reprendre à la bonne série.
 - [ ] **Mac gratuits gardés (décidé le 26/12)** : mesurer l'attente de la 2.17, en reparler si elle dépasse encore 30 min.
 - [ ] **Retours sur la 2.16, codés dans la 2.16.1** (branche fix/retours-216). Reste à vérifier par Yen : Santé avec vélo, notification du glaçon, points 2.14 et 2.15 (liste envoyée le 26/12), et toute la 2.16.1.
+- [ ] Défaut rare, ancien (relecture du 26/12) : « Refaire » une séance enregistrée dont un exercice n'a jamais eu de charge ouvre l'ancienne séance au lieu du champ à remplir.
 - [ ] Idée de Yen (26/12), pas décidée : un guide qui fait essayer chaque page sans rien enregistrer, puis propose une vraie séance ou d'explorer.
 - [ ] **Début de la 2.17 (décidé le 26/12)** : mettre à jour les outils d'analyse (demandes Dependabot 25 et 26 ; 10 alertes wcmatch et mcp dans semgrep.txt et mobsfscan.txt, outils seulement, rien dans l'app).
 - [ ] **À vérifier sur l'iPhone après la 2.16** : glisser d'une étape à l'autre pendant un repos (le chrono continue), la fluidité des mouvements d'exercice (60 images par seconde), le bouton plein écran ou liste, le liquide du changement de poste, la flamme animée, la notification de la flamme avec « Prendre un glaçon », le guide puis « Revoir le guide ».

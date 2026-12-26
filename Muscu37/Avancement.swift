@@ -104,7 +104,8 @@ extension Store {
         let b = blocks[i], f = P.fmt(b, upper: day.upper, week: week)
         guard stepDone(b, fmt: f, d) else { return }
         let cles = b.ex.map { $0 + "|" + f }
-        d.avant = EtapeAvant(block: i, res: d.res.filter { cles.contains($0.key) }, times: d.times.filter { $0.b == i && !$0.warm })
+        d.avant = EtapeAvant(block: i, res: d.res.filter { cles.contains($0.key) }, times: d.times.filter { $0.b == i && !$0.warm },
+                             kg: d.kg.filter { cles.contains($0.key) }, swap: d.swap.filter { b.ex.contains($0.key) })
         for k in cles { d.res[k] = nil }
         d.times.removeAll { $0.b == i && !$0.warm }
         setDraft(d, day.id, week)
@@ -130,11 +131,18 @@ extension Draft {
     var rendue: Draft {
         guard let a = avant else { return self }
         var d = self
+        d.avant = nil
+        // Notée entre-temps (à la main, ou déclarée après coup) : c'est ce nouveau résultat qui compte
+        if a.res.keys.allSatisfy({ res[$0] != nil }) { return d }
         d.times.removeAll { $0.b == a.block && !$0.warm }
         d.times = (d.times + a.times).sorted { $0.s < $1.s }
         d.res.merge(a.res) { _, ancien in ancien }
         d.gardees.removeAll { $0 == a.block }
-        d.avant = nil
+        for k in a.res.keys {
+            d.kg[k] = a.kg[k]
+            let x = String(k.prefix { $0 != "|" })
+            d.swap[x] = a.swap[x]
+        }
         return d
     }
 }

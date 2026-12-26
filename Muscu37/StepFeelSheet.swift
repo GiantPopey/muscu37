@@ -157,7 +157,7 @@ struct StepFeelSheet: View {
         }
         // Étape refaite : le nouveau résultat remplace l'ancien, sauf si aucune série n'a été faite
         if let a = dd.avant, a.block == target.block {
-            if results.allSatisfy({ $0 == "skip" }) { dd = dd.rendue } else { dd.avant = nil }
+            if results.allSatisfy({ $0 == "skip" }) { for k in a.res.keys { dd.res[k] = nil }; dd = dd.rendue } else { dd.avant = nil }
         }
         var xp = 0
         let fast = block.map { Store.tooFast(dd.times, block: target.block, b: $0, fmt: fmt) } ?? true

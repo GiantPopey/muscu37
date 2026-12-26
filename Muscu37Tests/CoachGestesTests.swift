@@ -126,7 +126,15 @@ final class CoachGestesTests: XCTestCase {
         XCTAssertFalse(e.active, "L'étape se termine")
         XCTAssertEqual(e.finished, 0)
         XCTAssertEqual(s.draft("lun", "A").doneSets, 0, "La dernière série n'est pas comptée")
+        doigt(false); finir()
+        XCTAssertNil(s.data.coach, "Le bord gauche ne rouvre pas un coach fermé")
         e.finished = nil
+        // Vélo : le bord droit ne termine pas le minuteur
+        e.start(day: "lun", week: "A", block: 5, warm: false)
+        XCTAssertTrue(e.step?.isSegment == true)
+        doigt(true); finir()
+        XCTAssertTrue(e.active)
+        XCTAssertEqual(e.at, 0)
     }
 
     /// testPendantLeReposEtEnPause

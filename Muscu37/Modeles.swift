@@ -172,6 +172,9 @@ struct EtapeAvant: Codable {
     var block: Int
     var res: [String: ExRes]
     var times: [TimeMark]
+    /// Charges et remplacements d'alors : une charge changée en refaisant l'étape ne doit pas passer pour l'ancienne
+    var kg: [String: Double] = [:]
+    var swap: [String: String] = [:]
 }
 
 struct Draft: Codable {
