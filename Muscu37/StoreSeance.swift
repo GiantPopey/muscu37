@@ -372,13 +372,14 @@ extension Store {
         log.end = live ? Date() : (d.lastActivity ?? log.start)
         var coupures = d.coupures
         // Séance retrouvée puis enregistrée sans rien faire de plus : elle finit à la dernière action, pas au retour
-        if live, let c = coupures.last, let e = log.end, e.timeIntervalSince(c.e) < 120, c.s > log.start ?? c.s {
+        if live, let c = coupures.last, let e = log.end, e.timeIntervalSince(c.e) < 120, c.s > log.start ?? c.s,
+           !d.times.contains(where: { $0.w && ($0.e ?? .distantPast) > c.e }) {
             log.end = c.s
             coupures.removeLast()
         }
         if !coupures.isEmpty { log.coupures = coupures }
         if let t = log.duree, t > 0 { log.active = max(0, t - d.pausedSecs) }
-        if !real.isEmpty { log.timing = Store.timing(d.times, coupures: coupures) }
+        if !real.isEmpty { log.timing = Store.timing(d.times, coupures: d.coupures) }
         let warm = d.times.filter(\.warm).reduce(0.0) { $0 + max(0, ($1.e ?? $1.s).timeIntervalSince($1.s)) }
         if warm >= Double(P.warmMin) { log.warm = Int(warm) }
         return log

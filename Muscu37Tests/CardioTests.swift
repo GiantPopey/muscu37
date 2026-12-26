@@ -171,4 +171,15 @@ final class CardioTests: XCTestCase {
         p.s.closeStaleDrafts(save: false)
         XCTAssertEqual(p.s.data.logs.last?.entries.first { $0.step == p.i }?.mins, 5)
     }
+
+    /// 2 h plus tard, une autre étape est lancée : le vélo oublié garde ses 20 min
+    @MainActor func testVeloOubliePuisAutreEtape() throws {
+        let e = CoachEngine.shared, garde = Store.shared.data, v = try veloLaisse(depuis: 2)
+        defer { if e.active { e.quit() }; Store.shared.data = garde; Store.shared.save() }
+        Store.shared.data = v.s.data
+        e.start(day: "lun", week: "A", block: 1, at: 0)
+        e.quit()
+        let l = try XCTUnwrap(Store.shared.finishSession(day: v.day, week: "A"))
+        XCTAssertEqual(l.entries.first { $0.step == v.i }?.mins, 20)
+    }
 }
