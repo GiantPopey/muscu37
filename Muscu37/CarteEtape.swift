@@ -122,16 +122,14 @@ struct BoutonEtape: View {
 /// Glisser une rangée vers la gauche : « Tempo » (exercice en 3/7 déjà mesuré) et « Retirer »
 struct Glissable<Content: View>: View {
     @Binding var ouvert: Bool
-    /// Première rangée de la carte : les boutons montent jusqu'au bord de la carte
-    let haut: Bool
     let tempo: (() -> Void)?
     let retirer: () -> Void
     let nom: String
     let content: Content
     @GestureState private var drag: CGFloat = 0
 
-    init(ouvert: Binding<Bool>, haut: Bool = false, tempo: (() -> Void)?, nom: String = L("Retirer"), retirer: @escaping () -> Void, @ViewBuilder content: () -> Content) {
-        _ouvert = ouvert; self.haut = haut; self.tempo = tempo; self.retirer = retirer; self.nom = nom; self.content = content()
+    init(ouvert: Binding<Bool>, tempo: (() -> Void)?, nom: String = L("Retirer"), retirer: @escaping () -> Void, @ViewBuilder content: () -> Content) {
+        _ouvert = ouvert; self.tempo = tempo; self.retirer = retirer; self.nom = nom; self.content = content()
     }
 
     private var largeur: CGFloat { tempo == nil ? 74 : 148 }
@@ -141,7 +139,7 @@ struct Glissable<Content: View>: View {
         content
             // Un glissement commencé sur « Noter » ou « + » ne le touche pas
             .disabled(ouvert || drag != 0)
-            .padding(.horizontal, 12).padding(.top, haut ? 12 : 0)
+            .padding(.horizontal, 12)
             .background(T.card)
             .offset(x: x)
             .background(alignment: .trailing) {
@@ -151,7 +149,7 @@ struct Glissable<Content: View>: View {
                 }
                 .opacity(x < 0 ? 1 : 0)
             }
-            .padding(.horizontal, -12).padding(.top, haut ? -12 : 0)
+            .padding(.horizontal, -12)
             // Le défilement vertical garde la main : seul un geste surtout horizontal ouvre la rangée
             .simultaneousGesture(DragGesture(minimumDistance: 20)
                 .updating($drag) { v, st, _ in if abs(v.translation.width) > abs(v.translation.height) * 1.5 { st = v.translation.width } }
@@ -166,7 +164,7 @@ struct Glissable<Content: View>: View {
         Button(action: a) {
             VStack(spacing: 4) {
                 Image(systemName: icon).font(.title3.weight(.semibold))
-                Text(t).font(.subheadline.weight(.semibold))
+                Text(t).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 5)
             }
             .foregroundStyle(.white).frame(width: 74).frame(maxHeight: .infinity).background(c)
         }
