@@ -183,6 +183,12 @@ final class SeanceUITests: RobotTestCase {
         supprimer.tap()
         XCTAssertTrue(app.alerts.buttons["Supprimer"].waitForExistence(timeout: 5))
         app.alerts.buttons["Annuler"].tap()
+        // Rouverte, puis refermée d'un toucher : « Restaurer » remarche
+        ligne.press(forDuration: 0.05, thenDragTo: ligne.withOffset(CGVector(dx: -160, dy: 0)))
+        XCTAssertTrue(supprimer.waitForExistence(timeout: 5))
+        sleep(1)
+        ligne.withOffset(CGVector(dx: -60, dy: 0)).tap()
+        XCTAssertTrue(supprimer.waitForNonExistence(timeout: 5))
         restaurer.tap()
         XCTAssertTrue(app.buttons["reprendre"].waitForExistence(timeout: 5))
         XCTAssertFalse(restaurer.exists)

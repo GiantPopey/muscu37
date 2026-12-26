@@ -139,6 +139,8 @@ struct Glissable<Content: View>: View {
         content
             // Un glissement commencé sur « Noter » ou « + » ne le touche pas
             .disabled(ouvert || drag != 0)
+            // Rangée ouverte : la toucher la referme
+            .overlay { if ouvert { Color.clear.contentShape(Rectangle()).onTapGesture { withAnimation(.snappy) { ouvert = false } }.accessibilityHidden(true) } }
             .padding(.horizontal, 12)
             .background(T.card)
             .offset(x: x)
