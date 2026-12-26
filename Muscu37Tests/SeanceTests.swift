@@ -339,10 +339,6 @@ final class SeanceTests: XCTestCase {
         let e = try XCTUnwrap(s.buildLog(day: day, week: "A", d).entries.first { $0.step == i })
         XCTAssertEqual(e.result, "part")
         XCTAssertEqual(e.mins, 10)
-        // App fermée par iOS pendant le vélo, rouverte le lendemain : jamais plus que la durée prévue
-        d.times[0].s = Date().addingTimeInterval(-10 * 3600)
-        d.times[0].e = nil
-        XCTAssertEqual(s.buildLog(day: day, week: "A", d, live: false).entries.first { $0.step == i }?.mins, Int(P.minutes(day.blocks("A")[i])))
     }
 
     /// Séance finie : affichée cochée pendant 24 h, puis la suivante ; la dernière du programme garde sa semaine

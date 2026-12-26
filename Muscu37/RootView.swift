@@ -203,12 +203,9 @@ struct RootView: View {
             try? await Task.sleep(nanoseconds: Store.isUITest ? 300_000_000 : 1_000_000_000)
             splash = false
             // Séance d'un autre jour clôturée automatiquement : résumé montré une fois
-            if let id = store.data.summary {
-                store.data.summary = nil
-                store.save()
-                summary = store.log(id)
-            }
+            resumeAuto()
         }
+        .onChange(of: store.data.summary) { if !splash { resumeAuto() } }
     }
 
     /// Étape terminée avec le coach : bandeau avec l'XP gagnée, ou la raison s'il n'y en a pas
@@ -218,6 +215,16 @@ struct RootView: View {
         let records = f.block < blocks.count
             ? store.newRecords(blocks[f.block], fmt: P.fmt(blocks[f.block], upper: day.upper, week: f.week), store.draft(f.day, f.week)) : []
         ui.celebrate(.step(f.block, xp: xp, reason: reason, records: records))
+    }
+
+    /// Séance fermée toute seule : son résumé, une fois, et ce qui manque dans Santé (tout si iOS avait fermé l'app, le vélo sinon)
+    private func resumeAuto() {
+        guard let id = store.data.summary else { return }
+        store.data.summary = nil
+        store.save()
+        guard let l = store.log(id) else { return }
+        saveToHealth(l)
+        summary = l
     }
 
     private func saveToHealth(_ l: LogItem) {

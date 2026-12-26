@@ -18,7 +18,8 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 - Jour sans séance prévue dans Rappels : l'accueil propose de se reposer.
 - Une seule police partout ; la charge conseillée s'affiche sous le poids et ne change rien sans ton accord.
 ### Corrections
-- Terminer la séance pendant le vélo garde les minutes pédalées.
+- Terminer la séance pendant le vélo garde les minutes pédalées ; un vélo oublié s'arrête à la fin prévue.
+- Séance oubliée : elle finit à ta dernière action, et elle est écrite dans Santé même si iOS avait fermé l'app.
 ### Technique
 - Sans effet visible : les parcours du robot tournent même si un test de logique échoue, un test de logique raté est rejoué une fois, CodeQL passe le lundi soir, Snyk et SonarQube Cloud avant chaque version.
 

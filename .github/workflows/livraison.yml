@@ -133,8 +133,9 @@ jobs:
     name: ${{ inputs.seuls != '' && 'tests ciblés' || 'tests sur Mac' }}
     permissions:
       contents: write   # rapports dans la release « tests »
-    needs: [version, deja-teste]
-    if: needs.deja-teste.outputs.reutiliser != 'true' && inputs.etape != 'codeql' && inputs.etape != 'analyses'
+    # Le lundi soir : la fluidité après CodeQL (sauté les autres jours, donc sans attente)
+    needs: [version, deja-teste, codeql]
+    if: "!cancelled() && needs.version.result == 'success' && needs.deja-teste.result == 'success' && needs.deja-teste.outputs.reutiliser != 'true' && inputs.etape != 'codeql' && inputs.etape != 'analyses'"
     runs-on: macos-15
     timeout-minutes: 75
     steps:

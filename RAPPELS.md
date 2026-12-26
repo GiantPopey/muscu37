@@ -39,7 +39,7 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 
 ## Vitesse des livraisons (décidé le 17/12)
 - Après une fusion, les tests ne sont pas refaits si la demande de fusion les a réussis sur le même contenu (arbre Git identique).
-- Fluidité : le lundi et à la demande (Run workflow › etape = fluidite), plus à chaque build.
+- Fluidité : le lundi soir, après CodeQL (décidé le 26/12), et à la demande (Run workflow › etape = fluidite) ; plus à chaque build. Non bloquante, donc verte même hors objectif : lire `MESURE` dans `fluidite.txt` et envoyer le résultat à Yen chaque semaine (le 21/12 : ouverture des Rangs 4,3 s et 6,8 s pour 2,5 s visées, blocage 709 ms pour 250, sur un Mac sans carte graphique ; personne ne l'avait signalé).
 - CodeQL Swift tourne dans « candidat », sur le même Mac que la fabrication de l'app ; le job « codeql » ne tourne plus que le lundi.
 - Parcours : animations 4 fois plus rapides en mode test (sauf mesure de fluidité).
 - Après chaque build, donner à l'utilisateur les chiffres d'attente : tableau « Temps de ce lancement » du job « temps ».

@@ -71,7 +71,9 @@ extension CoachEngine {
         guard let i = d.times.lastIndex(where: { $0.e == nil }) else { return }
         let m = d.times[i]
         if !done && m.w { d.times.remove(at: i) } else {
-            d.times[i].e = Date()
+            // Vélo : fini à la fin du minuteur, même si l'app n'a été rouverte que plus tard
+            let velo = step?.isSegment == true && paused == nil ? end : nil
+            d.times[i].e = max(m.s, min(velo ?? Date(), Date()))
             // Série refaite : seule la dernière fois compte
             if m.w && !m.warm && m.i != nil { d.times.removeAll { $0.b == m.b && $0.i == m.i && $0.w && !$0.warm && $0.s != m.s } }
         }
