@@ -56,7 +56,7 @@ struct NomExercice: View {
             Text(titre ?? P.name(ex)).font(police).foregroundStyle(couleur)
                 .multilineTextAlignment(.leading)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(Nu())
         .accessibilityHint(Text("Affiche ses muscles"))
         .accessibilityIdentifier("nom-\(ex)")
         .sheet(isPresented: $muscles) { MuscleSheet(ex: ex).presentationDetents([.large]) }
@@ -80,20 +80,26 @@ extension TodayView {
 
     func listeEtapes(_ a: Accueil, _ conseils: [Advice]) -> some View {
         VStack(spacing: 0) {
-            ForEach(a.etapes) { e in
-                rangee(e, a, conseils)
-                if e.id != a.etapes.last?.id { Divider().padding(.leading, 52) }
+            ForEach(a.etapes, id: \.cle) { e in
+                VStack(spacing: 0) {
+                    rangee(e, a, conseils)
+                    if e.id != a.etapes.last?.id {
+                        Divider().padding(.leading, 52).opacity(rangeeGlissee == e.id || rangeeGlissee == e.id + 1 ? 0 : 1)
+                    }
+                }
+                .zIndex(rangeeGlissee == e.id ? 1 : 0)
+                // Retirée en glissant : elle finit son chemin vers la gauche
+                .transition(rangeeGlissee == e.id ? .move(edge: .leading).combined(with: .opacity) : .opacity)
             }
         }
         .card()
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .confirmationDialog(etapeRetiree.map { L("Retirer l'étape") + " \($0.id + 1)" } ?? "", isPresented: Binding(get: { etapeRetiree != nil }, set: { if !$0 { etapeRetiree = nil } }),
+        .confirmationDialog(etapeRetiree.map { L("Retirer l'étape") + " \($0.id + 1)" } ?? "", isPresented: Binding(get: { etapeRetiree != nil }, set: { if !$0 { etapeRetiree = nil; rangeeGlissee = nil } }),
                             titleVisibility: .visible) {
             Button("Pour la séance d'aujourd'hui seulement") { retirerEtape(a, aujourdhui: true) }
             if !(etapeRetiree.map { e in e.block.ex.allSatisfy { Edition.duJourSeulement($0, e.block, a.day.plan) } } ?? false) {
                 Button("Retirer du programme", role: .destructive) { retirerEtape(a, aujourdhui: false) }
             }
-            Button("Annuler", role: .cancel) { etapeRetiree = nil }
+            Button("Annuler", role: .cancel) { etapeRetiree = nil; rangeeGlissee = nil }
         } message: {
             Text(etapeRetiree?.block.ex.map { P.name(store.actual($0, a.draft)) }.joined(separator: " + ") ?? "")
         }
@@ -104,6 +110,7 @@ extension TodayView {
         etapeRetiree = nil
         withAnimation(.snappy) {
             depliee = nil
+            rangeeGlissee = nil
             store.editer(a.day.id, week: a.week) { p, date in
                 for x in e.block.ex { Edition.retirer(x, de: e.block.id, &p, jour: aujourdhui ? date : nil) }
             }
@@ -125,14 +132,15 @@ extension TodayView {
                     .transition(.opacity)
             }
         }
-        .clipped()
-        .id("rangee-\(e.id)")
+        .clipShape(EnHauteur())
+        // Repère du défilement, à part : la ligne garde son identité quand son numéro change
+        .background { Color.clear.id("rangee-\(e.id)") }
     }
 
     private func ligneEtape(_ e: EtapeVue, _ a: Accueil, _ conseils: [Advice], _ calme: Bool, _ ouverte: Bool) -> some View {
             ZStack {
                 Button { ouvrir(e.id, a) } label: { Color.clear.contentShape(Rectangle()) }
-                    .buttonStyle(.plain)
+                    .buttonStyle(Nu())
                     .accessibilityLabel(Text("Étape \(e.id + 1)")).accessibilityValue(valeur(e, a))
                     .accessibilityHint(a.saved != nil ? Text("Modifie la séance") : ouverte ? Text("Replie l'étape") : Text("Déplie l'étape"))
                     .accessibilityIdentifier("etape-\(e.id)")
@@ -170,7 +178,7 @@ extension TodayView {
         let n = NumeroEtape(e: e, prochaine: e.id == a.prochaine)
         if a.saved != nil || e.finie || e.etat == .enCours { n.allowsHitTesting(false) } else {
             Button { hideKeyboard(); coche = FeelTarget(day: a.day.id, week: a.week, block: e.id) } label: { n.contentShape(Rectangle().inset(by: -10)) }
-                .buttonStyle(.plain)
+                .buttonStyle(Nu())
                 .accessibilityLabel(Text("Cocher l'étape \(e.id + 1)")).accessibilityIdentifier("numero-\(e.id)")
         }
     }

@@ -61,6 +61,7 @@ struct DetailEtape: View {
                     ExerciseLine(x: x, fmt: fmt, dayId: day.id, week: week, tour: (n, block.ex.count), depart: depart,
                                  conseil: conseils.first { $0.ex == x && $0.fmt == fmt }, onResult: { onResult(x) })
                 }
+                .transition(ouverte == x ? .move(edge: .leading).combined(with: .opacity) : .opacity)
             }
             Text(P.subtitle(block, fmt: fmt)).font(.caption).foregroundStyle(T.sub)
                 .frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 6)
@@ -69,13 +70,13 @@ struct DetailEtape: View {
         }
         .padding(.horizontal, 12).padding(.bottom, 14)
         .confirmationDialog(retrait.map { String(localized: "Retirer « \(P.name(store.actual($0, d))) »") } ?? "",
-                            isPresented: Binding(get: { retrait != nil }, set: { if !$0 { retrait = nil } }), titleVisibility: .visible) {
+                            isPresented: Binding(get: { retrait != nil }, set: { if !$0 { retrait = nil; ouverte = nil } }), titleVisibility: .visible) {
             Button("Pour la séance d'aujourd'hui seulement") { retirer(aujourdhui: true) }
             // Exercice ajouté pour aujourd'hui seulement : pas dans le programme, une seule proposition
             if !(retrait.map { Edition.duJourSeulement($0, block, day.plan) } ?? false) {
                 Button("Retirer du programme", role: .destructive) { retirer(aujourdhui: false) }
             }
-            Button("Annuler", role: .cancel) { retrait = nil }
+            Button("Annuler", role: .cancel) { retrait = nil; ouverte = nil }
         } message: {
             let autre = block.ex.first { $0 != retrait }.map { P.name(store.actual($0, d)) }
             Text(autre.map { String(localized: "L'étape \(index + 1) garde \($0) seul.") } ?? String(localized: "L'étape \(index + 1) disparaît."))
@@ -98,7 +99,10 @@ struct DetailEtape: View {
     private func retirer(aujourdhui: Bool) {
         guard let x = retrait else { return }
         retrait = nil
-        store.editer(day.id, week: week) { p, date in Edition.retirer(x, de: block.id, &p, jour: aujourdhui ? date : nil) }
+        withAnimation(.snappy) {
+            ouverte = nil
+            store.editer(day.id, week: week) { p, date in Edition.retirer(x, de: block.id, &p, jour: aujourdhui ? date : nil) }
+        }
     }
 }
 
@@ -173,7 +177,7 @@ struct ExerciseLine: View {
                                 .frame(minHeight: 44).contentShape(Rectangle())
                         }
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(Nu())
                     .accessibilityLabel("Résultat de \(P.name(real))")
                     .accessibilityIdentifier("resultat-\(x)")
                 }
@@ -185,7 +189,7 @@ struct ExerciseLine: View {
                             .padding(.horizontal, 12).padding(.vertical, 7).background(T.accentSoft, in: Capsule())
                             .contentShape(Rectangle().inset(by: -7))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(Nu())
                     .accessibilityIdentifier("conseil-\(x)")
                 }
                 if missing { Text("Indique la charge pour lancer le coach").font(.caption2.weight(.bold)).foregroundStyle(T.accent) }

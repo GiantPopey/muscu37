@@ -302,6 +302,8 @@ final class SoundKit: NSObject, AVAudioPlayerDelegate {
 enum Haptics {
     private static let light = UIImpactFeedbackGenerator(style: .light)
     private static let rigid = UIImpactFeedbackGenerator(style: .rigid)
+    private static let net = UIImpactFeedbackGenerator(style: .medium)
+    private static let doux = UIImpactFeedbackGenerator(style: .soft)
     private static let notif = UINotificationFeedbackGenerator()
 
     @MainActor private static var foreground: Bool { UIApplication.shared.applicationState == .active }
@@ -327,6 +329,12 @@ enum Haptics {
             }
         }
     }
+    /// Ligne glissée : un coup net quand elle passe le cran, un plus doux quand elle le repasse
+    @MainActor static func cran(_ passe: Bool) {
+        guard Prefs.haptics else { return }
+        if passe { net.impactOccurred(intensity: 1); doux.prepare() } else { doux.impactOccurred(intensity: 0.7); net.prepare() }
+    }
+    @MainActor static func preparerCran() { if Prefs.haptics { net.prepare() } }
     @MainActor static func tap() {
         if Prefs.haptics { light.impactOccurred() }
     }

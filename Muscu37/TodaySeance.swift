@@ -8,23 +8,22 @@ extension TodayView {
         let heure = a.date.formatted(date: .omitted, time: .shortened)
         let etapes = n == 0 ? L("étape en cours") : n == 1 ? L("1 étape faite") : String(localized: "\(n) étapes faites")
         // Glisser vers la gauche : « Supprimer », pour de bon
-        return Glissable(ouvert: $ligneGlissee, tempo: nil, nom: L("Supprimer"), retirer: { ligneGlissee = false; confirmSupprimer = true }) {
+        return Glissable(ouvert: $ligneGlissee, tempo: nil, nom: L("Supprimer"), marge: 0, teinte: false, retirer: { confirmSupprimer = true }) {
         HStack(spacing: 8) {
             Image(systemName: "clock.arrow.circlepath").font(.title3.bold()).foregroundStyle(T.accent)
                 .frame(width: 44, height: 44).background(Circle().fill(T.accentSoft))
             VStack(alignment: .leading, spacing: 2) {
                 Text("Séance abandonnée").font(.headline).lineLimit(1).minimumScaleFactor(0.8)
-                Text("\(P.day(a.day).titleL) · \(etapes) · à \(heure)").font(.caption).foregroundStyle(T.sub)
+                Text("\(P.day(a.day).titleL) · \(etapes) · à \(heure)").font(.caption).foregroundStyle(T.sub).lineLimit(1).minimumScaleFactor(0.8)
             }
             Spacer(minLength: 4)
             Button("Restaurer") { if store.openSession() == nil { restaurer() } else { confirmRestaurer = true } }
                 .buttonStyle(CapsuleRouge())
                 .accessibilityIdentifier("restaurer-seance")
         }
-        .padding(.vertical, 12)
+        .padding(12).card()
         }
-        .padding(.horizontal, 12).card()
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .onChange(of: confirmSupprimer) { if !confirmSupprimer { ligneGlissee = false } }
         .alert("Supprimer cette séance abandonnée ?", isPresented: $confirmSupprimer) {
             Button("Supprimer", role: .destructive) { withAnimation(.snappy) { store.data.abandon = nil }; store.save() }
             Button("Annuler", role: .cancel) {}
@@ -41,6 +40,7 @@ extension TodayView {
         } message: {
             Text("Elle sera enregistrée, puis \(P.day(a.day).titleL) reprendra là où tu l'as laissée.")
         }
+        .transition(ligneGlissee ? .move(edge: .leading).combined(with: .opacity) : .opacity)
     }
 
     func restaurer() {
