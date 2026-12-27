@@ -82,6 +82,7 @@ struct Muscu37App: App {
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
+        Store.shared.closeStaleDrafts()
         UNUserNotificationCenter.current().delegate = NotifDelegate.shared
         NotifDelegate.registerCategories()
         // Pendant les tests automatiques : données vierges, pas de demande d'autorisation.

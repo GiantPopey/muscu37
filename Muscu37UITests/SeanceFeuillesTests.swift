@@ -73,6 +73,18 @@ extension SeanceUITests {
         XCTAssertTrue(texte("Étape 2").exists || texte("ÉTAPE 2").exists, "1re étape pas encore faite")
     }
 
+    /// Séance restée ouverte plus de 6 h : fermée à l'ouverture, l'app montre son résumé au lieu de planter
+    func testOuvrirAvecUneSeanceOubliee() {
+        app = XCUIApplication()
+        app.launchArguments = ["-uitest", "-oubliee", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["seance-enregistree"].waitForExistence(timeout: 15), "Résumé de la séance fermée toute seule")
+        XCTAssertTrue(texte("Haut 1").exists)
+        shot("oubliee-01-resume")
+        app.buttons["Terminé"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["seance-du-jour"].waitForExistence(timeout: 8), "La séance est gardée, cochée")
+    }
+
     func testRetourApresUnePause() {
         lancer(["-retour"])
         XCTAssertTrue(texte("jours sans séance").waitForExistence(timeout: 8))

@@ -138,6 +138,8 @@ Suivi : chaque minute jusqu'à ce qu'un Mac soit alloué, puis toutes les 5 min 
    Do instead: `git clone --depth 1` ou WebFetch du fichier brut ; inspecter avant toute installation, rien sans accord.
 
 ## Domain Behavior Guardrails
+0. **[2026-12-26] `Store.init` ne doit jamais atteindre `Store.shared` (app qui plante à chaque ouverture, 2.16.0 et 2.16.1)**
+   Do instead: ce qui traite les séances à l'ouverture est appelé par `Muscu37App.init`, après la création du Store ; `day.blocks(week)` sans date lit `Store.shared`. Tout nouvel état trouvé à l'ouverture a son parcours robot (`-oubliee`), car les tests de logique créent un `Store()` à part et ne voient pas ce défaut.
 1. **[2026-12-23] Marques de séries : chaque `TimeMark` porte sa place `i` dans l'étape**
    Do instead: compter les séries par `CoachEngine.seriesFinies` / `faites` (jamais `at`, ni le nombre de marques) ; une série refaite remplace la marque de même `i`, une série sautée n'en laisse pas. Tout nouveau test qui crée des marques pour « reprendre » donne `i`.
 1. **[2026-12-21] Maquettes : partir d'une vraie capture, pas de mémoire**
