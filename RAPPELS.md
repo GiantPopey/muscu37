@@ -95,6 +95,10 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 - [x] **Étape commencée puis quittée** : lancer une autre étape garde les séries finies, mais l'étape reste « À faire » et repart à la série 1. À corriger en 2.16 : demander, garder « En partie », reprendre à la bonne série.
 - [ ] **2.17 complète (27/12)** : récompenses validées et codées (pages 50 à 52), relue par le second Claude, app d'essai 310 envoyée. Attend son essai sur une vraie séance, puis « Build ». À regarder : écrans de fin, défilement, coup sec, numéro à décocher.
 - [ ] **Version suivante (relecture du 27/12)** : « Modifier » › Enregistrer doit renuméroter une séance commencée, comme le glissement (`renumeroter`) ; tests de `fete`, `lachee` et du format du défi.
+- [ ] **Idée validée pour une prochaine version (27/12, 21:00), à cadrer avec lui avant tout code** : programme adapté au profil.
+  - Douleurs et incapacités : un ou plusieurs muscles ou zones, une ou plusieurs gênes (règles douloureuses, endométriose, lombaires, jambe atrophiée d'un côté ou des deux…). Sans remplacer un professionnel de santé.
+  - Sport pratiqué (boxe anglaise ou thaïe, rugby, athlétisme, judo, escalade, golf, tennis…) : muscles utiles renforcés, de façon homogène ou non, avec une limite pour ne pas créer de déséquilibre.
+  - Tout s'appuie sur des études et des livres spécialisés, cités. Un profil sera sans doute nécessaire ; données de santé : sur le téléphone seulement, facultatives, effaçables.
 - [ ] **Mac gratuits gardés (décidé le 26/12)** : mesurer l'attente de la 2.17, en reparler si elle dépasse encore 30 min.
 - [ ] **Retours sur la 2.16, codés dans la 2.16.1** (branche fix/retours-216). Reste à vérifier par Yen : Santé avec vélo, notification du glaçon, points 2.14 et 2.15 (liste envoyée le 26/12), et toute la 2.16.1.
 - [ ] Défaut rare, ancien (relecture du 26/12) : « Refaire » une séance enregistrée dont un exercice n'a jamais eu de charge ouvre l'ancienne séance au lieu du champ à remplir.
