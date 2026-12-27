@@ -49,16 +49,20 @@ extension Store {
         return Series.parSemaine(logs).map { k, v in SemaineDisque(id: k, faites: v.count, or: data.defis[k]?.reussi(par[k] ?? []) ?? false) }.sorted { $0.id > $1.id }
     }
 
-    func semaineEnCours() -> SemaineDisque {
+    func semaineEnCours(_ toutes: [SemaineDisque]) -> SemaineDisque {
         let k = Series.cle(maintenant())
-        return semaines().first { $0.id == k } ?? SemaineDisque(id: k, faites: 0, or: data.defis[k]?.reussi(data.logs.filter { Series.cle(D.date($0.date)) == k }) ?? false)
+        return toutes.first { $0.id == k } ?? SemaineDisque(id: k, faites: 0, or: data.defis[k]?.reussi(data.logs.filter { Series.cle(D.date($0.date)) == k }) ?? false)
     }
 
     /// Choisit le défi de la semaine, une fois. Il vient des conseils de charge : rien de plus lourd que ce que l'app propose déjà.
     func choisirDefi() {
         let k = Series.cle(maintenant())
         guard data.defis[k] == nil else { return }
-        let a = P.days.lazy.flatMap { self.advices(day: $0, week: self.week) }.first { $0.to > $0.from && !P.cardioEx.contains($0.ex) }
+        // Les 3 prochaines séances, avec leur vraie semaine : le défi peut se réussir avant dimanche
+        let jours = P.days, i = jours.firstIndex { $0.id == nextDayId() } ?? 0, w = week
+        let a = (i..<(i + SemaineDisque.seances)).lazy.flatMap { n in
+            self.advices(day: jours[n % jours.count], week: n < jours.count ? w : (w == "A" ? "B" : "A"))
+        }.first { $0.to > $0.from && !P.cardioEx.contains($0.ex) }
         data.defis[k] = a.map { Defi(ex: $0.ex, fmt: $0.fmt, de: $0.from, kg: $0.to) } ?? Defi()
         save()
     }
@@ -141,7 +145,7 @@ struct SemaineCarte: View {
     let voir: () -> Void
 
     var body: some View {
-        let s = store.semaineEnCours(), d = store.data.defis[s.id], n = store.semaines().filter(\.gagne).count, reste = SemaineDisque.seances - s.faites
+        let toutes = store.semaines(), s = store.semaineEnCours(toutes), d = store.data.defis[s.id], n = toutes.filter(\.gagne).count, reste = SemaineDisque.seances - s.faites
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 14) {
                 DisqueView(numero: s.numero, or: s.or, vide: !s.gagne).frame(width: 72)

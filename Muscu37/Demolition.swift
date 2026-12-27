@@ -167,7 +167,9 @@ final class Demolition {
     }
 
     private func pluie(_ ctx: GraphicsContext, _ k: Double) {
-        while simule < k - 0.35 { avancer(1 / 90); simule += 1 / 90 }
+        // Revenu après une longue absence : on ne rejoue pas tout ce temps
+        let but = min(k, Self.fin) - 0.35
+        while simule < but { avancer(1 / 90); simule += 1 / 90 }
         for d in disques where d.y > -60 {
             var g = ctx
             g.translateBy(x: d.x, y: d.y)

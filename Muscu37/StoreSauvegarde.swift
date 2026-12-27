@@ -128,7 +128,7 @@ extension Store {
             data.achatsGlacons.append(a)
         }
         for d in (e.decharges ?? []).prefix(500) where Store.validDate(d) && !data.decharges.contains(d) { data.decharges.append(d) }
-        for (k, d) in (e.defis ?? [:]).prefix(500) where data.defis[k] == nil && Store.validDate(k) && d.propre { data.defis[k] = d }
+        for (k, d) in (e.defis ?? [:]).prefix(500) where (data.defis[k] ?? Defi()) == Defi() && Store.validDate(k) && d.propre { data.defis[k] = d }
         for (k, r) in (e.ramps ?? [:]).prefix(500) where data.ramps[k] == nil && k.count <= 80 && Store.validDate(r.since) {
             guard let t = Store.clampKg(r.target), let i = Store.clampKg(r.inc) else { continue }
             data.ramps[k] = Ramp(target: t, inc: i, since: r.since)

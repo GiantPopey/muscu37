@@ -52,15 +52,19 @@ struct DetailEtape: View {
                         Text("Modifiée aujourd'hui").font(.caption2.bold()).foregroundStyle(T.accent)
                             .padding(.horizontal, 6).padding(.vertical, 2).background(Capsule().fill(T.accentSoft))
                     }
-                    .accessibilityIdentifier("modifiee-\(index)")
+                    .disabled(a.coach != nil).accessibilityIdentifier("modifiee-\(index)")
                 }
             }
             ForEach(Array(block.ex.enumerated()), id: \.element) { n, x in
                 let real = store.actual(x, d)
                 let tempo: (() -> Void)? = fmt == "37" && Tempo.connu(real) ? { tempoDe = real } : nil
-                Glissable(ouvert: Binding(get: { ouverte == x }, set: { ouverte = $0 ? x : nil }), tempo: tempo, retirer: { retrait = x }) {
-                    ExerciseLine(x: x, fmt: fmt, dayId: day.id, week: week, tour: (n, block.ex.count), depart: depart,
-                                 conseil: conseils.first { $0.ex == x && $0.fmt == fmt }, onResult: { onResult(x) })
+                let ligne = ExerciseLine(x: x, fmt: fmt, dayId: day.id, week: week, tour: (n, block.ex.count), depart: depart,
+                                         conseil: conseils.first { $0.ex == x && $0.fmt == fmt }, onResult: { onResult(x) })
+                // Le coach tourne : il suit le numéro des étapes, on n'en retire pas
+                Group {
+                    if a.coach != nil { ligne } else {
+                        Glissable(ouvert: Binding(get: { ouverte == x }, set: { ouverte = $0 ? x : nil }), tempo: tempo, retirer: { retrait = x }) { ligne }
+                    }
                 }
                 .transition(ouverte == x ? .move(edge: .leading).combined(with: .opacity) : .opacity)
             }

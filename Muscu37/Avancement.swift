@@ -16,7 +16,7 @@ struct EtapeVue: Identifiable {
     /// Laissée en cours de route : elle repart à la série suivante
     var reprenable: Bool
     /// Identité dans la liste : elle suit l'étape quand son numéro change (deux vélos : le numéro les sépare)
-    var cle: String { block.ex.joined(separator: "+") + (block.kind == .cardio ? "#\(id)" : "") }
+    var cle: String { "\(block.kind)|" + block.ex.joined(separator: "+") + (block.kind == .cardio ? "#\(id)" : "") }
     /// Compte dans « 3 sur 6 »
     var finie: Bool { etat == .faite || (etat == .enPartie && !reprenable) }
 }

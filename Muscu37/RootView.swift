@@ -246,6 +246,7 @@ struct RootView: View {
         store.save()
         guard let l = store.log(id) else { return }
         saveToHealth(l)
+        ui.disqueEnAttente = store.disqueGagne(l)
         summary = l
     }
 

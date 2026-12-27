@@ -15,10 +15,12 @@ struct BilanXP: Identifiable, Equatable {
     let resteXP: Int
     /// Jours de flamme, nil si la flamme n'a pas grandi
     let flamme: Int?
+    /// Niveau pas encore fêté : son écran prend la suite
+    let fete: Bool
     var niveauAtteint: Bool { apres >= 1 }
 
-    init(id: String, titre: String, lignes: [Ligne], avant a: Progression, apres p: Progression, flamme: Int?) {
-        self.id = id; self.titre = titre; self.lignes = lignes; self.flamme = flamme
+    init(id: String, titre: String, lignes: [Ligne], avant a: Progression, apres p: Progression, flamme: Int?, fete: Bool = false) {
+        self.id = id; self.titre = titre; self.lignes = lignes; self.flamme = flamme; self.fete = fete
         gain = p.xp - a.xp
         avant = min(1, max(0, a.levelProgress))
         apres = p.level > a.level ? 1 : min(1, max(0, p.levelProgress))
@@ -43,7 +45,7 @@ extension Store {
         let semaine = p.xp - a.xp - lignes.reduce(0) { $0 + $1.xp }
         if semaine != 0 { lignes.append(.init(nom: semaine > 0 ? L("Bonus de la semaine") : L("Plafond de la semaine"), xp: semaine)) }
         let jours = Series.compute(autres, absences: data.absences, achats: data.achatsGlacons, decharges: data.decharges, now: maintenant()).jours
-        return BilanXP(id: l.id, titre: P.day(l.day).titleL, lignes: lignes, avant: a, apres: p, flamme: serie.jours > jours ? serie.jours : nil)
+        return BilanXP(id: l.id, titre: P.day(l.day).titleL, lignes: lignes, avant: a, apres: p, flamme: serie.jours > jours ? serie.jours : nil, fete: p.level > data.seenLevel)
     }
 }
 
@@ -100,9 +102,9 @@ struct FinSeanceView: View {
                 guard !Task.isCancelled else { return }
                 Haptics.tap(); SoundKit.shared.tick()
             }
-            try? await Task.sleep(for: .seconds(0.9))
+            try? await Task.sleep(for: .seconds(bilan.flamme == nil ? 0.9 : 2))
             // Le liquide a atteint la ligne : le niveau suivant prend la suite tout seul
-            if !Task.isCancelled, bilan.niveauAtteint { fini() }
+            if !Task.isCancelled, bilan.fete { fini() }
         }
     }
 
@@ -110,9 +112,9 @@ struct FinSeanceView: View {
         let fin = t >= duree
         return VStack(spacing: 0) {
             HStack {
-                Text("Niveau \(bilan.vise)")
+                if bilan.vise <= 100 { Text("Niveau \(bilan.vise)") }
                 Spacer()
-                if !bilan.niveauAtteint || !fin { Text("\(max(bilan.resteXP, bilan.resteXP + bilan.gain - xp)) XP").monospacedDigit() }
+                if bilan.vise <= 100, !bilan.niveauAtteint || !fin { Text("\(max(bilan.resteXP, bilan.resteXP + bilan.gain - xp)) XP").monospacedDigit() }
             }
             .font(.footnote.weight(.bold)).foregroundStyle(encre)
             .frame(height: Self.ligne - 8, alignment: .bottom).padding(.bottom, 6)
@@ -139,7 +141,7 @@ struct FinSeanceView: View {
                     .font(.headline).foregroundStyle(encre).opacity(fin ? 1 : 0)
                     .scaleEffect(1 + 0.25 * exp(-5 * k) * cos(11 * k))
             }
-            if !bilan.niveauAtteint {
+            if !bilan.niveauAtteint, bilan.vise <= 100 {
                 Text("Encore \(bilan.resteXP) XP pour le niveau \(bilan.vise)").font(.headline.weight(.heavy)).foregroundStyle(encre)
                     .multilineTextAlignment(.center).padding(.top, 10).opacity(fin ? 1 : 0).accessibilityIdentifier("fin-seance-reste")
             }

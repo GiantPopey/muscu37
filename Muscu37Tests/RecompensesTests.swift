@@ -55,6 +55,11 @@ extension ImagesTests {
         s.data.defis = [:]
         s.choisirDefi()
         let k = Series.cle(Date()), defi = try XCTUnwrap(s.data.defis[k])
+        // Un conseil d'une séance qui revient trop tard ne fait pas un défi
+        if let x = defi.ex {
+            let i = P.days.firstIndex { $0.id == s.nextDayId() } ?? 0
+            XCTAssertTrue((i..<(i + 3)).contains { n in P.days[n % P.days.count].blocks(n < P.days.count ? s.week : s.week == "A" ? "B" : "A").contains { $0.ex.contains(x) } })
+        }
         s.data.logs.append(seance(0, kg: 40, id: "x"))
         s.choisirDefi()
         XCTAssertEqual(s.data.defis[k], defi, "Le défi ne change pas en cours de semaine")

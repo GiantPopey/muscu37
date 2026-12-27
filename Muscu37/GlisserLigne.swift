@@ -105,6 +105,7 @@ struct Glissement: ViewModifier {
     /// Départ du geste : place de la ligne et du doigt ; nil hors d'un glissement
     @State private var depart: (x: CGFloat, doigt: CGFloat)?
     @State private var plein = false
+    @State private var lachee = false
     @State private var taille = CGSize(width: 361, height: 64)
     private static let ecart: CGFloat = 10
     /// Ligne basse : boutons un peu plus petits, sans leur nom dessous
@@ -126,7 +127,8 @@ struct Glissement: ViewModifier {
             }
             .onGeometryChange(for: CGSize.self, of: \.size) { taille = $0 }
             .modifier(Tirer(suivre: suivre, lacher: lacher))
-            .onChange(of: ouvert) { if depart == nil { poser() } }
+            // Au lâcher, la ligne est déjà partie avec l'élan du doigt
+            .onChange(of: ouvert) { if lachee { lachee = false } else if depart == nil { poser() } }
     }
 
     private func suivre(_ dx: CGFloat) {
@@ -156,13 +158,15 @@ struct Glissement: ViewModifier {
             return
         }
         // L'élan compte : un petit geste vif suffit
-        ouvert = r.x + elan * 0.14 < -largeur / 2
-        poser(elan)
+        let ouvre = r.x + elan * 0.14 < -largeur / 2
+        lachee = ouvre != ouvert
+        ouvert = ouvre
+        poser(elan, ouvre)
     }
 
-    private func poser(_ elan: CGFloat = 0) {
+    private func poser(_ elan: CGFloat = 0, _ ouvre: Bool? = nil) {
         depart = nil; plein = false
-        if ouvert { r.aller(-largeur, vitesse: elan, reponse: 0.4, frein: 0.72) } else { r.aller(0, vitesse: elan, reponse: 0.38, frein: 0.82) }
+        if ouvre ?? ouvert { r.aller(-largeur, vitesse: elan, reponse: 0.4, frein: 0.72) } else { r.aller(0, vitesse: elan, reponse: 0.38, frein: 0.82) }
     }
 }
 
