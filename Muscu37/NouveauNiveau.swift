@@ -68,13 +68,13 @@ struct NouveauNiveauView: View {
             // Le personnage du nouveau rang sort à la place du chiffre
             RankBadge(rank: Ranks.get(r), size: 170, live: f > 0)
                 .scaleEffect(max(0.01, Courbe.ressort(f, 10, 5.5))).opacity(f > 0 ? 1 : 0)
-                .position(x: s.width / 2, y: s.height * 0.44)
+                .position(x: s.width / 2, y: s.height * 0.475)
             VStack(spacing: 2) {
                 Text(Ranks.get(r).name).font(.system(size: 42, weight: .heavy)).foregroundStyle(.white).accessibilityIdentifier("nouveau-rang")
                 Text("Nouveau rang, nouvelle pose").font(.headline).foregroundStyle(.white.opacity(0.85))
             }
             .shadow(color: .black.opacity(0.6), radius: 8)
-            .opacity(Courbe.seg(f, 0.2, 0.5)).position(x: s.width / 2, y: s.height * 0.62)
+            .opacity(Courbe.seg(f, 0.2, 0.5)).position(x: s.width / 2, y: s.height * 0.64)
         } else {
             Text("Niveau").font(.title3.weight(.bold)).foregroundStyle(T.ink).opacity(Courbe.seg(t, 1.1, 1.5)).position(x: s.width / 2, y: s.height * 0.13)
             Text(suite).font(.headline).foregroundStyle(T.ink).multilineTextAlignment(.center).padding(.horizontal, 24)

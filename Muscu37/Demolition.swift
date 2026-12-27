@@ -155,7 +155,7 @@ final class Demolition {
         let arrivee: Double = 0.05 + 0.95 * Courbe.ressort(f, 11, 5.5), pouls: Double = 1 + 0.018 * sin(k * 5)
         let z: Double = arrivee * pouls * (1 - 0.6 * m)
         var g = ctx
-        g.translateBy(x: c.x, y: c.y - taille.height * 0.26 * m)
+        g.translateBy(x: c.x, y: c.y - taille.height * 0.29 * m)
         g.scaleBy(x: z, y: z)
         g.rotate(by: .radians(-0.25 * exp(-6 * f)))
         for i in stride(from: 9, to: 0, by: -1) { g.fill(nouveau.offsetBy(dx: CGFloat(i) * 0.7, dy: CGFloat(i) * 1.5), with: .color(Color(hex: 0x7A4A00))) }
