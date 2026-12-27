@@ -225,7 +225,6 @@ struct DisqueGagneView: View {
             Spacer()
             DisqueView(numero: s.numero, or: s.or).frame(width: 260)
                 .rotationEffect(.degrees(pose ? 0 : -430)).offset(x: pose ? 0 : -420)
-                .shadow(color: .black.opacity(0.18), radius: 14, y: 10)
             VStack(spacing: 6) {
                 Text(gain.nouveau ? L("Disque gagné") : L("Bord doré gagné")).font(.largeTitle.weight(.heavy)).foregroundStyle(T.ink).accessibilityIdentifier("disque-gagne")
                 Text(gain.nouveau ? (s.or ? String(localized: "\(s.faites) séances cette semaine, et défi réussi") : String(localized: "\(s.faites) séances cette semaine")) : L("Défi de la semaine réussi"))
