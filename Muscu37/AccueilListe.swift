@@ -99,7 +99,7 @@ extension TodayView {
                     .accessibilityHint(a.saved != nil ? Text("Modifie la séance") : ouverte ? Text("Replie l'étape") : Text("Déplie l'étape"))
                     .accessibilityIdentifier("etape-\(e.id)")
                 HStack(spacing: 10) {
-                    NumeroEtape(e: e, prochaine: e.id == a.prochaine).allowsHitTesting(false)
+                    numero(e, a)
                     VStack(alignment: .leading, spacing: 5) {
                         ForEach(Array(e.block.ex.enumerated()), id: \.element) { n, x in
                             let real = store.actual(x, a.draft)
@@ -133,6 +133,27 @@ extension TodayView {
         }
         .clipped()
         .id("rangee-\(e.id)")
+    }
+
+    /// Toucher le numéro coche l'étape et ouvre le ressenti ; déjà faite ou en cours, il se comporte comme la ligne
+    @ViewBuilder private func numero(_ e: EtapeVue, _ a: Accueil) -> some View {
+        let n = NumeroEtape(e: e, prochaine: e.id == a.prochaine)
+        if a.saved != nil || e.finie || e.etat == .enCours { n.allowsHitTesting(false) } else {
+            Button { hideKeyboard(); coche = FeelTarget(day: a.day.id, week: a.week, block: e.id) } label: { n.contentShape(Rectangle().inset(by: -10)) }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Cocher l'étape \(e.id + 1)")).accessibilityIdentifier("numero-\(e.id)")
+        }
+    }
+
+    /// Étape cochée à la main : la même fête qu'après « Noter »
+    func cochee(_ f: FeelTarget, xp: Int) {
+        coche = nil
+        Haptics.tap()
+        let raison = xp > 0 ? nil : store.xpCapped() ? L("déjà 2 séances récompensées en 24 h") : L("étape cochée sans le coach")
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(400))
+            ui.celebrate(.step(f.block, xp: xp, reason: raison, records: []))
+        }
     }
 
     /// Charge de l'exercice ; en rouge avec une flèche quand elle est à revoir

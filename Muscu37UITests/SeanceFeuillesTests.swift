@@ -91,6 +91,24 @@ extension SeanceUITests {
         shot("oubliee-02-bas-1")
     }
 
+    /// Toucher le numéro : l'étape est cochée, on répond au ressenti et elle passe au vert ; « Fermer » n'enregistre rien
+    func testCocherUneEtapeParSonNumero() {
+        lancer()
+        let numero = app.buttons["numero-0"]
+        scrollTo(numero, max: 4)
+        numero.tap()
+        XCTAssertTrue(app.staticTexts["etape-finie"].waitForExistence(timeout: 6))
+        shot("cocher-01-ressenti")
+        app.buttons["Fermer"].firstMatch.tap()
+        XCTAssertTrue(numero.waitForExistence(timeout: 5), "Rien n'est enregistré")
+        numero.tap()
+        app.buttons["ressenti-devInc-1"].tap()
+        app.buttons["ressenti-tirageHoriz-1"].tap()
+        XCTAssertTrue(numero.waitForNonExistence(timeout: 8), "L'étape est faite")
+        XCTAssertTrue((app.buttons["etape-0"].value as? String ?? "").contains("Validé"))
+        shot("cocher-02-faite")
+    }
+
     func testRetourApresUnePause() {
         lancer(["-retour"])
         XCTAssertTrue(texte("jours sans séance").waitForExistence(timeout: 8))

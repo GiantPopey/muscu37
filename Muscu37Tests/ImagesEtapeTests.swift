@@ -33,6 +33,22 @@ extension ImagesTests {
         XCTAssertEqual(r[ex[1] + "|37"]?.state, "ok")
     }
 
+    /// Étape cochée depuis son numéro : tout réussi d'office, durée prévue pour le vélo, sans XP
+    func testCocheeALaMain() throws {
+        let b = P.day("lun").blocks("A"), velo = try XCTUnwrap(b.firstIndex { $0.kind == .cardio })
+        var xp: Int?
+        let x = try ecran(StepFeelSheet(target: FeelTarget(day: "lun", week: "A", block: 1), aLaMain: true) { xp = $0 })
+        for e in b[1].ex { x.toucher("ressenti-\(e)-2") }
+        x.jusqua("elle est enregistrée") { xp != nil }
+        XCTAssertEqual(xp, 0)
+        for e in b[1].ex { XCTAssertEqual(s.draft("lun", "A").res[e + "|37"], ExRes(state: "ok", feel: 2)) }
+        XCTAssertNotNil(s.draft("lun", "A").started, "la séance est commencée")
+        x.fermer()
+        let y = try ecran(StepFeelSheet(target: FeelTarget(day: "lun", week: "A", block: velo), aLaMain: true) { _ in })
+        y.toucher("continuer-ressenti")
+        XCTAssertEqual(s.draft("lun", "A").res["velo|cardio"]?.mins, Int(P.minutes(b[velo])))
+    }
+
     /// « Corriger », même touché juste après le dernier ressenti, arrête l'avance automatique : le résultat choisi est gardé
     func testCorrigerArreteLAvance() throws {
         let ex = P.day("lun").blocks("A")[1].ex
