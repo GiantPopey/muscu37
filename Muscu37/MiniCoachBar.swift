@@ -33,7 +33,9 @@ struct MiniCoachBar: View {
     @State private var engine = CoachEngine.shared
     /// Glisser vers la gauche, comme dans Messages : le bouton « Arrêter » apparaît derrière la barre
     @State private var offset: CGFloat = 0
-    @State private var startOffset: CGFloat?
+    @State private var depart: (x: CGFloat, doigt: CGFloat)?
+    @State private var plein = false
+    @State private var large: CGFloat = 361
     @State private var fin = false
     private let reveal: CGFloat = 96
 
@@ -46,7 +48,8 @@ struct MiniCoachBar: View {
                     Text("Arrêter").font(.caption.weight(.heavy))
                 }
                 .foregroundStyle(.white)
-                .frame(width: reveal - 8)
+                // Le bouton s'étire avec la barre
+                .frame(width: max(reveal, -offset) - 8)
                 .frame(maxHeight: .infinity)
                 .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(T.accent))
             }
@@ -54,7 +57,7 @@ struct MiniCoachBar: View {
             .accessibilityIdentifier("arreter-seance")
             Button {
                 // Barre décalée : un toucher la remet en place au lieu de rouvrir le coach
-                if offset != 0 { withAnimation(.snappy) { offset = 0 }; return }
+                if offset != 0 { withAnimation(Ressort.fermer) { offset = 0 }; return }
                 engine.minimized = false
             } label: {
                 HStack(spacing: 12) {
@@ -102,24 +105,30 @@ struct MiniCoachBar: View {
                 DragGesture(minimumDistance: 14, coordinateSpace: .global)   // la barre suit le doigt : mesurer dans son repère la faisait revenir
                     .onChanged { v in
                         guard abs(v.translation.width) > abs(v.translation.height) else { return }
-                        if startOffset == nil { startOffset = offset }
-                        offset = min(0, max(v.translation.width + (startOffset ?? 0), -reveal * 2.2))
+                        let d = depart ?? (offset, v.translation.width)
+                        depart = d
+                        let voulu = d.x + v.translation.width - d.doigt
+                        offset = voulu > 0 ? Ressort.elastique(voulu) : max(voulu, -large)
+                        // À fond : relâcher équivaut à toucher « Arrêter »
+                        if (-offset > large * Ressort.seuil) != plein { plein.toggle(); Haptics.tap() }
                     }
-                    .onEnded { _ in
-                        startOffset = nil
-                        if offset < -reveal * 1.8 { stop(); return }
-                        withAnimation(.snappy) { offset = offset < -reveal / 2 ? -reveal : 0 }
+                    .onEnded { v in
+                        depart = nil
+                        if plein { plein = false; stop(); return }
+                        let ouvrir = offset + v.predictedEndTranslation.width - v.translation.width < -reveal / 2
+                        withAnimation(ouvrir ? Ressort.ouvrir : Ressort.fermer) { offset = ouvrir ? -reveal : 0 }
                     }
             )
         }
         .fixedSize(horizontal: false, vertical: true)
+        .onGeometryChange(for: CGFloat.self, of: \.size.width) { large = $0 }
         .accessibilityAction(named: Text("Arrêter la séance")) { stop() }
         .modifier(FinDuCoach(ouvert: $fin))
     }
 
     private func stop() {
         Haptics.tap()
-        withAnimation(.snappy) { offset = 0 }
+        withAnimation(Ressort.fermer) { offset = 0 }
         if engine.free { engine.quit() } else { fin = true }
     }
 }

@@ -86,12 +86,50 @@ extension TodayView {
             }
         }
         .card()
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .confirmationDialog(etapeRetiree.map { L("Retirer l'étape") + " \($0.id + 1)" } ?? "", isPresented: Binding(get: { etapeRetiree != nil }, set: { if !$0 { etapeRetiree = nil } }),
+                            titleVisibility: .visible) {
+            Button("Pour la séance d'aujourd'hui seulement") { retirerEtape(a, aujourdhui: true) }
+            if !(etapeRetiree.map { e in e.block.ex.allSatisfy { Edition.duJourSeulement($0, e.block, a.day.plan) } } ?? false) {
+                Button("Retirer du programme", role: .destructive) { retirerEtape(a, aujourdhui: false) }
+            }
+            Button("Annuler", role: .cancel) { etapeRetiree = nil }
+        } message: {
+            Text(etapeRetiree?.block.ex.map { P.name(store.actual($0, a.draft)) }.joined(separator: " + ") ?? "")
+        }
+    }
+
+    private func retirerEtape(_ a: Accueil, aujourdhui: Bool) {
+        guard let e = etapeRetiree else { return }
+        etapeRetiree = nil
+        withAnimation(.snappy) {
+            depliee = nil
+            store.editer(a.day.id, week: a.week) { p, date in
+                for x in e.block.ex { Edition.retirer(x, de: e.block.id, &p, jour: aujourdhui ? date : nil) }
+            }
+        }
     }
 
     /// Une étape : toucher un nom montre ses muscles, le reste de la ligne déplie l'étape (une seule à la fois)
     private func rangee(_ e: EtapeVue, _ a: Accueil, _ conseils: [Advice]) -> some View {
         let calme = e.finie || e.etat == .nonFaite, ouverte = depliee == e.id && a.saved == nil
         return VStack(spacing: 0) {
+            // Pas pendant qu'une étape tourne dans le coach
+            if a.saved == nil, a.coach == nil {
+                Glissable(ouvert: Binding(get: { rangeeGlissee == e.id }, set: { rangeeGlissee = $0 ? e.id : nil }), tempo: nil, marge: 0,
+                          retirer: { etapeRetiree = e }) { ligneEtape(e, a, conseils, calme, ouverte) }
+            } else { ligneEtape(e, a, conseils, calme, ouverte) }
+            if ouverte {
+                DetailEtape(e: e, a: a, conseils: conseils, revoir: { conseil = $0 }, lancer: { launchCoach(store: store, ui: ui, day: a.day, week: a.week, block: e.id) },
+                            onResult: { resultat = ResultTarget(day: a.day.id, week: a.week, block: e.id, ex: $0) })
+                    .transition(.opacity)
+            }
+        }
+        .clipped()
+        .id("rangee-\(e.id)")
+    }
+
+    private func ligneEtape(_ e: EtapeVue, _ a: Accueil, _ conseils: [Advice], _ calme: Bool, _ ouverte: Bool) -> some View {
             ZStack {
                 Button { ouvrir(e.id, a) } label: { Color.clear.contentShape(Rectangle()) }
                     .buttonStyle(.plain)
@@ -121,18 +159,10 @@ extension TodayView {
                         .rotationEffect(.degrees(ouverte ? 90 : 0)).allowsHitTesting(false).accessibilityHidden(true)
                 }
                 .padding(.horizontal, 14).padding(.vertical, 10)
-                // Toute la ligne se touche, numéro compris ; les noms gardent leur bouton
+                // Toute la ligne se touche ; les noms et le numéro gardent leur bouton
                 .contentShape(Rectangle())
                 .onTapGesture { ouvrir(e.id, a) }
             }
-            if ouverte {
-                DetailEtape(e: e, a: a, conseils: conseils, revoir: { conseil = $0 }, lancer: { launchCoach(store: store, ui: ui, day: a.day, week: a.week, block: e.id) },
-                            onResult: { resultat = ResultTarget(day: a.day.id, week: a.week, block: e.id, ex: $0) })
-                    .transition(.opacity)
-            }
-        }
-        .clipped()
-        .id("rangee-\(e.id)")
     }
 
     /// Toucher le numéro coche l'étape et ouvre le ressenti ; déjà faite ou en cours, il se comporte comme la ligne

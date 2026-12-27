@@ -64,4 +64,22 @@ final class RefaireTests: XCTestCase {
         let l = try XCTUnwrap(s.finishSession(day: day, week: "A"))
         XCTAssertEqual(l.entries.filter { $0.step == 1 }.map(\.result), ["part", "part"])
     }
+
+    /// Étape 2 retirée en pleine séance : les séries et l'XP de l'étape 3 la suivent à sa nouvelle place
+    func testRetirerUneEtapeGardeLesAutres() {
+        let b = P.day("lun").blocks("A"), garde = b[2].ex
+        var d = Draft()
+        d.started = Date().addingTimeInterval(-1200)
+        d.times = [TimeMark(b: 1, x: b[1].ex[0], l: "3", w: true, warm: false, s: Date().addingTimeInterval(-900), e: Date().addingTimeInterval(-870), i: 0),
+                   TimeMark(b: 2, x: garde[0], l: "3", w: true, warm: false, s: Date().addingTimeInterval(-600), e: Date().addingTimeInterval(-570), i: 0)]
+        d.rewarded = [2]
+        s.setDraft(d, "lun", "A")
+        s.editer("lun", week: "A") { p, date in for x in b[1].ex { Edition.retirer(x, de: b[1].id, &p, jour: date) } }
+        let apres = P.day("lun").blocks("A")
+        XCTAssertEqual(apres.count, b.count - 1)
+        XCTAssertEqual(apres[1].ex, garde)
+        XCTAssertEqual(s.draft("lun", "A").times.map(\.b), [1])
+        XCTAssertEqual(s.draft("lun", "A").times.first?.x, garde[0])
+        XCTAssertEqual(s.draft("lun", "A").rewarded, [1])
+    }
 }

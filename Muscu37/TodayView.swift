@@ -25,6 +25,9 @@ struct TodayView: View {
     @State var resultat: ResultTarget?
     /// Étape cochée depuis son numéro
     @State var coche: FeelTarget?
+    /// Étape glissée vers la gauche, et celle qu'on demande de retirer
+    @State var rangeeGlissee: Int?
+    @State var etapeRetiree: EtapeVue?
     @State var confirmSupprimer = false
     @State var ligneGlissee = false
     /// Étape montrée en plein écran

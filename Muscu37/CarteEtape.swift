@@ -123,61 +123,6 @@ struct BoutonEtape: View {
     }
 }
 
-/// Glisser une rangée vers la gauche : « Tempo » (exercice en 3/7 déjà mesuré) et « Retirer »
-struct Glissable<Content: View>: View {
-    @Binding var ouvert: Bool
-    let tempo: (() -> Void)?
-    let retirer: () -> Void
-    let nom: String
-    let content: Content
-    @GestureState private var drag: CGFloat = 0
-
-    init(ouvert: Binding<Bool>, tempo: (() -> Void)?, nom: String = L("Retirer"), retirer: @escaping () -> Void, @ViewBuilder content: () -> Content) {
-        _ouvert = ouvert; self.tempo = tempo; self.retirer = retirer; self.nom = nom; self.content = content()
-    }
-
-    private var largeur: CGFloat { tempo == nil ? 74 : 148 }
-
-    var body: some View {
-        let x = min(0, max(-largeur - 24, (ouvert ? -largeur : 0) + drag))
-        content
-            // Un glissement commencé sur « Noter » ou « + » ne le touche pas
-            .disabled(ouvert || drag != 0)
-            // Rangée ouverte : la toucher la referme
-            .overlay { if ouvert { Color.clear.contentShape(Rectangle()).onTapGesture { withAnimation(.snappy) { ouvert = false } }.accessibilityHidden(true) } }
-            .padding(.horizontal, 12)
-            .background(T.card)
-            .offset(x: x)
-            .background(alignment: .trailing) {
-                HStack(spacing: 0) {
-                    if let tempo { action(L("Tempo"), "arrow.counterclockwise", Color(hex: 0x8E8E93), "glisser-tempo") { ouvert = false; tempo() } }
-                    action(nom, "trash.fill", T.accent, "glisser-retirer") { ouvert = false; retirer() }
-                }
-                .opacity(x < 0 ? 1 : 0)
-            }
-            .padding(.horizontal, -12)
-            // Le défilement vertical garde la main : seul un geste surtout horizontal ouvre la rangée
-            .simultaneousGesture(DragGesture(minimumDistance: 20)
-                .updating($drag) { v, st, _ in if abs(v.translation.width) > abs(v.translation.height) * 1.5 { st = v.translation.width } }
-                .onEnded { v in
-                    guard abs(v.translation.width) > abs(v.translation.height) * 1.5 else { return }
-                    withAnimation(.snappy) { ouvert = (ouvert ? -largeur : 0) + v.translation.width < -largeur / 2 }
-                })
-            .accessibilityAction(named: Text(nom)) { retirer() }
-    }
-
-    private func action(_ t: String, _ icon: String, _ c: Color, _ id: String, _ a: @escaping () -> Void) -> some View {
-        Button(action: a) {
-            VStack(spacing: 4) {
-                Image(systemName: icon).font(.title3.weight(.semibold))
-                Text(t).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 5)
-            }
-            .foregroundStyle(.white).frame(width: 74).frame(maxHeight: .infinity).background(c)
-        }
-        .accessibilityIdentifier(id)
-    }
-}
-
 /// Un exercice de l'étape dépliée : son dessin, ce qui est noté, sa charge et son résultat
 struct ExerciseLine: View {
     @Environment(Store.self) private var store

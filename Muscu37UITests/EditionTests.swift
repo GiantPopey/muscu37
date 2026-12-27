@@ -16,7 +16,29 @@ final class EditionTests: RobotTestCase {
         XCTAssertTrue(rond.waitForExistence(timeout: 8))
         scrollTo(rond)
         let depart = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: rond.frame.midX, dy: rond.frame.minY - 8))
-        depart.press(forDuration: 0.05, thenDragTo: depart.withOffset(CGVector(dx: -220, dy: 0)))
+        depart.press(forDuration: 0.05, thenDragTo: depart.withOffset(CGVector(dx: -170, dy: 0)))
+    }
+
+    /// Une étape de la liste : glissée un peu, « Retirer » apparaît ; tirée à fond, la question s'ouvre toute seule
+    func testGlisserUneEtape() {
+        let titre = app.staticTexts["Les 6 étapes"], ligne = app.buttons["etape-2"]
+        XCTAssertTrue(ligne.waitForExistence(timeout: 8))
+        scrollTo(ligne)
+        let p = ligne.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5))
+        p.press(forDuration: 0.05, thenDragTo: p.withOffset(CGVector(dx: -90, dy: 0)))
+        let retirer = app.buttons["glisser-retirer"].firstMatch
+        XCTAssertTrue(retirer.waitForExistence(timeout: 5))
+        sleep(1)
+        shot("glisser-01-ouverte")
+        ligne.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).tap()
+        XCTAssertTrue(retirer.waitForNonExistence(timeout: 5), "Toucher la ligne la referme")
+        p.press(forDuration: 0.05, thenDragTo: p.withOffset(CGVector(dx: -300, dy: 0)))
+        let aujourdhui = app.buttons["Pour la séance d'aujourd'hui seulement"].firstMatch
+        XCTAssertTrue(aujourdhui.waitForExistence(timeout: 5), "À fond : comme toucher « Retirer »")
+        shot("glisser-02-question")
+        XCTAssertTrue(titre.exists)
+        aujourdhui.tap()
+        XCTAssertTrue(app.staticTexts["Les 5 étapes"].waitForExistence(timeout: 5))
     }
 
     /// Au programme : glisser, « Retirer », aujourd'hui seulement ; la pastille « Modifiée aujourd'hui » remet l'étape

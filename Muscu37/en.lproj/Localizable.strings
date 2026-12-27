@@ -1145,3 +1145,4 @@
 "1 étape" = "1 step";
 "Cocher l'étape %lld" = "Check off step %lld";
 "Étape cochée sans le coach : elle est enregistrée, mais sans XP." = "Step checked without the coach: it is saved, but earns no XP.";
+"Retirer l'étape" = "Remove step";

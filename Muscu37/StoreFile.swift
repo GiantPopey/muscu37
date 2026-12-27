@@ -165,6 +165,22 @@ extension Store {
         return a.day
     }
 
+    /// Étape retirée ou ajoutée pendant la séance : les séries et les XP déjà notés suivent leur étape
+    func renumeroter(_ day: String, _ week: String, _ place: (Int) -> Int?) {
+        let k = draftKey(day, week)
+        if var d = data.drafts[k] {
+            d.times = d.times.compactMap { m in place(m.b).map { var n = m; n.b = $0; return n } }
+            d.rewarded = d.rewarded.compactMap(place)
+            d.gardees = d.gardees.compactMap(place)
+            d.declared = d.declared.compactMap(place)
+            if let a = d.avant { if let n = place(a.block) { d.avant?.block = n } else { d.avant = nil } }
+            data.drafts[k] = d
+        }
+        if let c = data.coach, c.free == nil, c.day == day, c.week == week {
+            if let n = place(c.block) { data.coach?.block = n } else { data.coach = nil }
+        }
+    }
+
     /// Séance affichée à l'ouverture : celle en cours, sinon celle finie depuis moins de 24 h, sinon la suivante
     func jourAffiche(_ now: Date = Date()) -> String {
         openSession()?.day ?? doneLogs.filter { $0.recente(now) }.max { ($0.end ?? .distantPast) < ($1.end ?? .distantPast) }?.day ?? nextDayId()
