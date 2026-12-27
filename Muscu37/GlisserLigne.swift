@@ -194,14 +194,21 @@ private struct Boutons: View {
     let nomme: Bool, flottant: Bool
 
     var body: some View {
-        let place = max(0, -r.vue - 2 * ecart), n = CGFloat(actions.count), vides = ecart * (n - 1), c = min(1.1, max(0, r.cran))
-        let chacun = max(rond, (place - vides) / n), venue = min(1, place / (n * rond + vides))
+        let vue: CGFloat = r.vue
+        let place: CGFloat = max(0, -vue - ecart * 2)
+        let n: CGFloat = CGFloat(actions.count)
+        let vides: CGFloat = ecart * (n - 1)
+        // Passage du cran, avec et sans son petit rebond
+        let c: CGFloat = min(1.1, max(0, r.cran)), c1: CGFloat = min(1, c)
+        let chacun: CGFloat = max(rond, (place - vides) / n)
+        let grand: CGFloat = chacun + (max(rond, place) - chacun) * c1
+        let venue: CGFloat = min(1, place / (n * rond + vides))
         if place > 0 {
-            HStack(spacing: ecart * (1 - min(1, c))) {
+            HStack(spacing: ecart * (1 - c1)) {
                 ForEach(actions, id: \.id) { a in
                     let principal = a.id == actions.last?.id
-                    bouton(a, large: principal ? chacun + (max(rond, place) - chacun) * min(1, c) : chacun * (1 - min(1, c)), cran: principal ? c : 0)
-                        .opacity(principal ? 1 : 1 - min(1, c))
+                    bouton(a, large: principal ? grand : chacun * (1 - c1), cran: principal ? c : 0)
+                        .opacity(principal ? 1 : 1 - c1)
                 }
             }
             .scaleEffect(0.35 + 0.65 * venue, anchor: .trailing)
@@ -212,17 +219,18 @@ private struct Boutons: View {
     }
 
     private func bouton(_ a: ActionGlissee, large: CGFloat, cran: CGFloat) -> some View {
-        Button(action: a.faire) {
+        let l: CGFloat = max(0, large), decale: CGFloat = (rond - large) / 2 * cran, visible: CGFloat = max(0, 1 - cran * 1.5)
+        return Button(action: a.faire) {
             VStack(spacing: 3) {
-                Image(systemName: a.icone).font(.system(size: 17, weight: .semibold)).foregroundStyle(.white)
+                Image(systemName: a.icone).font(Font.system(size: 17, weight: .semibold)).foregroundStyle(.white)
                     .scaleEffect(1 + 0.12 * cran)
                     // Passé le cran, l'icône rejoint le doigt
-                    .offset(x: -(large - rond) / 2 * cran)
-                    .frame(width: max(0, large), height: rond).background(Capsule().fill(a.couleur))
+                    .offset(x: decale)
+                    .frame(width: l, height: rond).background(Capsule().fill(a.couleur))
                 if nomme {
-                    Text(a.nom).font(.system(size: 12)).foregroundStyle(flottant ? T.ink : T.sub).lineLimit(1).fixedSize()
+                    Text(a.nom).font(Font.system(size: 12)).foregroundStyle(flottant ? T.ink : T.sub).lineLimit(1).fixedSize()
                         .padding(.horizontal, flottant ? 6 : 0).background { if flottant { Capsule().fill(T.bg.opacity(0.9)) } }
-                        .frame(width: max(0, large)).opacity(1 - min(1, cran * 1.5))
+                        .frame(width: l).opacity(visible)
                 }
             }
             .contentShape(Rectangle())
