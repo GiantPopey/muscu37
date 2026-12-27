@@ -48,6 +48,8 @@ final class AuditBoutonsTests: RobotTestCase {
         let retour = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Revenir à aujourd'")).firstMatch
         XCTAssertTrue(prec.waitForExistence(timeout: 5))
         XCTAssertFalse(retour.exists, "Sur la période actuelle, pas de lien de retour")
+        app.buttons["Mois"].firstMatch.tap()
+        shot("audit-03-calendrier-mois")
         prec.tap()
         XCTAssertTrue(retour.waitForExistence(timeout: 8), "Période précédente : le lien de retour apparaît")
         shot("audit-03-calendrier-precedent")

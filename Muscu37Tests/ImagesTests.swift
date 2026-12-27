@@ -210,8 +210,9 @@ final class ImagesTests: XCTestCase {
         let x = try ecran(TodayView(), hauteur: 680), carte = String(localized: "\(2) charges à revoir")
         verifier(x, "charges-carte", masques: [dateEnTete])
         // Dans l'étape dépliée, le conseil est discret
-        let e = try ecran(TodayView())
+        let e = try fige(TodayView())
         e.toucher("etape-0")
+        e.attendre(1.5)   // la page finit de défiler
         verifier(e, "charges-etape", masques: [dateEnTete])
         e.fermer()
         verifier(try ecran(AdviceSheet(dayId: "lun", week: "A")), "charges-fiche")
