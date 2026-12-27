@@ -23,7 +23,7 @@ extension ImagesTests {
         e.start(day: "lun", week: "A", block: 1, at: s.placeSuivante(day: P.day("lun"), week: "A", block: 1))
         e.minimized = true
     }
-    private func fige(_ v: some View, hauteur: CGFloat = 852, ui: UIState = UIState()) throws -> Ecran {
+    func fige(_ v: some View, hauteur: CGFloat = 852, ui: UIState = UIState()) throws -> Ecran {
         ExerciseAnimation.figee = true
         FlammeView.figee = true
         addTeardownBlock { @MainActor in ExerciseAnimation.figee = false; FlammeView.figee = false }
