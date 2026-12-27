@@ -48,7 +48,7 @@ final class Demolition {
         }
         let teintes = [T.accent, Color(hex: 0xFFD54A), .white, Color(hex: 0xFF8FA4)]
         papiers = (0..<110).map { i in Papier(a: h.n(0, 6.28), v: h.n(260, 960), s: h.n(5, 13), w: h.n(0, 12), c: teintes[i % 4]) }
-        disques = (0..<18).map { i in
+        disques = (0..<14).map { i in
             Disque(x: h.n(20, Double(s.width) - 20), y: -60 - h.n(0, Double(s.height)), vx: h.n(-45, 45), vy: h.n(120, 280), a: h.n(0, 6), w: h.n(-4.5, 4.5), r: h.n(17, 38), c: Self.couleurs[i % 5])
         }
     }
