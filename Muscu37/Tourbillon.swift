@@ -37,7 +37,8 @@ struct Tourbillon {
         var g = ctx
         g.opacity = 1 - Courbe.seg(b, 0.8, 1.3)
         for e in eclats {
-            g.rond(CGPoint(x: Double(c.x) + e.x + e.vx * b, y: Double(c.y + cadre.minY) + e.vy * b + 520 * b * b), CGFloat(e.r * (1 - b * 0.4)), .color(T.accent))
+            let x: Double = Double(c.x) + e.x + e.vx * b, y: Double = Double(c.y + cadre.minY) + e.vy * b + 520 * b * b
+            g.rond(CGPoint(x: x, y: y), CGFloat(e.r * (1 - b * 0.4)), .color(T.accent))
         }
     }
 
@@ -48,7 +49,8 @@ struct Tourbillon {
         if vide < 1 {
             for i in 0...60 {
                 let a = Double(i) / 60 * 2 * .pi
-                let r = max(0, diag * 0.66 * (1 - vide) + 48 * sin(a * 5 + t * 16) * vide * (1 - vide))
+                let ride: Double = 48 * sin(a * 5 + t * 16) * vide * (1 - vide)
+                let r: Double = max(0, diag * 0.66 * (1 - vide) + ride)
                 let q = CGPoint(x: Double(c.x) + cos(a) * r, y: Double(c.y) + sin(a) * r)
                 if i == 0 { p.move(to: q) } else { p.addLine(to: q) }
             }
@@ -61,8 +63,10 @@ struct Tourbillon {
             // Une goutte et sa traîne
             for j in 0..<4 {
                 let v = max(0, u - Double(j) * 0.02), e = Courbe.entre(v)
-                let r = g.d * Double(taille.height) * 0.55 * (1 - e) + 6 * e, a = g.a + e * 7 + v * 1.4, s = taille0 * (1 - Double(j) * 0.2)
-                p.addEllipse(in: CGRect(x: Double(c.x) + cos(a) * r - s, y: Double(c.y) + sin(a) * r - s, width: 2 * s, height: 2 * s))
+                let r: Double = g.d * Double(taille.height) * 0.55 * (1 - e) + 6 * e
+                let a: Double = g.a + e * 7 + v * 1.4, s: Double = taille0 * (1 - Double(j) * 0.2)
+                let x: Double = Double(c.x) + cos(a) * r - s, y: Double = Double(c.y) + sin(a) * r - s
+                p.addEllipse(in: CGRect(x: x, y: y, width: 2 * s, height: 2 * s))
             }
         }
         ctx.fill(p, with: .color(T.accent))
@@ -82,7 +86,8 @@ struct Tourbillon {
         var eau = Path()
         eau.move(to: CGPoint(x: cadre.minX - 4, y: cadre.maxY + 4))
         for x in stride(from: Double(cadre.minX) - 4, through: Double(cadre.maxX) + 8, by: 6) {
-            eau.addLine(to: CGPoint(x: x, y: y0 + houle * sin(x / 38 + t * 7) + houle * 0.5 * sin(x / 17 - t * 9)))
+            let grande: Double = houle * sin(x / 38 + t * 7), petite: Double = houle * 0.5 * sin(x / 17 - t * 9)
+            eau.addLine(to: CGPoint(x: x, y: y0 + grande + petite))
         }
         eau.addLine(to: CGPoint(x: cadre.maxX + 8, y: cadre.maxY + 4))
         eau.closeSubpath()
@@ -90,7 +95,8 @@ struct Tourbillon {
         // Bulles
         for i in 0..<16 {
             let u = (t * 0.45 + Double(i) * 0.137).truncatingRemainder(dividingBy: 1), x = (Double(i) * 0.618).truncatingRemainder(dividingBy: 1)
-            let q = CGPoint(x: Double(cadre.minX) + x * Double(cadre.width) + 6 * sin(t * 4 + Double(i)), y: Double(cadre.maxY) - u * Double(cadre.height))
+            let bx: Double = Double(cadre.minX) + x * Double(cadre.width) + 6 * sin(t * 4 + Double(i))
+            let q = CGPoint(x: bx, y: Double(cadre.maxY) - u * Double(cadre.height))
             if Double(q.y) > y0 + 12 { g.rond(q, CGFloat(2 + i % 4), .color(.white.opacity(0.25))) }
         }
     }

@@ -29,27 +29,40 @@ final class Demolition {
         var h = Hasard(23)
         // Grille un peu tordue, coupée en triangles ; chaque triangle garde son morceau de chiffre
         let b = vieux.boundingBoxOfPath, nx = 10, ny = 8
-        let pts = (0...ny).map { j in (0...nx).map { i in
-            CGPoint(x: b.minX + b.width * (CGFloat(i) + (i % nx == 0 ? 0 : CGFloat(h.n(-0.4, 0.4)))) / CGFloat(nx),
-                    y: b.minY + b.height * (CGFloat(j) + (j % ny == 0 ? 0 : CGFloat(h.n(-0.4, 0.4)))) / CGFloat(ny))
-        } }
-        for j in 0..<ny { for i in 0..<nx {
-            for coins in [[pts[j][i], pts[j][i + 1], pts[j + 1][i]], [pts[j][i + 1], pts[j + 1][i + 1], pts[j + 1][i]]] {
-                let tri = CGMutablePath()
-                tri.addLines(between: coins); tri.closeSubpath()
-                let m = vieux.intersection(tri)
-                guard !m.isEmpty else { continue }
-                let c = CGPoint(x: (coins[0].x + coins[1].x + coins[2].x) / 3, y: (coins[0].y + coins[1].y + coins[2].y) / 3)
-                let l = max(1, Double(hypot(c.x, c.y))), v = h.n(230, 750)
-                morceaux.append(Morceau(forme: Path(m).offsetBy(dx: -c.x, dy: -c.y), bord: Path(tri), x: Double(c.x), y: Double(c.y),
-                                        vx: Double(c.x) / l * v + h.n(-80, 80), vy: Double(c.y) / l * v - h.n(0, 160), w: h.n(-7.5, 7.5), z: h.n(-0.4, 2), k: h.n()))
+        var pts: [[CGPoint]] = []
+        for j in 0...ny {
+            var rang: [CGPoint] = []
+            for i in 0...nx {
+                let di: Double = i % nx == 0 ? 0 : h.n(-0.4, 0.4), dj: Double = j % ny == 0 ? 0 : h.n(-0.4, 0.4)
+                let u = CGFloat((Double(i) + di) / Double(nx)), v = CGFloat((Double(j) + dj) / Double(ny))
+                rang.append(CGPoint(x: b.minX + b.width * u, y: b.minY + b.height * v))
             }
-        } }
+            pts.append(rang)
+        }
+        for j in 0..<ny {
+            for i in 0..<nx {
+                let hg = pts[j][i], hd = pts[j][i + 1], bg = pts[j + 1][i], bd = pts[j + 1][i + 1]
+                casser(vieux, hg, hd, bg, &h)
+                casser(vieux, hd, bd, bg, &h)
+            }
+        }
         let teintes = [T.accent, Color(hex: 0xFFD54A), .white, Color(hex: 0xFF8FA4)]
         papiers = (0..<110).map { i in Papier(a: h.n(0, 6.28), v: h.n(260, 960), s: h.n(5, 13), w: h.n(0, 12), c: teintes[i % 4]) }
         disques = (0..<18).map { i in
             Disque(x: h.n(20, Double(s.width) - 20), y: -60 - h.n(0, Double(s.height)), vx: h.n(-45, 45), vy: h.n(120, 280), a: h.n(0, 6), w: h.n(-4.5, 4.5), r: h.n(17, 38), c: Self.couleurs[i % 5])
         }
+    }
+
+    private func casser(_ chiffre: CGPath, _ p: CGPoint, _ q: CGPoint, _ r: CGPoint, _ h: inout Hasard) {
+        let tri = CGMutablePath()
+        tri.addLines(between: [p, q, r])
+        tri.closeSubpath()
+        let m = chiffre.intersection(tri)
+        guard !m.isEmpty else { return }
+        let x = Double(p.x + q.x + r.x) / 3, y = Double(p.y + q.y + r.y) / 3
+        let l = max(1, hypot(x, y)), v = h.n(230, 750)
+        let vx = x / l * v + h.n(-80, 80), vy = y / l * v - h.n(0, 160)
+        morceaux.append(Morceau(forme: Path(m).offsetBy(dx: -x, dy: -y), bord: Path(tri), x: x, y: y, vx: vx, vy: vy, w: h.n(-7.5, 7.5), z: h.n(-0.4, 2), k: h.n()))
     }
 
     func dessiner(_ ctx: GraphicsContext, _ t: Double) {
@@ -77,7 +90,8 @@ final class Demolition {
             let z = 1 + m.z * k * 1.6
             guard z > 0.05 else { continue }
             var e = g
-            e.translateBy(x: Double(c.x) + m.x + m.vx * k * z, y: Double(c.y) + m.y + m.vy * k * z + 720 * k * k)
+            let ex: Double = Double(c.x) + m.x + m.vx * k * z, ey: Double = Double(c.y) + m.y + m.vy * k * z + 720 * k * k
+            e.translateBy(x: ex, y: ey)
             e.rotate(by: .radians(m.w * k))
             e.scaleBy(x: z * cos(m.w * k * 0.7), y: z)
             e.fill(m.forme, with: .color(.white))
@@ -125,7 +139,8 @@ final class Demolition {
             let y = Double(c.y) + sin(p.a) * p.v * d + 82 * u * u
             guard k < 3.4, y < Double(taille.height) + 20 else { continue }
             var g = ctx
-            g.translateBy(x: Double(c.x) + cos(p.a) * p.v * d + 18 * sin(u * 4 + p.w), y: y)
+            let x: Double = Double(c.x) + cos(p.a) * p.v * d + 18 * sin(u * 4 + p.w)
+            g.translateBy(x: x, y: y)
             g.rotate(by: .radians(p.w + u * p.w * 0.6))
             g.scaleBy(x: 1, y: cos(u * p.w))
             g.fill(Path(CGRect(x: -p.s / 2, y: -p.s / 3, width: p.s, height: p.s * 0.66)), with: .color(p.c))
@@ -137,7 +152,8 @@ final class Demolition {
         let f = k - 0.12
         guard f > 0 else { return }
         let m = Courbe.sort(Courbe.seg(k, Self.montee - Self.boum, Self.montee - Self.boum + 0.5))
-        let z = (0.05 + 0.95 * Courbe.ressort(f, 11, 5.5)) * (1 + 0.018 * sin(k * 5)) * (1 - 0.6 * m)
+        let arrivee: Double = 0.05 + 0.95 * Courbe.ressort(f, 11, 5.5), pouls: Double = 1 + 0.018 * sin(k * 5)
+        let z: Double = arrivee * pouls * (1 - 0.6 * m)
         var g = ctx
         g.translateBy(x: c.x, y: c.y - taille.height * 0.26 * m)
         g.scaleBy(x: z, y: z)
