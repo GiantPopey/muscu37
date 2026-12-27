@@ -45,6 +45,8 @@ struct DataFile: Codable {
     var abandon: Abandon? = nil
     /// Exercices de l'utilisateur faits un côté à la fois
     var uniEx: [String] = []
+    /// Défi de chaque semaine (clé : lundi « aaaa-mm-jj »)
+    var defis: [String: Defi] = [:]
 
     init() {}
     init(from decoder: Decoder) throws {
@@ -79,6 +81,7 @@ struct DataFile: Codable {
         reglages = (try? c.decode([String: Reglages.Valeur].self, forKey: .reglages)).map(Reglages.nettoyer)
         abandon = try? c.decode(Abandon.self, forKey: .abandon)
         uniEx = (try? c.decode([String].self, forKey: .uniEx)) ?? []
+        defis = ((try? c.decode([String: Defi].self, forKey: .defis)) ?? [:]).filter { $0.key.count == 10 && $0.value.propre }
     }
 }
 
@@ -144,6 +147,7 @@ struct ExportFile: Codable {
     var achatsGlacons: [Date]?
     var decharges: [String]?
     var ramps: [String: Ramp]?
+    var defis: [String: Defi]?
     /// Avec le programme : exercices créés, faits un côté à la fois
     var uniEx: [String]?
 }

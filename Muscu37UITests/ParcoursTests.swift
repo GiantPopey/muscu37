@@ -87,6 +87,7 @@ final class ParcoursTests: RobotTestCase {
         scrollTo(fin)
         fin.tap()
         app.alerts.buttons["Terminer et enregistrer"].tap()
+        passerRecompenses()
         XCTAssertTrue(app.staticTexts["seance-enregistree"].waitForExistence(timeout: 6))
         // Moins de la moitié des étapes : la fin de séance dit pourquoi elle ne compte pas pour la flamme
         XCTAssertTrue(app.descendants(matching: .any)["flamme-ne-compte-pas"].firstMatch.exists, "explication de la séance qui ne compte pas")

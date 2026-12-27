@@ -16,6 +16,7 @@ extension Store {
                            achatsGlacons: parts.contains(.seances) ? data.achatsGlacons : nil,
                            decharges: parts.contains(.seances) ? data.decharges : nil,
                            ramps: parts.contains(.seances) ? data.ramps : nil,
+                           defis: parts.contains(.seances) ? data.defis : nil,
                            uniEx: parts.contains(.programme) ? data.uniEx : nil)
         guard let d = try? JSONEncoder().encode(e) else { return "{}" }
         return String(decoding: d, as: UTF8.self)
@@ -127,6 +128,7 @@ extension Store {
             data.achatsGlacons.append(a)
         }
         for d in (e.decharges ?? []).prefix(500) where Store.validDate(d) && !data.decharges.contains(d) { data.decharges.append(d) }
+        for (k, d) in (e.defis ?? [:]).prefix(500) where data.defis[k] == nil && Store.validDate(k) && d.propre { data.defis[k] = d }
         for (k, r) in (e.ramps ?? [:]).prefix(500) where data.ramps[k] == nil && k.count <= 80 && Store.validDate(r.since) {
             guard let t = Store.clampKg(r.target), let i = Store.clampKg(r.inc) else { continue }
             data.ramps[k] = Ramp(target: t, inc: i, since: r.since)

@@ -25,6 +25,15 @@ class RobotTestCase: XCTestCase {
         guard trop > 0, e.frame.height < app.frame.height / 2 else { return }
         glisser(-min(trop + 12, app.frame.height * 0.35))
     }
+    /// Après une séance : XP, niveau et disque, s'ils viennent ; on s'arrête au résumé
+    func passerRecompenses() {
+        for id in ["fin-seance-continuer", "niveau-continuer", "disque-continuer"] {
+            let b = app.buttons[id]
+            guard b.waitForExistence(timeout: 4) else { continue }
+            shot(id)
+            b.tap()
+        }
+    }
     /// Étape `i` (0 pour la première) dépliée dans la liste de l'accueil
     func ouvrirEtape(_ i: Int, file: StaticString = #filePath, line: UInt = #line) {
         let e = app.buttons["etape-\(i)"]

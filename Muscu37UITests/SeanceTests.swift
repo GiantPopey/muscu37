@@ -224,6 +224,7 @@ final class SeanceUITests: RobotTestCase {
         fin.tap()
         XCTAssertTrue(confirmer.waitForExistence(timeout: 5))
         confirmer.tap()
+        passerRecompenses()
         XCTAssertTrue(app.staticTexts["seance-enregistree"].waitForExistence(timeout: 6))
         app.buttons["Terminé"].firstMatch.tap()
         sleep(1)

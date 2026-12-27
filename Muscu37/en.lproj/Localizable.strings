@@ -8,7 +8,6 @@
 "%@ · %@ · sem. %@" = "%@ · %@ · wk %@";
 "%@ · avant de commencer" = "%@ · before you start";
 "%@ · glisse ≡ pour changer l'ordre" = "%@ · drag ≡ to reorder";
-"%@ · nouveau rang et nouvelle pose" = "%@ · new rank and new pose";
 "%@ à %@, %@%@%@" = "%@ at %@, %@%@%@";
 "%lld / %lld débloquées" = "%lld / %lld unlocked";
 "%lld XP avant le niveau %lld" = "%lld XP to level %lld";
@@ -106,7 +105,6 @@
 "Connecté. Les accès se règlent dans Santé › Partage › Apps › Muscu 3/7." = "Connected. Access is managed in Health › Sharing › Apps › Muscu 3/7.";
 "Conseil pour tes charges" = "Advice for your weights";
 "Content de te revoir" = "Good to see you again";
-"Continue comme ça" = "Keep it up";
 "Continuer" = "Continue";
 "Costaud" = "Strong";
 "Créer" = "Create";
@@ -234,7 +232,6 @@
 "Niveau %lld" = "Level %lld";
 "Niveau %lld et %lld records" = "Level %lld and %lld records";
 "Niveau %lld · %@" = "Level %lld · %@";
-"Niveau supérieur" = "Level up";
 "Nom de l'exercice" = "Exercise name";
 "Non fait" = "Not done";
 "Non faite" = "Not done";
@@ -439,8 +436,6 @@
 "Étape %lld terminée" = "Step %lld done";
 "Étape %lld · " = "Step %lld · ";
 "Étape %lld · %@ · %@ kg" = "Step %lld · %@ · %@ kg";
-"Étape terminée" = "Step done";
-"Étape terminée + bonus « tout réussi »" = "Step done + “all completed” bonus";
 "étapes" = "steps";
 "≈ 70 % du max" = "≈ 70% of max";
 
@@ -1157,3 +1152,34 @@
 "Décocher l'étape %lld" = "Uncheck step %lld";
 "Décocher l'étape %lld ?" = "Uncheck step %lld?";
 "Ses séries faites avec le coach seront effacées." = "Its sets done with the coach will be erased.";
+"%lld étapes" = "%lld steps";
+"1 étape toute réussie" = "1 perfect step";
+"%lld étapes toutes réussies" = "%lld perfect steps";
+"Plafond de la semaine" = "Weekly cap";
+"Séance terminée" = "Workout complete";
+"Flamme de 1 jour" = "1-day flame";
+"Encore %lld XP pour le niveau %lld" = "%lld XP to go to level %lld";
+"Nouveau rang, nouvelle pose" = "New rank, new pose";
+"Plus qu'un niveau avant le rang %@" = "One level to go to %@ rank";
+"Encore %lld niveaux avant le rang %@" = "%lld levels to go to %@ rank";
+"Fais ton échauffement avant 2 séances cette semaine." = "Warm up before 2 workouts this week.";
+"%@ : passe à %@ kg." = "%@: move up to %@ kg.";
+"%@ : passe de %@ à %@ kg." = "%@: go from %@ to %@ kg.";
+"S%lld" = "W%lld";
+"Disque de la semaine %lld, pas encore gagné" = "Week %lld plate, not earned yet";
+"Disque de la semaine %lld, bord doré" = "Week %lld plate, golden rim";
+"Disque de la semaine %lld" = "Week %lld plate";
+"Disque de la semaine" = "Plate of the week";
+"Gagné. Le prochain t'attend lundi." = "Earned. The next one starts Monday.";
+"Encore 1 séance pour le gagner." = "1 more workout to earn it.";
+"Encore %lld séances pour le gagner." = "%lld more workouts to earn it.";
+"Défi réussi : bord doré" = "Challenge complete: golden rim";
+"Ton défi" = "Your challenge";
+"Réussi, il dore le bord de ton disque." = "Complete it for a golden rim on your plate.";
+"Tes ressentis disent que tu es prêt. Réussi, il dore le bord de ton disque ; trop lourd, garde ta charge." = "Your ratings say you're ready. Complete it for a golden rim on your plate; too heavy, keep your weight.";
+"Mes disques" = "My plates";
+"Disque gagné" = "Plate earned";
+"Bord doré gagné" = "Golden rim earned";
+"%lld séances cette semaine, et défi réussi" = "%lld workouts this week, challenge complete";
+"%lld séances cette semaine" = "%lld workouts this week";
+"Défi de la semaine réussi" = "Weekly challenge complete";

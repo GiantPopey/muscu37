@@ -93,6 +93,7 @@ final class VeloTests: RobotTestCase {
         XCTAssertTrue(texte("1 sur 1").exists, "Le vélo validé compte")
         shot("velo-07-apres")
         app.buttons["enregistrer-finie"].tap()
+        passerRecompenses()
         XCTAssertTrue(app.staticTexts["seance-enregistree"].waitForExistence(timeout: 6), "Tout est fait : enregistrée sans question")
     }
 }
