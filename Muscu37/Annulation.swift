@@ -34,13 +34,13 @@ struct Annulation: Identifiable {
 
 extension UIState {
     /// Fait l'action, puis propose de l'annuler
-    func annulable(_ titre: String, _ store: Store, _ action: () -> Void) {
+    @MainActor func annulable(_ titre: String, _ store: Store, _ action: () -> Void) {
         let avant = store.instantane
         action()
         withAnimation(.snappy) { annulation = Annulation(titre: titre, avant: avant, apres: store.instantane.empreinte) }
     }
 
-    func annuler(_ store: Store) {
+    @MainActor func annuler(_ store: Store) {
         guard let a = annulation else { return }
         withAnimation(.snappy) {
             annulation = nil
