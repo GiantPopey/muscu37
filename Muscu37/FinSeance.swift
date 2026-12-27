@@ -79,7 +79,7 @@ struct FinSeanceView: View {
                 let p = bilan.avant + (bilan.apres - bilan.avant) * part
                 let haut = marges.top + Self.ligne
                 NiveauLiquide(niveau: h - (h - haut) * p, t: fixe ? 0 : tl.date.timeIntervalSinceReferenceDate, force: fixe ? 0 : 0.45) { encre in
-                    textes(xp: Int(xp.rounded()), t: t, encre: encre).padding(.top, marges.top).padding(.bottom, marges.bottom + 78)
+                    textes(xp: Int(xp.rounded()), t: t, encre: encre).padding(.top, marges.top).padding(.bottom, marges.bottom + 88)
                 }
             }
             .ignoresSafeArea()

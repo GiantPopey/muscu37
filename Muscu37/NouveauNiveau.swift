@@ -16,8 +16,23 @@ struct NouveauNiveauView: View {
     var fige: Double?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var debut = Date()
-    @State private var tourbillon: Tourbillon?
-    @State private var demolition: Demolition?
+    @State private var atelier = Atelier()
+
+    /// Prépare le dessin à la vraie taille de l'écran, une seule fois
+    @MainActor private final class Atelier {
+        private var tourbillon: Tourbillon?
+        private var demolition: Demolition?
+        func dessiner(_ e: RewardEvent, _ ctx: GraphicsContext, _ s: CGSize, _ t: Double) {
+            guard s.width > 0, s.height > 0 else { return }
+            if e.newRank == nil {
+                if tourbillon?.taille != s { tourbillon = Tourbillon("\(e.level)", taille: s) }
+                tourbillon?.dessiner(ctx, t)
+            } else {
+                if demolition?.taille != s { demolition = Demolition(de: "\(e.avant)", a: "\(e.level)", taille: s) }
+                demolition?.dessiner(ctx, t)
+            }
+        }
+    }
 
     private var fin: Double { event.newRank == nil ? Tourbillon.fin : Demolition.fin }
     /// Sans animation : la dernière image, tout de suite
@@ -28,18 +43,11 @@ struct NouveauNiveauView: View {
             TimelineView(.animation(minimumInterval: 1 / 60, paused: fixe != nil)) { tl in
                 let t = fixe ?? tl.date.timeIntervalSince(debut)
                 ZStack {
-                    Canvas { ctx, _ in
-                        if let tourbillon { tourbillon.dessiner(ctx, t) }
-                        if let demolition { demolition.dessiner(ctx, t) }
-                    }
+                    Canvas { ctx, s in atelier.dessiner(event, ctx, s, t) }
                     textes(t, g.size)
                 }
             }
-            .onAppear {
-                if event.newRank == nil { tourbillon = Tourbillon("\(event.level)", taille: g.size) }
-                else { demolition = Demolition(de: "\(event.avant)", a: "\(event.level)", taille: g.size) }
-                debut = Date()
-            }
+            .onAppear { debut = Date() }
         }
         .background(event.newRank == nil ? T.bg : T.ink)
         .ignoresSafeArea()

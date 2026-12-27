@@ -167,7 +167,7 @@ struct SemaineCarte: View {
                                 .font(.footnote).foregroundStyle(T.sub)
                         }
                     }
-                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .accessibilityElement(children: .combine).accessibilityIdentifier("defi")
             }
@@ -180,6 +180,7 @@ struct SemaineCarte: View {
                 .buttonStyle(Nu()).accessibilityIdentifier("mes-disques")
             }
         }
+        .fixedSize(horizontal: false, vertical: true)
         .padding(16).card()
         .onAppear { store.choisirDefi() }
     }
