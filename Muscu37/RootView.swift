@@ -68,7 +68,7 @@ struct RootView: View {
             VStack(alignment: .trailing, spacing: 10) {
                 Spacer()
                 if let a = ui.annulation, !engine.active || engine.minimized {
-                    AnnulationBar(annulation: a).environment(ui).padding(.horizontal, 12).transition(.move(edge: .bottom).combined(with: .opacity))
+                    AnnulationBar(annulation: a).environment(ui).padding(.horizontal, 16).transition(.move(edge: .bottom).combined(with: .opacity))
                 }
                 if engine.active && engine.minimized { MiniCoachBar().padding(.horizontal, 12) }
             }
