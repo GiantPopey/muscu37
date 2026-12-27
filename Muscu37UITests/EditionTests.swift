@@ -44,6 +44,26 @@ final class EditionTests: RobotTestCase {
         XCTAssertTrue(titre.waitForExistence(timeout: 5), "« Annuler » remet l'étape")
     }
 
+    /// Un exercice se tire de partout : son dessin, l'espace vide, sa charge (qui ne s'ouvre pas)
+    func testGlisserUnExerciceDePartout() {
+        ouvrirEtape(1)
+        let rond = app.buttons["resultat-poulPecs"], charge = app.buttons["charge-poulPecs"], plus = app.buttons["charge-plus-poulPecs"]
+        XCTAssertTrue(rond.waitForExistence(timeout: 8))
+        scrollTo(rond)
+        let y = rond.frame.midY, retirer = app.buttons["glisser-retirer"].firstMatch
+        let zero = app.coordinate(withNormalizedOffset: .zero)
+        for (nom, x, tire) in [("espace vide", (plus.frame.maxX + rond.frame.minX) / 2, CGFloat(-150)), ("charge", charge.frame.midX, -130), ("dessin", 62, -56)] {
+            let p = zero.withOffset(CGVector(dx: x, dy: y))
+            p.press(forDuration: 0.05, thenDragTo: p.withOffset(CGVector(dx: tire, dy: 0)), withVelocity: .fast, thenHoldForDuration: 0)
+            XCTAssertTrue(retirer.waitForExistence(timeout: 5), "Tiré depuis : \(nom)")
+            XCTAssertFalse(app.alerts.firstMatch.exists, "Tirer ne touche pas la charge")
+            sleep(1)
+            zero.withOffset(CGVector(dx: 120, dy: y)).tap()
+            XCTAssertTrue(retirer.waitForNonExistence(timeout: 5), "Refermée après : \(nom)")
+            sleep(1)
+        }
+    }
+
     /// Au programme : glisser, « Retirer », aujourd'hui seulement ; la pastille « Modifiée aujourd'hui » remet l'étape
     func testRetirerAujourdhuiPuisRemettre() {
         ouvrirLigne("poulPecs")

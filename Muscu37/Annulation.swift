@@ -115,9 +115,10 @@ final class Capteur {
         m.deviceMotionUpdateInterval = 0.01
         m.startDeviceMotionUpdates(to: .main) { [weak self] d, _ in
             guard let d else { return }
+            // iOS donne l'accélération à l'envers du mouvement (vérifié sur l'iPhone le 27/12) : x est retourné
             let a = d.userAcceleration, t = d.timestamp
             MainActor.assumeIsolated {
-                guard let self, self.m.isDeviceMotionActive, self.coup.lire(x: a.x, y: a.y, z: a.z, t: t) else { return }
+                guard let self, self.m.isDeviceMotionActive, self.coup.lire(x: -a.x, y: a.y, z: a.z, t: t) else { return }
                 self.arreter()
                 faire()
             }

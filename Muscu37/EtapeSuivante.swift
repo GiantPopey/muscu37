@@ -272,7 +272,7 @@ struct ChargeCapsule: View {
         HStack(spacing: 0) {
             bouton("minus", L("Diminuer la charge") + ", " + P.name(real)) { if let v { kg.wrappedValue = v - cran } }
                 // Jamais 0 kg : la prochaine séance perdrait la dernière vraie charge
-                .disabled((v ?? 0) <= cran).accessibilityIdentifier("charge-moins-\(x)")
+                .disabled((v ?? 0) <= cran).opacity((v ?? 0) <= cran ? 0.35 : 1).accessibilityIdentifier("charge-moins-\(x)")
             if !serree { Divider().frame(height: 22) }
             Button { texte = ""; saisir = true } label: {
                 Text(v.map { nf($0) + " kg" } ?? "– kg").font(.title3.weight(.bold).monospacedDigit()).foregroundStyle(T.ink)
@@ -285,7 +285,7 @@ struct ChargeCapsule: View {
             bouton("plus", L("Augmenter la charge") + ", " + P.name(real)) { kg.wrappedValue = (v ?? 0) + cran }
                 .accessibilityIdentifier("charge-plus-\(x)")
         }
-        .buttonStyle(.plain)
+        .buttonStyle(Nu())
         .background(Capsule().fill(fond))
         .onChange(of: saisir) { _, ouvert in
             saisie?(ouvert)

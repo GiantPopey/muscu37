@@ -118,6 +118,8 @@ struct Glissement: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            // Toute la ligne se tire, même ses espaces vides et son dessin
+            .contentShape(Rectangle())
             // Un glissement commencé sur un bouton de la ligne ne le touche pas
             .disabled(ouvert || depart != nil)
             // Ligne ouverte : la toucher la referme
