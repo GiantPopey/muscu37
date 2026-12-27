@@ -93,6 +93,11 @@ extension TodayView {
             }
         }
         .card()
+        // Faite avec le coach : ses séries sont vraies, on demande avant de les effacer
+        .alert(aDecocher.map { String(localized: "Décocher l'étape \($0.id + 1) ?") } ?? "", isPresented: Binding(get: { aDecocher != nil }, set: { if !$0 { aDecocher = nil } })) {
+            Button("Décocher", role: .destructive) { if let e = aDecocher { aDecocher = nil; decocher(e, a) } }
+            Button("Annuler", role: .cancel) { aDecocher = nil }
+        } message: { Text("Ses séries faites avec le coach seront effacées.") }
         .confirmationDialog(etapeRetiree.map { L("Retirer l'étape") + " \($0.id + 1)" } ?? "", isPresented: Binding(get: { etapeRetiree != nil }, set: { if !$0 { etapeRetiree = nil; rangeeGlissee = nil } }),
                             titleVisibility: .visible) {
             Button("Pour la séance d'aujourd'hui seulement") { retirerEtape(a, aujourdhui: true) }
@@ -175,10 +180,31 @@ extension TodayView {
             }
     }
 
-    /// Toucher le numéro coche l'étape et ouvre le ressenti ; déjà faite ou en cours, il se comporte comme la ligne
+    /// Décocher : les séries et le ressenti de l'étape partent, ses charges restent ; annulable 10 secondes
+    private func decocher(_ e: EtapeVue, _ a: Accueil) {
+        ui.annulable(L("Étape décochée"), store) {
+            withAnimation(.snappy) {
+                store.effacerEtape(day: a.day.id, week: a.week, block: e.id, charges: false)
+                // Plus rien de fait : la séance n'a pas commencé
+                var d = store.draft(a.day.id, a.week)
+                if d.res.isEmpty, d.times.isEmpty {
+                    d.started = nil; d.declaredAt = nil; d.touche = nil
+                    store.data.drafts[store.draftKey(a.day.id, a.week)] = d
+                    store.save()
+                }
+            }
+        }
+        Haptics.tap()
+    }
+
+    /// Toucher le numéro coche l'étape et ouvre le ressenti ; le retoucher la décoche. En cours, il se comporte comme la ligne
     @ViewBuilder private func numero(_ e: EtapeVue, _ a: Accueil) -> some View {
         let n = NumeroEtape(e: e, prochaine: e.id == a.prochaine)
-        if a.saved != nil || e.finie || e.etat == .enCours { n.allowsHitTesting(false) } else {
+        if a.saved == nil, a.coach == nil, e.finie {
+            Button { if a.draft.times.contains(where: { $0.b == e.id && !$0.warm }) { aDecocher = e } else { decocher(e, a) } } label: { n.contentShape(Rectangle().inset(by: -10)) }
+                .buttonStyle(Nu())
+                .accessibilityLabel(Text("Décocher l'étape \(e.id + 1)")).accessibilityIdentifier("decocher-\(e.id)")
+        } else if a.saved != nil || e.finie || e.etat == .enCours { n.allowsHitTesting(false) } else {
             Button { hideKeyboard(); coche = FeelTarget(day: a.day.id, week: a.week, block: e.id) } label: { n.contentShape(Rectangle().inset(by: -10)) }
                 .buttonStyle(Nu())
                 .accessibilityLabel(Text("Cocher l'étape \(e.id + 1)")).accessibilityIdentifier("numero-\(e.id)")

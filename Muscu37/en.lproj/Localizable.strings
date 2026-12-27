@@ -1152,3 +1152,8 @@
 "Exercice retiré" = "Exercise removed";
 "Ou un coup sec du téléphone vers la gauche" = "Or flick your phone sharply to the left";
 "annuler-geste" = "Undo";
+"Étape décochée" = "Step unchecked";
+"Décocher" = "Uncheck";
+"Décocher l'étape %lld" = "Uncheck step %lld";
+"Décocher l'étape %lld ?" = "Uncheck step %lld?";
+"Ses séries faites avec le coach seront effacées." = "Its sets done with the coach will be erased.";

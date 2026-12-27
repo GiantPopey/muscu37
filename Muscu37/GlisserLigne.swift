@@ -104,12 +104,8 @@ struct Glissement: ViewModifier {
     @State private var r = RessortLigne()
     /// Départ du geste : place de la ligne et du doigt ; nil hors d'un glissement
     @State private var depart: (x: CGFloat, doigt: CGFloat)?
-    /// Geste surtout vertical : il appartient au défilement
-    @State private var vertical = false
     @State private var plein = false
     @State private var taille = CGSize(width: 361, height: 64)
-    /// Le système a repris le geste (défilement, appel) : la ligne se remet en place
-    @GestureState private var tenu = false
     private static let ecart: CGFloat = 10
     /// Ligne basse : boutons un peu plus petits, sans leur nom dessous
     private var nomme: Bool { taille.height >= 60 }
@@ -129,35 +125,29 @@ struct Glissement: ViewModifier {
                 Boutons(r: r, actions: actions, rond: rond, ecart: Self.ecart, nomme: nomme, flottant: flottant)
             }
             .onGeometryChange(for: CGSize.self, of: \.size) { taille = $0 }
-            .simultaneousGesture(DragGesture(minimumDistance: 10, coordinateSpace: .global)
-                .updating($tenu) { _, t, _ in t = true }
-                .onChanged(suivre)
-                .onEnded(lacher))
-            .onChange(of: tenu) { _, t in if !t { DispatchQueue.main.async { vertical = false; if depart != nil { poser() } } } }
+            .modifier(Tirer(suivre: suivre, lacher: lacher))
             .onChange(of: ouvert) { if depart == nil { poser() } }
     }
 
-    private func suivre(_ v: DragGesture.Value) {
-        guard !vertical else { return }
+    private func suivre(_ dx: CGFloat) {
         if depart == nil {
-            guard abs(v.translation.width) > abs(v.translation.height) * 1.3 else { vertical = true; return }
             // La ligne part de sous le doigt : pas de saut des premiers points
-            depart = (r.x, v.translation.width)
+            depart = (r.x, dx)
             Haptics.preparerCran()
         }
         guard let depart else { return }
-        let voulu = depart.x + v.translation.width - depart.doigt, cran = taille.width * RessortLigne.seuil
+        let voulu = depart.x + dx - depart.doigt, cran = taille.width * RessortLigne.seuil
         // Passé le cran, la ligne résiste : on sent qu'on est au bout
         r.suivre(voulu > 0 ? RessortLigne.elastique(voulu, max: 60) : -voulu > cran ? -cran - RessortLigne.elastique(-voulu - cran, max: 26) : voulu)
         let p = -voulu > (plein ? cran - 8 : cran)
         if p != plein { plein = p; Haptics.cran(p); r.passer(p) }
     }
 
-    private func lacher(_ v: DragGesture.Value) {
-        vertical = false
+    /// Doigt levé, avec son élan ; nil : le système a repris le geste (appel, défilement), la ligne se remet en place
+    private func lacher(_ elan: CGFloat?) {
         guard depart != nil else { return }
         depart = nil
-        let elan = v.velocity.width
+        guard let elan else { return poser() }
         if plein {
             // Comme toucher le bouton : la ligne revient à côté, sous la question
             ouvert = true
@@ -171,8 +161,67 @@ struct Glissement: ViewModifier {
     }
 
     private func poser(_ elan: CGFloat = 0) {
-        depart = nil; vertical = false; plein = false
+        depart = nil; plein = false
         if ouvert { r.aller(-largeur, vitesse: elan, reponse: 0.4, frein: 0.72) } else { r.aller(0, vitesse: elan, reponse: 0.38, frein: 0.82) }
+    }
+}
+
+/// Le doigt sur la ligne. Un geste vertical n'est jamais pris : il reste à la page, qui défile
+private struct Tirer: ViewModifier {
+    let suivre: (CGFloat) -> Void
+    let lacher: (CGFloat?) -> Void
+    @GestureState private var tenu = false
+    @State private var vertical = false
+
+    func body(content: Content) -> some View {
+        if #available(iOS 18, *) {
+            content.gesture(GesteHorizontal(suivre: suivre, lacher: lacher))
+        } else {
+            content
+                .simultaneousGesture(DragGesture(minimumDistance: 10, coordinateSpace: .global)
+                    .updating($tenu) { _, t, _ in t = true }
+                    .onChanged { v in
+                        if abs(v.translation.width) <= abs(v.translation.height) * 1.3, !vertical { vertical = true }
+                        if !vertical { suivre(v.translation.width) }
+                    }
+                    .onEnded { v in vertical = false; lacher(v.velocity.width) })
+                .onChange(of: tenu) { _, t in if !t { DispatchQueue.main.async { vertical = false; lacher(nil) } } }
+        }
+    }
+}
+
+/// Le geste d'UIKit : celui de SwiftUI, posé dans une page qui défile, la figeait après un glissement
+@available(iOS 18, *)
+private struct GesteHorizontal: UIGestureRecognizerRepresentable {
+    let suivre: (CGFloat) -> Void
+    let lacher: (CGFloat?) -> Void
+
+    final class Arbitre: NSObject, UIGestureRecognizerDelegate {
+        func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
+            guard let p = g as? UIPanGestureRecognizer else { return false }
+            let v = p.velocity(in: nil)
+            return abs(v.x) > abs(v.y) * 1.3
+        }
+        /// Avec les boutons de la ligne, oui ; avec le défilement, non : un seul des deux
+        func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith autre: UIGestureRecognizer) -> Bool {
+            !(autre is UIPanGestureRecognizer)
+        }
+    }
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Arbitre { Arbitre() }
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+        let p = UIPanGestureRecognizer()
+        p.maximumNumberOfTouches = 1
+        p.delegate = context.coordinator
+        return p
+    }
+    func handleUIGestureRecognizerAction(_ p: UIPanGestureRecognizer, context: Context) {
+        switch p.state {
+        case .began, .changed: suivre(p.translation(in: nil).x)
+        case .ended: lacher(p.velocity(in: nil).x)
+        case .cancelled, .failed: lacher(nil)
+        default: break
+        }
     }
 }
 

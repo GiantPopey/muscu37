@@ -107,6 +107,13 @@ extension SeanceUITests {
         XCTAssertTrue(numero.waitForNonExistence(timeout: 8), "L'étape est faite")
         XCTAssertTrue((app.buttons["etape-0"].value as? String ?? "").contains("Validé"))
         shot("cocher-02-faite")
+        // Le même geste la décoche ; « Annuler » la recoche
+        let fait = app.buttons["decocher-0"]
+        XCTAssertTrue(fait.waitForExistence(timeout: 12))
+        fait.tap()
+        XCTAssertTrue(numero.waitForExistence(timeout: 5), "Décochée")
+        app.buttons["annuler-geste"].tap()
+        XCTAssertTrue(fait.waitForExistence(timeout: 5), "Recochée")
     }
 
     func testRetourApresUnePause() {

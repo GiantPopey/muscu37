@@ -142,15 +142,16 @@ extension Store {
     }
 
     /// Efface l'étape seulement (résultats, séries, charges) : elle repart avec les charges de la dernière fois
-    func effacerEtape(day: String, week: String, block i: Int) {
+    func effacerEtape(day: String, week: String, block i: Int, charges: Bool = true) {
         let dd = P.day(day), blocks = dd.blocks(week)
         guard i < blocks.count else { return }
         let b = blocks[i], f = P.fmt(b, upper: dd.upper, week: week)
         var d = draft(day, week)
-        for x in b.ex { d.res[x + "|" + f] = nil; d.kg[x + "|" + f] = nil }
+        for x in b.ex { d.res[x + "|" + f] = nil; if charges { d.kg[x + "|" + f] = nil } }
         d.times.removeAll { $0.b == i && !$0.warm }
         d.rewarded.removeAll { $0 == i }
         d.gardees.removeAll { $0 == i }
+        d.declared.removeAll { $0 == i }
         setDraft(d, day, week)
     }
 

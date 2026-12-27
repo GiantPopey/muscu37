@@ -62,6 +62,14 @@ final class EditionTests: RobotTestCase {
             XCTAssertTrue(retirer.waitForNonExistence(timeout: 5), "Refermée après : \(nom)")
             sleep(1)
         }
+        // Après des glissements, la page défile toujours, doigt posé sur la ligne ou sur sa charge
+        for x in [charge.frame.midX, 62, (plus.frame.maxX + rond.frame.minX) / 2] {
+            for sens in [CGFloat(-120), 120] {
+                let avant = rond.frame.midY, p = zero.withOffset(CGVector(dx: x, dy: avant))
+                p.press(forDuration: 0.05, thenDragTo: p.withOffset(CGVector(dx: 0, dy: sens)), withVelocity: .slow, thenHoldForDuration: 0.1)
+                XCTAssertGreaterThan(abs(rond.frame.midY - avant), 40, "La page défile")
+            }
+        }
     }
 
     /// Au programme : glisser, « Retirer », aujourd'hui seulement ; la pastille « Modifiée aujourd'hui » remet l'étape
