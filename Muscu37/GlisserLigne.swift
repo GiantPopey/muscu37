@@ -6,10 +6,13 @@ final class RessortLigne: NSObject {
     /// Décalage de la ligne, et passage du cran (0 : le bouton suit ; 1 : relâcher agit)
     private(set) var x: CGFloat = 0
     private(set) var cran: CGFloat = 0
-    @ObservationIgnored private var vx: CGFloat = 0, vc: CGFloat = 0
+    @ObservationIgnored private var vx: CGFloat = 0
+    @ObservationIgnored private var vc: CGFloat = 0
     /// nil : la ligne est au doigt
-    @ObservationIgnored private var butX: CGFloat?, butC: CGFloat = 0
-    @ObservationIgnored private var reponse: CGFloat = 0.38, frein: CGFloat = 0.82
+    @ObservationIgnored private var butX: CGFloat?
+    @ObservationIgnored private var butC: CGFloat = 0
+    @ObservationIgnored private var reponse: CGFloat = 0.38
+    @ObservationIgnored private var frein: CGFloat = 0.82
     @ObservationIgnored private var lien: CADisplayLink?
     @ObservationIgnored private var dernier: CFTimeInterval = 0
 

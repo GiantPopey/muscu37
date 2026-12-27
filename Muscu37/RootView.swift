@@ -15,6 +15,8 @@ final class UIState {
     var reward: RewardEvent?
     /// Bandeau d'exercice validé / d'étape terminée
     var banner: Banner?
+    /// « Étape retirée · Annuler »
+    var annulation: Annulation?
     var showProfile = false
     var showMemo = false
     /// Charges à renseigner avant de lancer le coach (« jour|semaine|exercice|format ») et champ à montrer
@@ -65,6 +67,9 @@ struct RootView: View {
 
             VStack(alignment: .trailing, spacing: 10) {
                 Spacer()
+                if let a = ui.annulation, !engine.active || engine.minimized {
+                    AnnulationBar(annulation: a).environment(ui).padding(.horizontal, 12).transition(.move(edge: .bottom).combined(with: .opacity))
+                }
                 if engine.active && engine.minimized { MiniCoachBar().padding(.horizontal, 12) }
             }
             .padding(.bottom, 58)
@@ -103,6 +108,8 @@ struct RootView: View {
         .animation(.easeOut(duration: 0.3), value: splash)
         .animation(.easeOut(duration: 0.25), value: ui.reward)
         .animation(.easeOut(duration: 0.25), value: ui.serieFete)
+        // Le coach démarre : on ne revient plus en arrière
+        .onChange(of: engine.active) { _, a in if a { ui.annulation = nil } }
         // La série passe après le nouveau niveau
         .onChange(of: ui.reward) { _, r in
             if r == nil, let f = ui.serieFeteEnAttente { ui.serieFeteEnAttente = nil; ui.serieFete = f }

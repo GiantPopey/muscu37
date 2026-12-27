@@ -81,11 +81,13 @@ struct OutlineButton: ButtonStyle {
 
 /// Petit bouton plein d'une carte (« Reprendre », « Restaurer ») : toujours sur une ligne
 struct CapsuleRouge: ButtonStyle {
+    /// Rose pâle : le rouge plein reste au bouton principal de la page
+    var doux = false
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.subheadline.weight(.heavy)).foregroundStyle(.white).lineLimit(1).fixedSize()
+            .font(.subheadline.weight(.heavy)).foregroundStyle(doux ? T.accent : .white).lineLimit(1).fixedSize()
             .padding(.horizontal, 13).frame(height: 40)
-            .background(Capsule().fill(T.accent.opacity(configuration.isPressed ? 0.8 : 1)))
+            .background(Capsule().fill((doux ? T.accentSoft : T.accent).opacity(configuration.isPressed ? 0.8 : 1)))
     }
 }
 

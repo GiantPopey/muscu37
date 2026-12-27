@@ -3,6 +3,7 @@ import SwiftUI
 /// Une étape dépliée dans la liste : muscles, charges, résultats, tempo, retirer un exercice, bouton du coach
 struct DetailEtape: View {
     @Environment(Store.self) private var store
+    @Environment(UIState.self) private var ui
     let e: EtapeVue
     let a: Accueil
     let conseils: [Advice]
@@ -99,9 +100,11 @@ struct DetailEtape: View {
     private func retirer(aujourdhui: Bool) {
         guard let x = retrait else { return }
         retrait = nil
-        withAnimation(.snappy) {
-            ouverte = nil
-            store.editer(day.id, week: week) { p, date in Edition.retirer(x, de: block.id, &p, jour: aujourdhui ? date : nil) }
+        ui.annulable(L("Exercice retiré"), store) {
+            withAnimation(.snappy) {
+                ouverte = nil
+                store.editer(day.id, week: week) { p, date in Edition.retirer(x, de: block.id, &p, jour: aujourdhui ? date : nil) }
+            }
         }
     }
 }

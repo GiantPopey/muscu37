@@ -18,17 +18,19 @@ extension TodayView {
             }
             Spacer(minLength: 4)
             Button("Restaurer") { if store.openSession() == nil { restaurer() } else { confirmRestaurer = true } }
-                .buttonStyle(CapsuleRouge())
+                .buttonStyle(CapsuleRouge(doux: true))
                 .accessibilityIdentifier("restaurer-seance")
         }
         .padding(12).card()
         }
         .onChange(of: confirmSupprimer) { if !confirmSupprimer { ligneGlissee = false } }
         .alert("Supprimer cette séance abandonnée ?", isPresented: $confirmSupprimer) {
-            Button("Supprimer", role: .destructive) { withAnimation(.snappy) { store.data.abandon = nil }; store.save() }
+            Button("Supprimer", role: .destructive) {
+                ui.annulable(L("Séance supprimée"), store) { withAnimation(.snappy) { store.data.abandon = nil }; store.save() }
+            }
             Button("Annuler", role: .cancel) {}
         } message: {
-            Text("Ses séries sont perdues : tu ne pourras plus la restaurer.")
+            Text("Ses séries sont perdues. Tu as 10 secondes pour annuler.")
         }
         // Une seule séance à la fois
         .alert("Une séance est déjà en cours", isPresented: $confirmRestaurer) {
@@ -44,9 +46,11 @@ extension TodayView {
     }
 
     func restaurer() {
-        guard let d = store.restaurerSeance() else { return }
+        var jour: String?
+        ui.annulable(L("Séance restaurée"), store) { jour = store.restaurerSeance() }
+        guard let jour else { ui.annulation = nil; return }
         Haptics.success()
-        withAnimation(.snappy) { dayId = d }
+        withAnimation(.snappy) { dayId = jour }
     }
 
     /// Séance restée ouverte pendant une longue absence : proposer de noter ce qui a été fait

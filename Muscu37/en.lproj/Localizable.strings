@@ -1140,9 +1140,15 @@
 "Change de semaine" = "Changes the week";
 "XP de cette étape déjà gagnés" = "XP already earned for this step";
 "Supprimer cette séance abandonnée ?" = "Delete this discarded workout?";
-"Ses séries sont perdues : tu ne pourras plus la restaurer." = "Its sets will be lost: you won't be able to restore it.";
+"Ses séries sont perdues. Tu as 10 secondes pour annuler." = "Its sets will be lost. You have 10 seconds to undo.";
 "Sem. %@" = "Wk %@";
 "1 étape" = "1 step";
 "Cocher l'étape %lld" = "Check off step %lld";
 "Étape cochée sans le coach : elle est enregistrée, mais sans XP." = "Step checked without the coach: it is saved, but earns no XP.";
 "Retirer l'étape" = "Remove step";
+"Séance supprimée" = "Workout deleted";
+"Séance restaurée" = "Workout restored";
+"Étape retirée" = "Step removed";
+"Exercice retiré" = "Exercise removed";
+"Ou un coup sec du téléphone vers la gauche" = "Or flick your phone sharply to the left";
+"annuler-geste" = "Undo";

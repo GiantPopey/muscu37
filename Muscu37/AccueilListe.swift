@@ -108,11 +108,13 @@ extension TodayView {
     private func retirerEtape(_ a: Accueil, aujourdhui: Bool) {
         guard let e = etapeRetiree else { return }
         etapeRetiree = nil
-        withAnimation(.snappy) {
-            depliee = nil
-            rangeeGlissee = nil
-            store.editer(a.day.id, week: a.week) { p, date in
-                for x in e.block.ex { Edition.retirer(x, de: e.block.id, &p, jour: aujourdhui ? date : nil) }
+        ui.annulable(L("Étape retirée"), store) {
+            withAnimation(.snappy) {
+                depliee = nil
+                rangeeGlissee = nil
+                store.editer(a.day.id, week: a.week) { p, date in
+                    for x in e.block.ex { Edition.retirer(x, de: e.block.id, &p, jour: aujourdhui ? date : nil) }
+                }
             }
         }
     }

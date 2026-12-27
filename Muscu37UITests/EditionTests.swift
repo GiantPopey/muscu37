@@ -39,6 +39,9 @@ final class EditionTests: RobotTestCase {
         XCTAssertTrue(titre.exists)
         aujourdhui.tap()
         XCTAssertTrue(app.staticTexts["Les 5 étapes"].waitForExistence(timeout: 5))
+        shot("glisser-03-annuler")
+        app.buttons["annuler-geste"].tap()
+        XCTAssertTrue(titre.waitForExistence(timeout: 5), "« Annuler » remet l'étape")
     }
 
     /// Au programme : glisser, « Retirer », aujourd'hui seulement ; la pastille « Modifiée aujourd'hui » remet l'étape
