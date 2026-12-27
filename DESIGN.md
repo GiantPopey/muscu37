@@ -49,7 +49,7 @@ Claire, énergique, sportive (esprit Nike Training / App Store). Un seul accent 
 - Animations d'exercice : bonhomme noir façon sticker (contour blanc), muscle travaillé en framboise, poids gris, boucle sans son, rythme 2 s / 1 s.
 - Planches anatomiques : illustrations sous licence (homme, femme), portions coloriées sans déborder des traits.
 - Vélo (cardio), page du coach : une seule page par morceau minuté ; l'animation (118 pt) est au centre de l'anneau de 290 pt, au-dessus du chrono (56 pt) ; pas de page finale « Fait ». Minute forte du fractionné : tout le fond en framboise, titre, « Ensuite », libellé d'étape, durée, anneau et barre en blanc ; l'intérieur de l'anneau devient un disque blanc (marge 12 pt) pour garder chrono et cuisse rouge lisibles ; boutons inchangés. Minute facile : fond clair habituel, titre et anneau à l'encre. Fin d'étape : calories et résistance dans une carte blanche, une ligne par valeur avec la même case que les charges (fond T.bg, rayon 8, 58 pt, chiffre en gras, unité « kcal » / « niv. » à droite) ; dernière valeur en gris dans la case ; ressenti décrit au souffle.
-- Fêtes : exercice validé = bandeau + tic + vibration légère ; étape terminée = bandeau + confettis + jackpot (toujours, la raison « pas d'XP » reste en gris) ; séance terminée = écran de récompense.
+- Fêtes : exercice validé = bandeau + tic + vibration légère ; étape terminée = bandeau + confettis + jackpot (toujours, la raison « pas d'XP » reste en gris) ; séance terminée = voir « Récompenses (2.17) ».
 - Champs du vélo (`CardioFields`, partout : fin d'étape, vélo coché à la main, édition d'une séance) : durée (si demandée), calories, résistance (forte/facile), distance ; même case que les charges. Progrès : sélecteur segmenté Calories / Résistance / Durée / Distance au-dessus de la courbe du vélo.
 - Voix du vélo tranquille : voix ElevenLabs « Koraly » (modèle eleven_v4, ton encourageant), fichiers `Sons/voix-N.mp3` (45, 30, 20, 15, 10, 5) et `voix-N-fin.mp3` (5, 10, 15, suivis de « Dernier effort ! »), coupés au ras de la voix, à −16 LUFS, mono 96 kb/s. Anglais : même voix, fichiers `voix-en-N(-fin).mp3`.
 - Vélo (cardio) : pédalage circulaire, cuisse proche en framboise, jambe éloignée en gris et sa cuisse en framboise terne (`#9E3A4C`) pour la profondeur.
@@ -72,7 +72,7 @@ Repris d'Anti-UI Slop (Uizze, MIT/Apache-2.0), points utiles pour une app SwiftU
 
 ## Retirer / ajouter un exercice (2.12)
 - Même question partout que l'ajout d'étape : « Pour la séance d'aujourd'hui seulement » / « Dans le programme » (confirmationDialog).
-- Au programme : glisser une rangée vers la gauche → « Tempo » gris (exercice 3/7 déjà mesuré) et « Retirer » framboise, 74 pt chacun, jusqu'au bord de la carte.
+- Au programme : glisser une rangée vers la gauche → « Tempo » gris (exercice 3/7 déjà mesuré) et « Retirer » framboise, voir « Lignes glissées (2.17) ».
 - Étape changée pour aujourd'hui : pastille « Modifiée aujourd'hui » (framboise sur rose) à côté du titre ; la toucher → « Remettre l'étape comme au programme ? ». Dans Modifier : exercice barré gris + ↺.
 - Tempo d'un exercice : Réinitialiser › « Tempo d'un exercice » (liste, s/rép. à droite) ; feuille Résultat : « Tempo appris : x s/rép. · Réinitialiser » sous le sous-titre.
 - Exporter / Réinitialiser : « Séances, charges et XP » avec « Tempo appris compris » en dessous ; ligne « Réglages » (engrenage) « Sons, relances, séries auto… ».
@@ -139,3 +139,16 @@ Marqueurs : ✚ nouveau, ✎ modifié. « Flamme » remplace « série » dans t
 - Boutons du bas et traits de gauche centrés sur l'écran entier, comme la barre d'onglets.
 - Jour de repos : seulement si des jours sont choisis dans Rappels et si la flamme ne risque rien.
 - Guide : une bulle par écran, à son premier affichage (accueil, série, ressenti, flamme) ; la zone montrée reste éclairée ; « Ne plus afficher » est coché d'avance sur la dernière. Pas de points de progression : on croirait que « J'ai compris » mène à la page suivante.
+
+## Lignes glissées (2.17)
+- Rendu de Mail (`GlisserLigne.swift`) : la ligne se teinte et s'arrondit, boutons ronds de 44 pt avec leur nom dessous. Cran à 52 % de la largeur : la ligne saute de 12 pt puis résiste, l'icône rejoint le doigt.
+- Deux vibrations : coup net au passage du cran, plus doux au retour. À fond = toucher le bouton ; la question reste.
+- Un geste vertical appartient toujours au défilement (geste UIKit).
+- Bandeau noir « … · Annuler », 10 s, après une suppression, une restauration ou une étape décochée ; coup sec du téléphone vers la gauche = le même bouton.
+
+## Récompenses (2.17)
+- Un écran à la fois après une séance : XP, niveau, disque de la semaine, résumé, flamme. Rien gagné : pas d'écran d'XP.
+- Fin de séance : liquide framboise qui monte par paquets (étapes, toutes réussies, records, semaine) jusqu'aux tirets du niveau suivant ; « Encore N XP ».
+- Niveau : « Tourbillon », page claire. Rang : « Démolition », page noire, or, disques ; seule fête extravagante, elle reste rare. « Réduire les animations » ou animations coupées : la dernière image, tout de suite.
+- Disque de la semaine : 3 séances valides ; couleur et dessin selon le numéro de la semaine ; bord doré si le défi est réussi. Jamais de hasard ni d'achat.
+- Défi : une montée de charge déjà conseillée par les ressentis, sinon 2 échauffements. Il ne pousse jamais à sauter un repos ni à cocher une série non faite.

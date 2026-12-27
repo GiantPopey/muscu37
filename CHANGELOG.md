@@ -6,6 +6,22 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 
 ## À venir
 
+## [2.17.0] – à publier
+### Nouveautés
+- Fin de séance : le liquide monte avec tes XP jusqu'à la ligne du niveau suivant, et l'app dit combien il en manque.
+- Nouveau niveau : le rouge de la page est aspiré et remplit le chiffre. Nouveau rang : l'ancien niveau explose, le nouveau sort en or, puis ton personnage prend sa nouvelle pose.
+- Disque de la semaine, dans Rangs : 3 séances en donnent un, à garder dans « Mes disques ». Le défi de la semaine, tiré de tes ressentis, lui ajoute un bord doré.
+- Glisser une étape, un exercice, une séance abandonnée ou la barre du coach vers la gauche : même geste que dans Mail, avec deux vibrations. À fond, c'est comme toucher le bouton.
+- Annuler pendant 10 secondes après avoir retiré, supprimé, décoché ou restauré : le bouton, ou un coup sec du téléphone vers la gauche.
+- Liste : toucher le numéro d'une étape la coche et demande ton ressenti ; le retoucher la décoche.
+- « Passer à 42,5 kg ? » : un seul toucher change la charge.
+- Entre deux étapes : décompte plus grand, cartes plus petites, « Machine prise ? » et « + 30 s » sur une ligne.
+- Calendrier et flamme : la semaine en cours est surlignée, arrondie aux deux bouts.
+### Corrections
+- Guide : « Ne plus afficher » ne se coche plus tout seul.
+- Plein écran : « Étape 2/6 ».
+- Anglais relu avec le vocabulaire du sport (« Rate », « Weight », « Workout »…).
+
 ## [2.16.2] – 2026-12-27
 ### Corrections
 - L'app se refermait à l'ouverture quand une séance était restée ouverte plus de 6 h. Elle s'ouvre, et la séance est enregistrée avec ce qui était fait.
