@@ -6,7 +6,7 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 
 ## À venir
 
-## [2.17.0] – à publier
+## [2.17.0] – 2026-12-27
 ### Nouveautés
 - Fin de séance : le liquide monte avec tes XP jusqu'à la ligne du niveau suivant, et l'app dit combien il en manque.
 - Nouveau niveau : le rouge de la page est aspiré et remplit le chiffre. Nouveau rang : l'ancien niveau explose, le nouveau sort en or, puis ton personnage prend sa nouvelle pose.

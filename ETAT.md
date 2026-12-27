@@ -24,7 +24,7 @@ Mis à jour le 27/12/2026. À relire au début de chaque session de travail, et 
 - 2.16.0 (publiée le 26/12, v2.16.0) : accueil en liste ou en plein écran, étape quittée sans rien perdre, changement de poste en liquide, flamme animée (`Shared/FlammeAnim.swift`, `Muscu37/flamme.bin`), page de la flamme, notifications dans 3 tons, guide, jour de repos, une seule police. Suite : 2.17 = récompenses et fêtes.
 - 2.16.2 (publiée le 27/12, v2.16.2) : l'app plantait à l'ouverture avec une séance ouverte depuis plus de 6 h (défaut arrivé dans la 2.16.0).
 - 2.16.1 (publiée le 26/12, v2.16.1) : retours de Yen sur la 2.16.
-- 2.17.0 (codée et relue le 27/12, branche feat/217-recompenses, attend « Build ») : fin de séance liquide, animations de niveau et de rang, disque et défi de la semaine, lignes glissées comme dans Mail, annulation pendant 10 s, numéro d'étape à cocher ou décocher.
+- 2.17.0 (codée et relue le 27/12, branche feat/217-recompenses, « Build » le 27/12) : fin de séance liquide, animations de niveau et de rang, disque et défi de la semaine, lignes glissées comme dans Mail, annulation pendant 10 s, numéro d'étape à cocher ou décocher.
 - Détail : CHANGELOG.md.
 
 ## Prochain lot (décidé le 18/12)
