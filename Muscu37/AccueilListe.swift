@@ -98,16 +98,16 @@ extension TodayView {
                     .accessibilityLabel(Text("Étape \(e.id + 1)")).accessibilityValue(valeur(e, a))
                     .accessibilityHint(a.saved != nil ? Text("Modifie la séance") : ouverte ? Text("Replie l'étape") : Text("Déplie l'étape"))
                     .accessibilityIdentifier("etape-\(e.id)")
-                HStack(spacing: 12) {
+                HStack(spacing: 10) {
                     NumeroEtape(e: e, prochaine: e.id == a.prochaine).allowsHitTesting(false)
                     VStack(alignment: .leading, spacing: 5) {
                         ForEach(Array(e.block.ex.enumerated()), id: \.element) { n, x in
                             let real = store.actual(x, a.draft)
-                            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            HStack(alignment: .firstTextBaseline, spacing: 4) {
                                 // Une seule taille pour tous les noms : un nom très long passe sur 2 lignes
-                                NomExercice(ex: real, titre: P.name(real, fmt: e.fmt), police: .system(size: 14, weight: .semibold), couleur: calme ? T.sub : T.ink)
+                                NomExercice(ex: real, titre: P.name(real, fmt: e.fmt), police: .system(size: 13.5, weight: .semibold), couleur: calme ? T.sub : T.ink)
                                     .lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                                Spacer(minLength: 4)
+                                Spacer(minLength: 0)
                                 if n == 0, e.etat == .enCours || e.etat == .enPartie { BadgeEtape(e: e).allowsHitTesting(false) }
                                 // Dépliée : la charge se règle dessous
                                 else if !ouverte { charge(x, real, e, a, conseils).allowsHitTesting(false) }

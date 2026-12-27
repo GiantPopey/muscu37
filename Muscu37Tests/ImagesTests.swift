@@ -209,6 +209,11 @@ final class ImagesTests: XCTestCase {
         XCTAssertEqual(s.advices(day: P.day("lun"), week: "A").count, 2)
         let x = try ecran(TodayView(), hauteur: 680), carte = String(localized: "\(2) charges à revoir")
         verifier(x, "charges-carte", masques: [dateEnTete])
+        // Dans l'étape dépliée, le conseil est discret
+        let e = try ecran(TodayView())
+        e.toucher("etape-0")
+        verifier(e, "charges-etape", masques: [dateEnTete])
+        e.fermer()
         verifier(try ecran(AdviceSheet(dayId: "lun", week: "A")), "charges-fiche")
         XCTAssertTrue(x.contient(carte))
         x.toucher("charges-a-revoir")

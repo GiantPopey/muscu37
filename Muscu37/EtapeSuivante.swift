@@ -68,6 +68,7 @@ struct EtapeSuivanteView: View {
     @State private var parti = false
     @State private var ouvert = Date()
     @State private var bandeauVu = true
+    @State private var hauteur: CGFloat = 240
 
     private func reste(_ now: Date) -> Double { ExerciseAnimation.figee ? Self.duree * 0.85 : suspendu ?? max(0, fin.timeIntervalSince(now)) }
 
@@ -96,13 +97,15 @@ struct EtapeSuivanteView: View {
                 VStack(spacing: 0) {
                     entete
                     Spacer(minLength: chiffre + 66)
-                    // Petit iPhone : les cartes défilent si elles ne tiennent pas
-                    ViewThatFits(in: .vertical) {
-                        cartes(b, fmt, manque)
-                        ScrollView { cartes(b, fmt, manque) }
+                    // Juste la hauteur des cartes ; elles défilent si elles ne tiennent pas (petit iPhone, clavier ouvert)
+                    ScrollView {
+                        cartes(b, fmt, manque).onGeometryChange(for: CGFloat.self, of: \.size.height) { hauteur = $0 }
                     }
-                    Spacer(minLength: 8)
-                    boutons(manque, blocks)
+                    .scrollBounceBehavior(.basedOnSize)
+                    .frame(maxHeight: hauteur)
+                    .contentShape(Rectangle())
+                    .onTapGesture { demarrer(manque) }
+                    boutons(manque, blocks).padding(.top, 14)
                 }
                 .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 8)
                 if let bandeau, bandeauVu { BannerView(banner: bandeau).transition(.move(edge: .top).combined(with: .opacity)) }
