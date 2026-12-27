@@ -160,6 +160,7 @@ final class ImagesTests: XCTestCase {
     func testRangs() throws {
         s.maintenant = { [jeudi] in jeudi }
         s.data.logs = seances(jeudi, avant: Array(stride(from: 30, through: 2, by: -2)))
+        s.choisirDefi()   // comme à l'ouverture de l'app
         verifier(try ecran(RanksView()), "rangs")
     }
 
