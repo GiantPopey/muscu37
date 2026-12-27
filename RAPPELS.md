@@ -94,6 +94,7 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 - [ ] **Notes publiées de la 2.15** : la phrase sur CodeQL est à corriger à la main sur GitHub (interdit depuis la session).
 - [x] **Étape commencée puis quittée** : lancer une autre étape garde les séries finies, mais l'étape reste « À faire » et repart à la série 1. À corriger en 2.16 : demander, garder « En partie », reprendre à la bonne série.
 - [ ] **2.17 complète (27/12)** : récompenses validées et codées (pages 50 à 52), relue par le second Claude, app d'essai 310 envoyée. Attend son essai sur une vraie séance, puis « Build ». À regarder : écrans de fin, défilement, coup sec, numéro à décocher.
+- [ ] **Version suivante (relecture du 27/12)** : « Modifier » › Enregistrer doit renuméroter une séance commencée, comme le glissement (`renumeroter`) ; tests de `fete`, `lachee` et du format du défi.
 - [ ] **Mac gratuits gardés (décidé le 26/12)** : mesurer l'attente de la 2.17, en reparler si elle dépasse encore 30 min.
 - [ ] **Retours sur la 2.16, codés dans la 2.16.1** (branche fix/retours-216). Reste à vérifier par Yen : Santé avec vélo, notification du glaçon, points 2.14 et 2.15 (liste envoyée le 26/12), et toute la 2.16.1.
 - [ ] Défaut rare, ancien (relecture du 26/12) : « Refaire » une séance enregistrée dont un exercice n'a jamais eu de charge ouvre l'ancienne séance au lieu du champ à remplir.

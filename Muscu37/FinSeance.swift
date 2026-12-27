@@ -104,7 +104,7 @@ struct FinSeanceView: View {
             }
             try? await Task.sleep(for: .seconds(bilan.flamme == nil ? 0.9 : 2))
             // Le liquide a atteint la ligne : le niveau suivant prend la suite tout seul
-            if !Task.isCancelled, bilan.fete { fini() }
+            if !Task.isCancelled, bilan.niveauAtteint, bilan.fete { fini() }
         }
     }
 
