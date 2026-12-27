@@ -1,20 +1,19 @@
 import SwiftUI
 
-/// Récompense à afficher (fin d'étape ou nouveau niveau)
-struct RewardEvent: Identifiable, Equatable {
-    let id = UUID()
-    var xp: Int
-    var label: String
-    var level: Int?
-    var newRank: Int?
-}
-
 @Observable
 final class UIState {
     var tab = 0
     var reward: RewardEvent?
+    /// Fin de séance : les XP qui montent, puis le disque de la semaine s'il est gagné
+    var fin: BilanXP?
+    var disque: DisqueGagne?
+    var disqueEnAttente: DisqueGagne?
+    /// Séance dont le résumé vient après les récompenses
+    var resume: LogItem?
     /// Bandeau d'exercice validé / d'étape terminée
     var banner: Banner?
+    /// « Étape retirée · Annuler »
+    var annulation: Annulation?
     var showProfile = false
     var showMemo = false
     /// Charges à renseigner avant de lancer le coach (« jour|semaine|exercice|format ») et champ à montrer
@@ -65,12 +64,25 @@ struct RootView: View {
 
             VStack(alignment: .trailing, spacing: 10) {
                 Spacer()
+                if let a = ui.annulation, !engine.active || engine.minimized {
+                    AnnulationBar(annulation: a).environment(ui).padding(.horizontal, 16).transition(.move(edge: .bottom).combined(with: .opacity))
+                }
                 if engine.active && engine.minimized { MiniCoachBar().padding(.horizontal, 12) }
             }
             .padding(.bottom, 58)
 
+            if let f = ui.fin {
+                FinSeanceView(bilan: f) { if ui.fin != nil { ui.fin = nil; suite() } }
+                    .transition(.opacity)
+                    .zIndex(1.9)
+            }
+            if let d = ui.disque {
+                DisqueGagneView(gain: d) { if ui.disque != nil { ui.disque = nil; suite() } }
+                    .transition(.opacity)
+                    .zIndex(1.95)
+            }
             if let r = ui.reward {
-                RewardOverlay(event: r) { ui.reward = nil }
+                NouveauNiveauView(event: r) { if ui.reward != nil { ui.reward = nil; suite() } }
                     .transition(.opacity)
                     .zIndex(2)
             }
@@ -102,11 +114,11 @@ struct RootView: View {
         }
         .animation(.easeOut(duration: 0.3), value: splash)
         .animation(.easeOut(duration: 0.25), value: ui.reward)
+        .animation(.easeOut(duration: 0.25), value: ui.fin)
+        .animation(.easeOut(duration: 0.25), value: ui.disque)
         .animation(.easeOut(duration: 0.25), value: ui.serieFete)
-        // La série passe après le nouveau niveau
-        .onChange(of: ui.reward) { _, r in
-            if r == nil, let f = ui.serieFeteEnAttente { ui.serieFeteEnAttente = nil; ui.serieFete = f }
-        }
+        // Le coach démarre : on ne revient plus en arrière
+        .onChange(of: engine.active) { _, a in if a { ui.annulation = nil } }
         .sheet(isPresented: Binding(get: { ui.showSerie }, set: { ui.showSerie = $0 })) {
             SerieSheet().environment(store).environment(ui).presentationDetents([.large])
         }
@@ -157,10 +169,7 @@ struct RootView: View {
             }
             .environment(store)
         }
-        .sheet(item: $summary, onDismiss: {
-            celebrateIfLevelUp(store, ui)
-            if ui.reward == nil, let f = ui.serieFeteEnAttente { ui.serieFeteEnAttente = nil; ui.serieFete = f }
-        }) { l in
+        .sheet(item: $summary, onDismiss: suite) { l in
             SessionSummarySheet(log: l).environment(store)
         }
         .onChange(of: engine.finished) { _, v in
@@ -190,7 +199,9 @@ struct RootView: View {
             let d = store.data
             let avant = Series.compute(d.logs.filter { $0.id != l.id }, absences: d.absences, achats: d.achatsGlacons, decharges: d.decharges)
             ui.serieFeteEnAttente = SerieFete.entre(avant, store.serie)
-            summary = l
+            ui.disqueEnAttente = store.disqueGagne(l)
+            ui.resume = l
+            if let b = store.bilan(l) { ui.fin = b } else { suite() }
         }
         .task {
             RankArt.preload()
@@ -200,6 +211,7 @@ struct RootView: View {
                 store.data.seenLevel = lv
                 store.save()
             }
+            store.choisirDefi()
             engine.cleanUpActivities()
             try? await Task.sleep(nanoseconds: Store.isUITest ? 300_000_000 : 1_000_000_000)
             splash = false
@@ -207,6 +219,15 @@ struct RootView: View {
             resumeAuto()
         }
         .onChange(of: store.data.summary) { if !splash { resumeAuto() } }
+    }
+
+    /// Après une séance, un écran à la fois : XP, nouveau niveau, disque de la semaine, résumé, puis la flamme
+    private func suite() {
+        celebrateIfLevelUp(store, ui)
+        guard ui.reward == nil else { return }
+        if let d = ui.disqueEnAttente { ui.disqueEnAttente = nil; ui.disque = d }
+        else if let l = ui.resume { ui.resume = nil; summary = l }
+        else if let f = ui.serieFeteEnAttente { ui.serieFeteEnAttente = nil; ui.serieFete = f }
     }
 
     /// Étape terminée avec le coach : bandeau avec l'XP gagnée, ou la raison s'il n'y en a pas
@@ -225,6 +246,7 @@ struct RootView: View {
         store.save()
         guard let l = store.log(id) else { return }
         saveToHealth(l)
+        ui.disqueEnAttente = store.disqueGagne(l)
         summary = l
     }
 
@@ -249,12 +271,10 @@ struct RootView: View {
 func celebrateIfLevelUp(_ store: Store, _ ui: UIState) {
     let p = store.progression
     guard p.level > store.data.seenLevel else { return }
-    let oldRank = Ranks.rank(forLevel: max(store.data.seenLevel, 1))
+    let avant = max(store.data.seenLevel, 1), oldRank = Ranks.rank(forLevel: avant)
     store.data.seenLevel = p.level
     store.save()
-    let newRank = p.rank > oldRank ? p.rank : nil
-    ui.reward = RewardEvent(xp: 0, label: String(localized: "Niveau \(p.level)"), level: p.level, newRank: newRank)
-    SoundKit.shared.reward(levelUp: true, rank: newRank != nil)
+    ui.reward = RewardEvent(avant: avant, level: p.level, newRank: p.rank > oldRank ? p.rank : nil)
 }
 
 struct SplashView: View {

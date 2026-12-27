@@ -23,6 +23,12 @@ struct TodayView: View {
     /// Étape dépliée dans la liste (une seule), et exercice dont on note le résultat
     @State var depliee: Int?
     @State var resultat: ResultTarget?
+    /// Étape cochée depuis son numéro
+    @State var coche: FeelTarget?
+    /// Étape glissée vers la gauche, et celle qu'on demande de retirer
+    @State var rangeeGlissee: Int?
+    @State var aDecocher: EtapeVue?
+    @State var etapeRetiree: EtapeVue?
     @State var confirmSupprimer = false
     @State var ligneGlissee = false
     /// Étape montrée en plein écran
@@ -168,6 +174,7 @@ struct TodayView: View {
     private func feuilles(_ page: some View, _ a: Accueil) -> some View {
         page
         .sheet(item: $resultat) { ResultSheet(target: $0).environment(store).presentationDetents([.large]) }
+        .sheet(item: $coche) { f in StepFeelSheet(target: f, aLaMain: true) { cochee(f, xp: $0) }.environment(store).presentationDetents([.large]) }
         .sheet(item: $conseil) { c in
             ConseilSheet(conseil: c, dayId: dayId, week: a.week).environment(store).presentationDetents([.height(330)]).presentationDragIndicator(.visible)
         }

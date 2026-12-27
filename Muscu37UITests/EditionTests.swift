@@ -16,7 +16,60 @@ final class EditionTests: RobotTestCase {
         XCTAssertTrue(rond.waitForExistence(timeout: 8))
         scrollTo(rond)
         let depart = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: rond.frame.midX, dy: rond.frame.minY - 8))
-        depart.press(forDuration: 0.05, thenDragTo: depart.withOffset(CGVector(dx: -220, dy: 0)))
+        depart.press(forDuration: 0.05, thenDragTo: depart.withOffset(CGVector(dx: -170, dy: 0)))
+    }
+
+    /// Une étape de la liste : glissée un peu, « Retirer » apparaît ; tirée à fond, la question s'ouvre toute seule
+    func testGlisserUneEtape() {
+        let titre = app.staticTexts["Les 6 étapes"], ligne = app.buttons["etape-2"]
+        XCTAssertTrue(ligne.waitForExistence(timeout: 8))
+        scrollTo(ligne)
+        let p = ligne.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5))
+        p.press(forDuration: 0.05, thenDragTo: p.withOffset(CGVector(dx: -90, dy: 0)))
+        let retirer = app.buttons["glisser-retirer"].firstMatch
+        XCTAssertTrue(retirer.waitForExistence(timeout: 5))
+        sleep(1)
+        shot("glisser-01-ouverte")
+        ligne.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).tap()
+        XCTAssertTrue(retirer.waitForNonExistence(timeout: 5), "Toucher la ligne la referme")
+        p.press(forDuration: 0.05, thenDragTo: p.withOffset(CGVector(dx: -300, dy: 0)))
+        let aujourdhui = app.buttons["Pour la séance d'aujourd'hui seulement"].firstMatch
+        XCTAssertTrue(aujourdhui.waitForExistence(timeout: 5), "À fond : comme toucher « Retirer »")
+        shot("glisser-02-question")
+        XCTAssertTrue(titre.exists)
+        aujourdhui.tap()
+        XCTAssertTrue(app.staticTexts["Les 5 étapes"].waitForExistence(timeout: 5))
+        shot("glisser-03-annuler")
+        app.buttons["annuler-geste"].tap()
+        XCTAssertTrue(titre.waitForExistence(timeout: 5), "« Annuler » remet l'étape")
+    }
+
+    /// Un exercice se tire de partout : son dessin, l'espace vide, sa charge (qui ne s'ouvre pas)
+    func testGlisserUnExerciceDePartout() {
+        ouvrirEtape(1)
+        let rond = app.buttons["resultat-poulPecs"], charge = app.buttons["charge-poulPecs"], plus = app.buttons["charge-plus-poulPecs"]
+        XCTAssertTrue(rond.waitForExistence(timeout: 8))
+        scrollTo(rond)
+        let y = rond.frame.midY, retirer = app.buttons["glisser-retirer"].firstMatch
+        let zero = app.coordinate(withNormalizedOffset: .zero)
+        for (nom, x, tire) in [("espace vide", (plus.frame.maxX + rond.frame.minX) / 2, CGFloat(-150)), ("charge", charge.frame.midX, -130), ("dessin", 62, -56)] {
+            let p = zero.withOffset(CGVector(dx: x, dy: y))
+            p.press(forDuration: 0.05, thenDragTo: p.withOffset(CGVector(dx: tire, dy: 0)), withVelocity: .fast, thenHoldForDuration: 0)
+            XCTAssertTrue(retirer.waitForExistence(timeout: 5), "Tiré depuis : \(nom)")
+            XCTAssertFalse(app.alerts.firstMatch.exists, "Tirer ne touche pas la charge")
+            sleep(1)
+            zero.withOffset(CGVector(dx: 120, dy: y)).tap()
+            XCTAssertTrue(retirer.waitForNonExistence(timeout: 5), "Refermée après : \(nom)")
+            sleep(1)
+        }
+        // Après des glissements, la page défile toujours, doigt posé sur la ligne ou sur sa charge
+        for x in [charge.frame.midX, 62, (plus.frame.maxX + rond.frame.minX) / 2] {
+            for sens in [CGFloat(-120), 120] {
+                let avant = rond.frame.midY, p = zero.withOffset(CGVector(dx: x, dy: avant))
+                p.press(forDuration: 0.05, thenDragTo: p.withOffset(CGVector(dx: 0, dy: sens)), withVelocity: .slow, thenHoldForDuration: 0.1)
+                XCTAssertGreaterThan(abs(rond.frame.midY - avant), 40, "La page défile")
+            }
+        }
     }
 
     /// Au programme : glisser, « Retirer », aujourd'hui seulement ; la pastille « Modifiée aujourd'hui » remet l'étape

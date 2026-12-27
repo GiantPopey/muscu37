@@ -25,13 +25,22 @@ class RobotTestCase: XCTestCase {
         guard trop > 0, e.frame.height < app.frame.height / 2 else { return }
         glisser(-min(trop + 12, app.frame.height * 0.35))
     }
+    /// Après une séance : XP, niveau et disque, s'ils viennent ; on s'arrête au résumé
+    func passerRecompenses() {
+        for id in ["fin-seance-continuer", "niveau-continuer", "disque-continuer"] {
+            let b = app.buttons[id]
+            guard b.waitForExistence(timeout: 4) else { continue }
+            shot(id)
+            b.tap()
+        }
+    }
     /// Étape `i` (0 pour la première) dépliée dans la liste de l'accueil
     func ouvrirEtape(_ i: Int, file: StaticString = #filePath, line: UInt = #line) {
         let e = app.buttons["etape-\(i)"]
         XCTAssertTrue(e.waitForExistence(timeout: 8), "Étape \(i + 1) absente de la liste", file: file, line: line)
         scrollTo(e, max: 6)
-        // Le numéro, à gauche : les noms d'exercices ouvrent leurs muscles
-        e.coordinate(withNormalizedOffset: CGVector(dx: 0.06, dy: 0.5)).tap()
+        // La flèche, à droite : les noms ouvrent leurs muscles, le numéro coche l'étape
+        e.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
         XCTAssertTrue(app.staticTexts["detail-\(i)"].waitForExistence(timeout: 8), "L'étape se déplie", file: file, line: line)
         sleep(1)
     }
@@ -43,7 +52,7 @@ class RobotTestCase: XCTestCase {
         guard let i = etapeDepliee else { return XCTFail("Aucune étape dépliée") }
         let e = app.buttons["etape-\(i)"]
         scrollTo(e, max: 6)
-        e.coordinate(withNormalizedOffset: CGVector(dx: 0.06, dy: 0.5)).tap()
+        e.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
         XCTAssertTrue(app.staticTexts["detail-\(i)"].waitForNonExistence(timeout: 5))
     }
     /// Charge d'un exercice : toucher le poids, écrire, valider

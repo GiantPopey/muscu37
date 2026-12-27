@@ -75,13 +75,7 @@ extension View {
 private struct BulleGuide: View {
     let bulle: Guide.Bulle
     let cible: Anchor<CGRect>
-    @State private var plusAfficher: Bool
-
-    init(bulle: Guide.Bulle, cible: Anchor<CGRect>) {
-        self.bulle = bulle; self.cible = cible
-        // La dernière bulle lue, le guide a tout dit
-        _plusAfficher = State(initialValue: bulle == .flamme)
-    }
+    @State private var plusAfficher = false
 
     var body: some View {
         GeometryReader { g in

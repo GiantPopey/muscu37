@@ -60,9 +60,9 @@ struct EtapePlein: View {
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
     }
 
-    /// « Étape 2 sur 6 · Superset 3/7 · 14 min », ou « Étape 2 sur 6 · 3 séries sur 20 » une fois commencée
+    /// « Étape 2/6 · Superset 3/7 · 14 min », ou « Étape 2/6 · 3 séries sur 20 » une fois commencée
     private var info: String {
-        let debut = String(localized: "Étape \(e.id + 1) sur \(a.etapes.count)") + " · "
+        let debut = String(localized: "Étape \(e.id + 1)/\(a.etapes.count)") + " · "
         if e.total > 0, e.etat == .enCours || e.reprenable { return debut + (e.faites == 1 ? String(localized: "1 série sur \(e.total)") : String(localized: "\(e.faites) séries sur \(e.total)")) }
         let b = e.block
         let genre = switch b.kind {

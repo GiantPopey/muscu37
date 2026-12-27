@@ -23,7 +23,7 @@ extension ImagesTests {
         e.start(day: "lun", week: "A", block: 1, at: s.placeSuivante(day: P.day("lun"), week: "A", block: 1))
         e.minimized = true
     }
-    private func fige(_ v: some View, hauteur: CGFloat = 852, ui: UIState = UIState()) throws -> Ecran {
+    func fige(_ v: some View, hauteur: CGFloat = 852, ui: UIState = UIState()) throws -> Ecran {
         ExerciseAnimation.figee = true
         FlammeView.figee = true
         addTeardownBlock { @MainActor in ExerciseAnimation.figee = false; FlammeView.figee = false }
@@ -181,7 +181,10 @@ extension ImagesTests {
         // Bouton « OK » couvert : iOS dessine son verre tantôt clair, tantôt transparent sous le voile
         verifier(y, "guide-4", masques: [CGRect(x: 316, y: 54, width: 66, height: 54)])
         y.toucher("guide-suivant")
-        XCTAssertTrue(g.termine, "« Ne plus afficher » est coché sur la dernière")
+        XCTAssertFalse(g.termine, "« Ne plus afficher » n'est jamais coché tout seul")
+        g.revoir()
+        g.suivant(.flamme, plusAfficher: true)
+        XCTAssertTrue(g.termine)
         g.revoir()
         g.passer(plusAfficher: false)
         XCTAssertFalse(Guide.Bulle.allCases.contains(where: g.montre))

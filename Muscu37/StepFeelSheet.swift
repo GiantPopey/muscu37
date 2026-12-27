@@ -11,7 +11,10 @@ struct FeelTarget: Identifiable {
 
 struct StepFeelSheet: View {
     @Environment(Store.self) private var store
+    @Environment(\.dismiss) private var dismiss
     let target: FeelTarget
+    /// Cochée depuis son numéro dans la liste, sans le coach : tout est proposé réussi
+    var aLaMain = false
     let onDone: (Int) -> Void
     @State private var feels: [String: Int] = [:]
     @State private var states: [String: String] = [:]
@@ -27,7 +30,7 @@ struct StepFeelSheet: View {
     }
     /// Résultat proposé, d'après les séries vraiment finies : étape arrêtée avant la fin = « En partie », ou « Non fait » sans aucune série
     private func propose(_ x: String, _ d: Draft) -> ExRes {
-        guard let b = block else { return ExRes(state: "ok") }
+        guard let b = block, !aLaMain else { return ExRes(state: "ok") }
         return Self.propose(store.actual(x, d), b, index: target.block, d)
     }
     static func propose(_ reel: String, _ b: Block, index: Int, _ d: Draft) -> ExRes {
@@ -55,7 +58,8 @@ struct StepFeelSheet: View {
                     Text(block?.kind == .cardio ? L("Pense à ton souffle sur l'ensemble du vélo.") : L("Pense à la dernière série, la plus dure."))
                         .font(.subheadline).foregroundStyle(T.sub)
                     if let b = block, Store.tooFast(d.times, block: target.block, b: b, fmt: fmt) {
-                        Label("Étape validée trop vite : elle est enregistrée, mais sans XP.", systemImage: "hourglass")
+                        Label(aLaMain ? L("Étape cochée sans le coach : elle est enregistrée, mais sans XP.") : L("Étape validée trop vite : elle est enregistrée, mais sans XP."),
+                              systemImage: aLaMain ? "checkmark.circle" : "hourglass")
                             .font(.footnote.weight(.semibold)).foregroundStyle(T.accent)
                             .padding(12).frame(maxWidth: .infinity, alignment: .leading)
                             .background(RoundedRectangle(cornerRadius: 12).fill(T.accentSoft))
@@ -66,6 +70,7 @@ struct StepFeelSheet: View {
             }
             .background(T.bg)
             .guide(.ressenti)
+            .toolbar { if aLaMain { ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } } } }
             .safeAreaInset(edge: .bottom) { bas(d, fmt).padding(.horizontal, 16).padding(.bottom, 8) }
         }
         // Une touche par exercice, puis la suite s'ouvre toute seule (un court délai pour changer d'avis)
@@ -141,6 +146,11 @@ struct StepFeelSheet: View {
     private func save(fmt: String) {
         var dd = store.draft(target.day, target.week)
         var results: [String] = []
+        if aLaMain {
+            if dd.started == nil { dd.started = Date() }
+            // Gardée en partie, puis cochée : elle n'est plus à reprendre
+            dd.gardees.removeAll { $0 == target.block }
+        }
         for x in block?.ex ?? [] {
             let k = x + "|" + fmt
             let p = propose(x, dd)
@@ -150,7 +160,7 @@ struct StepFeelSheet: View {
             if block?.kind == .cardio && s != "skip" {
                 // « Tout réussi » : la durée prévue
                 var c = cardio
-                if s == "ok" { c.mins = nil }
+                if s == "ok" { c.mins = aLaMain ? block.map { Int(P.minutes($0)) } : nil }
                 c.copyCardio(to: &dd.res[k]!)
             }
             results.append(s)

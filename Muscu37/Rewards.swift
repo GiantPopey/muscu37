@@ -1,6 +1,9 @@
 import Foundation
 import SwiftUI
 
+/// Ce qu'une séance a rapporté : étapes payées, étapes toutes réussies, records
+struct GainSeance: Equatable { var etapes = 0, reussies = 0, records = 0 }
+
 /// Progression calculée à partir de l'historique : rien n'est stocké à part,
 /// donc impossible de « tricher » ou de désynchroniser les XP.
 struct Progression: Equatable {
@@ -15,6 +18,7 @@ struct Progression: Equatable {
     var sessions = 0
     /// XP rapportée par chaque séance (étapes et records)
     var perLog: [String: Int] = [:]
+    var detail: [String: GainSeance] = [:]
 
     var rank: Int { Ranks.rank(forLevel: level) }
     /// XP gagnés depuis le début du rang : ce qu'un achat peut dépenser sans changer de rang
@@ -72,7 +76,7 @@ enum Rewards {
         var paid: [Date] = []
         for l in logs.sorted(by: { (when($0), $0.id) < (when($1), $1.id) }) {
             p.sessions += 1
-            var lx = 0
+            var lx = 0, gain = GainSeance()
             // XP par étape : au plus 2 séances récompensées sur 24 h glissantes (on peut enchaîner deux séances, pas plus)
             let t = when(l)
             let recent = paid.filter { t.timeIntervalSince($0) < 24 * 3600 }.count
@@ -91,7 +95,10 @@ enum Rewards {
                 let ranked = byStep.keys.sorted { (order.firstIndex(of: $0) ?? 10_000 + $0) < (order.firstIndex(of: $1) ?? 10_000 + $1) }
                 for k in ranked.prefix(maxPaidSteps) {
                     let r = byStep[k] ?? []
-                    lx += declared.contains(k) ? (r.contains { $0 != "skip" } ? stepXP : 0) : stepXP(r)
+                    let x = declared.contains(k) ? (r.contains { $0 != "skip" } ? stepXP : 0) : stepXP(r)
+                    lx += x
+                    if x > 0 { gain.etapes += 1 }
+                    if x > stepXP { gain.reussies += 1 }
                 }
                 if !byStep.isEmpty { paid.append(t) }
             }
@@ -106,12 +113,13 @@ enum Rewards {
                     : [(e.ex + "|" + e.fmt, e.recordKg)]
                 for (k, v) in keys {
                     guard let v else { continue }
-                    if e.extra != true, e.late != true, let b = best[k], v > b { lx += recordXP; p.records += 1 }
+                    if e.extra != true, e.late != true, let b = best[k], v > b { lx += recordXP; p.records += 1; gain.records += 1 }
                     best[k] = max(best[k] ?? 0, v)
                 }
             }
             if let c = l.xpCap { lx = min(lx, c) }
             p.perLog[l.id] = lx
+            p.detail[l.id] = gain
             let d = D.date(l.date)
             weekXP[Series.cle(d, cal), default: 0] += lx
             let w = "\(cal.component(.yearForWeekOfYear, from: d))-\(cal.component(.weekOfYear, from: d))"

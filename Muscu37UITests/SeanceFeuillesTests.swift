@@ -83,6 +83,37 @@ extension SeanceUITests {
         shot("oubliee-01-resume")
         app.buttons["Terminé"].firstMatch.tap()
         XCTAssertTrue(app.buttons["seance-du-jour"].waitForExistence(timeout: 8), "La séance est gardée, cochée")
+        // Une autre séance ensuite : toucher le numéro déplie toujours l'étape
+        let bas = app.buttons["Bas 1"].firstMatch
+        scrollTo(bas, max: 3)
+        bas.tap()
+        ouvrirEtape(1)
+        shot("oubliee-02-bas-1")
+    }
+
+    /// Toucher le numéro : l'étape est cochée, on répond au ressenti et elle passe au vert ; « Fermer » n'enregistre rien
+    func testCocherUneEtapeParSonNumero() {
+        lancer()
+        let numero = app.buttons["numero-0"]
+        scrollTo(numero, max: 4)
+        numero.tap()
+        XCTAssertTrue(app.staticTexts["etape-finie"].waitForExistence(timeout: 6))
+        shot("cocher-01-ressenti")
+        app.buttons["Fermer"].firstMatch.tap()
+        XCTAssertTrue(numero.waitForExistence(timeout: 5), "Rien n'est enregistré")
+        numero.tap()
+        app.buttons["ressenti-devInc-1"].tap()
+        app.buttons["ressenti-tirageHoriz-1"].tap()
+        XCTAssertTrue(numero.waitForNonExistence(timeout: 8), "L'étape est faite")
+        XCTAssertTrue((app.buttons["etape-0"].value as? String ?? "").contains("Validé"))
+        shot("cocher-02-faite")
+        // Le même geste la décoche ; « Annuler » la recoche
+        let fait = app.buttons["decocher-0"]
+        XCTAssertTrue(fait.waitForExistence(timeout: 12))
+        fait.tap()
+        XCTAssertTrue(numero.waitForExistence(timeout: 5), "Décochée")
+        app.buttons["annuler-geste"].tap()
+        XCTAssertTrue(fait.waitForExistence(timeout: 5), "Recochée")
     }
 
     func testRetourApresUnePause() {

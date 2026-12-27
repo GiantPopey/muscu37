@@ -15,7 +15,8 @@ targets:
       path: Muscu37/Info.plist
       properties:
         CFBundleDisplayName: Muscu 3/7
-        CFBundleShortVersionString: "2.16.2"
+        CADisableMinimumFrameDurationOnPhone: true
+        CFBundleShortVersionString: "2.17.0"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
@@ -62,7 +63,7 @@ targets:
       path: MuscuWidgets/Info.plist
       properties:
         CFBundleDisplayName: Muscu 3/7
-        CFBundleShortVersionString: "2.16.2"
+        CFBundleShortVersionString: "2.17.0"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension

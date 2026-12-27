@@ -156,9 +156,11 @@ final class Store {
     func editer(_ dayId: String, week: String, _ f: (inout [Block], String) -> Void) {
         var days = program
         guard let i = days.firstIndex(where: { $0.id == dayId }) else { return }
-        let d = draftDate(dayId, week)
+        let d = draftDate(dayId, week), avant = days[i].blocks(week, on: d).map { $0.base ?? $0.id }
         f(&days[i].plan, d)
         days[i].plan = Edition.nettoyer(days[i].plan, avant: d)
+        let apres = days[i].blocks(week, on: d).map { $0.base ?? $0.id }
+        renumeroter(dayId, week) { n in avant.indices.contains(n) ? apres.firstIndex(of: avant[n]) : nil }
         setProgram(days)
     }
 

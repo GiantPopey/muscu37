@@ -5,6 +5,7 @@ struct RanksView: View {
     @Environment(Store.self) private var store
     @Environment(UIState.self) private var ui
     @State private var showSkins = false
+    @State private var showDisques = false
     @State private var stripes = false
     private let gap: CGFloat = 245
     private let top: CGFloat = 130
@@ -16,6 +17,7 @@ struct RanksView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     xpCard(p, live: live).padding(.horizontal, 16)
+                    SemaineCarte { showDisques = true }.padding(.horizontal, 16).padding(.top, 12)
                     GeometryReader { geo in
                         let w = geo.size.width
                         let pts = (0..<10).map { CGPoint(x: $0 % 2 == 0 ? w * 0.28 : w * 0.72, y: top + CGFloat($0) * gap) }
@@ -59,6 +61,7 @@ struct RanksView: View {
             .overlay(alignment: .center) { if FrameProbeLabel.enabled { FrameProbeLabel() } }
             .pageHeader(title: "Rangs")
             .navigationDestination(isPresented: $showSkins) { SkinsView() }
+            .navigationDestination(isPresented: $showDisques) { DisquesView() }
         }
         .profileSheet(tab: 1, ui: ui, store: store)
     }

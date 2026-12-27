@@ -68,6 +68,7 @@ struct EtapeSuivanteView: View {
     @State private var parti = false
     @State private var ouvert = Date()
     @State private var bandeauVu = true
+    @State private var hauteur: CGFloat = 240
 
     private func reste(_ now: Date) -> Double { ExerciseAnimation.figee ? Self.duree * 0.85 : suspendu ?? max(0, fin.timeIntervalSince(now)) }
 
@@ -76,7 +77,7 @@ struct EtapeSuivanteView: View {
         let manque = store.missingKg(day: day, week: week, block: block)
         GeometryReader { g in
             // Titre et chiffre dans le liquide ; les cartes et les boutons par-dessus
-            let chiffre = min(150, g.size.height * 0.18)
+            let chiffre = min(185, g.size.height * 0.245)
             ZStack(alignment: .top) {
                 FondLiquide(reste: reste, total: total) { n, encre, _ in
                     VStack(spacing: 0) {
@@ -89,28 +90,22 @@ struct EtapeSuivanteView: View {
                     .frame(maxWidth: .infinity)
                     .padding(.horizontal, 16).padding(.top, 60)
                 }
-                .contentShape(Rectangle())
-                // Le doigt qui vient de donner le ressenti ne lance pas l'étape
-                .onTapGesture { if Date().timeIntervalSince(ouvert) > 0.8 { demarrer(manque) } }
+                // Toucher l'écran démarre ; un vrai bouton, pour VoiceOver. Le doigt qui vient de donner le ressenti ne lance pas l'étape.
+                Button { if Date().timeIntervalSince(ouvert) > 0.8 { demarrer(manque) } } label: { Color.clear.contentShape(Rectangle()) }
+                    .buttonStyle(.plain).ignoresSafeArea()
+                    .accessibilityLabel(Text("Démarrer l'étape \(block + 1)")).accessibilityIdentifier("demarrer-suivante")
                 VStack(spacing: 0) {
                     entete
                     Spacer(minLength: chiffre + 66)
+                    // Juste la hauteur des cartes ; elles défilent si elles ne tiennent pas (petit iPhone, clavier ouvert)
                     ScrollView {
-                        VStack(spacing: 10) {
-                            ForEach(Array(b.ex.enumerated()), id: \.element) { n, x in
-                                carte(x, ordre: b.ex.count > 1 ? n : nil, fmt: fmt, cardio: b.kind == .cardio, vide: rouge && manque.contains(x + "|" + fmt))
-                                    .contentShape(Rectangle())
-                                    .onTapGesture { demarrer(manque) }
-                            }
-                        }
+                        cartes(b, fmt, manque).onGeometryChange(for: CGFloat.self, of: \.size.height) { hauteur = $0 }
                     }
                     .scrollBounceBehavior(.basedOnSize)
-                    .frame(maxHeight: CGFloat(b.ex.count) * 176)
-                    // Entre les cartes et les boutons : l'écran, comme ailleurs
+                    .frame(maxHeight: hauteur)
                     .contentShape(Rectangle())
                     .onTapGesture { demarrer(manque) }
-                    Spacer(minLength: 8)
-                    boutons(manque, blocks)
+                    boutons(manque, blocks).padding(.top, 14)
                 }
                 .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 8)
                 if let bandeau, bandeauVu { BannerView(banner: bandeau).transition(.move(edge: .top).combined(with: .opacity)) }
@@ -176,31 +171,27 @@ struct EtapeSuivanteView: View {
     }
 
     private func boutons(_ manque: [String], _ blocks: [Block]) -> some View {
-        VStack(spacing: 10) {
-            HStack(spacing: 10) {
-                Button("J'y suis, démarrer") { demarrer(manque) }
-                    .buttonStyle(OutlineButton())
-                    .accessibilityIdentifier("demarrer-suivante")
-                Button("+30 s") {
-                    Haptics.tap()
-                    // Décompte déjà fini : 30 s à partir de maintenant
-                    fin = max(fin, Date()).addingTimeInterval(30)
-                    total = max(total, fin.timeIntervalSinceNow)
-                }
-                .font(.headline.weight(.heavy)).foregroundStyle(T.ink).fixedSize()
-                .padding(.horizontal, 18).frame(height: 54).background(Capsule().fill(T.card))
-                .accessibilityIdentifier("suivante-plus-30")
-            }
+        HStack(spacing: 10) {
             Menu {
                 ForEach(autres, id: \.self) { i in
                     Button { rouge = false; choisir(i) } label: { Text(P.stepTitle(blocks[i], index: i)); Text(noms(blocks[i])) }
                 }
                 Button("Revenir à l'accueil", systemImage: "house") { fini(nil) }
             } label: {
-                Text("Machine prise ? Faire une autre étape").font(.subheadline.weight(.semibold)).foregroundStyle(T.accent).lineLimit(1).minimumScaleFactor(0.8)
-                    .padding(.horizontal, 16).frame(minHeight: 44).background(Capsule().fill(T.card))
+                Text("Machine prise ?").font(.headline).foregroundStyle(T.accent).lineLimit(1)
+                    .frame(maxWidth: .infinity, minHeight: 50).background(Capsule().fill(T.card))
             }
+            .accessibilityLabel(Text("Machine prise ? Faire une autre étape"))
             .accessibilityIdentifier("autre-etape")
+            Button("+30 s") {
+                Haptics.tap()
+                // Décompte déjà fini : 30 s à partir de maintenant
+                fin = max(fin, Date()).addingTimeInterval(30)
+                total = max(total, fin.timeIntervalSinceNow)
+            }
+            .font(.headline.weight(.heavy)).foregroundStyle(T.ink).fixedSize()
+            .padding(.horizontal, 20).frame(height: 50).background(Capsule().fill(T.card))
+            .accessibilityIdentifier("suivante-plus-30")
         }
     }
 
@@ -209,36 +200,54 @@ struct EtapeSuivanteView: View {
         return b.ex.map { P.name(store.actual($0, d)) }.joined(separator: " + ")
     }
 
-    private func carte(_ x: String, ordre: Int?, fmt: String, cardio: Bool, vide: Bool) -> some View {
-        let real = store.actual(x, store.draft(day.id, week)), premier = ordre ?? 0 == 0
-        return HStack(spacing: 8) {
-            VStack(alignment: .leading, spacing: 6) {
-                if let ordre {
-                    Text(premier ? L("1 · En premier") : String(localized: "\(ordre + 1) · Ensuite"))
-                        .font(.footnote.weight(.heavy)).foregroundStyle(.white)
-                        .padding(.horizontal, 11).padding(.vertical, 5)
-                        .background(Capsule().fill(premier ? T.accent : T.ink))
-                }
-                Text(P.name(real)).font(.title3.weight(.heavy)).foregroundStyle(T.ink).fixedSize(horizontal: false, vertical: true)
-                if P.unCote(real) { Text("1 côté à la fois").font(.footnote).foregroundStyle(T.sub) }
-                if !cardio && !Store.bodyweight.contains(real) {
-                    ChargeCapsule(x: x, fmt: fmt, day: day.id, week: week, fond: T.bg, saisie: { oui in
-                        // Le temps d'écrire la charge ne compte pas
-                        if oui { suspendu = reste(Date()) } else if let s = suspendu { fin = Date().addingTimeInterval(max(s, 10)); suspendu = nil }
-                    })
-                        .overlay(Capsule().strokeBorder(T.accent, lineWidth: vide ? 2.5 : 0))
-                    if vide { Text("Indique la charge pour lancer le coach").font(.caption.weight(.bold)).foregroundStyle(T.accent) }
-                }
-            }
-            Spacer(minLength: 0)
-            if ExerciseAnimation.available(real) {
-                ExerciseAnimation(ex: real).frame(width: 112, height: 116)
-            } else {
-                Image(systemName: P.icon(real)).font(.system(size: 40)).foregroundStyle(T.accent).frame(width: 118)
+    private func cartes(_ b: Block, _ fmt: String, _ manque: [String]) -> some View {
+        VStack(spacing: 10) {
+            ForEach(Array(b.ex.enumerated()), id: \.element) { n, x in
+                carte(x, ordre: b.ex.count > 1 ? n : nil, fmt: fmt, cardio: b.kind == .cardio, vide: rouge && manque.contains(x + "|" + fmt))
+                    .contentShape(Rectangle())
+                    .onTapGesture { demarrer(manque) }
             }
         }
-        .padding(12)
+    }
+
+    /// Superset : deux petites cartes, dessin à gauche ; exercice seul : une carte large, dessin à droite. Le décompte garde la même taille.
+    private func carte(_ x: String, ordre: Int?, fmt: String, cardio: Bool, vide: Bool) -> some View {
+        let real = store.actual(x, store.draft(day.id, week))
+        return HStack(spacing: 10) {
+            if ordre != nil { dessin(real, 84, 78) }
+            VStack(alignment: .leading, spacing: ordre == nil ? 12 : 5) {
+                HStack(spacing: 8) {
+                    if let ordre {
+                        Text("\(ordre + 1)").font(.footnote.weight(.heavy)).foregroundStyle(.white)
+                            .frame(width: 24, height: 24).background(Circle().fill(ordre == 0 ? T.accent : T.ink))
+                            .accessibilityLabel(ordre == 0 ? L("1 · En premier") : String(localized: "\(ordre + 1) · Ensuite"))
+                    }
+                    Text(P.name(real)).font(ordre == nil ? .title2.weight(.heavy) : .callout.weight(.heavy)).foregroundStyle(T.ink)
+                        .lineLimit(ordre == nil ? 3 : 1).minimumScaleFactor(0.75)
+                }
+                HStack(spacing: 8) {
+                    if !cardio && !Store.bodyweight.contains(real) {
+                        ChargeCapsule(x: x, fmt: fmt, day: day.id, week: week, fond: T.bg, serree: ordre != nil, saisie: { oui in
+                            // Le temps d'écrire la charge ne compte pas
+                            if oui { suspendu = reste(Date()) } else if let s = suspendu { fin = Date().addingTimeInterval(max(s, 10)); suspendu = nil }
+                        })
+                            .overlay(Capsule().strokeBorder(T.accent, lineWidth: vide ? 2.5 : 0))
+                    }
+                    if ordre != nil, P.unCote(real) { Text("1 côté à la fois").font(.caption).foregroundStyle(T.sub).lineLimit(2) }
+                }
+                if ordre == nil, P.unCote(real) { Text("1 côté à la fois").font(.footnote).foregroundStyle(T.sub) }
+                if vide { Text("Indique la charge pour lancer le coach").font(.caption.weight(.bold)).foregroundStyle(T.accent) }
+            }
+            Spacer(minLength: 0)
+            if ordre == nil { dessin(real, 132, 156) }
+        }
+        .padding(.horizontal, 12).padding(.vertical, ordre == nil ? 12 : 7)
         .card()
+    }
+
+    @ViewBuilder private func dessin(_ real: String, _ l: CGFloat, _ h: CGFloat) -> some View {
+        if ExerciseAnimation.available(real) { ExerciseAnimation(ex: real).frame(width: l, height: h).accessibilityHidden(true) }
+        else { Image(systemName: P.icon(real)).font(.system(size: l * 0.36)).foregroundStyle(T.accent).frame(width: l, height: h) }
     }
 }
 
@@ -263,7 +272,7 @@ struct ChargeCapsule: View {
         HStack(spacing: 0) {
             bouton("minus", L("Diminuer la charge") + ", " + P.name(real)) { if let v { kg.wrappedValue = v - cran } }
                 // Jamais 0 kg : la prochaine séance perdrait la dernière vraie charge
-                .disabled((v ?? 0) <= cran).accessibilityIdentifier("charge-moins-\(x)")
+                .disabled((v ?? 0) <= cran).opacity((v ?? 0) <= cran ? 0.35 : 1).accessibilityIdentifier("charge-moins-\(x)")
             if !serree { Divider().frame(height: 22) }
             Button { texte = ""; saisir = true } label: {
                 Text(v.map { nf($0) + " kg" } ?? "– kg").font(.title3.weight(.bold).monospacedDigit()).foregroundStyle(T.ink)
@@ -276,7 +285,7 @@ struct ChargeCapsule: View {
             bouton("plus", L("Augmenter la charge") + ", " + P.name(real)) { kg.wrappedValue = (v ?? 0) + cran }
                 .accessibilityIdentifier("charge-plus-\(x)")
         }
-        .buttonStyle(.plain)
+        .buttonStyle(Nu())
         .background(Capsule().fill(fond))
         .onChange(of: saisir) { _, ouvert in
             saisie?(ouvert)

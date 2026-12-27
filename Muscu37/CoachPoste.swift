@@ -63,19 +63,30 @@ struct FondLiquide<Textes: View>: View {
                 let r = reste(tl.date), part = CGFloat(min(1, max(0, r / max(total, 1)))), n = max(0, Int(r.rounded(.up)))
                 let t = ExerciseAnimation.figee || reduceMotion ? 0 : tl.date.timeIntervalSinceReferenceDate
                 // Pleine, la surface est juste au-dessus de l'écran ; vide, juste en dessous
-                let liquide = Liquide(niveau: h * (1 - part) - 32 * part + 32 * (1 - part), t: t, force: reduceMotion ? 0 : 1)
-                let masse = FormeLiquide(liquide: liquide, partie: .masse)
-                ZStack {
-                    T.bg
-                    FormeLiquide(liquide: liquide, partie: .dessus).fill(Color(hex: 0xEE8FA3))
-                    FormeLiquide(liquide: liquide, partie: .reflet).stroke(.white.opacity(0.55), style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                    textes(n, T.ink, T.sub).padding(.top, marges.top).padding(.bottom, marges.bottom)
-                    masse.fill(T.accent)
-                    FormeLiquide(liquide: liquide, partie: .ligne).stroke(T.accentDark, lineWidth: 1.5)
-                    textes(n, .white, .white.opacity(0.9)).padding(.top, marges.top).padding(.bottom, marges.bottom).mask(masse).accessibilityHidden(true)
+                NiveauLiquide(niveau: h * (1 - part) - 32 * part + 32 * (1 - part), t: t, force: reduceMotion ? 0 : 1) { encre in
+                    textes(n, encre, encre == .white ? .white.opacity(0.9) : T.sub).padding(.top, marges.top).padding(.bottom, marges.bottom)
                 }
             }
             .ignoresSafeArea()
+        }
+    }
+}
+
+/// Le liquide arrivé à une hauteur ; `textes` est dessiné en foncé, puis en blanc là où il y a du liquide
+struct NiveauLiquide<Textes: View>: View {
+    let niveau: CGFloat, t: Double, force: Double
+    @ViewBuilder let textes: (_ encre: Color) -> Textes
+
+    var body: some View {
+        let liquide = Liquide(niveau: niveau, t: t, force: force), masse = FormeLiquide(liquide: liquide, partie: .masse)
+        ZStack {
+            T.bg
+            FormeLiquide(liquide: liquide, partie: .dessus).fill(Color(hex: 0xEE8FA3))
+            FormeLiquide(liquide: liquide, partie: .reflet).stroke(.white.opacity(0.55), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+            textes(T.ink)
+            masse.fill(T.accent)
+            FormeLiquide(liquide: liquide, partie: .ligne).stroke(T.accentDark, lineWidth: 1.5)
+            textes(.white).mask(masse).accessibilityHidden(true)
         }
     }
 }

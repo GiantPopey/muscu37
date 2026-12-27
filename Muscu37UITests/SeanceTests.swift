@@ -27,7 +27,8 @@ final class SeanceUITests: RobotTestCase {
         XCTAssertEqual(un("cote").label.uppercased(), "GAUCHE")
         passer.tap()
         XCTAssertTrue(un("decompte-depart").waitForExistence(timeout: 8))
-        un("decompte-depart").tap()
+        // Par coordonnées : le décompte de 3 s peut finir entre l'attente et le toucher
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.66)).tap()
         XCTAssertTrue(app.staticTexts["repetitions"].waitForExistence(timeout: 5), "Compte à rebours des répétitions")
         shot("cote-01-gauche")
         app.buttons["serie-finie"].tap()
@@ -86,7 +87,8 @@ final class SeanceUITests: RobotTestCase {
         XCTAssertTrue(passer.waitForExistence(timeout: 8))
         passer.tap()
         XCTAssertTrue(un("decompte-depart").waitForExistence(timeout: 8))
-        un("decompte-depart").tap()
+        // Par coordonnées : le décompte de 3 s peut finir entre l'attente et le toucher
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.66)).tap()
         XCTAssertTrue(fini.waitForExistence(timeout: 5))
         fini.tap()
         XCTAssertTrue(un("changement-cote").waitForExistence(timeout: 5))
@@ -113,7 +115,7 @@ final class SeanceUITests: RobotTestCase {
         app.buttons["ressenti-fentesHack-1"].tap()
         let demarrer = app.buttons["demarrer-suivante"]
         XCTAssertTrue(demarrer.waitForExistence(timeout: 8), "L'étape suivante s'ouvre après la réponse")
-        XCTAssertTrue(app.staticTexts["1 · En premier"].exists)
+        XCTAssertTrue(app.staticTexts["1 · En premier"].exists, "Le rond « 1 »")
         shot("arreter-02-etape-suivante")
         // Machine prise : une autre étape, puis retour à la première proposée
         for n in [5, 4] {
@@ -222,6 +224,7 @@ final class SeanceUITests: RobotTestCase {
         fin.tap()
         XCTAssertTrue(confirmer.waitForExistence(timeout: 5))
         confirmer.tap()
+        passerRecompenses()
         XCTAssertTrue(app.staticTexts["seance-enregistree"].waitForExistence(timeout: 6))
         app.buttons["Terminé"].firstMatch.tap()
         sleep(1)
