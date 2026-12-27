@@ -209,11 +209,17 @@ final class ImagesTests: XCTestCase {
         XCTAssertEqual(s.advices(day: P.day("lun"), week: "A").count, 2)
         let x = try ecran(TodayView(), hauteur: 680), carte = String(localized: "\(2) charges à revoir")
         verifier(x, "charges-carte", masques: [dateEnTete])
-        // Dans l'étape dépliée, le conseil est discret
+        // Dans l'étape dépliée, le conseil est un bouton
         let e = try fige(TodayView())
         e.toucher("etape-0")
         e.attendre(1.5)   // la page finit de défiler
         verifier(e, "charges-etape", masques: [dateEnTete])
+        // Un seul toucher applique la charge conseillée
+        let c = try XCTUnwrap(s.advices(day: P.day("lun"), week: "A").first)
+        e.toucher("conseil-\(c.ex)")
+        e.jusqua("la charge est appliquée, le conseil disparaît") { e.element("conseil-\(c.ex)") == nil }
+        XCTAssertEqual(s.draft("lun", "A").kg[c.key], c.to)
+        s.data.drafts = [:]
         e.fermer()
         verifier(try ecran(AdviceSheet(dayId: "lun", week: "A")), "charges-fiche")
         XCTAssertTrue(x.contient(carte))

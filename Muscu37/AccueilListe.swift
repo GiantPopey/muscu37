@@ -120,7 +120,7 @@ extension TodayView {
                           retirer: { etapeRetiree = e }) { ligneEtape(e, a, conseils, calme, ouverte) }
             } else { ligneEtape(e, a, conseils, calme, ouverte) }
             if ouverte {
-                DetailEtape(e: e, a: a, conseils: conseils, revoir: { conseil = $0 }, lancer: { launchCoach(store: store, ui: ui, day: a.day, week: a.week, block: e.id) },
+                DetailEtape(e: e, a: a, conseils: conseils, lancer: { launchCoach(store: store, ui: ui, day: a.day, week: a.week, block: e.id) },
                             onResult: { resultat = ResultTarget(day: a.day.id, week: a.week, block: e.id, ex: $0) })
                     .transition(.opacity)
             }

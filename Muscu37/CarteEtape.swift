@@ -6,7 +6,6 @@ struct DetailEtape: View {
     let e: EtapeVue
     let a: Accueil
     let conseils: [Advice]
-    let revoir: (Advice) -> Void
     let lancer: () -> Void
     let onResult: (String) -> Void
     @State private var muscles = false
@@ -60,7 +59,7 @@ struct DetailEtape: View {
                 let tempo: (() -> Void)? = fmt == "37" && Tempo.connu(real) ? { tempoDe = real } : nil
                 Glissable(ouvert: Binding(get: { ouverte == x }, set: { ouverte = $0 ? x : nil }), tempo: tempo, retirer: { retrait = x }) {
                     ExerciseLine(x: x, fmt: fmt, dayId: day.id, week: week, tour: (n, block.ex.count), depart: depart,
-                                 conseil: conseils.first { $0.ex == x && $0.fmt == fmt }, revoir: revoir, onResult: { onResult(x) })
+                                 conseil: conseils.first { $0.ex == x && $0.fmt == fmt }, onResult: { onResult(x) })
                 }
             }
             Text(P.subtitle(block, fmt: fmt)).font(.caption).foregroundStyle(T.sub)
@@ -135,7 +134,6 @@ struct ExerciseLine: View {
     let tour: (n: Int, sur: Int)
     let depart: Date
     let conseil: Advice?
-    let revoir: (Advice) -> Void
     let onResult: () -> Void
     private static let duree = Pose.cycle * 2
     private var key: String { x + "|" + fmt }
@@ -179,11 +177,13 @@ struct ExerciseLine: View {
                     .accessibilityLabel("Résultat de \(P.name(real))")
                     .accessibilityIdentifier("resultat-\(x)")
                 }
-                // Conseil de charge, discret : le toucher ouvre la même fiche qu'en plein écran
+                // Conseil de charge : un toucher l'applique ; la raison reste dans « Charges à revoir »
                 if let c = conseil {
-                    Button { revoir(c) } label: {
+                    Button { Haptics.tap(); withAnimation(.snappy) { store.charge(c.ex, c.fmt, dayId, week).wrappedValue = c.to } } label: {
                         Label("Passer à \(nf(c.to)) kg ?", systemImage: c.to >= c.from ? "arrow.up" : "arrow.down").labelStyle(.titleAndIcon)
-                            .font(.caption.weight(.semibold)).foregroundStyle(T.accent).contentShape(Rectangle().inset(by: -8))
+                            .font(.footnote.weight(.semibold)).foregroundStyle(T.accent)
+                            .padding(.horizontal, 12).padding(.vertical, 7).background(T.accentSoft, in: Capsule())
+                            .contentShape(Rectangle().inset(by: -7))
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("conseil-\(x)")
