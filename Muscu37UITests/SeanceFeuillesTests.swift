@@ -83,6 +83,12 @@ extension SeanceUITests {
         shot("oubliee-01-resume")
         app.buttons["Terminé"].firstMatch.tap()
         XCTAssertTrue(app.buttons["seance-du-jour"].waitForExistence(timeout: 8), "La séance est gardée, cochée")
+        // Une autre séance ensuite : toucher le numéro déplie toujours l'étape
+        let bas = app.buttons["Bas 1"].firstMatch
+        scrollTo(bas, max: 3)
+        bas.tap()
+        ouvrirEtape(1)
+        shot("oubliee-02-bas-1")
     }
 
     func testRetourApresUnePause() {

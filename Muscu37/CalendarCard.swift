@@ -190,6 +190,8 @@ struct CalendarCard: View {
                             .frame(maxWidth: .infinity)
                         }
                     }
+                    // La semaine en cours, comme sur la page de la flamme
+                    .background { if rows[r].contains(where: { $0.map(cal.isDateInToday) ?? false }) { Capsule().fill(T.accentSoft).padding(.vertical, 1) } }
                 }
             }
             HStack(spacing: 14) {
@@ -218,7 +220,7 @@ struct CalendarCard: View {
             .font(.subheadline.weight(.bold))
             .foregroundStyle(log != nil ? .white : (today ? T.accent : (future ? T.ink : Color(hex: 0x8A8A8E))))
             .frame(width: 38, height: 38)
-            .background(Circle().fill(fill))
+            .background(Circle().fill(today && log == nil && !away ? T.card : fill))
             // Maintenir le jour d'une séance : la supprimer (après confirmation)
             .contentShape(.contextMenuPreview, Circle())
             .overlay(Circle().strokeBorder(today && log == nil ? T.accent : .clear, lineWidth: 2))

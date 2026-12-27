@@ -239,7 +239,7 @@ struct EtapeSuivanteView: View {
                 if vide { Text("Indique la charge pour lancer le coach").font(.caption.weight(.bold)).foregroundStyle(T.accent) }
             }
             Spacer(minLength: 0)
-            if ordre == nil { dessin(real, 150, 162) }
+            if ordre == nil { dessin(real, 132, 156) }
         }
         .padding(.horizontal, 12).padding(.vertical, ordre == nil ? 12 : 7)
         .card()

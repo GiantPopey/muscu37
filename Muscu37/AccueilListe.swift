@@ -121,6 +121,9 @@ extension TodayView {
                         .rotationEffect(.degrees(ouverte ? 90 : 0)).allowsHitTesting(false).accessibilityHidden(true)
                 }
                 .padding(.horizontal, 14).padding(.vertical, 10)
+                // Toute la ligne se touche, numéro compris ; les noms gardent leur bouton
+                .contentShape(Rectangle())
+                .onTapGesture { ouvrir(e.id, a) }
             }
             if ouverte {
                 DetailEtape(e: e, a: a, conseils: conseils, revoir: { conseil = $0 }, lancer: { launchCoach(store: store, ui: ui, day: a.day, week: a.week, block: e.id) },

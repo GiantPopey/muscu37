@@ -234,7 +234,7 @@ struct FlammeCalendrier: View {
                     }
                 }
                 .padding(.vertical, 3)
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(w == 3 ? T.accentSoft : .clear))
+                .background(Capsule().fill(w == 3 ? T.accentSoft : .clear))
             }
             let autres = [(Serie.Jour.glace, L("glaçon")), (.pause, L("pause")), (.rattrapage, L("rattrapage"))].filter { a in s.frise.contains(a.0) }
             if !autres.isEmpty {
