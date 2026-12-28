@@ -69,7 +69,17 @@ extension Sante {
         }
     }
 
-    func seancesACompleter(_ s: Store) async -> Int { Set(await incomplets(s.data.logs).map(\.1.id)).count }
+    /// Sans pesée, rien à estimer : ces séances ne sont pas annoncées
+    func seancesACompleter(_ s: Store) async -> Int {
+        Set(await incomplets(s.data.logs).filter { $0.2 || calories($0.0, $0.1, s) != nil }.map(\.1.id)).count
+    }
+
+    private func calories(_ w: HKWorkout, _ l: LogItem, _ s: Store) -> Double? {
+        let ev = w.workoutEvents ?? []
+        let pauses = zip(ev.filter { $0.type == .pause }, ev.filter { $0.type == .resume })
+            .reduce(0.0) { $0 + max(0, $1.1.dateInterval.start.timeIntervalSince($1.0.dateInterval.start)) }
+        return Sante.kcalManquantes(l, velo: w.workoutActivityType == .cycling, debut: w.startDate, fin: w.endDate, pauses: pauses, kg: s.poids(le: l.date), rythme: s.rythmeVelo)
+    }
 
     /// Un entraînement enregistré ne change plus : on en écrit une copie avec ses calories, puis on retire l'ancien.
     /// L'ancien ne part jamais avant que la copie soit enregistrée. Renvoie le nombre de séances complétées.
@@ -77,14 +87,26 @@ extension Sante {
         var faites: Set<String> = []
         for (w, l, jumeau) in await incomplets(s.data.logs) {
             if !jumeau {
-                let ev = w.workoutEvents ?? []
-                let pauses = zip(ev.filter { $0.type == .pause }, ev.filter { $0.type == .resume }).reduce(0.0) { $0 + max(0, $1.1.dateInterval.start.timeIntervalSince($1.0.dateInterval.start)) }
-                guard let kcal = Sante.kcalManquantes(l, velo: w.workoutActivityType == .cycling, debut: w.startDate, fin: w.endDate, pauses: pauses, kg: s.poids(le: l.date), rythme: s.rythmeVelo),
+                guard let kcal = calories(w, l, s),
                       await copier(w, kcal: kcal, km: w.workoutActivityType == .cycling ? l.entries.compactMap(\.km).first : nil, logId: l.id) else { continue }
             }
-            if (try? await store.delete(w)) != nil { faites.insert(l.id) }
+            // Ses mesures (calories, distance) sont des objets à part : sans elles, la distance compterait deux fois
+            let mesures = await mesures(w)
+            guard (try? await store.delete(w)) != nil else { continue }
+            if !mesures.isEmpty { try? await store.delete(mesures) }
+            faites.insert(l.id)
         }
         return faites.count
+    }
+
+    /// Calories et distance reliées à cet entraînement, écrites par l'app
+    private func mesures(_ w: HKWorkout) async -> [HKQuantitySample] {
+        var r: [HKQuantitySample] = []
+        for t in [brule, distance] {
+            let p = NSCompoundPredicate(andPredicateWithSubpredicates: [HKQuery.predicateForObjects(from: w), HKQuery.predicateForObjects(from: HKSource.default())])
+            r += (try? await HKSampleQueryDescriptor(predicates: [.quantitySample(type: t, predicate: p)], sortDescriptors: []).result(for: store)) ?? []
+        }
+        return r
     }
 
     private func copier(_ w: HKWorkout, kcal: Double, km note: Double?, logId: String) async -> Bool {

@@ -63,7 +63,7 @@ enum RappelSerie {
         guard !Store.isUITest else { return }
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: [prefix + "samedi", prefix + "mardi", prefix + "veille", prefix + "jour"])
-        let s = store.serie, achat = store.peutAcheterGlacon(nil, s)
+        let s = store.serieReelle, achat = store.peutAcheterGlacon(nil, s)
         for (id, t) in moments(s, now: now) {
             let m = texte(s, id, tone: Relances.tone, achat: achat)
             Notif.schedule(id: prefix + id, at: t, title: m.titre, body: m.corps, sound: Prefs.sound ? .default : nil, urgent: false,

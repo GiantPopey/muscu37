@@ -136,7 +136,13 @@ struct ProgramEditor: View {
 
 extension Store {
     /// « Enregistrer » de l'éditeur : programme d'usine resté tel quel = plus de programme modifié
-    func enregistrerProgramme(_ days: [Day], usine: Bool) {
+    @MainActor func enregistrerProgramme(_ days: [Day], usine: Bool) {
+        // Coach réduit sur une séance dont les étapes changent : il se ferme, les séries faites sont gardées, « Reprendre » le rouvre à la bonne étape
+        let coach = CoachEngine.shared
+        if coach.active, !coach.free {
+            let avant = program.first { $0.id == coach.dayId }?.plan, apres = (usine && days == P.defaultDays ? P.defaultDays : days).first { $0.id == coach.dayId }?.plan
+            if avant != apres { coach.quit() }
+        }
         suivreSeancesEnCours {
             if usine && days == P.defaultDays { resetProgram(); return }
             setProgram(days.map { d in var d = d; d.plan = Edition.nettoyer(d.plan, avant: draftDate(d.id, week)); return d })

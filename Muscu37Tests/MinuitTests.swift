@@ -76,6 +76,31 @@ final class MinuitTests: XCTestCase {
         XCTAssertEqual(s.draft(day.id, week).rewarded, [0, 1])
     }
 
+    /// Coach réduit pendant « Modifier » : il se ferme, rien ne part à la mauvaise étape
+    @MainActor func testModifierFermeLeCoachReduit() throws {
+        let s = Store.shared, garde = s.data, e = CoachEngine.shared
+        defer { if e.active { e.quit() }; s.data = garde; s.applyProgram(); s.save() }
+        s.data = DataFile(); s.applyProgram()
+        e.start(day: "lun", week: "A", block: 2, warm: false)
+        e.minimized = true
+        s.enregistrerProgramme(s.program, usine: false)
+        XCTAssertTrue(e.active, "rien n'a changé : le coach continue")
+        var days = s.program
+        let i = try XCTUnwrap(days.firstIndex { $0.id == "lun" })
+        days[i].plan.remove(at: 0)
+        s.enregistrerProgramme(days, usine: false)
+        XCTAssertFalse(e.active)
+        XCTAssertTrue(s.draft("lun", "A").times.allSatisfy { $0.b == 1 }, "l'étape 3 est devenue la 2")
+    }
+
+    @MainActor func testPasDeGlaconPendantLeSursis() {
+        var x = Serie()
+        XCTAssertEqual(Store().peutAcheterGlacon(richesse, x), true)
+        x.enSursis = true
+        XCTAssertFalse(Store().peutAcheterGlacon(richesse, x))
+    }
+    private var richesse: Progression { var p = Progression(); p.xp = 5_000; return p }
+
     func testPlacesDesEtapes() {
         let a = Block(kind: .k37, ex: ["rowing"]), b = Block(kind: .k37, ex: ["biceps"]), c = Block(kind: .k37, ex: ["triceps"])
         XCTAssertEqual(Store.places([a, b, c], [c, a]), [0: 1, 2: 0])

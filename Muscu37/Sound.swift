@@ -176,8 +176,12 @@ final class SoundKit: NSObject, AVAudioPlayerDelegate {
 
     func cancelCountdown() {
         q.async {
-            self.countdownPlayer?.stop()
+            guard let p = self.countdownPlayer else { return }
+            let jouait = p.isPlaying
+            p.stop()
             self.countdownPlayer = nil
+            // Un son arrêté ne signale pas sa fin : la musique reprend son volume ici
+            if jouait, !self.voice.isSpeaking { self.relax() }
         }
     }
 

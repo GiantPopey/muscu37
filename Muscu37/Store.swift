@@ -268,6 +268,8 @@ final class Store {
         let jour = draftDate(o.day, o.week)
         return jour < D.string(maintenant()) ? Series.sursis(hier: flamme(data.logs, D.date(jour)), maintenant: s) : s
     }
+    /// Sans attendre la séance d'hier encore ouverte : si elle n'est jamais terminée, les rappels partent quand même
+    var serieReelle: Serie { flamme(data.logs, maintenant()) }
     private func flamme(_ logs: [LogItem], _ now: Date) -> Serie {
         Series.compute(logs, absences: data.absences, achats: data.achatsGlacons, decharges: data.decharges, now: now)
     }
@@ -280,7 +282,8 @@ final class Store {
     /// Achat d'un glaçon : jamais plus de 2 en réserve, et jamais au prix d'un rang (le niveau peut baisser)
     func peutAcheterGlacon(_ p: Progression? = nil, _ s: Serie? = nil) -> Bool {
         let p = p ?? progression, s = s ?? serie
-        return s.glacons < Series.maxGlacons && p.xpDuRang >= Series.prixGlacon
+        // Séance d'hier en cours : la flamme est déjà sauvée si elle est terminée, un glaçon serait payé pour rien
+        return !s.enSursis && s.glacons < Series.maxGlacons && p.xpDuRang >= Series.prixGlacon
     }
 
     @discardableResult

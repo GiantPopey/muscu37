@@ -102,6 +102,7 @@ struct AideView: View {
     @AppStorage("memoVisible") private var memoVisible = true
     @State private var memo = false
     @Environment(UIState.self) private var ui
+    @Environment(Store.self) private var store
     var body: some View {
         List {
             Button("Mémo de la méthode") { memo = true }.accessibilityIdentifier("aide-memo")
@@ -112,9 +113,10 @@ struct AideView: View {
             } label: {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Essai guidé")
-                    Text("2 minutes, rien n'est enregistré").font(.caption).foregroundStyle(T.sub)
+                    Text(store.openSession() == nil ? L("2 minutes, rien n'est enregistré") : L("Termine d'abord ta séance en cours")).font(.caption).foregroundStyle(T.sub)
                 }
             }
+            .disabled(store.openSession() != nil)
             .accessibilityIdentifier("aide-essai")
             // Bulle « ? » masquée en la glissant sur la croix : on la fait revenir ici
             Toggle("Bouton d'aide", isOn: $memoVisible).tint(T.accent).accessibilityIdentifier("bouton-aide")

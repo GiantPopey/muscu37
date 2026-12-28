@@ -88,7 +88,7 @@ struct RootView: View {
                     .zIndex(2)
             }
             if let f = ui.serieFete {
-                SerieFeteView(fete: f) { ui.serieFete = nil }
+                SerieFeteView(fete: f) { if ui.serieFete != nil { ui.serieFete = nil; suite() } }
                     .environment(store)
                     .transition(.opacity)
                     .zIndex(2.1)
@@ -215,12 +215,14 @@ struct RootView: View {
                 store.save()
             }
             store.choisirDefi()
+            // Lus avant l'attente : les écrans dessous les consomment
+            let occupe = store.needsReturnPrompt || store.ouverture != nil
             engine.cleanUpActivities()
             try? await Task.sleep(nanoseconds: Store.isUITest ? 300_000_000 : 1_000_000_000)
             splash = false
             // Séance d'un autre jour clôturée automatiquement : résumé montré une fois
             resumeAuto()
-            Essai.shared.proposer(si: summary == nil && store.openSession() == nil && !store.needsReturnPrompt && store.ouverture == nil && !engine.active)
+            Essai.shared.proposer(si: !occupe && summary == nil && store.openSession() == nil && !engine.active && !ui.showSerie && !ui.showProfile)
         }
         .onChange(of: store.data.summary) { if !splash { resumeAuto() } }
         // Essai guidé : « Aujourd'hui » montre « Démarrer » ; s'il n'y est pas (repos, séance faite ou en cours), on passe à la suite
