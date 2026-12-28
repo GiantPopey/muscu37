@@ -25,7 +25,7 @@ Mis à jour le 27/12/2026. À relire au début de chaque session de travail, et 
 - 2.16.2 (publiée le 27/12, v2.16.2) : l'app plantait à l'ouverture avec une séance ouverte depuis plus de 6 h (défaut arrivé dans la 2.16.0).
 - 2.16.1 (publiée le 26/12, v2.16.1) : retours de Yen sur la 2.16.
 - 2.17.0 (codée et relue le 27/12, branche feat/217-recompenses, « Build » le 27/12) : fin de séance liquide, animations de niveau et de rang, disque et défi de la semaine, lignes glissées comme dans Mail, annulation pendant 10 s, numéro d'étape à cocher ou décocher.
-- 2.18.0 (codée le 28/12, branche feat/218-profil, attend « Build ») : essai guidé à la place du guide, fin de séance à la barre avec ses sons, tempo demandé une seule fois, calories dans Santé (accès coupé, vélo estimé et appris, séances passées), séances qui passent minuit. La voix du coach (3 tons, 2 voix, 2 langues) est pour la 2.19, à partir du 31/12.
+- 2.18.0 (codée le 28/12, branche feat/218-profil, attend « Build ») : essai guidé à la place du guide, fin de séance à la barre avec ses sons, tempo demandé une seule fois et corrigeable à chaque repos, calories dans Santé (accès coupé, vélo estimé et appris, séances passées), séances qui passent minuit. La voix du coach (3 tons, 2 voix, 2 langues) est pour la 2.19, à partir du 31/12.
 - Détail : CHANGELOG.md.
 
 ## Prochain lot (décidé le 18/12)
