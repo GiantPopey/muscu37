@@ -119,7 +119,7 @@ extension Store {
     func rythmeVelo(_ fractionne: Bool) -> Double? {
         let fmt = fractionne ? "cardioF" : "cardio"
         var v: [Double] = []
-        for l in sortedLogs.reversed() where v.count < 5 {
+        for l in sortedLogs where v.count < 5 {
             for e in l.entries where e.fmt == fmt {
                 let m = Series.minutes(e, in: l)
                 if let k = e.kcal, k > 0, m >= 3 { v.append(Double(k) / m) }
