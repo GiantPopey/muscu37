@@ -27,8 +27,6 @@ extension CoachEngine {
         end = Date().addingTimeInterval(d)
         paused = nil
         autoWork = true
-        // Exercice jamais chronométré : rythme supposé, à corriger d'un toucher au repos qui suit
-        if !Tempo.connu(s.ex) { tempoSuppose = s.ex }
         seriesStart = Date()
         seriesPaused = 0
         lastRep = 0
@@ -115,7 +113,7 @@ extension CoachEngine {
         }
         if left <= 0 {
             Haptics.alert(sound: false)
-            advance()
+            advance(seule: true)
         }
     }
 
@@ -125,10 +123,15 @@ extension CoachEngine {
         return min(n, Int(max(0, restTotal - remaining(now)) / (restTotal / Double(n))))
     }
 
-    /// Série 3/7 terminée (« Fait », fin automatique ou plus tôt) : un échantillon de tempo de plus
-    func noteTempo() {
+    /// Série 3/7 terminée : un échantillon de tempo de plus.
+    /// Finie toute seule, elle n'apprend rien du vrai rythme : comptée seulement la première fois ou après « +5 s ».
+    func noteTempo(seule: Bool = false) {
         guard !free, let s = step, s.work, !s.warm, let n = s.reps, let st = seriesStart,
               leadIn == nil, !calibWait else { return }
+        if seule {
+            if !Tempo.connu(s.ex) || restTotal > Tempo.duree(s.ex, reps: n) + 1 { Tempo.noter(s.ex, secondes: restTotal, reps: n) }
+            return
+        }
         var pausedNow = seriesPaused
         if autoWork, paused != nil, let ps = pauseStart { pausedNow += Date().timeIntervalSince(ps) }
         Tempo.noter(s.ex, secondes: Date().timeIntervalSince(st) - pausedNow, reps: n)

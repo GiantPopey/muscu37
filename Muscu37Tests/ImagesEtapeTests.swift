@@ -172,6 +172,24 @@ extension ImagesTests {
         x.jusqua("la série repart") { self.e.leadIn != nil || self.e.paused == nil }
     }
 
+    /// Repos d'une étape 3/7 : « Plus lent » et « Plus vite » même quand le tempo est déjà appris
+    func testTempoAuRepos() throws {
+        UserDefaults.standard.set(true, forKey: "auto37")
+        let ex = P.day("lun").blocks("A")[1].ex
+        Tempo.remplacer(Dictionary(uniqueKeysWithValues: ex.map { ($0, [3.4]) }))
+        e.start(day: "lun", week: "A", block: 1, warm: false)
+        e.minimized = true
+        while e.step?.work == true { e.startAuto(); e.advance(seule: true) }
+        e.togglePause()
+        let x = try ecran(CoachView()), fini = try XCTUnwrap(e.tempoAuRepos)
+        verifier(x, "tempo-au-repos")
+        x.toucher("rythme-vite")
+        XCTAssertEqual(Tempo.secondes(fini), 3.4 * 0.87, accuracy: 0.001)
+        x.toucher("rythme-lent")
+        x.toucher("rythme-lent")
+        XCTAssertEqual(Tempo.secondes(fini), 3.4 * 0.87 * 1.15 * 1.15, accuracy: 0.001)
+    }
+
     func testReglagesCourts() throws {
         let x = try ecran(NavigationStack { SettingsPage() })
         for id in ["reglages-seances", "reglages-pendant", "reglages-rappels", "absences", "reglages-apparence", "reglages-aide"] {

@@ -40,7 +40,7 @@ struct CoachView: View {
 
                 pages(s)
 
-                if engine.isRest, let x = engine.tempoSuppose, Tempo.connu(x) { RythmeSuppose(ex: x).id(x) }
+                if let x = engine.tempoAuRepos { RythmeAuRepos(ex: x, nomme: engine.nextWork?.ex != x).id(x) }
                 if engine.isRest { boutonsDuRepos }
 
                 // Série automatique : « Je n'y arrive plus » et « +5 s » au-dessus de « Série finie »

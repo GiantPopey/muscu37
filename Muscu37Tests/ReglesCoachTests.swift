@@ -110,7 +110,6 @@ final class ReglesCoachTests: XCTestCase {
         e.start(day: "mar", week: "A", block: 2, warm: false)
         XCTAssertFalse(e.calibWait, "un autre exercice est déjà chronométré")
         e.startAuto()
-        XCTAssertEqual(e.tempoSuppose, "fentesHack")
         XCTAssertEqual(Tempo.secondes("fentesHack"), 3, accuracy: 0.001, "le rythme des jambes")
         Tempo.noter("fentesHack", secondes: 9, reps: 3)
         Tempo.corriger("fentesHack", plusVite: false)
@@ -118,6 +117,38 @@ final class ReglesCoachTests: XCTestCase {
         Tempo.corriger("fentesHack", plusVite: true)
         XCTAssertEqual(Tempo.secondes("fentesHack"), 3.0, accuracy: 0.01, "un toucher de chaque : retour au départ")
         XCTAssertEqual(Tempo.secondes("legExt"), 3, "l'autre exercice ne bouge pas")
+    }
+
+    /// Tempo déjà appris : corrigé à chaque repos ; une série finie toute seule n'apprend rien, sauf après « +5 s »
+    func testTempoCorrigeAChaqueRepos() throws {
+        Tempo.auto = true
+        Tempo.remplacer(["fentesHack": [3.0]])
+        e.start(day: "mar", week: "A", block: 2, warm: false)
+        XCTAssertNil(e.tempoAuRepos, "pas pendant la série")
+        let n = try XCTUnwrap(e.step?.reps)
+        e.startAuto()
+        e.advance(seule: true)
+        while e.step?.work == true { e.startAuto(); e.advance(seule: true) }
+        XCTAssertTrue(e.isRest)
+        XCTAssertEqual(e.tempoAuRepos, "fentesHack")
+        XCTAssertEqual(Tempo.echantillons()["fentesHack"], [3.0], "finie toute seule : rien d'appris")
+        e.advance()
+        XCTAssertNil(e.tempoAuRepos)
+        e.startAuto()
+        e.addTime(5)
+        e.advance(seule: true)
+        XCTAssertEqual(Tempo.echantillons()["fentesHack"]?.count, 2, "« +5 s » : plus lent, donc appris")
+        XCTAssertGreaterThan(Tempo.secondes("fentesHack"), 3, "série de \(n)")
+    }
+
+    /// Le réglage « − / + » ne s'ajoute qu'une fois, et 3 séries suffisent pour changer de tempo
+    func testTempoSuitLesDernieresSeries() {
+        var t = ["curlBarre": [Double](repeating: 3.4, count: 30)]
+        for _ in 0..<3 { Tempo.noter("curlBarre", secondes: 9, reps: 3, dans: &t) }
+        XCTAssertEqual(Tempo.secondes("curlBarre", t, ajuste: 0), 3, accuracy: 0.001)
+        var a = ["curlBarre": [3.4]]
+        for _ in 0..<20 { Tempo.noter("curlBarre", secondes: Tempo.duree("curlBarre", reps: 5, a, ajuste: 0.5), reps: 5, ajuste: 0.5, dans: &a) }
+        XCTAssertEqual(Tempo.secondes("curlBarre", a, ajuste: 0.5), 3.9, accuracy: 0.001, "aucune dérive")
     }
 
     /// Étape de Force : la charge changée coach réduit change les charges d'approche ; le chrono d'échauffement monte

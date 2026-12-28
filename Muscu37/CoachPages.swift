@@ -288,18 +288,23 @@ extension CoachView {
     }
 }
 
-/// Premier repos d'un exercice nouveau : le rythme de la voix se corrige d'un toucher
-struct RythmeSuppose: View {
+/// Repos après une série automatique : le rythme de la voix se corrige d'un toucher
+struct RythmeAuRepos: View {
     let ex: String
+    /// La suite est un autre exercice : dire duquel il s'agit
+    let nomme: Bool
     @State private var secondes: Double
 
-    init(ex: String) { self.ex = ex; _secondes = State(initialValue: Tempo.secondes(ex)) }
+    init(ex: String, nomme: Bool) { self.ex = ex; self.nomme = nomme; _secondes = State(initialValue: Tempo.secondes(ex)) }
 
     var body: some View {
         HStack(spacing: 8) {
             bouton(L("Plus lent"), plusVite: false).accessibilityIdentifier("rythme-lent")
-            Text("\(nf((secondes * 10).rounded() / 10)) s par rép.").font(.subheadline.weight(.bold).monospacedDigit()).foregroundStyle(T.sub)
-                .lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity).accessibilityIdentifier("rythme")
+            VStack(spacing: 1) {
+                Text("\(nf((secondes * 10).rounded() / 10)) s par rép.").font(.subheadline.weight(.bold).monospacedDigit()).accessibilityIdentifier("rythme")
+                if nomme { Text(P.name(ex)).font(.caption2) }
+            }
+            .foregroundStyle(T.sub).lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity)
             bouton(L("Plus vite"), plusVite: true).accessibilityIdentifier("rythme-vite")
         }
         .padding(.horizontal, 20).padding(.bottom, 12)

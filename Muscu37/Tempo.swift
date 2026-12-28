@@ -7,6 +7,8 @@ enum Tempo {
     static let defaut = 4.0
     private static let cle = "tempo37"
     private static let garde = 30
+    /// Séries prises en compte : assez peu pour suivre un changement de rythme en 3 séries
+    private static let recentes = 5
     /// Option partagée par le réglage et l'interrupteur « Auto » du coach
     static var auto: Bool {
         get { UserDefaults.standard.bool(forKey: "auto37") }
@@ -74,15 +76,15 @@ enum Tempo {
         UserDefaults.standard.set(e, forKey: cle)
     }
 
-    static func median(_ v: [Double]) -> Double? {
-        guard !v.isEmpty else { return nil }
+    static func median(_ v: some Sequence<Double>) -> Double? {
         let s = v.sorted(), m = s.count / 2
+        guard !s.isEmpty else { return nil }
         return s.count % 2 == 0 ? (s[m - 1] + s[m]) / 2 : s[m]
     }
 
     /// Tempo de l'exercice : le sien, sinon celui de sa partie du corps, sinon celui de tous les exercices en 3/7, sinon 4 s ; plus le réglage
     static func secondes(_ x: String, _ e: [String: [Double]] = echantillons(), ajuste a: Double = ajuste) -> Double {
-        let base = median(e[x] ?? []) ?? median(famille(x).flatMap { e[$0] ?? [] })
+        let base = median((e[x] ?? []).suffix(recentes)) ?? median(famille(x).flatMap { e[$0] ?? [] })
             ?? median(e.values.flatMap { $0 }) ?? defaut
         return min(max(base + a, 1.5), 8)
     }
@@ -97,17 +99,18 @@ enum Tempo {
 
     /// Série chronométrée (« Fait » à la main, fin automatique, fin plus tôt) : un échantillon de plus.
     /// Valeurs aberrantes (téléphone oublié, série touchée par erreur) écartées.
-    static func noter(_ x: String, secondes s: Double, reps n: Int, dans e: inout [String: [Double]]) {
+    /// Le réglage « − / + » est retiré : `secondes` l'ajoute déjà, il ne doit pas compter deux fois.
+    static func noter(_ x: String, secondes s: Double, reps n: Int, ajuste a: Double = 0, dans e: inout [String: [Double]]) {
         guard n > 0 else { return }
         let v = s / Double(n) / pow(1.05, Double(n - 3))
         guard (1.2...10).contains(v) else { return }
-        e[x, default: []].append(v)
+        e[x, default: []].append(min(max(v - a, 1.2), 10))
         if e[x]!.count > garde { e[x]!.removeFirst(e[x]!.count - garde) }
     }
 
     static func noter(_ x: String, secondes s: Double, reps n: Int) {
         var e = echantillons()
-        noter(x, secondes: s, reps: n, dans: &e)
+        noter(x, secondes: s, reps: n, ajuste: ajuste, dans: &e)
         UserDefaults.standard.set(e, forKey: cle)
     }
 }

@@ -57,8 +57,6 @@ final class CoachEngine {
     var autoWork = false
     /// Exercice jamais chronométré : la série d'étalonnage attend « Démarrer » ou « Passer », rien ne tourne
     var calibWait = false
-    /// Exercice dont le rythme vient d'être supposé (première série) : « Plus lent » et « Plus vite » au repos
-    var tempoSuppose: String?
     /// Décompte de 3 s avant la série (le temps de poser le téléphone)
     var leadIn: Date?
     /// Ce décompte est le changement de côté (gauche → droite)
@@ -93,6 +91,12 @@ final class CoachEngine {
     var isPaused: Bool { paused != nil }
     /// La série en cours peut être automatique (étape 3/7, option activée)
     var autoStep: Bool { !free && Tempo.auto && step.map { $0.work && !$0.warm && $0.reps != nil } ?? false }
+    /// Repos après une série automatique : l'exercice dont « Plus lent » et « Plus vite » corrigent le tempo
+    var tempoAuRepos: String? {
+        guard !free, Tempo.auto, isRest, !inWarmup, at > 0 else { return nil }
+        let s = steps[at - 1]
+        return s.work && !s.warm && s.reps != nil && Tempo.connu(s.ex) ? s.ex : nil
+    }
     /// Origine de l'animation calée sur le tempo (décalée des pauses)
     var animOrigin: Date? { autoWork ? seriesStart?.addingTimeInterval(seriesPaused) : nil }
     var animPeriod: Double? {
@@ -194,9 +198,9 @@ final class CoachEngine {
     // MARK: Actions
 
     /// timed : false pour le bord droit et le glissement (la série est sautée : ni comptée, ni utile au tempo)
-    func advance(timed: Bool = true) {
+    func advance(timed: Bool = true, seule: Bool = false) {
         if inWarmup { warmMarkFromChrono() }
-        if timed { noteTempo() }
+        if timed { noteTempo(seule: seule) }
         if let p = pauseStart { addPaused(Date().timeIntervalSince(p)) }
         pauseStart = nil
         closeMark(done: timed)
@@ -337,7 +341,6 @@ final class CoachEngine {
         autoWork = false; calibWait = false; leadIn = nil; calibrating = false; changement = false; leadFini = false
         seriesStart = nil; seriesPaused = 0; lastRep = 0
         if s.work {
-            if s.cote != .droite { tempoSuppose = nil }
             end = nil
             paused = nil
             pauseStart = nil
