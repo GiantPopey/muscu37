@@ -65,15 +65,6 @@ extension ImagesTests {
         XCTAssertFalse(x.contient(L("Calories activées")), "rien à compléter : pas de ligne")
     }
 
-    /// PROVISOIRE : preuve de la cause
-    func testTemoinLigneAbsente() throws {
-        var lu = false
-        let x = try ecran(List { Section { Text("a"); TemoinAbsent { lu = true } } })
-        x.jusqua("a") { x.contient("a") }
-        RunLoop.main.run(until: Date().addingTimeInterval(2))
-        XCTAssertFalse(lu, "la lecture est partie : la cause est ailleurs")
-    }
-
     func testEcransCalories() throws {
         verifier(try fige(CaloriesCoupees()), "calories-coupees")
         verifier(try fige(List {
@@ -89,10 +80,4 @@ private struct CardioTest: CardioData {
     var resist: [Int]?
     var mins: Int?
     var km: Double?
-}
-
-private struct TemoinAbsent: View {
-    let lire: () -> Void
-    @State private var montre = false
-    var body: some View { Group { if montre { Text("b") } }.task { lire() } }
 }
