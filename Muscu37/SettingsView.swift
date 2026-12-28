@@ -19,6 +19,7 @@ struct SanteSection: View {
             if !santeMsg.isEmpty {
                 Text(santeMsg).font(.footnote).foregroundStyle(santeMsg.hasPrefix(L("Connecté")) ? T.ok : T.accent)
             }
+            if sante { CaloriesSante() }
             // Dépend de Santé : visible seulement une fois connecté (iOS 26 et plus)
             if sante && ProcessInfo.processInfo.isOperatingSystemAtLeast(OperatingSystemVersion(majorVersion: 26, minorVersion: 0, patchVersion: 0)) {
                 Toggle(isOn: $liveWorkout) {

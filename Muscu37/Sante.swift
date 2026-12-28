@@ -8,7 +8,7 @@ import HealthKit
 @MainActor
 final class Sante {
     static let shared = Sante()
-    private let store = HKHealthStore()
+    let store = HKHealthStore()
     /// Entraînement en direct pendant la séance (voir plus bas)
     fileprivate var live: LiveSession?
 
@@ -23,9 +23,9 @@ final class Sante {
     /// Fréquence cardiaque (montre) : confirme une séance déclarée après coup
     private let heart = HKQuantityType(.heartRate)
     /// Calories dépensées (cardio, saisies depuis l'appareil)
-    private let brule = HKQuantityType(.activeEnergyBurned)
+    let brule = HKQuantityType(.activeEnergyBurned)
     /// Distance du vélo (saisie depuis l'appareil)
-    private let distance = HKQuantityType(.distanceCycling)
+    let distance = HKQuantityType(.distanceCycling)
 
     /// Affiche la demande d'autorisation d'iOS. Renvoie nil si c'est bon, sinon la raison du refus en clair.
     func requestAccess() async -> String? {
@@ -213,7 +213,8 @@ final class Sante {
 
     /// Vélo de la séance : entraînement « Vélo » à part (calories et distance notées), qui finit avec la séance.
     /// Le vélo finit à `end` : fin réelle de l'étape chronométrée, ou fin de séance s'il a été coché sans le coach.
-    func saveBike(end: Date, minutes: Double, kcal: Int?, km: Double?, logId: String) async {
+    /// Calories notées, sinon `estimation`. Calories et distance partent séparément : un accès coupé n'emporte pas l'autre.
+    func saveBike(end: Date, minutes: Double, kcal: Int?, estimation: Double?, km: Double?, logId: String) async {
         guard Sante.enabled, available, minutes > 0 else { return }
         let start = end.addingTimeInterval(-minutes * 60)
         let cfg = HKWorkoutConfiguration()
@@ -221,13 +222,17 @@ final class Sante {
         cfg.locationType = .indoor
         let b = HKWorkoutBuilder(healthStore: store, configuration: cfg, device: .local())
         let meta = [Sante.cleSeance: logId]
-        var samples: [HKSample] = []
-        if let kcal, kcal > 0 { samples.append(HKQuantitySample(type: brule, quantity: HKQuantity(unit: .kilocalorie(), doubleValue: Double(kcal)), start: start, end: end, metadata: meta)) }
-        if let km, km > 0 { samples.append(HKQuantitySample(type: distance, quantity: HKQuantity(unit: .meterUnit(with: .kilo), doubleValue: km), start: start, end: end, metadata: meta)) }
+        var samples: [[HKSample]] = []
+        if let kcal, kcal > 0 {
+            samples.append([HKQuantitySample(type: brule, quantity: HKQuantity(unit: .kilocalorie(), doubleValue: Double(kcal)), start: start, end: end, metadata: meta)])
+        } else {
+            samples.append(kcalSample(estimation, start: start, end: end, logId: logId))
+        }
+        if let km, km > 0 { samples.append([HKQuantitySample(type: distance, quantity: HKQuantity(unit: .meterUnit(with: .kilo), doubleValue: km), start: start, end: end, metadata: meta)]) }
         do {
             try await b.beginCollection(at: start)
             try await b.addMetadata([HKMetadataKeyWorkoutBrandName: L("Muscu 3/7"), Sante.cleSeance: logId])
-            if !samples.isEmpty { try? await b.addSamples(samples) }
+            for x in samples where !x.isEmpty { try? await b.addSamples(x) }
             try await b.endCollection(at: end)
             _ = try await b.finishWorkout()
         } catch {}

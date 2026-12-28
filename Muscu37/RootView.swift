@@ -46,6 +46,7 @@ struct RootView: View {
     /// Étape à lancer une fois la feuille de fin d'étape fermée
     @State private var aLancer: FeelTarget?
     @State private var summary: LogItem?
+    @State private var caloriesCoupees = false
 
     var body: some View {
         ZStack {
@@ -169,6 +170,7 @@ struct RootView: View {
             }
             .environment(store)
         }
+        .sheet(isPresented: $caloriesCoupees) { CaloriesCoupees() }
         .sheet(item: $summary, onDismiss: suite) { l in
             SessionSummarySheet(log: l).environment(store)
         }
@@ -226,6 +228,7 @@ struct RootView: View {
         if let d = ui.disqueEnAttente { ui.disqueEnAttente = nil; ui.disque = d }
         else if let l = ui.resume { ui.resume = nil; summary = l }
         else if let f = ui.serieFeteEnAttente { ui.serieFeteEnAttente = nil; ui.serieFete = f }
+        else if Sante.shared.alerterCalories() { caloriesCoupees = true }
     }
 
     /// Étape terminée avec le coach : bandeau avec l'XP gagnée, ou la raison s'il n'y en a pas
@@ -255,7 +258,7 @@ struct RootView: View {
             let m = Series.minutes(x, in: l)
             // À son heure réelle (fin de l'étape chronométrée) ; sinon, en fin de séance
             let end = l.timing?.first { $0.step == x.step }?.end ?? e
-            if m > 0 { Task { await Sante.shared.saveBike(end: end, minutes: m, kcal: x.kcal, km: x.km, logId: l.id) } }
+            if m > 0 { Task { await Sante.shared.saveBike(end: end, minutes: m, kcal: x.kcal, estimation: Sante.kcalVelo(fractionne: x.fmt == "cardioF", minutes: m, kg: store.latestKg), km: x.km, logId: l.id) } }
         }
         let bikes = Sante.pauses(l)
         // L'entraînement en direct a déjà écrit la séance

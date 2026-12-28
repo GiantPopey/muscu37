@@ -136,7 +136,8 @@ struct StepFeelSheet: View {
             if etat != "skip" { FeelChips(feel: Binding(get: { feels[x] }, set: { feels[x] = $0 }), hints: velo ? T.cardioHints : T.feelHints, ex: x) }
             if let b = block, velo, etat != "skip" {
                 CardioFields(data: $cardio, fractionne: b.fractionne, last: store.last(real, fmt)?.entry, foldable: true,
-                             arrete: etat == "part" ? Int(P.minutes(b)) : nil)
+                             arrete: etat == "part" ? Int(P.minutes(b)) : nil,
+                             estimation: Sante.enabled ? Sante.kcalVelo(fractionne: b.fractionne, minutes: cardio.mins.map(Double.init) ?? P.minutes(b), kg: store.latestKg) : nil)
                     .onAppear { if cardio.mins == nil { cardio.mins = propose(x, d).mins } }
             }
         }
