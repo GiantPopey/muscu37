@@ -36,6 +36,8 @@ struct CardioFields<D: CardioData>: View {
     var foldable = false
     /// Vélo arrêté avant la fin : la durée reste visible, sur ce nombre de minutes prévues
     var arrete: Int? = nil
+    /// Calories estimées si la case reste vide (elles vont dans Santé, jamais dans les records)
+    var estimation: Double?
     @State private var open = false
 
     var body: some View {
@@ -58,10 +60,15 @@ struct CardioFields<D: CardioData>: View {
         VStack(spacing: 0) {
             if let p = arrete { duree(p) }
             if let p = planned { field(L("Durée"), $data.mins, p, unit: "min", id: "minutes", format: IntegerFormatStyle<Int>()) }
-            field(L("Calories"), $data.kcal, last?.kcal, unit: "kcal", id: "kcal", format: IntegerFormatStyle<Int>())
+            field(L("Calories"), $data.kcal, last?.kcal, vide: estimation.map { "≈ \(Int($0))" }, unit: "kcal", id: "kcal", format: IntegerFormatStyle<Int>())
             field(fractionne ? L("Résistance minutes fortes") : L("Résistance"), resist(0), last?.resist?.first, unit: L("niv."), id: "resistance", format: IntegerFormatStyle<Int>())
             if fractionne { field(L("Résistance minutes faciles"), resist(1), last?.resist?.dropFirst().first, unit: L("niv."), id: "resistance-facile", format: IntegerFormatStyle<Int>()) }
             field(L("Distance"), $data.km, last?.km, unit: "km", id: "km", format: FloatingPointFormatStyle<Double>().precision(.fractionLength(0...1)), pad: .decimalPad)
+            if let e = estimation {
+                Text("Laisse vide : \(Int(e)) kcal estimées iront dans Santé. Écris celles du vélo si tu les as.")
+                    .font(.caption).foregroundStyle(T.sub).fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 8).accessibilityIdentifier("calories-estimees")
+            }
             Text(planned == nil ? L("Facultatif · en gris, la dernière fois") : L("Durée : celle prévue si tu la laisses vide · le reste est facultatif"))
                 .font(.caption).foregroundStyle(T.sub)
                 .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
@@ -75,12 +82,12 @@ struct CardioFields<D: CardioData>: View {
                 set: { v in var r = data.resist ?? []; while r.count <= i { r.append(0) }; r[i] = v ?? 0; data.resist = r })
     }
 
-    private func field<F: ParseableFormatStyle>(_ title: String, _ v: Binding<F.FormatInput?>, _ last: F.FormatInput?, unit: String, id: String,
+    private func field<F: ParseableFormatStyle>(_ title: String, _ v: Binding<F.FormatInput?>, _ last: F.FormatInput?, vide: String? = nil, unit: String, id: String,
                                                 format: F, pad: UIKeyboardType = .numberPad) -> some View where F.FormatOutput == String {
         HStack {
             Text(title).font(.subheadline)
             Spacer()
-            TextField(last.map { format.format($0) } ?? "–", value: v, format: format)
+            TextField(vide ?? last.map { format.format($0) } ?? "–", value: v, format: format)
                 .keyboardType(pad).multilineTextAlignment(.trailing)
                 .font(.body.monospacedDigit().weight(.semibold))
                 .frame(width: 58)

@@ -110,7 +110,7 @@ extension CoachView {
     func calibCard(_ s: Step) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Série d'étalonnage · facultative").sectionLabel(T.accent)
-            (Text("Exercice nouveau : touche ") + Text("Démarrer").bold() + Text(", fais tes répétitions à ton rythme, puis ") + Text("Fait").bold() + Text("."))
+            (Text("Une seule fois : touche ") + Text("Démarrer").bold() + Text(", fais tes répétitions à ton rythme, puis ") + Text("Fait").bold() + Text(". L'app garde ton rythme pour les autres exercices."))
                 .font(.subheadline).fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 8) {
                 Button("Démarrer") { engine.calibStart() }
@@ -183,7 +183,7 @@ extension CoachView {
                 // Décompte des 5 dernières secondes : le chiffre bat à chaque seconde
                 let last = !up && left > 0 && left <= 5
                 let beat = last ? 1 + 0.12 * max(0, (left - left.rounded(.down)) * 2 - 1) : 1
-                let ring: CGFloat = engine.inWarmup ? 150 : (s.isSegment ? 270 : 290)
+                let ring: CGFloat = engine.inWarmup ? 150 : (s.isSegment ? 270 : UIScreen.main.bounds.height < 700 ? 220 : 290)   // petit iPhone : la place du tempo
                 ZStack {
                     // Disque blanc en minute forte : le chrono et la cuisse rouge du vélo restent lisibles
                     if engine.hot { Circle().fill(.white).padding(12) }
@@ -285,5 +285,37 @@ extension CoachView {
         let b = d.blocks(engine.week)
         guard engine.blockIndex < b.count else { return "37" }
         return P.fmt(b[engine.blockIndex], upper: d.upper, week: engine.week)
+    }
+}
+
+/// Repos après une série automatique : le rythme de la voix se corrige d'un toucher
+struct RythmeAuRepos: View {
+    let ex: String
+    /// La suite est un autre exercice : dire duquel il s'agit
+    let nomme: Bool
+    @State private var secondes: Double
+
+    init(ex: String, nomme: Bool) { self.ex = ex; self.nomme = nomme; _secondes = State(initialValue: Tempo.secondes(ex)) }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            bouton(L("Plus lent"), plusVite: false).accessibilityIdentifier("rythme-lent")
+            VStack(spacing: 1) {
+                Text("\(nf((secondes * 10).rounded() / 10)) s par rép.").font(.subheadline.weight(.bold).monospacedDigit()).accessibilityIdentifier("rythme")
+                if nomme { Text(P.name(ex)).font(.caption2) }
+            }
+            .foregroundStyle(T.sub).lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity)
+            bouton(L("Plus vite"), plusVite: true).accessibilityIdentifier("rythme-vite")
+        }
+        .padding(.horizontal, 20).padding(.bottom, 12)
+    }
+
+    private func bouton(_ nom: String, plusVite: Bool) -> some View {
+        Button(nom) {
+            Haptics.tap()
+            Tempo.corriger(ex, plusVite: plusVite)
+            secondes = Tempo.secondes(ex)
+        }
+        .buttonStyle(PillButton())
     }
 }

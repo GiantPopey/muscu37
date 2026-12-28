@@ -15,12 +15,15 @@ struct BilanXP: Identifiable, Equatable {
     let resteXP: Int
     /// Jours de flamme, nil si la flamme n'a pas grandi
     let flamme: Int?
+    /// Jours de flamme juste avant la séance
+    let flammeAvant: Int
     /// Niveau pas encore fêté : son écran prend la suite
     let fete: Bool
     var niveauAtteint: Bool { apres >= 1 }
 
-    init(id: String, titre: String, lignes: [Ligne], avant a: Progression, apres p: Progression, flamme: Int?, fete: Bool = false) {
+    init(id: String, titre: String, lignes: [Ligne], avant a: Progression, apres p: Progression, flamme: Int?, flammeAvant: Int? = nil, fete: Bool = false) {
         self.id = id; self.titre = titre; self.lignes = lignes; self.flamme = flamme; self.fete = fete
+        self.flammeAvant = flammeAvant ?? max(0, (flamme ?? 1) - 1)
         gain = p.xp - a.xp
         avant = min(1, max(0, a.levelProgress))
         apres = p.level > a.level ? 1 : min(1, max(0, p.levelProgress))
@@ -44,8 +47,8 @@ extension Store {
         // Le reste vient de la semaine : bonus de 3 ou 4 séances, ou plafond atteint
         let semaine = p.xp - a.xp - lignes.reduce(0) { $0 + $1.xp }
         if semaine != 0 { lignes.append(.init(nom: semaine > 0 ? L("Bonus de la semaine") : L("Plafond de la semaine"), xp: semaine)) }
-        let jours = Series.compute(autres, absences: data.absences, achats: data.achatsGlacons, decharges: data.decharges, now: maintenant()).jours
-        return BilanXP(id: l.id, titre: P.day(l.day).titleL, lignes: lignes, avant: a, apres: p, flamme: serie.jours > jours ? serie.jours : nil, fete: p.level > data.seenLevel)
+        let jours = serieAvant(l).jours
+        return BilanXP(id: l.id, titre: P.day(l.day).titleL, lignes: lignes, avant: a, apres: p, flamme: serie.jours > jours ? serie.jours : nil, flammeAvant: jours, fete: p.level > data.seenLevel)
     }
 }
 
@@ -79,10 +82,12 @@ struct FinSeanceView: View {
                 let xp = Self.compte(bilan.lignes, t)
                 let part = bilan.gain > 0 ? min(1, max(0, xp / Double(bilan.gain))) : 1
                 let p = bilan.avant + (bilan.apres - bilan.avant) * part
-                let haut = marges.top + Self.ligne
+                let haut = marges.top + Self.ligne, k = t - duree
                 NiveauLiquide(niveau: h - (h - haut) * p, t: fixe ? 0 : tl.date.timeIntervalSinceReferenceDate, force: fixe ? 0 : 0.45) { encre in
                     textes(xp: Int(xp.rounded()), t: t, encre: encre).padding(.top, marges.top).padding(.bottom, marges.bottom + 88)
                 }
+                .overlay { choc(k, g.size.width, marges: marges, hauteur: h) }
+                .offset(y: BarreChargee.secousse(k, barre: bilan.flamme != nil))
             }
             .ignoresSafeArea()
         }
@@ -93,19 +98,52 @@ struct FinSeanceView: View {
         .background(T.bg.ignoresSafeArea())
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .accessibilityAddTraits(.isModal)
+        .onDisappear { SoundKit.shared.finCoupee() }
         .task {
             debut = Date()
             Haptics.success()
             guard !fixe else { return }
+            SoundKit.shared.finDeSeance(lignes: bilan.lignes.count, paquet: Self.paquet, barre: bilan.flamme != nil)
             for _ in bilan.lignes {
                 try? await Task.sleep(for: .seconds(Self.paquet))
                 guard !Task.isCancelled else { return }
-                Haptics.tap(); SoundKit.shared.tick()
+                Haptics.tap()
             }
-            try? await Task.sleep(for: .seconds(bilan.flamme == nil ? 0.9 : 2))
+            // Les vibrations suivent les chocs : le total, les disques, la chute de la barre
+            let chocs = bilan.flamme == nil ? [0, Self.sansBarre + 0.16] : [0] + BarreChargee.disques + [BarreChargee.chute]
+            for (i, c) in chocs.enumerated() {
+                let attente = debut.addingTimeInterval(duree + c).timeIntervalSinceNow
+                if attente > 0 { try? await Task.sleep(for: .seconds(attente)) }
+                guard !Task.isCancelled else { return }
+                if i == 0 || i == chocs.count - 1 { Haptics.success() } else { Haptics.cran(true) }
+            }
+            try? await Task.sleep(for: .seconds(0.9))
             // Le liquide a atteint la ligne : le niveau suivant prend la suite tout seul
             if !Task.isCancelled, bilan.niveauAtteint, bilan.fete { fini() }
         }
+    }
+
+    /// Le total gonfle d'un coup
+    private func gonfle(_ k: Double) -> CGFloat { k < 0 ? 1 : CGFloat(1 + 0.34 * exp(-6 * k) * cos(9 * k)) }
+
+    /// Sans flamme gagnée : pas de barre, le reste des XP claque plus tôt
+    private static let sansBarre = 0.45
+
+    /// Total atteint : éclair, onde de choc, puis la barre
+    private func choc(_ k: Double, _ largeur: CGFloat, marges: EdgeInsets, hauteur h: CGFloat) -> some View {
+        Canvas { ctx, s in
+            guard k >= 0 else { return }
+            if k < 0.18 { ctx.fill(Path(CGRect(origin: .zero, size: s)), with: .color(.white.opacity(0.55 * (1 - k / 0.18)))) }
+            BarreChargee.onde(ctx, k, CGPoint(x: s.width / 2, y: marges.top + 210), 300)
+            guard let jours = bilan.flamme else { return }
+            var g = ctx
+            // Barre au-dessus de la dernière ligne ; plus petite si l'écran est court
+            let e = min(1, max(0.6, (h - 430) / 420))
+            g.translateBy(x: s.width / 2 * (1 - e), y: h - marges.bottom - 132 - 175 * e)
+            BarreChargee.dessiner(g, largeur: s.width * e, t: k, jours: jours, avant: bilan.flammeAvant)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 
     private func textes(xp: Int, t: Double, encre: Color) -> some View {
@@ -123,7 +161,7 @@ struct FinSeanceView: View {
             Text("Séance terminée").font(.title.weight(.heavy)).foregroundStyle(encre).accessibilityIdentifier("fin-seance")
             Spacer(minLength: 8).frame(maxHeight: 44)
             Text("+\(xp)").font(.system(size: 104, weight: .heavy)).monospacedDigit().tracking(-4).foregroundStyle(encre)
-                .lineLimit(1).minimumScaleFactor(0.5).accessibilityIdentifier("fin-seance-xp")
+                .lineLimit(1).minimumScaleFactor(0.5).scaleEffect(gonfle(t - duree)).accessibilityIdentifier("fin-seance-xp")
             Text("XP").font(.title3.weight(.heavy)).foregroundStyle(encre)
             Spacer(minLength: 8).frame(maxHeight: 40)
             VStack(spacing: 12) {
@@ -135,15 +173,17 @@ struct FinSeanceView: View {
             }
             .font(.headline.weight(.semibold)).frame(width: 290)
             Spacer(minLength: 8)
+            let k = t - duree, claque = bilan.flamme == nil ? Self.sansBarre : BarreChargee.chute
             if let f = bilan.flamme {
-                let k = max(0, t - duree)
-                Label(f == 1 ? L("Flamme de 1 jour") : String(localized: "Flamme de \(f) jours"), systemImage: "flame.fill")
-                    .font(.headline).foregroundStyle(encre).opacity(fin ? 1 : 0)
-                    .scaleEffect(1 + 0.25 * exp(-5 * k) * cos(11 * k))
+                // La flamme est dessinée sur la barre ; ici, pour VoiceOver
+                Color.clear.frame(height: 1).accessibilityElement()
+                    .accessibilityLabel(f == 1 ? L("Flamme de 1 jour") : String(localized: "Flamme de \(f) jours"))
             }
             if !bilan.niveauAtteint, bilan.vise <= 100 {
-                Text("Encore \(bilan.resteXP) XP pour le niveau \(bilan.vise)").font(.headline.weight(.heavy)).foregroundStyle(encre)
-                    .multilineTextAlignment(.center).padding(.top, 10).opacity(fin ? 1 : 0).accessibilityIdentifier("fin-seance-reste")
+                Text("Encore \(bilan.resteXP) XP pour le niveau \(bilan.vise)").font(.system(size: 21, weight: .heavy)).foregroundStyle(encre)
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                    .scaleEffect(BarreChargee.claque(k - claque)).opacity(min(1, max(0, (k - claque) / 0.08)))
+                    .accessibilityIdentifier("fin-seance-reste")
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)

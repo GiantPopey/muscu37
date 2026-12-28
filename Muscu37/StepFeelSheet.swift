@@ -64,12 +64,11 @@ struct StepFeelSheet: View {
                             .padding(12).frame(maxWidth: .infinity, alignment: .leading)
                             .background(RoundedRectangle(cornerRadius: 12).fill(T.accentSoft))
                     }
-                    ForEach(block?.ex ?? [], id: \.self) { x in carte(x, d, fmt).guideCible(x == block?.ex.first ? .ressenti : nil) }
+                    ForEach(block?.ex ?? [], id: \.self) { x in carte(x, d, fmt) }
                 }
                 .padding(16)
             }
             .background(T.bg)
-            .guide(.ressenti)
             .toolbar { if aLaMain { ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } } } }
             .safeAreaInset(edge: .bottom) { bas(d, fmt).padding(.horizontal, 16).padding(.bottom, 8) }
         }
@@ -136,7 +135,8 @@ struct StepFeelSheet: View {
             if etat != "skip" { FeelChips(feel: Binding(get: { feels[x] }, set: { feels[x] = $0 }), hints: velo ? T.cardioHints : T.feelHints, ex: x) }
             if let b = block, velo, etat != "skip" {
                 CardioFields(data: $cardio, fractionne: b.fractionne, last: store.last(real, fmt)?.entry, foldable: true,
-                             arrete: etat == "part" ? Int(P.minutes(b)) : nil)
+                             arrete: etat == "part" ? Int(P.minutes(b)) : nil,
+                             estimation: Sante.enabled ? store.caloriesVelo(b.fractionne, cardio.mins.map(Double.init) ?? P.minutes(b)) : nil)
                     .onAppear { if cardio.mins == nil { cardio.mins = propose(x, d).mins } }
             }
         }

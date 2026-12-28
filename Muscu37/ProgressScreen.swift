@@ -68,12 +68,9 @@ struct ProgressScreen: View {
         let wk = store.weekly()
         return Section {
             if let l = wk.last {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text("\(nf(l.kg)) kg").font(.largeTitle.bold())
-                    if wk.count > 1 {
-                        Text(delta(l.kg - wk[wk.count - 2].kg) + L(" kg vs semaine précédente"))
-                            .font(.subheadline).foregroundColor(.secondary)
-                    }
+                    if let e = Store.ecartPoids(wk) { Text(e).font(.subheadline).foregroundStyle(T.sub).accessibilityIdentifier("ecart-poids") }
                 }
                 Chart(wk) { p in
                     LineMark(x: .value(L("Semaine"), p.date), y: .value("kg", p.kg))

@@ -138,7 +138,9 @@ Marqueurs : ✚ nouveau, ✎ modifié. « Flamme » remplace « série » dans t
 - Fin de séance : dernier écran du plein écran, ce qui reste (toucher y va), « Terminer et enregistrer » en encre, ou « Bravo » et « Enregistrer » en framboise ; « Abandonner la séance » en gris dessous.
 - Boutons du bas et traits de gauche centrés sur l'écran entier, comme la barre d'onglets.
 - Jour de repos : seulement si des jours sont choisis dans Rappels et si la flamme ne risque rien.
-- Guide : une bulle par écran, à son premier affichage (accueil, série, ressenti, flamme) ; la zone montrée reste éclairée ; « Ne plus afficher » est coché d'avance sur la dernière. Pas de points de progression : on croirait que « J'ai compris » mène à la page suivante.
+- Essai guidé (2.18, remplace le guide) : `Essai` (étapes) et `EssaiView` (écrans), jamais branchés au Store ni au coach. Bandeau rose « Essai · Rien n'est enregistré · Passer » en haut de chaque écran ; une bulle blanche courte (rayon 24) par écran, aucune sur la 2e série ; « Démarrer » éclairé sur le vrai accueil. Repos 10 s, étape suivante 15 s.
+- Fin de séance (2.18) : `BarreChargee` dessine tout selon le temps écoulé depuis le total ; les sons (`xp-1` à `xp-4`, `fin-barre`, `fin-total`) sont mélangés en un seul enregistrement calé sur l'animation ; sans flamme gagnée, pas de barre. Animations réduites ou récompenses coupées : image finale, sans son.
+- Tempo au repos (séries automatiques, tous les exercices) : « Plus lent » · « 3,4 s par rép. » · « Plus vite » au-dessus des boutons, à chaque repos ; nom de l'exercice dessous quand la suite en est un autre. Une touche : +15 % ou −13 %.
 
 ## Lignes glissées (2.17)
 - Rendu de Mail (`GlisserLigne.swift`) : la ligne se teinte et s'arrondit, boutons ronds de 44 pt avec leur nom dessous. Cran à 52 % de la largeur : la ligne saute de 12 pt puis résiste, l'icône rejoint le doigt.

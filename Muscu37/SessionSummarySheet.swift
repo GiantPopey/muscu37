@@ -134,8 +134,7 @@ struct FlammeNote: View {
 
     /// Flamme en danger ou glacée avant cette séance, allumée après
     private func sauvee() -> (String, String)? {
-        let d = store.data, apres = store.serie
-        let avant = Series.compute(d.logs.filter { $0.id != log.id }, absences: d.absences, achats: d.achatsGlacons, decharges: d.decharges)
+        let apres = store.serie, avant = store.serieAvant(log)
         guard avant.etat == .faible || avant.etat == .glace, apres.etat == .normale || apres.etat == .halo, let e = apres.echeance else { return nil }
         return (avant.etat == .faible ? L("Flamme sauvée") : L("Flamme rallumée"),
                 String(localized: "Cette séance compte pour la période ratée. Prochaine échéance : 2 séances d'ici \(e.formatted(.dateTime.weekday(.wide).day()))."))

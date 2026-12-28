@@ -164,6 +164,37 @@ final class Store {
         setProgram(days)
     }
 
+    /// Séances en cours quand le programme change d'un coup (« Modifier » › « Enregistrer », programme d'usine) :
+    /// les séries déjà notées suivent leur étape, retrouvée par son identifiant, sinon par ses exercices
+    func suivreSeancesEnCours(_ change: () -> Void) {
+        struct EnCours { var jour: String, semaine: String, date: String, etapes: [Block] }
+        var ouvertes: [EnCours] = []
+        for d in program {
+            for w in ["A", "B"] where data.drafts[draftKey(d.id, w)] != nil {
+                let date = draftDate(d.id, w)
+                ouvertes.append(EnCours(jour: d.id, semaine: w, date: date, etapes: d.blocks(w, on: date)))
+            }
+        }
+        change()
+        for s in ouvertes {
+            let place = Store.places(s.etapes, program.first { $0.id == s.jour }?.blocks(s.semaine, on: s.date) ?? [])
+            renumeroter(s.jour, s.semaine) { place[$0] }
+        }
+        save()
+    }
+
+    /// Nouvelle place de chaque étape (absente : étape retirée)
+    static func places(_ avant: [Block], _ apres: [Block]) -> [Int: Int] {
+        var place: [Int: Int] = [:], prises: Set<Int> = []
+        for (i, b) in avant.enumerated() {
+            if let n = apres.firstIndex(where: { ($0.base ?? $0.id) == (b.base ?? b.id) }) { place[i] = n; prises.insert(n) }
+        }
+        for (i, b) in avant.enumerated() where place[i] == nil {
+            if let n = apres.indices.first(where: { !prises.contains($0) && apres[$0].kind == b.kind && apres[$0].ex == b.ex }) { place[i] = n; prises.insert(n) }
+        }
+        return place
+    }
+
     func resetProgram() {
         data.program = nil
         applyProgram()
@@ -231,12 +262,28 @@ final class Store {
         return p
     }
 
-    var serie: Serie { Series.compute(data.logs, absences: data.absences, achats: data.achatsGlacons, decharges: data.decharges, now: maintenant()) }
+    var serie: Serie {
+        let s = flamme(data.logs, maintenant())
+        guard let o = openSession() else { return s }
+        let jour = draftDate(o.day, o.week)
+        return jour < D.string(maintenant()) ? Series.sursis(hier: flamme(data.logs, D.date(jour)), maintenant: s) : s
+    }
+    /// Sans attendre la séance d'hier encore ouverte : si elle n'est jamais terminée, les rappels partent quand même
+    var serieReelle: Serie { flamme(data.logs, maintenant()) }
+    private func flamme(_ logs: [LogItem], _ now: Date) -> Serie {
+        Series.compute(logs, absences: data.absences, achats: data.achatsGlacons, decharges: data.decharges, now: now)
+    }
+    /// La flamme juste avant cette séance ; commencée la veille et finie après minuit : celle de la veille
+    func serieAvant(_ l: LogItem) -> Serie {
+        let passeMinuit = l.end.map { D.string($0) > l.date } ?? false
+        return flamme(data.logs.filter { $0.id != l.id }, passeMinuit ? D.date(l.date) : maintenant())
+    }
 
     /// Achat d'un glaçon : jamais plus de 2 en réserve, et jamais au prix d'un rang (le niveau peut baisser)
     func peutAcheterGlacon(_ p: Progression? = nil, _ s: Serie? = nil) -> Bool {
         let p = p ?? progression, s = s ?? serie
-        return s.glacons < Series.maxGlacons && p.xpDuRang >= Series.prixGlacon
+        // Séance d'hier en cours : la flamme est déjà sauvée si elle est terminée, un glaçon serait payé pour rien
+        return !s.enSursis && s.glacons < Series.maxGlacons && p.xpDuRang >= Series.prixGlacon
     }
 
     @discardableResult

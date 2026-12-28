@@ -10,7 +10,7 @@
 ## RÈGLES DE LIVRAISON : À LIRE EN PREMIER (validées le 2026-12-23)
 Pendant le codage
 1. Compilation, tests unitaires (tous) et parcours modifiés (robot) tournent en même temps, sur 1 à 4 Mac selon la taille du lot (1 ou 2 pour une petite correction). Branche `tmp/…`, jamais le test global.
-2. Un défaut trouvé se vérifie avec le seul test concerné (`inputs[seuls]`).
+2. Un défaut trouvé se vérifie avec le seul test concerné (`inputs[seuls]`). Nommer chaque classe : « Muscu37Tests » seul ne lance rien et finit au vert avec un parcours (vu le 28/12) ; compter les « passed » de `logique.txt` avant de dire que la logique est verte.
 3. Corrections regroupées par cause, envoyées en une fois.
 4. Une idée qui arrive quand le lot est prêt va dans la version suivante, sauf demande contraire de Yen.
 

@@ -132,10 +132,38 @@ struct EtapeSuivanteView: View {
         guard suspendu == nil, !ExerciseAnimation.figee else { return }
         let d = fin.timeIntervalSinceNow
         guard d > 0 else { return }
-        Notif.schedule(id: "coach", at: fin, title: L("Étape suivante"), body: noms(day.blocks(week)[block]), sound: Prefs.sound ? .default : nil, urgent: true)
-        try? await Task.sleep(for: .seconds(d))
+        // Écran verrouillé : la notification joue les 5 dernières secondes, comme pendant un repos du coach
+        let compte = Prefs.countdown, long = compte && d > 6
+        let nom = noms(day.blocks(week)[block])
+        Notif.schedule(id: "coach", at: long ? fin.addingTimeInterval(-5) : fin, title: L("Étape suivante"), body: nom,
+                       sound: SoundKit.notificationSound(countdown: long), urgent: true)
+        var arme = false
+        // +30 s, charge en cours de saisie, autre étape ou départ avant la fin : le décompte se tait
+        defer { if arme { SoundKit.shared.cancelCountdown() } }
+        if compte {
+            if d > 6.2 { try? await Task.sleep(for: .seconds(d - 6.2)) }
+            guard !Task.isCancelled else { return }
+            if fin.timeIntervalSinceNow > 0.4 {
+                arme = true
+                Notif.cancel("coach")
+                Notif.schedule(id: "coach", at: fin, title: L("Étape suivante"), body: nom, sound: nil, urgent: true)
+                SoundKit.shared.countdown(endingAt: fin)
+                for s in stride(from: 5.0, through: 1, by: -1) {
+                    let attente = fin.timeIntervalSinceNow - s
+                    guard attente > -0.5 else { continue }
+                    if attente > 0 { try? await Task.sleep(for: .seconds(attente)) }
+                    guard !Task.isCancelled else { return }
+                    Haptics.countdown()
+                }
+            }
+        }
+        let reste = fin.timeIntervalSinceNow
+        if reste > 0 { try? await Task.sleep(for: .seconds(reste)) }
         guard !Task.isCancelled, Date().timeIntervalSince(fin) < 60 else { return }
-        Haptics.alert()
+        // Le son de fin fait partie du décompte, sauf pour la voix
+        let joue = arme && Prefs.choice != .voix
+        arme = false
+        Haptics.alert(sound: !joue)
         demarrer(store.missingKg(day: day, week: week, block: block))
     }
 

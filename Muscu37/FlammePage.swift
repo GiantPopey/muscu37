@@ -8,7 +8,7 @@ struct SerieSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    FlammeCarte().guideCible(.flamme)
+                    FlammeCarte()
                     GlaconCarte()
                     FlammeCalendrier().padding(14).card()
                     BonusCarte()
@@ -17,7 +17,6 @@ struct SerieSheet: View {
                 .padding(16)
             }
             .background(T.bg)
-            .guide(.flamme)
             .navigationTitle("Ta flamme")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("OK") { dismiss() } } }
@@ -28,6 +27,7 @@ struct SerieSheet: View {
 /// Grande flamme, jours, échéance ; puis sa taille d'avant, celle d'aujourd'hui et la prochaine, avec sa date
 struct FlammeCarte: View {
     @Environment(Store.self) private var store
+    @Environment(UIState.self) private var ui
 
     var body: some View {
         let s = store.serie
@@ -45,13 +45,17 @@ struct FlammeCarte: View {
                 Text(e).font(.footnote.weight(.bold)).foregroundStyle(T.accent).accessibilityIdentifier("serie-echeance")
             }
             if allumee(s) { tailles(s).padding(.top, 8) }
+            if s.enSursis, let o = store.openSession() {
+                Button("Reprendre la séance") { ui.jour = o.day; ui.tab = 0; ui.showSerie = false }
+                    .buttonStyle(PrimaryButton(color: T.accent)).padding(.top, 10).accessibilityIdentifier("serie-reprendre")
+            }
         }
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
         .padding(16).card()
     }
 
-    private func allumee(_ s: Serie) -> Bool { (s.etat == .normale || s.etat == .halo) && s.jours > 0 }
+    private func allumee(_ s: Serie) -> Bool { !s.enSursis && (s.etat == .normale || s.etat == .halo) && s.jours > 0 }
 
     /// Une taille de plus tous les 7 jours, une couleur de plus tous les 21
     private func tailles(_ s: Serie) -> some View {
@@ -82,6 +86,7 @@ struct FlammeCarte: View {
 
     private func titre(_ s: Serie) -> String {
         let j = s.jours == 1 ? L("1 jour") : String(localized: "\(s.jours) jours")
+        if s.enSursis { return String(localized: "\(j) · en sursis") }
         switch s.etat {
         case .eteinte: return L("Pas encore de flamme")
         case .braise: return L("Flamme éteinte")
@@ -92,6 +97,7 @@ struct FlammeCarte: View {
     }
 
     private func detail(_ s: Serie) -> String {
+        if s.enSursis { return L("Ta séance commencée hier la garde.") }
         if s.enDecharge { return L("Semaine de décharge : ta flamme est en pause.") }
         switch s.etat {
         case .eteinte, .braise:
@@ -116,6 +122,7 @@ struct FlammeCarte: View {
 
     /// Dernier jour pour s'entraîner sans que la flamme baisse ou s'éteigne
     private func echeance(_ s: Serie) -> String? {
+        if s.enSursis { return L("Termine-la et enregistre-la.") }
         guard let e = s.echeance else { return nil }
         switch s.etat {
         case .faible:

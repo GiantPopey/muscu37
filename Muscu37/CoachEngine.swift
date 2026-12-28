@@ -67,6 +67,8 @@ final class CoachEngine {
     @ObservationIgnored var calibrating = false
     @ObservationIgnored var lastRep = 0
     @ObservationIgnored var needLead = true
+    /// Série automatique au départ : durée prévue, et tempo déjà appris ou non
+    @ObservationIgnored var prevue = (duree: 0.0, connu: false)
     /// La série part après un décompte (le côté a déjà été annoncé)
     @ObservationIgnored var leadFini = false
 
@@ -91,6 +93,12 @@ final class CoachEngine {
     var isPaused: Bool { paused != nil }
     /// La série en cours peut être automatique (étape 3/7, option activée)
     var autoStep: Bool { !free && Tempo.auto && step.map { $0.work && !$0.warm && $0.reps != nil } ?? false }
+    /// Repos après une série automatique : l'exercice dont « Plus lent » et « Plus vite » corrigent le tempo
+    var tempoAuRepos: String? {
+        guard !free, Tempo.auto, isRest, !inWarmup, at > 0 else { return nil }
+        let s = steps[at - 1]
+        return s.work && !s.warm && s.reps != nil ? s.ex : nil
+    }
     /// Origine de l'animation calée sur le tempo (décalée des pauses)
     var animOrigin: Date? { autoWork ? seriesStart?.addingTimeInterval(seriesPaused) : nil }
     var animPeriod: Double? {
@@ -192,9 +200,9 @@ final class CoachEngine {
     // MARK: Actions
 
     /// timed : false pour le bord droit et le glissement (la série est sautée : ni comptée, ni utile au tempo)
-    func advance(timed: Bool = true) {
+    func advance(timed: Bool = true, seule: Bool = false) {
         if inWarmup { warmMarkFromChrono() }
-        if timed { noteTempo() }
+        if timed { noteTempo(seule: seule) }
         if let p = pauseStart { addPaused(Date().timeIntervalSince(p)) }
         pauseStart = nil
         closeMark(done: timed)
@@ -342,7 +350,7 @@ final class CoachEngine {
             seriesStart = Date()
             if autoStep {
                 // Le côté droit suit le gauche : jamais d'étalonnage entre les deux
-                if !Tempo.connu(s.ex) && s.cote != .droite { calibWait = true } else { beginSeries(lead: needLead, change: s.cote == .droite) }
+                if Tempo.vierge && s.cote != .droite { calibWait = true } else { beginSeries(lead: needLead, change: s.cote == .droite) }
             }
             annonceCote(s)
             scheduleIdleNotif()

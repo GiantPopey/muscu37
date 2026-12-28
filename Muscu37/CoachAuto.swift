@@ -24,6 +24,7 @@ extension CoachEngine {
         guard let s = step, s.work, let n = s.reps else { return }
         let d = Tempo.duree(s.ex, reps: n)
         restTotal = d
+        prevue = (d, Tempo.connu(s.ex))
         end = Date().addingTimeInterval(d)
         paused = nil
         autoWork = true
@@ -73,7 +74,7 @@ extension CoachEngine {
         guard let s = step, s.work else { return }
         if autoStep {
             if !autoWork && leadIn == nil && !calibWait {
-                if Tempo.connu(s.ex) { beginSeries(lead: true) } else { calibWait = true }
+                if Tempo.vierge { calibWait = true } else { beginSeries(lead: true) }
             }
         } else {
             autoWork = false; calibWait = false; leadIn = nil; calibrating = false
@@ -113,7 +114,7 @@ extension CoachEngine {
         }
         if left <= 0 {
             Haptics.alert(sound: false)
-            advance()
+            advance(seule: true)
         }
     }
 
@@ -123,10 +124,15 @@ extension CoachEngine {
         return min(n, Int(max(0, restTotal - remaining(now)) / (restTotal / Double(n))))
     }
 
-    /// Série 3/7 terminée (« Fait », fin automatique ou plus tôt) : un échantillon de tempo de plus
-    func noteTempo() {
+    /// Série 3/7 terminée : un échantillon de tempo de plus.
+    /// Finie toute seule, elle n'apprend rien du vrai rythme : comptée seulement la première fois ou après « +5 s ».
+    func noteTempo(seule: Bool = false) {
         guard !free, let s = step, s.work, !s.warm, let n = s.reps, let st = seriesStart,
               leadIn == nil, !calibWait else { return }
+        if seule {
+            if !prevue.connu || restTotal > prevue.duree + 1 { Tempo.noter(s.ex, secondes: restTotal, reps: n) }
+            return
+        }
         var pausedNow = seriesPaused
         if autoWork, paused != nil, let ps = pauseStart { pausedNow += Date().timeIntervalSince(ps) }
         Tempo.noter(s.ex, secondes: Date().timeIntervalSince(st) - pausedNow, reps: n)

@@ -7,7 +7,8 @@ import glob, os, re, subprocess, sys
 ALERTE, RELECTURE, PLAFOND = 350, 400, 450  # lignes par fichier : signalé, puis découpage à proposer, puis envoi bloqué
 TABLE = {  # noms de fichiers : parcours
     "TodayView TodaySeance AccueilCarte AccueilListe Avancement LancementCoach StoreFile Rattrapage": "SeanceUITests/testAbandonnerPuisRestaurer SeanceUITests/testSeanceEnregistreeResteAffichee SeanceUITests/testAutreSeanceEnCours",
-    "PleinEcran EtapePlein FinPlein Guide": "AccueilTests",
+    "PleinEcran EtapePlein FinPlein": "AccueilTests",
+    "Essai EssaiView": "EssaiGuideTests",
     "CatchUpSheet": "SeanceUITests/testSeanceContinueeSansLAppli SeanceUITests/testReprendreSansRienCocher",
     "ReturnSheet AdviceSheet ConseilSheet StoreConseils": "SeanceUITests/testRetourApresUnePause SeanceUITests/testChargesARevoir",
     "CarteEtape GlisserLigne Annulation ResultSheet Volume": "EditionTests/testGlisserUneEtape EditionTests/testGlisserUnExerciceDePartout EditionTests/testRetirerAujourdhuiPuisRemettre EditionTests/testTempoDUnExercice",
@@ -21,13 +22,13 @@ TABLE = {  # noms de fichiers : parcours
     "ProgramViews Bibliotheque": "EditionTests SeanceUITests/testCreerExerciceUnCote AuditBoutonsTests/testAjouterLesDeuxVelos",
     "ProgressScreen CalendarCard MonthScroller LogEditor StoreJournal SessionSummarySheet": "AuditBoutonsTests/testCalendrierPrecedentSuivant AuditBoutonsTests/testSeancePasseeAnnulerEnregistrerSupprimer ParcoursTests",
     "Serie SerieView FlammePage RappelSerie": "FlammeTests SeanceUITests/testAcheterUnGlacon",
-    "RanksView RangBadge Recompenses Rewards Celebration FinSeance NouveauNiveau Tourbillon Demolition Chiffres Semaine": "AuditBoutonsTests/testNiveauOuvreLesRangs ParcoursTests",
+    "RanksView RangBadge Recompenses Rewards Celebration FinSeance NouveauNiveau Tourbillon Demolition Chiffres Semaine BarreChargee": "AuditBoutonsTests/testNiveauOuvreLesRangs ParcoursTests",
     "ProfileView EnTete DataSheets": "AuditBoutonsTests/testPhotoRecadrer AuditBoutonsTests/testReinitialiserEtExporter AuditBoutonsTests/testNiveauOuvreLesRangs",
     "SettingsView PageReglages Absences Rappels RappelsView Reglages Relances Recap": "AuditBoutonsTests/testReglagesAbsenceEtapeAide SauvegardeTests SeriesAutoTests/testReglageSeriesAuto",
     "ReglagesSauvegarde Sauvegarde StoreSauvegarde": "SauvegardeTests SeanceUITests/testImporter AuditBoutonsTests/testReinitialiserEtExporter",
     "Store Modeles ModelesFichier RootView Muscu37App Theme Localizable": "ParcoursTests SeanceUITests/testAbandonnerPuisRestaurer SauvegardeTests",
     # Couverts par la logique, ou pas testables dans le simulateur
-    "Repos AnimData Anatomy MusclesViews ExerciseAnim Sound Sante Renouvellement": "",
+    "Repos AnimData Anatomy MusclesViews ExerciseAnim Sound Sante SanteCalories Renouvellement": "",
 }
 CARTE = {f: t.split() for fs, t in TABLE.items() for f in fs.split()}
 nom = lambda p: os.path.splitext(os.path.basename(p))[0]

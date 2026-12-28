@@ -154,8 +154,12 @@ struct ExportFile: Codable {
 
 struct WeekPoint: Identifiable {
     var id: Date { date }
+    /// Lundi de la semaine
     var date: Date
     var kg: Double
+    /// Première et dernière pesée de cette semaine-là
+    var debut: Date
+    var fin: Date
 }
 
 enum D {

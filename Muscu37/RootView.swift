@@ -46,6 +46,7 @@ struct RootView: View {
     /// Étape à lancer une fois la feuille de fin d'étape fermée
     @State private var aLancer: FeelTarget?
     @State private var summary: LogItem?
+    @State private var caloriesCoupees = false
 
     var body: some View {
         ZStack {
@@ -87,7 +88,7 @@ struct RootView: View {
                     .zIndex(2)
             }
             if let f = ui.serieFete {
-                SerieFeteView(fete: f) { ui.serieFete = nil }
+                SerieFeteView(fete: f) { if ui.serieFete != nil { ui.serieFete = nil; suite() } }
                     .environment(store)
                     .transition(.opacity)
                     .zIndex(2.1)
@@ -105,6 +106,9 @@ struct RootView: View {
                     try? await Task.sleep(for: .seconds(b.seconds))
                     if ui.banner?.id == b.id { ui.banner = nil }
                 }
+            }
+            if let p = Essai.shared.phase, p != .accueil {
+                EssaiView(phase: p) { vraieSeance() }.transition(.opacity).zIndex(2.5)
             }
             if splash {
                 SplashView()
@@ -169,6 +173,7 @@ struct RootView: View {
             }
             .environment(store)
         }
+        .sheet(isPresented: $caloriesCoupees) { CaloriesCoupees() }
         .sheet(item: $summary, onDismiss: suite) { l in
             SessionSummarySheet(log: l).environment(store)
         }
@@ -196,9 +201,7 @@ struct RootView: View {
             Sauvegarde.write(copie)
             saveToHealth(l)
             // Série avant et après cette séance : écran de série si elle garde la semaine, change de palier ou rallume la braise
-            let d = store.data
-            let avant = Series.compute(d.logs.filter { $0.id != l.id }, absences: d.absences, achats: d.achatsGlacons, decharges: d.decharges)
-            ui.serieFeteEnAttente = SerieFete.entre(avant, store.serie)
+            ui.serieFeteEnAttente = SerieFete.entre(store.serieAvant(l), store.serie)
             ui.disqueEnAttente = store.disqueGagne(l)
             ui.resume = l
             if let b = store.bilan(l) { ui.fin = b } else { suite() }
@@ -212,13 +215,25 @@ struct RootView: View {
                 store.save()
             }
             store.choisirDefi()
+            // Lus avant l'attente : les écrans dessous les consomment
+            let occupe = store.needsReturnPrompt || store.ouverture != nil
             engine.cleanUpActivities()
             try? await Task.sleep(nanoseconds: Store.isUITest ? 300_000_000 : 1_000_000_000)
             splash = false
             // Séance d'un autre jour clôturée automatiquement : résumé montré une fois
             resumeAuto()
+            Essai.shared.proposer(si: !occupe && summary == nil && store.openSession() == nil && !engine.active && !ui.showSerie && !ui.showProfile)
         }
         .onChange(of: store.data.summary) { if !splash { resumeAuto() } }
+        // Essai guidé : « Aujourd'hui » montre « Démarrer » ; s'il n'y est pas (repos, séance faite ou en cours), on passe à la suite
+        .onChange(of: Essai.shared.phase) { _, p in
+            guard p == .accueil else { return }
+            ui.tab = 0
+            Task {
+                try? await Task.sleep(for: .seconds(0.8))
+                if Essai.shared.phase == .accueil, !Essai.shared.cibleVue { Essai.shared.suite() }
+            }
+        }
     }
 
     /// Après une séance, un écran à la fois : XP, nouveau niveau, disque de la semaine, résumé, puis la flamme
@@ -228,6 +243,16 @@ struct RootView: View {
         if let d = ui.disqueEnAttente { ui.disqueEnAttente = nil; ui.disque = d }
         else if let l = ui.resume { ui.resume = nil; summary = l }
         else if let f = ui.serieFeteEnAttente { ui.serieFeteEnAttente = nil; ui.serieFete = f }
+        else if Sante.shared.alerterCalories() { caloriesCoupees = true }
+    }
+
+    /// Fin de l'essai : la vraie séance du jour, sauf si une séance est déjà ouverte ou faite
+    private func vraieSeance() {
+        ui.tab = 0
+        guard store.openSession() == nil else { return }
+        let day = P.day(store.nextDayId())
+        ui.jour = day.id
+        launchCoach(store: store, ui: ui, day: day, week: store.week, block: 0)
     }
 
     /// Étape terminée avec le coach : bandeau avec l'XP gagnée, ou la raison s'il n'y en a pas
@@ -257,7 +282,7 @@ struct RootView: View {
             let m = Series.minutes(x, in: l)
             // À son heure réelle (fin de l'étape chronométrée) ; sinon, en fin de séance
             let end = l.timing?.first { $0.step == x.step }?.end ?? e
-            if m > 0 { Task { await Sante.shared.saveBike(end: end, minutes: m, kcal: x.kcal, km: x.km, logId: l.id) } }
+            if m > 0 { Task { await Sante.shared.saveBike(end: end, minutes: m, kcal: x.kcal, estimation: store.caloriesVelo(x.fmt == "cardioF", m), km: x.km, logId: l.id) } }
         }
         let bikes = Sante.pauses(l)
         // L'entraînement en direct a déjà écrit la séance

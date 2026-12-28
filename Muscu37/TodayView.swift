@@ -90,7 +90,7 @@ struct TodayView: View {
                 if pleinEcran, repos == nil { plein(a) } else { defilante(a, repos) }
             }
             .background(T.bg)
-            .guide(.demarrer, si: repos == nil)
+            .essaiAccueil()
             .toolbar(.hidden, for: .navigationBar)
             .alert("Passer en semaine \(a.week == "A" ? "B" : "A") ?", isPresented: $confirmWeek) {
                 Button("Passer en semaine \(a.week == "A" ? "B" : "A")") { store.toggleWeek() }
@@ -129,6 +129,8 @@ struct TodayView: View {
         }
         // Séance abandonnée ou restaurée : sa ligne est en haut
         .onChange(of: store.data.abandon?.date) { withAnimation(.snappy) { proxy.scrollTo("haut", anchor: .top) } }
+        // Essai guidé : « Démarrer » est en haut
+        .onChange(of: Essai.shared.phase) { _, p in if p == .accueil { proxy.scrollTo("haut", anchor: .top) } }
         // L'étape dépliée reste visible en entier, au-dessus de la barre d'onglets
         .onChange(of: depliee) { _, i in
             guard let i else { return }

@@ -1,3 +1,4 @@
+import AVFoundation
 import SwiftUI
 import XCTest
 @testable import Muscu37
@@ -33,6 +34,31 @@ extension ImagesTests {
         verifier(try fige(FinSeanceView(bilan: BilanXP(id: "x", titre: P.day("lun").titleL, lignes: lignes, avant: a, apres: p, flamme: 13)) {}), "fin-seance")
         p.xp = 6_400; p.level = 14
         XCTAssertTrue(BilanXP(id: "x", titre: "", lignes: lignes, avant: a, apres: p, flamme: nil).niveauAtteint)
+    }
+
+    /// La barre à trois moments : disques en route, en haut (la flamme vient de changer), retombée
+    func testBarreChargee() throws {
+        let v = VStack(spacing: 0) {
+            ForEach([1.05, 1.98, 60.0], id: \.self) { t in
+                Canvas { ctx, _ in
+                    var g = ctx
+                    g.translateBy(x: 0, y: 90)
+                    BarreChargee.dessiner(g, largeur: 393, t: t, jours: 13, avant: 12)
+                }
+                .frame(height: 284).background(T.accent)
+            }
+        }
+        verifier(try fige(v), "barre-chargee")
+        XCTAssertEqual(BarreChargee.secousse(60, barre: true), 0, accuracy: 0.001, "tout s'arrête")
+        XCTAssertEqual(BarreChargee.claque(60), 1, accuracy: 0.001)
+    }
+
+    func testSonDeFin() throws {
+        let seul = try XCTUnwrap(SoundKit.wav("xp-1")), deux = try XCTUnwrap(SoundKit.melange([(0, "xp-1"), (1, "xp-2")]))
+        XCTAssertEqual(deux.count, seul.count + 22050 * 2, "le second commence une seconde plus tard, sans allonger davantage")
+        XCTAssertNoThrow(try AVAudioPlayer(data: deux))
+        XCTAssertNil(SoundKit.melange([(0, "absent")]))
+        for nom in ["xp-3", "xp-4", "fin-barre", "fin-total"] { XCTAssertNotNil(SoundKit.wav(nom), nom) }
     }
 
     func testNouveauNiveau() throws {
