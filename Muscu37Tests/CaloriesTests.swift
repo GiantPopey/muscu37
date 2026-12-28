@@ -5,8 +5,8 @@ import XCTest
 /// Calories dans Santé : estimation du vélo, séances passées, écrans d'accès coupé
 extension ImagesTests {
     func testCaloriesDuVelo() throws {
-        XCTAssertEqual(Sante.kcalVelo(fractionne: true, minutes: 20, kg: 90), 188, "12 min à 8,8 MET et 8 min à 5, moins le repos")
-        XCTAssertEqual(Sante.kcalVelo(fractionne: false, minutes: 20, kg: 90), 120)
+        XCTAssertEqual(Sante.kcalVelo(fractionne: true, minutes: 20, kg: 90), 133, "6 min à 8,8 MET et 14 min à 4, moins le repos")
+        XCTAssertEqual(Sante.kcalVelo(fractionne: false, minutes: 20, kg: 90), 90)
         XCTAssertNil(Sante.kcalVelo(fractionne: false, minutes: 20, kg: nil), "sans pesée : pas de chiffre inventé")
         XCTAssertNil(Sante.kcalVelo(fractionne: false, minutes: 0, kg: 90))
     }
@@ -15,7 +15,7 @@ extension ImagesTests {
         let t = Date()
         var velo = Entry(ex: "velo", fmt: "cardioF", kg: 0, ok: true, step: 1, res: "ok")
         var l = LogItem(id: "c", date: "2026-12-27", day: "jeu", week: "B", entries: [Entry(ex: "rowing", fmt: "37", kg: 40, ok: true, step: 0, res: "ok"), velo])
-        XCTAssertEqual(Sante.kcalManquantes(l, velo: true, debut: t, fin: t.addingTimeInterval(1200), pauses: 0, kg: 90), 188)
+        XCTAssertEqual(Sante.kcalManquantes(l, velo: true, debut: t, fin: t.addingTimeInterval(1200), pauses: 0, kg: 90), 133)
         velo.kcal = 260
         l.entries[1] = velo
         XCTAssertEqual(Sante.kcalManquantes(l, velo: true, debut: t, fin: t.addingTimeInterval(1200), pauses: 0, kg: 90), 260, "la saisie passe avant l'estimation")
@@ -25,6 +25,22 @@ extension ImagesTests {
         XCTAssertEqual(pause, plein / 2, accuracy: 1, "les pauses ne brûlent rien")
         l.entries.removeAll { $0.ex == "velo" }
         XCTAssertNil(Sante.kcalManquantes(l, velo: true, debut: t, fin: t.addingTimeInterval(1200), pauses: 0, kg: 90))
+    }
+
+    /// Cas réel : 94 kcal lues sur le vélo pour 20 min de fractionné
+    func testLesCaloriesNoteesServentAuxSuivantes() {
+        func velo(_ date: String, _ fmt: String, _ kcal: Int?) -> LogItem {
+            var e = Entry(ex: "velo", fmt: fmt, kg: 0, ok: true, step: 5, res: "ok")
+            e.kcal = kcal
+            return LogItem(id: date, date: date, day: "jeu", week: "B", entries: [e])
+        }
+        s.data.weights = [Weigh(id: "a", date: "2026-11-06", kg: 90)]
+        s.data.logs = [velo("2026-12-20", "cardioF", nil)]
+        XCTAssertEqual(s.caloriesVelo(true, 20), 133, "rien de noté : d'après le poids")
+        s.data.logs.append(velo("2026-12-27", "cardioF", 94))
+        XCTAssertEqual(s.caloriesVelo(true, 20), 94)
+        XCTAssertEqual(s.caloriesVelo(true, 10), 47)
+        XCTAssertEqual(s.caloriesVelo(false, 20), 90, "l'allure tranquille apprend de son côté")
     }
 
     func testPoidsLePlusProche() {

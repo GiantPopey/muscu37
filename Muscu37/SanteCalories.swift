@@ -30,18 +30,20 @@ extension Sante {
     }
 
     /// Vélo sans calories notées : MET du Compendium 2024, moins 1 MET de repos.
-    /// Tranquille 5,0 (60 W, code 01216) ; minutes fractionnées 8,8 (code 01305), soit 12 min sur 20, le reste tranquille.
+    /// Tranquille 4,0 (50 W, code 01214) ; minutes fortes 8,8 (code 01305), soit 6 min sur 20, le reste tranquille.
+    /// Repère du 28/12 : 94 kcal affichées par un vélo Matrix pour 20 min de fractionné, d'où des valeurs prudentes.
     nonisolated static func kcalVelo(fractionne: Bool, minutes: Double, kg: Double?) -> Double? {
         guard let kg, kg > 30, minutes > 0 else { return nil }
-        let met = fractionne ? 0.6 * 8.8 + 0.4 * 5 : 5
+        let met = fractionne ? 0.3 * 8.8 + 0.7 * 4 : 4
         return ((met - 1) * kg * minutes / 60).rounded()
     }
 
     /// Calories de cet entraînement : celles notées sur le vélo, sinon l'estimation
-    nonisolated static func kcalManquantes(_ l: LogItem, velo: Bool, debut: Date, fin: Date, pauses: Double, kg: Double?) -> Double? {
+    nonisolated static func kcalManquantes(_ l: LogItem, velo: Bool, debut: Date, fin: Date, pauses: Double, kg: Double?, rythme: (Bool) -> Double? = { _ in nil }) -> Double? {
         if velo {
             guard let e = l.entries.first(where: { P.cardioEx.contains($0.ex) && $0.result != "skip" }) else { return nil }
-            return e.kcal.map(Double.init) ?? kcalVelo(fractionne: e.fmt == "cardioF", minutes: fin.timeIntervalSince(debut) / 60, kg: kg)
+            let f = e.fmt == "cardioF", m = fin.timeIntervalSince(debut) / 60
+            return e.kcal.map(Double.init) ?? rythme(f).map { ($0 * m).rounded() } ?? kcalVelo(fractionne: f, minutes: m, kg: kg)
         }
         return kcalEstimees(fmts: l.entries.map(\.fmt), kg: kg, secondes: fin.timeIntervalSince(debut) - pauses)
     }
@@ -77,15 +79,15 @@ extension Sante {
             if !jumeau {
                 let ev = w.workoutEvents ?? []
                 let pauses = zip(ev.filter { $0.type == .pause }, ev.filter { $0.type == .resume }).reduce(0.0) { $0 + max(0, $1.1.dateInterval.start.timeIntervalSince($1.0.dateInterval.start)) }
-                guard let kcal = Sante.kcalManquantes(l, velo: w.workoutActivityType == .cycling, debut: w.startDate, fin: w.endDate, pauses: pauses, kg: s.poids(le: l.date)),
-                      await copier(w, kcal: kcal, logId: l.id) else { continue }
+                guard let kcal = Sante.kcalManquantes(l, velo: w.workoutActivityType == .cycling, debut: w.startDate, fin: w.endDate, pauses: pauses, kg: s.poids(le: l.date), rythme: s.rythmeVelo),
+                      await copier(w, kcal: kcal, km: w.workoutActivityType == .cycling ? l.entries.compactMap(\.km).first : nil, logId: l.id) else { continue }
             }
             if (try? await store.delete(w)) != nil { faites.insert(l.id) }
         }
         return faites.count
     }
 
-    private func copier(_ w: HKWorkout, kcal: Double, logId: String) async -> Bool {
+    private func copier(_ w: HKWorkout, kcal: Double, km note: Double?, logId: String) async -> Bool {
         let c = HKWorkoutConfiguration()
         c.activityType = w.workoutActivityType
         c.locationType = .indoor
@@ -96,7 +98,7 @@ extension Sante {
             try await b.addMetadata((w.metadata ?? [Sante.cleSeance: logId]).filter { !$0.key.hasPrefix("_") })
             if let e = w.workoutEvents, !e.isEmpty { try await b.addWorkoutEvents(e) }
             try await b.addSamples(kcalSample(kcal, start: w.startDate, end: w.endDate, logId: logId))
-            if let km = w.statistics(for: distance)?.sumQuantity() {
+            if let km = w.statistics(for: distance)?.sumQuantity() ?? note.map({ HKQuantity(unit: .meterUnit(with: .kilo), doubleValue: $0) }) {
                 try? await b.addSamples([HKQuantitySample(type: distance, quantity: km, start: w.startDate, end: w.endDate, metadata: [Sante.cleSeance: logId])])
             }
             try await b.endCollection(at: w.endDate)
@@ -113,6 +115,23 @@ extension Sante {
 }
 
 extension Store {
+    /// Calories par minute notées sur les 5 derniers vélos du même type (médiane) : l'app apprend du vélo de la salle
+    func rythmeVelo(_ fractionne: Bool) -> Double? {
+        let fmt = fractionne ? "cardioF" : "cardio"
+        var v: [Double] = []
+        for l in sortedLogs.reversed() where v.count < 5 {
+            for e in l.entries where e.fmt == fmt {
+                let m = Series.minutes(e, in: l)
+                if let k = e.kcal, k > 0, m >= 3 { v.append(Double(k) / m) }
+            }
+        }
+        return Tempo.median(v)
+    }
+    /// Calories proposées pour un vélo sans saisie : à son rythme, sinon d'après son poids
+    func caloriesVelo(_ fractionne: Bool, _ minutes: Double) -> Double? {
+        rythmeVelo(fractionne).map { ($0 * minutes).rounded() } ?? Sante.kcalVelo(fractionne: fractionne, minutes: minutes, kg: latestKg)
+    }
+
     /// Poids le plus proche de cette date
     func poids(le date: String) -> Double? {
         let d = D.date(date)
@@ -182,7 +201,7 @@ struct LignesCalories: View {
                     Text("Santé › Partage › Apps › Muscu 3/7 › Énergie active").font(.caption).foregroundStyle(T.sub)
                 }
                 Spacer(minLength: 4)
-                Button("Activer", action: activer).buttonStyle(PillButton(fill: T.accentSoft, ink: T.accent)).accessibilityIdentifier("calories-activer")
+                Button("Activer", action: activer).buttonStyle(CapsuleRouge(doux: true)).accessibilityIdentifier("calories-activer")
             }
         } else if acces == .permis, manquantes > 0 {
             VStack(alignment: .leading, spacing: 10) {

@@ -136,7 +136,7 @@ struct StepFeelSheet: View {
             if let b = block, velo, etat != "skip" {
                 CardioFields(data: $cardio, fractionne: b.fractionne, last: store.last(real, fmt)?.entry, foldable: true,
                              arrete: etat == "part" ? Int(P.minutes(b)) : nil,
-                             estimation: Sante.enabled ? Sante.kcalVelo(fractionne: b.fractionne, minutes: cardio.mins.map(Double.init) ?? P.minutes(b), kg: store.latestKg) : nil)
+                             estimation: Sante.enabled ? store.caloriesVelo(b.fractionne, cardio.mins.map(Double.init) ?? P.minutes(b)) : nil)
                     .onAppear { if cardio.mins == nil { cardio.mins = propose(x, d).mins } }
             }
         }

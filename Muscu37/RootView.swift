@@ -280,7 +280,7 @@ struct RootView: View {
             let m = Series.minutes(x, in: l)
             // À son heure réelle (fin de l'étape chronométrée) ; sinon, en fin de séance
             let end = l.timing?.first { $0.step == x.step }?.end ?? e
-            if m > 0 { Task { await Sante.shared.saveBike(end: end, minutes: m, kcal: x.kcal, estimation: Sante.kcalVelo(fractionne: x.fmt == "cardioF", minutes: m, kg: store.latestKg), km: x.km, logId: l.id) } }
+            if m > 0 { Task { await Sante.shared.saveBike(end: end, minutes: m, kcal: x.kcal, estimation: store.caloriesVelo(x.fmt == "cardioF", m), km: x.km, logId: l.id) } }
         }
         let bikes = Sante.pauses(l)
         // L'entraînement en direct a déjà écrit la séance
