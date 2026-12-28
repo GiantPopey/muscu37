@@ -138,6 +138,10 @@ final class ReglesCoachTests: XCTestCase {
         e.advance(seule: true)
         XCTAssertEqual(Tempo.echantillons()["fentesHack"]?.count, 2, "« +5 s » : plus lent, donc appris")
         XCTAssertGreaterThan(Tempo.secondes("fentesHack"), 3, "série de \(n)")
+        for _ in 0..<12 { Tempo.corriger("fentesHack", plusVite: false) }
+        XCTAssertEqual(Tempo.secondes("fentesHack"), 8)
+        Tempo.corriger("fentesHack", plusVite: true)
+        XCTAssertEqual(Tempo.secondes("fentesHack"), 8 * 0.87, accuracy: 0.001, "au maximum, « Plus vite » agit dès le premier toucher")
     }
 
     /// Le réglage « − / + » ne s'ajoute qu'une fois, et 3 séries suffisent pour changer de tempo

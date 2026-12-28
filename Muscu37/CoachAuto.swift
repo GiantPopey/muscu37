@@ -24,6 +24,7 @@ extension CoachEngine {
         guard let s = step, s.work, let n = s.reps else { return }
         let d = Tempo.duree(s.ex, reps: n)
         restTotal = d
+        prevue = (d, Tempo.connu(s.ex))
         end = Date().addingTimeInterval(d)
         paused = nil
         autoWork = true
@@ -129,7 +130,7 @@ extension CoachEngine {
         guard !free, let s = step, s.work, !s.warm, let n = s.reps, let st = seriesStart,
               leadIn == nil, !calibWait else { return }
         if seule {
-            if !Tempo.connu(s.ex) || restTotal > Tempo.duree(s.ex, reps: n) + 1 { Tempo.noter(s.ex, secondes: restTotal, reps: n) }
+            if !prevue.connu || restTotal > prevue.duree + 1 { Tempo.noter(s.ex, secondes: restTotal, reps: n) }
             return
         }
         var pausedNow = seriesPaused

@@ -66,13 +66,13 @@ enum Tempo {
     static var vierge: Bool { echantillons().values.allSatisfy(\.isEmpty) }
 
     /// « Plus lent » ou « Plus vite » : tout le tempo appris de l'exercice suit ; rien d'appris, il part du rythme supposé
-    static func corriger(_ x: String, plusVite: Bool, dans e: inout [String: [Double]]) {
+    static func corriger(_ x: String, plusVite: Bool, ajuste a: Double = 0, dans e: inout [String: [Double]]) {
         let v = e[x] ?? []
-        e[x] = (v.isEmpty ? [secondes(x, e, ajuste: 0)] : v).map { min(max($0 * (plusVite ? 0.87 : 1.15), 1.2), 10) }
+        e[x] = (v.isEmpty ? [secondes(x, e, ajuste: 0)] : v).map { min(max($0 * (plusVite ? 0.87 : 1.15), 1.5 - a, 1.2), 8 - a, 10) }   // mêmes bornes que `secondes`
     }
     static func corriger(_ x: String, plusVite: Bool) {
         var e = echantillons()
-        corriger(x, plusVite: plusVite, dans: &e)
+        corriger(x, plusVite: plusVite, ajuste: ajuste, dans: &e)
         UserDefaults.standard.set(e, forKey: cle)
     }
 

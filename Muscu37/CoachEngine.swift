@@ -67,6 +67,8 @@ final class CoachEngine {
     @ObservationIgnored var calibrating = false
     @ObservationIgnored var lastRep = 0
     @ObservationIgnored var needLead = true
+    /// Série automatique au départ : durée prévue, et tempo déjà appris ou non
+    @ObservationIgnored var prevue = (duree: 0.0, connu: false)
     /// La série part après un décompte (le côté a déjà été annoncé)
     @ObservationIgnored var leadFini = false
 
