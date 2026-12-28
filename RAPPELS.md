@@ -95,6 +95,8 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 - [x] **Étape commencée puis quittée** : lancer une autre étape garde les séries finies, mais l'étape reste « À faire » et repart à la série 1. À corriger en 2.16 : demander, garder « En partie », reprendre à la bonne série.
 - [ ] **2.17 complète (27/12)** : récompenses validées et codées (pages 50 à 52), relue par le second Claude, app d'essai 310 envoyée. Attend son essai sur une vraie séance, puis « Build ». À regarder : écrans de fin, défilement, coup sec, numéro à décocher.
 - [ ] **Version suivante (relecture du 27/12)** : « Modifier » › Enregistrer doit renuméroter une séance commencée, comme le glissement (`renumeroter`) ; tests de `fete`, `lachee` et du format du défi.
+- [ ] Séance qui passe minuit (28/12, proposé pour la 2.18) : la flamme s'affiche « éteinte » entre minuit et l'enregistrement, puis « allumée » au lieu de « sauvée » ; test d'une séance commencée à 23 h 45.
+- [ ] Vélo fait après minuit dans la nuit de dimanche à lundi (28/12, vu sur l'iPhone, proposé pour la 2.18) : `Series.cardioApp` le compte dans la semaine de la séance ; le compter au jour réel (`BlockTiming.end`), y compris dans le récap.
 - [ ] **Idée validée pour une prochaine version (27/12, 21:00), à cadrer avec lui avant tout code** : programme adapté au profil.
   - Douleurs et incapacités : un ou plusieurs muscles ou zones, une ou plusieurs gênes (règles douloureuses, endométriose, lombaires, jambe atrophiée d'un côté ou des deux…). Sans remplacer un professionnel de santé.
   - Sport pratiqué (boxe anglaise ou thaïe, rugby, athlétisme, judo, escalade, golf, tennis…) : muscles utiles renforcés, de façon homogène ou non, avec une limite pour ne pas créer de déséquilibre.
