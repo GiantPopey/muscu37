@@ -123,7 +123,11 @@ struct PageHeader: View {
         HStack(alignment: .center) {
             VStack(alignment: .leading, spacing: 2) {
                 if let over {
-                    let ligne = Text(over).sectionLabel().lineLimit(1).minimumScaleFactor(0.7)
+                    // Même hauteur tous les jours : « Dimanche 27 déc. » rétrécit pour tenir, et toute la page remontait d'un tiers de point
+                    let ligne = ZStack(alignment: .leading) {
+                        Text(verbatim: "A").sectionLabel().hidden()
+                        Text(over).sectionLabel().lineLimit(1).minimumScaleFactor(0.7)
+                    }
                     if let onOver {
                         Button(action: onOver) {
                             HStack(spacing: 5) { ligne; Image(systemName: "arrow.left.arrow.right").font(.system(size: 9, weight: .heavy)).foregroundStyle(T.sub) }
