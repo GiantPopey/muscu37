@@ -65,10 +65,10 @@ enum Tempo {
     /// Aucun exercice chronométré : la série d'étalonnage est proposée, une seule fois en tout
     static var vierge: Bool { echantillons().values.allSatisfy(\.isEmpty) }
 
-    /// « Plus lent » ou « Plus vite » : tout le tempo appris de l'exercice suit
+    /// « Plus lent » ou « Plus vite » : tout le tempo appris de l'exercice suit ; rien d'appris, il part du rythme supposé
     static func corriger(_ x: String, plusVite: Bool, dans e: inout [String: [Double]]) {
-        guard let v = e[x], !v.isEmpty else { return }
-        e[x] = v.map { min(max($0 * (plusVite ? 0.87 : 1.15), 1.2), 10) }
+        let v = e[x] ?? []
+        e[x] = (v.isEmpty ? [secondes(x, e, ajuste: 0)] : v).map { min(max($0 * (plusVite ? 0.87 : 1.15), 1.2), 10) }
     }
     static func corriger(_ x: String, plusVite: Bool) {
         var e = echantillons()

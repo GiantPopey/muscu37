@@ -111,8 +111,7 @@ final class ReglesCoachTests: XCTestCase {
         XCTAssertFalse(e.calibWait, "un autre exercice est déjà chronométré")
         e.startAuto()
         XCTAssertEqual(Tempo.secondes("fentesHack"), 3, accuracy: 0.001, "le rythme des jambes")
-        Tempo.noter("fentesHack", secondes: 9, reps: 3)
-        Tempo.corriger("fentesHack", plusVite: false)
+        Tempo.corriger("fentesHack", plusVite: false)   // rien d'appris : il part du rythme supposé
         XCTAssertEqual(Tempo.secondes("fentesHack"), 3.45, accuracy: 0.001)
         Tempo.corriger("fentesHack", plusVite: true)
         XCTAssertEqual(Tempo.secondes("fentesHack"), 3.0, accuracy: 0.01, "un toucher de chaque : retour au départ")

@@ -95,7 +95,7 @@ final class CoachEngine {
     var tempoAuRepos: String? {
         guard !free, Tempo.auto, isRest, !inWarmup, at > 0 else { return nil }
         let s = steps[at - 1]
-        return s.work && !s.warm && s.reps != nil && Tempo.connu(s.ex) ? s.ex : nil
+        return s.work && !s.warm && s.reps != nil ? s.ex : nil
     }
     /// Origine de l'animation calée sur le tempo (décalée des pauses)
     var animOrigin: Date? { autoWork ? seriesStart?.addingTimeInterval(seriesPaused) : nil }
