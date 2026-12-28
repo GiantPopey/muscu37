@@ -81,9 +81,15 @@ extension Sante {
         return Sante.kcalManquantes(l, velo: w.workoutActivityType == .cycling, debut: w.startDate, fin: w.endDate, pauses: pauses, kg: s.poids(le: l.date), rythme: s.rythmeVelo)
     }
 
+    private static var enCompletion = false
+
     /// Un entraînement enregistré ne change plus : on en écrit une copie avec ses calories, puis on retire l'ancien.
     /// L'ancien ne part jamais avant que la copie soit enregistrée. Renvoie le nombre de séances complétées.
+    /// Un seul passage à la fois, même Profil fermé puis rouvert : deux passages feraient deux copies.
     func completer(_ s: Store) async -> Int {
+        guard !Sante.enCompletion else { return 0 }
+        Sante.enCompletion = true
+        defer { Sante.enCompletion = false }
         var faites: Set<String> = []
         for (w, l, jumeau) in await incomplets(s.data.logs) {
             if !jumeau {

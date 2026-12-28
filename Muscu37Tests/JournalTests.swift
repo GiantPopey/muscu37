@@ -131,6 +131,11 @@ final class ConsistencyTests: XCTestCase {
         s.data.logs = [LogItem(id: "2026-12-16-lun", date: "2026-12-16", day: "lun", week: "A", entries: [])]
         XCTAssertEqual(s.uniqueLogId("2026-12-16-lun"), "2026-12-16-lun-2")
         XCTAssertEqual(s.uniqueLogId("2026-12-16-mar"), "2026-12-16-mar")
+        // Supprimée il y a peu : Santé efface encore cet identifiant
+        let avant = UserDefaults.standard.object(forKey: Sante.cleRetraits)
+        defer { UserDefaults.standard.set(avant, forKey: Sante.cleRetraits) }
+        UserDefaults.standard.set(["2026-12-16-mar": Date()], forKey: Sante.cleRetraits)
+        XCTAssertEqual(s.uniqueLogId("2026-12-16-mar"), "2026-12-16-mar-2")
     }
 
     /// Les séances prévues suivent l'ordre du programme sur les jours d'entraînement, et sautent les absences
