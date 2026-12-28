@@ -137,8 +137,10 @@ struct ProgramEditor: View {
 extension Store {
     /// « Enregistrer » de l'éditeur : programme d'usine resté tel quel = plus de programme modifié
     func enregistrerProgramme(_ days: [Day], usine: Bool) {
-        if usine && days == P.defaultDays { resetProgram(); return }
-        setProgram(days.map { d in var d = d; d.plan = Edition.nettoyer(d.plan, avant: draftDate(d.id, week)); return d })
+        suivreSeancesEnCours {
+            if usine && days == P.defaultDays { resetProgram(); return }
+            setProgram(days.map { d in var d = d; d.plan = Edition.nettoyer(d.plan, avant: draftDate(d.id, week)); return d })
+        }
     }
 }
 

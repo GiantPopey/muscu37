@@ -173,14 +173,36 @@ extension Store {
     func weekly() -> [WeekPoint] {
         var cal = Calendar(identifier: .iso8601)
         cal.timeZone = .current
-        var groups: [Date: [Double]] = [:]
+        var groups: [Date: [(kg: Double, jour: Date)]] = [:]
         for w in data.weights {
             let d = D.date(w.date)
             let start = cal.dateInterval(of: .weekOfYear, for: d)?.start ?? d
-            groups[start, default: []].append(w.kg)
+            groups[start, default: []].append((w.kg, d))
         }
-        return groups.map { WeekPoint(date: $0.key, kg: (($0.value.reduce(0, +) / Double($0.value.count)) * 10).rounded() / 10) }
-            .sorted { $0.date < $1.date }
+        return groups.map { lundi, p in
+            let jours = p.map(\.jour).sorted()
+            return WeekPoint(date: lundi, kg: ((p.reduce(0) { $0 + $1.kg } / Double(p.count)) * 10).rounded() / 10,
+                             debut: jours.first ?? lundi, fin: jours.last ?? lundi)
+        }
+        .sorted { $0.date < $1.date }
+    }
+
+    /// Écart entre les deux dernières semaines pesées : « vs semaine précédente » seulement si elles se suivent,
+    /// sinon la vraie date de la pesée d'avant. Dernière pesée plus ancienne que cette semaine : sa date devant.
+    static func ecartPoids(_ wk: [WeekPoint], now: Date = Date(), cal: Calendar = Series.calendrier) -> String? {
+        guard let l = wk.last else { return nil }
+        func jour(_ d: Date) -> String { d.formatted(.dateTime.day().month(.abbreviated)) }
+        var parts: [String] = []
+        if Series.lundi(now, cal) != l.date {
+            parts.append(l.debut == l.fin ? jour(l.fin) : (l.debut..<l.fin).formatted(.interval.day().month(.abbreviated)))
+        }
+        if wk.count > 1 {
+            let a = wk[wk.count - 2], e = l.kg - a.kg
+            let ecart = (e > 0 ? "+" : "") + nf((e * 10).rounded() / 10)
+            let suit = cal.date(byAdding: .day, value: 7, to: a.date) == l.date
+            parts.append(suit ? ecart + L(" kg vs semaine précédente") : String(localized: "\(ecart) kg depuis le \(jour(a.fin))"))
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
     var exerciseKeys: [String] {

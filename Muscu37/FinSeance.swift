@@ -44,7 +44,7 @@ extension Store {
         // Le reste vient de la semaine : bonus de 3 ou 4 séances, ou plafond atteint
         let semaine = p.xp - a.xp - lignes.reduce(0) { $0 + $1.xp }
         if semaine != 0 { lignes.append(.init(nom: semaine > 0 ? L("Bonus de la semaine") : L("Plafond de la semaine"), xp: semaine)) }
-        let jours = Series.compute(autres, absences: data.absences, achats: data.achatsGlacons, decharges: data.decharges, now: maintenant()).jours
+        let jours = serieAvant(l).jours
         return BilanXP(id: l.id, titre: P.day(l.day).titleL, lignes: lignes, avant: a, apres: p, flamme: serie.jours > jours ? serie.jours : nil, fete: p.level > data.seenLevel)
     }
 }

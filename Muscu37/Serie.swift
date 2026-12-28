@@ -38,11 +38,14 @@ struct Serie: Equatable {
     var enDecharge = false
     /// 4 semaines du lundi au dimanche, la semaine en cours en dernier (jours à venir compris)
     var frise: [Jour] = []
+    /// Séance commencée hier et pas encore enregistrée : la flamme reste celle d'hier en attendant
+    var enSursis = false
 
     /// Palier de la flamme (0 = orange … 16 = cinq couleurs, 17 = légendaire) et taille (0 petite … 2 grande)
     var palier: Int { jours >= Series.legendaire ? 17 : max(0, (jours - 1) / Series.parPalier) }
     var taille: Int { jours >= Series.legendaire ? 2 : max(0, (jours - 1) % Series.parPalier / 7) }
     var flamme: FlammeEtat {
+        if enSursis { return .faible }
         switch etat {
         case .normale: return .normale
         case .halo: return .halo
@@ -120,12 +123,18 @@ enum Series {
         return out
     }
 
+    /// Moment où l'étape a été faite : sa fin chronométrée (comme dans Santé), sinon le jour de la séance.
+    /// Une séance qui passe minuit dans la nuit de dimanche à lundi garde sa date, mais son vélo compte lundi.
+    static func jourReel(_ e: Entry, in l: LogItem) -> Date {
+        l.timing?.first { $0.step == e.step }?.end ?? D.date(l.date)
+    }
+
     /// Minutes de cardio faites dans l'app depuis lundi : à allure tranquille, et en fractionné (comptées double, règle de l'OMS)
     static func cardioApp(_ logs: [LogItem], now: Date = Date(), cal: Calendar = calendrier) -> (tranquille: Double, fractionne: Double) {
         let k = cle(now, cal)
         var t = 0.0, f = 0.0
-        for l in logs where cle(D.date(l.date), cal) == k {
-            for e in l.entries {
+        for l in logs {
+            for e in l.entries where cle(jourReel(e, in: l), cal) == k {
                 let m = minutes(e, in: l)
                 if e.fmt == "cardioF" { f += m } else { t += m }
             }
@@ -150,8 +159,8 @@ enum Series {
     /// Vélos de la semaine validés trop vite, sans minutes notées : ils ne comptent pas
     static func cardioIgnored(_ logs: [LogItem], now: Date = Date(), cal: Calendar = calendrier) -> Int {
         let k = cle(now, cal)
-        return logs.filter { cle(D.date($0.date), cal) == k }.flatMap { l in
-            l.entries.filter { P.cardioEx.contains($0.ex) && $0.result != "skip" && $0.extra != true && minutes($0, in: l) == 0 }
+        return logs.flatMap { l in
+            l.entries.filter { cle(jourReel($0, in: l), cal) == k && P.cardioEx.contains($0.ex) && $0.result != "skip" && $0.extra != true && minutes($0, in: l) == 0 }
         }.count
     }
 
@@ -169,6 +178,24 @@ enum Series {
             out[cle(d, cal), default: []].append(d)
         }
         return out
+    }
+
+    /// Séance d'hier encore ouverte après minuit : la flamme ne baisse pas tant qu'elle n'est pas terminée
+    static func sursis(hier: Serie, maintenant s: Serie) -> Serie {
+        func force(_ e: Serie.Etat) -> Int {
+            switch e {
+            case .normale, .halo: return 3
+            case .faible: return 2
+            case .glace: return 1
+            case .braise, .eteinte: return 0
+            }
+        }
+        guard force(s.etat) < force(hier.etat) else { return s }
+        var r = hier
+        r.enSursis = true
+        r.cetteSemaine = s.cetteSemaine
+        r.frise = s.frise
+        return r
     }
 
     /// Jour en pause : absence ou semaine de décharge acceptée

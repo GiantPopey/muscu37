@@ -196,9 +196,7 @@ struct RootView: View {
             Sauvegarde.write(copie)
             saveToHealth(l)
             // Série avant et après cette séance : écran de série si elle garde la semaine, change de palier ou rallume la braise
-            let d = store.data
-            let avant = Series.compute(d.logs.filter { $0.id != l.id }, absences: d.absences, achats: d.achatsGlacons, decharges: d.decharges)
-            ui.serieFeteEnAttente = SerieFete.entre(avant, store.serie)
+            ui.serieFeteEnAttente = SerieFete.entre(store.serieAvant(l), store.serie)
             ui.disqueEnAttente = store.disqueGagne(l)
             ui.resume = l
             if let b = store.bilan(l) { ui.fin = b } else { suite() }

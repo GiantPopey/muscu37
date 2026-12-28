@@ -1183,3 +1183,8 @@
 "%lld séances cette semaine, et défi réussi" = "%lld workouts this week, challenge complete";
 "%lld séances cette semaine" = "%lld workouts this week";
 "Défi de la semaine réussi" = "Weekly challenge complete";
+"%@ · en sursis" = "%@ · on hold";
+"Ta séance commencée hier la garde." = "The workout you started yesterday keeps it.";
+"Termine-la et enregistre-la." = "Finish it and save it.";
+"%@ kg depuis le %@" = "%1$@ kg since %2$@";
+"Reprendre la séance" = "Resume workout";
