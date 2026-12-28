@@ -244,36 +244,3 @@ struct LignesCalories: View {
         }
     }
 }
-
-/// Les mêmes lignes, branchées sur Santé ; relues au retour dans l'app
-struct CaloriesSante: View {
-    @Environment(Store.self) private var store
-    @Environment(\.scenePhase) private var phase
-    @State private var acces = Sante.Acces.inconnu
-    @State private var manquantes = 0
-    @State private var enCours = false
-
-    var body: some View {
-        Group {
-            if acces == .coupe || (acces == .permis && manquantes > 0) {
-                LignesCalories(acces: acces, manquantes: manquantes, enCours: enCours, completer: completer, activer: Sante.ouvrirSante)
-            }
-        }
-        .task(id: phase) { if phase == .active { await lire() } }
-    }
-
-    private func lire() async {
-        acces = Sante.shared.accesCalories
-        manquantes = await Sante.shared.seancesACompleter(store)
-    }
-
-    private func completer() {
-        enCours = true
-        Task {
-            _ = await Sante.shared.completer(store)
-            await lire()
-            enCours = false
-            Haptics.success()
-        }
-    }
-}

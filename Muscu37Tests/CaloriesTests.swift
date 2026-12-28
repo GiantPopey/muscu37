@@ -51,6 +51,29 @@ extension ImagesTests {
         XCTAssertNil(s.poids(le: "2026-12-27"))
     }
 
+    /// Vu le 28/12 : la lecture était posée sur une ligne encore absente et ne partait jamais, donc rien ne s'affichait
+    func testLignesCaloriesApparaissentDansLeProfil() throws {
+        UserDefaults.standard.set(true, forKey: "sante")
+        defer { UserDefaults.standard.removeObject(forKey: "sante") }
+        for (acces, texte) in [(Sante.Acces.permis, "Calories activées"), (.coupe, "Calories coupées")] {
+            let x = try ecran(List { SanteSection(lecture: { _ in (acces, 2) }) }.environment(\.scenePhase, .active))
+            x.jusqua(texte) { x.contient(L(texte)) }
+            x.fermer()
+        }
+        let x = try ecran(List { SanteSection(lecture: { _ in (.permis, 0) }) }.environment(\.scenePhase, .active))
+        x.jusqua("réglage visible") { x.contient(L("Connecter à Santé")) }
+        XCTAssertFalse(x.contient(L("Calories activées")), "rien à compléter : pas de ligne")
+    }
+
+    /// PROVISOIRE : preuve de la cause
+    func testTemoinLigneAbsente() throws {
+        var lu = false
+        let x = try ecran(List { Section { Text("a"); TemoinAbsent { lu = true } } })
+        x.jusqua("a") { x.contient("a") }
+        RunLoop.main.run(until: Date().addingTimeInterval(2))
+        XCTAssertFalse(lu, "la lecture est partie : la cause est ailleurs")
+    }
+
     func testEcransCalories() throws {
         verifier(try fige(CaloriesCoupees()), "calories-coupees")
         verifier(try fige(List {
@@ -66,4 +89,10 @@ private struct CardioTest: CardioData {
     var resist: [Int]?
     var mins: Int?
     var km: Double?
+}
+
+private struct TemoinAbsent: View {
+    let lire: () -> Void
+    @State private var montre = false
+    var body: some View { Group { if montre { Text("b") } }.task { lire() } }
 }
