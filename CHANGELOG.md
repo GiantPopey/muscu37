@@ -6,7 +6,7 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 
 ## À venir
 
-## [2.18.1] – 2026-12-28
+## [2.18.1] – 2026-12-29
 ### Corrections
 - Santé : dans le Profil, l'accès coupé aux calories et le bouton « Compléter » s'affichent enfin.
 
