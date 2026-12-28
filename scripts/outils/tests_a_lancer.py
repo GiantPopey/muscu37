@@ -21,7 +21,7 @@ TABLE = {  # noms de fichiers : parcours
     "ProgramViews Bibliotheque": "EditionTests SeanceUITests/testCreerExerciceUnCote AuditBoutonsTests/testAjouterLesDeuxVelos",
     "ProgressScreen CalendarCard MonthScroller LogEditor StoreJournal SessionSummarySheet": "AuditBoutonsTests/testCalendrierPrecedentSuivant AuditBoutonsTests/testSeancePasseeAnnulerEnregistrerSupprimer ParcoursTests",
     "Serie SerieView FlammePage RappelSerie": "FlammeTests SeanceUITests/testAcheterUnGlacon",
-    "RanksView RangBadge Recompenses Rewards Celebration FinSeance NouveauNiveau Tourbillon Demolition Chiffres Semaine": "AuditBoutonsTests/testNiveauOuvreLesRangs ParcoursTests",
+    "RanksView RangBadge Recompenses Rewards Celebration FinSeance NouveauNiveau Tourbillon Demolition Chiffres Semaine BarreChargee": "AuditBoutonsTests/testNiveauOuvreLesRangs ParcoursTests",
     "ProfileView EnTete DataSheets": "AuditBoutonsTests/testPhotoRecadrer AuditBoutonsTests/testReinitialiserEtExporter AuditBoutonsTests/testNiveauOuvreLesRangs",
     "SettingsView PageReglages Absences Rappels RappelsView Reglages Relances Recap": "AuditBoutonsTests/testReglagesAbsenceEtapeAide SauvegardeTests SeriesAutoTests/testReglageSeriesAuto",
     "ReglagesSauvegarde Sauvegarde StoreSauvegarde": "SauvegardeTests SeanceUITests/testImporter AuditBoutonsTests/testReinitialiserEtExporter",

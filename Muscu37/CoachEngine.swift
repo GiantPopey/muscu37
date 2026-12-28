@@ -57,6 +57,8 @@ final class CoachEngine {
     var autoWork = false
     /// Exercice jamais chronométré : la série d'étalonnage attend « Démarrer » ou « Passer », rien ne tourne
     var calibWait = false
+    /// Exercice dont le rythme vient d'être supposé (première série) : « Plus lent » et « Plus vite » au repos
+    var tempoSuppose: String?
     /// Décompte de 3 s avant la série (le temps de poser le téléphone)
     var leadIn: Date?
     /// Ce décompte est le changement de côté (gauche → droite)
@@ -335,6 +337,7 @@ final class CoachEngine {
         autoWork = false; calibWait = false; leadIn = nil; calibrating = false; changement = false; leadFini = false
         seriesStart = nil; seriesPaused = 0; lastRep = 0
         if s.work {
+            if s.cote != .droite { tempoSuppose = nil }
             end = nil
             paused = nil
             pauseStart = nil
@@ -342,7 +345,7 @@ final class CoachEngine {
             seriesStart = Date()
             if autoStep {
                 // Le côté droit suit le gauche : jamais d'étalonnage entre les deux
-                if !Tempo.connu(s.ex) && s.cote != .droite { calibWait = true } else { beginSeries(lead: needLead, change: s.cote == .droite) }
+                if Tempo.vierge && s.cote != .droite { calibWait = true } else { beginSeries(lead: needLead, change: s.cote == .droite) }
             }
             annonceCote(s)
             scheduleIdleNotif()

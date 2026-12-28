@@ -60,6 +60,20 @@ enum Tempo {
     /// L'exercice a déjà été chronométré (sinon : série d'étalonnage proposée)
     static func connu(_ x: String) -> Bool { !(echantillons()[x] ?? []).isEmpty }
 
+    /// Aucun exercice chronométré : la série d'étalonnage est proposée, une seule fois en tout
+    static var vierge: Bool { echantillons().values.allSatisfy(\.isEmpty) }
+
+    /// « Plus lent » ou « Plus vite » : tout le tempo appris de l'exercice suit
+    static func corriger(_ x: String, plusVite: Bool, dans e: inout [String: [Double]]) {
+        guard let v = e[x], !v.isEmpty else { return }
+        e[x] = v.map { min(max($0 * (plusVite ? 0.87 : 1.15), 1.2), 10) }
+    }
+    static func corriger(_ x: String, plusVite: Bool) {
+        var e = echantillons()
+        corriger(x, plusVite: plusVite, dans: &e)
+        UserDefaults.standard.set(e, forKey: cle)
+    }
+
     static func median(_ v: [Double]) -> Double? {
         guard !v.isEmpty else { return nil }
         let s = v.sorted(), m = s.count / 2

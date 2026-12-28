@@ -110,7 +110,7 @@ extension CoachView {
     func calibCard(_ s: Step) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Série d'étalonnage · facultative").sectionLabel(T.accent)
-            (Text("Exercice nouveau : touche ") + Text("Démarrer").bold() + Text(", fais tes répétitions à ton rythme, puis ") + Text("Fait").bold() + Text("."))
+            (Text("Une seule fois : touche ") + Text("Démarrer").bold() + Text(", fais tes répétitions à ton rythme, puis ") + Text("Fait").bold() + Text(". L'app garde ton rythme pour les autres exercices."))
                 .font(.subheadline).fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 8) {
                 Button("Démarrer") { engine.calibStart() }
@@ -285,5 +285,32 @@ extension CoachView {
         let b = d.blocks(engine.week)
         guard engine.blockIndex < b.count else { return "37" }
         return P.fmt(b[engine.blockIndex], upper: d.upper, week: engine.week)
+    }
+}
+
+/// Premier repos d'un exercice nouveau : le rythme de la voix se corrige d'un toucher
+struct RythmeSuppose: View {
+    let ex: String
+    @State private var secondes: Double
+
+    init(ex: String) { self.ex = ex; _secondes = State(initialValue: Tempo.secondes(ex)) }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            bouton(L("Plus lent"), plusVite: false).accessibilityIdentifier("rythme-lent")
+            Text("\(nf((secondes * 10).rounded() / 10)) s par rép.").font(.subheadline.weight(.bold).monospacedDigit()).foregroundStyle(T.sub)
+                .lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity).accessibilityIdentifier("rythme")
+            bouton(L("Plus vite"), plusVite: true).accessibilityIdentifier("rythme-vite")
+        }
+        .padding(.horizontal, 20).padding(.bottom, 12)
+    }
+
+    private func bouton(_ nom: String, plusVite: Bool) -> some View {
+        Button(nom) {
+            Haptics.tap()
+            Tempo.corriger(ex, plusVite: plusVite)
+            secondes = Tempo.secondes(ex)
+        }
+        .buttonStyle(PillButton())
     }
 }

@@ -870,7 +870,7 @@
 "Reprendre la série" = "Resume the set";
 "En pause · touche l'icône" = "Paused · tap the icon";
 "Série d'étalonnage · facultative" = "Calibration set · optional";
-"Exercice nouveau : touche " = "New exercise: tap ";
+"Une seule fois : touche " = "Just once: tap ";
 ", fais tes répétitions à ton rythme, puis " = ", do your reps at your pace, then ";
 "." = ".";
 "Passer (auto %@ s)" = "Skip (auto %@ s)";
@@ -1188,3 +1188,9 @@
 "Termine-la et enregistre-la." = "Finish it and save it.";
 "%@ kg depuis le %@" = "%1$@ kg since %2$@";
 "Reprendre la séance" = "Resume workout";
+"jours de flamme" = "day flame";
+"jour de flamme" = "day flame";
+"Plus lent" = "Slower";
+"Plus vite" = "Faster";
+"%@ s par rép." = "%@ s per rep";
+". L'app garde ton rythme pour les autres exercices." = ". The app keeps your pace for the other exercises.";

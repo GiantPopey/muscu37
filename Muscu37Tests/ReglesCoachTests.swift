@@ -101,6 +101,25 @@ final class ReglesCoachTests: XCTestCase {
         XCTAssertEqual(StepFeelSheet.propose(b.ex[1], b, index: 2, d), ExRes(state: "skip"))
     }
 
+    /// Le tempo n'est demandé qu'une fois en tout ; un exercice nouveau part au rythme de sa partie du corps, corrigé d'un toucher
+    func testTempoDemandeUneSeuleFois() {
+        Tempo.auto = true
+        Tempo.remplacer(["legExt": [3.0]])
+        defer { Tempo.reinitialiser() }
+        XCTAssertFalse(Tempo.vierge)
+        e.start(day: "mar", week: "A", block: 2, warm: false)
+        XCTAssertFalse(e.calibWait, "un autre exercice est déjà chronométré")
+        e.startAuto()
+        XCTAssertEqual(e.tempoSuppose, "fentesHack")
+        XCTAssertEqual(Tempo.secondes("fentesHack"), 3, accuracy: 0.001, "le rythme des jambes")
+        Tempo.noter("fentesHack", secondes: 9, reps: 3)
+        Tempo.corriger("fentesHack", plusVite: false)
+        XCTAssertEqual(Tempo.secondes("fentesHack"), 3.45, accuracy: 0.001)
+        Tempo.corriger("fentesHack", plusVite: true)
+        XCTAssertEqual(Tempo.secondes("fentesHack"), 3.0, accuracy: 0.01, "un toucher de chaque : retour au départ")
+        XCTAssertEqual(Tempo.secondes("legExt"), 3, "l'autre exercice ne bouge pas")
+    }
+
     /// Étape de Force : la charge changée coach réduit change les charges d'approche ; le chrono d'échauffement monte
     func testChargesDApprocheSuiventLaCharge() throws {
         e.start(day: "lun", week: "A", block: 0, warm: true)

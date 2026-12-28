@@ -27,6 +27,8 @@ extension CoachEngine {
         end = Date().addingTimeInterval(d)
         paused = nil
         autoWork = true
+        // Exercice jamais chronométré : rythme supposé, à corriger d'un toucher au repos qui suit
+        if !Tempo.connu(s.ex) { tempoSuppose = s.ex }
         seriesStart = Date()
         seriesPaused = 0
         lastRep = 0
@@ -73,7 +75,7 @@ extension CoachEngine {
         guard let s = step, s.work else { return }
         if autoStep {
             if !autoWork && leadIn == nil && !calibWait {
-                if Tempo.connu(s.ex) { beginSeries(lead: true) } else { calibWait = true }
+                if Tempo.vierge { calibWait = true } else { beginSeries(lead: true) }
             }
         } else {
             autoWork = false; calibWait = false; leadIn = nil; calibrating = false

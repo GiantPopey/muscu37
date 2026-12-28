@@ -230,7 +230,45 @@ final class SoundKit: NSObject, AVAudioPlayerDelegate {
         play("jackpot", duck: false) { SoundKit.repeated("jackpot", 1) }
     }
 
+    /// Fin de séance : un seul enregistrement, calé sur l'animation (jetons de chaque ligne d'XP, total, puis la barre)
+    func finDeSeance(lignes n: Int, paquet: Double, barre: Bool) {
+        guard Prefs.rewardSound, n > 0 else { return }
+        let sons = (0..<n).map { (0.5 + Double($0) * paquet, "xp-\(min($0 + 1, 4))") } + [(0.5 + Double(n) * paquet, barre ? "fin-barre" : "fin-total")]
+        let depart = Date()
+        q.async {
+            self.activate(duck: false)
+            guard let p = self.player("fin-seance-\(n)-\(barre)", { SoundKit.melange(sons) }) else { return }
+            // Le temps de préparer le son est rattrapé : il reste calé sur l'animation
+            p.currentTime = min(Date().timeIntervalSince(depart), p.duration)
+            self.current = p
+            p.play()
+        }
+    }
+    /// Écran quitté avant la fin : le son s'arrête avec lui
+    func finCoupee() {
+        q.async { for (k, p) in self.cache where k.hasPrefix("fin-seance-") && p.isPlaying { p.stop() } }
+    }
+
     // MARK: Fichiers WAV
+
+    /// Plusieurs WAV (22 050 Hz, 16 bits, mono) posés à leur instant dans un seul enregistrement
+    static func melange(_ sons: [(Double, String)]) -> Data? {
+        var piste: [Int32] = [], entete: Data?
+        for (quand, nom) in sons {
+            guard let w = wav(nom), w.count > 44 else { return nil }
+            if entete == nil { entete = Data(w.prefix(44)) }
+            let d = [UInt8](w.dropFirst(44)), debut = Int(quand * 22050), n = d.count / 2
+            if piste.count < debut + n { piste.append(contentsOf: [Int32](repeating: 0, count: debut + n - piste.count)) }
+            for i in 0..<n { piste[debut + i] += Int32(Int16(bitPattern: UInt16(d[2 * i]) | UInt16(d[2 * i + 1]) << 8)) }
+        }
+        guard let entete else { return nil }
+        var corps = Data(capacity: piste.count * 2)
+        for v in piste {
+            let u = UInt16(bitPattern: Int16(clamping: v))
+            corps.append(UInt8(u & 0xFF)); corps.append(UInt8(u >> 8))
+        }
+        return withHeader(entete, corps)
+    }
 
     static func wav(_ name: String) -> Data? {
         guard let u = Bundle.main.url(forResource: name, withExtension: "wav") else { return nil }
