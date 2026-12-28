@@ -6,6 +6,21 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 
 ## À venir
 
+## [2.18.0] – 2026-12-28
+### Nouveautés
+- Essai guidé : une séance pour de faux en 2 minutes, avec le coach, le repos et ton ressenti. Rien n'est enregistré. Proposé une fois à l'ouverture, puis dans Réglages › Aide ; il remplace le guide.
+- Fin de séance : le total claque, les disques se chargent sur une barre, elle est soulevée, la flamme gagne un jour, et elle retombe. Le tout en son, des jetons qui montent avec les XP jusqu'au dernier choc.
+- Tempo : demandé une seule fois en tout. Un exercice nouveau part au rythme de la même partie du corps ; « Plus lent » et « Plus vite » le corrigent au premier repos.
+- Santé : l'app prévient quand l'accès aux calories est coupé, avec le chemin pour l'activer, et complète les séances passées qui n'en ont pas.
+- Vélo : calories estimées si tu ne les notes pas. L'estimation suit tes derniers vélos notés.
+### Corrections
+- Séance qui passe minuit : la flamme reste affichée « en sursis » au lieu de s'éteindre, et n'est plus annoncée comme un rattrapage.
+- Cardio de la semaine : un vélo fait après minuit compte le jour où tu pédales, comme dans Santé.
+- Étape suivante : les 5 dernières secondes sonnent, comme pour les autres repos.
+- « Modifier » pendant une séance : les séries déjà faites suivent leur étape.
+- Progrès : l'écart de poids donne la vraie date de la pesée d'avant quand elle est ancienne.
+- Santé : un accès coupé aux calories ne fait plus perdre la distance du vélo.
+
 ## [2.17.0] – 2026-12-27
 ### Nouveautés
 - Fin de séance : le liquide monte avec tes XP jusqu'à la ligne du niveau suivant, et l'app dit combien il en manque.
