@@ -6,6 +6,11 @@ struct SanteSection: View {
     @AppStorage("liveWorkout") private var liveWorkout = true
     @State private var santeMsg = ""
     @State private var busy = false
+    @Environment(\.scenePhase) private var phase
+    @State private var calories = (acces: Sante.Acces.inconnu, manquantes: 0)
+    @State private var enCours = false
+    /// Accès aux calories et séances à compléter (remplacé dans les tests)
+    var lecture: @MainActor (Store) async -> (Sante.Acces, Int) = { (Sante.shared.accesCalories, await Sante.shared.seancesACompleter($0)) }
 
     var body: some View {
         Section {
@@ -15,11 +20,15 @@ struct SanteSection: View {
                 Label("Connecter à Santé", systemImage: "heart.fill")
             }
             .disabled(busy)
+            // Sur une ligne toujours là : posée sur une ligne encore absente, la lecture ne partait jamais (2.18.0)
+            .task(id: "\(phase) \(sante)") { if phase == .active, sante { calories = await lecture(store) } }
             if busy { ProgressView("Demande d'accès…") }
             if !santeMsg.isEmpty {
                 Text(santeMsg).font(.footnote).foregroundStyle(santeMsg.hasPrefix(L("Connecté")) ? T.ok : T.accent)
             }
-            if sante { CaloriesSante() }
+            if sante, calories.acces == .coupe || (calories.acces == .permis && calories.manquantes > 0) {
+                LignesCalories(acces: calories.acces, manquantes: calories.manquantes, enCours: enCours, completer: completer, activer: Sante.ouvrirSante)
+            }
             // Dépend de Santé : visible seulement une fois connecté (iOS 26 et plus)
             if sante && ProcessInfo.processInfo.isOperatingSystemAtLeast(OperatingSystemVersion(majorVersion: 26, minorVersion: 0, patchVersion: 0)) {
                 Toggle(isOn: $liveWorkout) {
@@ -35,6 +44,16 @@ struct SanteSection: View {
             Text("Santé (Apple)")
         } footer: {
             Text("Importe tes pesées (ex. Feelfit), affiche tes apports du jour (ex. CalAI) et enregistre chaque séance comme entraînement « Musculation » (le vélo à part, comme « Vélo »), visible dans Forme. Strava ne reprend pas ces séances : il faut une app passerelle. Rien ne quitte ton téléphone.")
+        }
+    }
+
+    private func completer() {
+        enCours = true
+        Task {
+            _ = await Sante.shared.completer(store)
+            calories = await lecture(store)
+            enCours = false
+            Haptics.success()
         }
     }
 
