@@ -51,6 +51,20 @@ extension ImagesTests {
         XCTAssertNil(s.poids(le: "2026-12-27"))
     }
 
+    /// Vu le 28/12 : la lecture était posée sur une ligne encore absente et ne partait jamais, donc rien ne s'affichait
+    func testLignesCaloriesApparaissentDansLeProfil() throws {
+        UserDefaults.standard.set(true, forKey: "sante")
+        defer { UserDefaults.standard.removeObject(forKey: "sante") }
+        for (acces, texte) in [(Sante.Acces.permis, "Calories activées"), (.coupe, "Calories coupées")] {
+            let x = try ecran(List { SanteSection(lecture: { _ in (acces, 2) }) }.environment(\.scenePhase, .active))
+            x.jusqua(texte) { x.contient(L(texte)) }
+            x.fermer()
+        }
+        let x = try ecran(List { SanteSection(lecture: { _ in (.permis, 0) }) }.environment(\.scenePhase, .active))
+        x.jusqua("réglage visible") { x.contient(L("Connecter à Santé")) }
+        XCTAssertFalse(x.contient(L("Calories activées")), "rien à compléter : pas de ligne")
+    }
+
     func testEcransCalories() throws {
         verifier(try fige(CaloriesCoupees()), "calories-coupees")
         verifier(try fige(List {

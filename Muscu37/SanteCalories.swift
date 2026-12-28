@@ -81,9 +81,15 @@ extension Sante {
         return Sante.kcalManquantes(l, velo: w.workoutActivityType == .cycling, debut: w.startDate, fin: w.endDate, pauses: pauses, kg: s.poids(le: l.date), rythme: s.rythmeVelo)
     }
 
+    private static var enCompletion = false
+
     /// Un entraînement enregistré ne change plus : on en écrit une copie avec ses calories, puis on retire l'ancien.
     /// L'ancien ne part jamais avant que la copie soit enregistrée. Renvoie le nombre de séances complétées.
+    /// Un seul passage à la fois, même Profil fermé puis rouvert : deux passages feraient deux copies.
     func completer(_ s: Store) async -> Int {
+        guard !Sante.enCompletion else { return 0 }
+        Sante.enCompletion = true
+        defer { Sante.enCompletion = false }
         var faites: Set<String> = []
         for (w, l, jumeau) in await incomplets(s.data.logs) {
             if !jumeau {
@@ -241,39 +247,6 @@ struct LignesCalories: View {
                 Text("Calories estimées avec ton poids et la durée. Celles déjà notées ne changent pas.").font(.caption).foregroundStyle(T.sub)
             }
             .padding(.vertical, 4)
-        }
-    }
-}
-
-/// Les mêmes lignes, branchées sur Santé ; relues au retour dans l'app
-struct CaloriesSante: View {
-    @Environment(Store.self) private var store
-    @Environment(\.scenePhase) private var phase
-    @State private var acces = Sante.Acces.inconnu
-    @State private var manquantes = 0
-    @State private var enCours = false
-
-    var body: some View {
-        Group {
-            if acces == .coupe || (acces == .permis && manquantes > 0) {
-                LignesCalories(acces: acces, manquantes: manquantes, enCours: enCours, completer: completer, activer: Sante.ouvrirSante)
-            }
-        }
-        .task(id: phase) { if phase == .active { await lire() } }
-    }
-
-    private func lire() async {
-        acces = Sante.shared.accesCalories
-        manquantes = await Sante.shared.seancesACompleter(store)
-    }
-
-    private func completer() {
-        enCours = true
-        Task {
-            _ = await Sante.shared.completer(store)
-            await lire()
-            enCours = false
-            Haptics.success()
         }
     }
 }

@@ -118,9 +118,11 @@ extension Store {
     }
 
     /// Identifiant libre : « date-jour », sinon « date-jour-2 », « -3 »…
+    /// Jamais celui d'une séance supprimée depuis moins de 7 jours : Santé l'efface encore, et la nouvelle partirait avec.
     func uniqueLogId(_ base: String) -> String {
+        let retires = UserDefaults.standard.dictionary(forKey: Sante.cleRetraits) ?? [:]
         var id = base, n = 2
-        while data.logs.contains(where: { $0.id == id }) { id = base + "-\(n)"; n += 1 }
+        while retires[id] != nil || data.logs.contains(where: { $0.id == id }) { id = base + "-\(n)"; n += 1 }
         return id
     }
 
