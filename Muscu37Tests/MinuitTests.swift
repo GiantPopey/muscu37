@@ -25,8 +25,8 @@ final class MinuitTests: XCTestCase {
     }
 
     func testFlammeEnSursisPendantLaSeance() {
-        // Allumée le 20, 2e séance le 21 : il en faut une d'ici le 27
-        let logs = [seance("2026-12-20"), seance("2026-12-21")]
+        // Cas réel : séances du 20 et du 22, il en faut une d'ici le 27 ; commencée le 27, finie le 28 à 1 h
+        let logs = [seance("2026-12-20"), seance("2026-12-22")]
         func serie(_ l: [LogItem], _ now: Date) -> Serie { Series.compute(l, now: now, prevues: { $0.entries.count }, cal: cal) }
         let hier = serie(logs, instant("2026-12-27", 23, 45)), apres = serie(logs, instant("2026-12-28", 0, 12))
         XCTAssertEqual(hier.etat, .normale)
@@ -39,7 +39,23 @@ final class MinuitTests: XCTestCase {
         XCTAssertEqual(finie.etat, .normale)
         XCTAssertFalse(finie.frise.contains(.rattrapage))
         XCTAssertEqual(finie.jours, 9)
+        XCTAssertEqual(finie.echeance, D.date("2026-12-29"), "la séance du 22 sort des 7 jours")
+        XCTAssertEqual(finie.manque, 1, "après un rattrapage, il en faudrait 2")
+        XCTAssertNil(SerieFete.entre(hier, finie), "ni « sauvée » ni « rallumée » : la flamme n'était pas en danger dimanche")
         XCTAssertFalse(Series.sursis(hier: hier, maintenant: finie).enSursis, "rien à protéger")
+    }
+
+    /// La flamme « avant la séance » se lit la veille quand la séance a passé minuit
+    @MainActor func testFlammeAvantUneSeanceQuiPasseMinuit() {
+        let s = Store(), logs = s.data.logs, horloge = s.maintenant
+        defer { s.data.logs = logs; s.maintenant = horloge }
+        var l = seance("2026-12-27")
+        l.start = instant("2026-12-27", 23, 45); l.end = instant("2026-12-28", 1, 0)
+        s.data.logs = [seance("2026-12-20"), seance("2026-12-22"), l]
+        s.maintenant = { self.instant("2026-12-28", 1, 0) }
+        XCTAssertEqual(s.serieAvant(l).etat, .normale)
+        l.end = instant("2026-12-27", 23, 59)
+        XCTAssertEqual(s.serieAvant(l).etat, .faible, "finie la veille : comparaison à l'heure actuelle, comme avant")
     }
 
     @MainActor func testModifierGardeLesSeriesDeLEtape() throws {
