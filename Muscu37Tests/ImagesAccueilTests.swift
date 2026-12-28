@@ -161,36 +161,6 @@ extension ImagesTests {
         XCTAssertEqual(s.draft("lun", "A").kg[c.key], c.to)
     }
 
-    /// Une bulle par écran ; « Passer » l'arrête pour cette ouverture, « Ne plus afficher » pour de bon, l'Aide la ramène
-    func testGuide() throws {
-        let g = Guide.shared, avant = UserDefaults.standard.object(forKey: "guideTermine")
-        g.actif = true
-        g.revoir()
-        addTeardownBlock { @MainActor in g.revoir(); g.actif = false; UserDefaults.standard.set(avant, forKey: "guideTermine") }
-        let x = try fige(TodayView())
-        x.jusqua("première bulle") { x.element("guide-suivant") != nil }
-        verifier(x, "guide-1", masques: [masque])
-        x.toucher("guide-suivant")
-        x.jusqua("elle se ferme") { x.element("guide-suivant") == nil }
-        XCTAssertFalse(g.montre(.demarrer))
-        XCTAssertTrue(g.montre(.serie), "la suite vient sur l'écran suivant")
-        x.fermer()
-        s.maintenant = { [jeudi] in jeudi }
-        s.data.logs = seances(jeudi, avant: [2, 4])
-        let y = try fige(SerieSheet())
-        // Bouton « OK » couvert : iOS dessine son verre tantôt clair, tantôt transparent sous le voile
-        verifier(y, "guide-4", masques: [CGRect(x: 316, y: 54, width: 66, height: 54)])
-        y.toucher("guide-suivant")
-        XCTAssertFalse(g.termine, "« Ne plus afficher » n'est jamais coché tout seul")
-        g.revoir()
-        g.suivant(.flamme, plusAfficher: true)
-        XCTAssertTrue(g.termine)
-        g.revoir()
-        g.passer(plusAfficher: false)
-        XCTAssertFalse(Guide.Bulle.allCases.contains(where: g.montre))
-        XCTAssertFalse(g.termine, "il revient à la prochaine ouverture")
-    }
-
     /// Superset : entre les deux machines, l'anneau du repos (le liquide est réservé à l'étape suivante)
     func testChangeDePoste() throws {
         commencee(series: 0, coach: true)

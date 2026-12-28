@@ -8,7 +8,7 @@ struct SerieSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    FlammeCarte().guideCible(.flamme)
+                    FlammeCarte()
                     GlaconCarte()
                     FlammeCalendrier().padding(14).card()
                     BonusCarte()
@@ -17,7 +17,6 @@ struct SerieSheet: View {
                 .padding(16)
             }
             .background(T.bg)
-            .guide(.flamme)
             .navigationTitle("Ta flamme")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("OK") { dismiss() } } }

@@ -101,17 +101,26 @@ struct ApparenceView: View {
 struct AideView: View {
     @AppStorage("memoVisible") private var memoVisible = true
     @State private var memo = false
-    @State private var revu = false
+    @Environment(UIState.self) private var ui
     var body: some View {
         List {
             Button("Mémo de la méthode") { memo = true }.accessibilityIdentifier("aide-memo")
-            Button("Revoir le guide") { Guide.shared.revoir(); revu = true }.accessibilityIdentifier("aide-guide")
+            Button {
+                ui.showProfile = false
+                // La feuille se ferme d'abord : l'essai s'affiche sur toute la page
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { Essai.shared.lancer() }
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Essai guidé")
+                    Text("2 minutes, rien n'est enregistré").font(.caption).foregroundStyle(T.sub)
+                }
+            }
+            .accessibilityIdentifier("aide-essai")
             // Bulle « ? » masquée en la glissant sur la croix : on la fait revenir ici
             Toggle("Bouton d'aide", isOn: $memoVisible).tint(T.accent).accessibilityIdentifier("bouton-aide")
         }
         .navigationTitle("Aide")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $memo) { MemoView() }
-        .alert("Le guide est de retour", isPresented: $revu) { Button("OK") {} } message: { Text("La première bulle t'attend sur Aujourd'hui.") }
     }
 }

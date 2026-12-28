@@ -90,7 +90,7 @@ struct TodayView: View {
                 if pleinEcran, repos == nil { plein(a) } else { defilante(a, repos) }
             }
             .background(T.bg)
-            .guide(.demarrer, si: repos == nil)
+            .essaiAccueil()
             .toolbar(.hidden, for: .navigationBar)
             .alert("Passer en semaine \(a.week == "A" ? "B" : "A") ?", isPresented: $confirmWeek) {
                 Button("Passer en semaine \(a.week == "A" ? "B" : "A")") { store.toggleWeek() }

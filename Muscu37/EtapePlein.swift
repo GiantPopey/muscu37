@@ -52,7 +52,7 @@ struct EtapePlein: View {
         // La colonne de droite s'arrête au-dessus du bouton : lui est centré sur l'écran, comme la barre d'onglets
         .padding(.trailing, 62)
             if let ordre { Text(ordre).font(.footnote.weight(.semibold)).foregroundStyle(T.sub).lineLimit(2).frame(maxWidth: .infinity) }
-            bas.guideCible(visible && a.saved == nil && !a.ouverte ? .demarrer : nil)
+            bas.cibleEssai(visible && a.saved == nil && !a.ouverte)
         }
         .padding(.horizontal, 22).padding(.top, 6)
         // Place de la mini-barre du coach

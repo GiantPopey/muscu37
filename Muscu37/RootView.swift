@@ -107,6 +107,9 @@ struct RootView: View {
                     if ui.banner?.id == b.id { ui.banner = nil }
                 }
             }
+            if let p = Essai.shared.phase, p != .accueil {
+                EssaiView(phase: p) { vraieSeance() }.transition(.opacity).zIndex(2.5)
+            }
             if splash {
                 SplashView()
                     .transition(.opacity)
@@ -217,8 +220,18 @@ struct RootView: View {
             splash = false
             // Séance d'un autre jour clôturée automatiquement : résumé montré une fois
             resumeAuto()
+            Essai.shared.proposer(si: summary == nil && store.openSession() == nil && !store.needsReturnPrompt && store.ouverture == nil && !engine.active)
         }
         .onChange(of: store.data.summary) { if !splash { resumeAuto() } }
+        // Essai guidé : « Aujourd'hui » montre « Démarrer » ; s'il n'y est pas (repos, séance faite ou en cours), on passe à la suite
+        .onChange(of: Essai.shared.phase) { _, p in
+            guard p == .accueil else { return }
+            ui.tab = 0
+            Task {
+                try? await Task.sleep(for: .seconds(0.8))
+                if Essai.shared.phase == .accueil, !Essai.shared.cibleVue { Essai.shared.suite() }
+            }
+        }
     }
 
     /// Après une séance, un écran à la fois : XP, nouveau niveau, disque de la semaine, résumé, puis la flamme
@@ -229,6 +242,15 @@ struct RootView: View {
         else if let l = ui.resume { ui.resume = nil; summary = l }
         else if let f = ui.serieFeteEnAttente { ui.serieFeteEnAttente = nil; ui.serieFete = f }
         else if Sante.shared.alerterCalories() { caloriesCoupees = true }
+    }
+
+    /// Fin de l'essai : la vraie séance du jour, sauf si une séance est déjà ouverte ou faite
+    private func vraieSeance() {
+        ui.tab = 0
+        guard store.openSession() == nil else { return }
+        let day = P.day(store.nextDayId())
+        ui.jour = day.id
+        launchCoach(store: store, ui: ui, day: day, week: store.week, block: 0)
     }
 
     /// Étape terminée avec le coach : bandeau avec l'XP gagnée, ou la raison s'il n'y en a pas
