@@ -2,7 +2,7 @@
 
 Mis à jour le 27/12/2026. À relire au début de chaque session de travail, et à mettre à jour avant chaque « Build ».
 
-## Livré (dernière version : 2.18.0, publiée le 28/12)
+## Livré (dernière version : 2.18.1, publiée le 29/12)
 - 2.0 → 2.1 : nouvelle interface, programme modifiable, coach + Live Activity, rangs, calendrier, relances, FR/EN, file de séances.
 - 2.4 → 2.7 : rangs illustrés, Santé (SideStore HK), volume par muscle, cardio lu dans Santé, programme haut/bas A/B de Yen par défaut.
 - 2.8.0 : série de semaines (flamme 18 paliers, glaçons, rattrapage, décharge), XP plafonnés à 1000/semaine, rangs recalés.

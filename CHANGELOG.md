@@ -6,6 +6,11 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 
 ## À venir
 
+## [2.18.1] – 2026-12-29
+### Corrections
+- Santé : dans le Profil, l'accès coupé aux calories et le bouton « Compléter » s'affichent enfin. Un seul passage à la fois, pour ne jamais compter une séance deux fois.
+- Santé : une séance supprimée puis refaite le même jour ne disparaît plus de Santé.
+
 ## [2.18.0] – 2026-12-28
 ### Nouveautés
 - Essai guidé : une séance pour de faux en 2 minutes, avec le coach, le repos et ton ressenti. Rien n'est enregistré. Proposé une fois à l'ouverture, puis dans Réglages › Aide ; il remplace le guide.

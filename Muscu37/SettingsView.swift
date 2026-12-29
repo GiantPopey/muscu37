@@ -50,10 +50,10 @@ struct SanteSection: View {
     private func completer() {
         enCours = true
         Task {
-            _ = await Sante.shared.completer(store)
+            let faites = await Sante.shared.completer(store)
             calories = await lecture(store)
             enCours = false
-            Haptics.success()
+            if faites > 0 { Haptics.success() }
         }
     }
 
