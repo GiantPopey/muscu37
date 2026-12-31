@@ -147,7 +147,7 @@ struct PleinEcran: View {
 
     /// L'étape que montrera le jour voisin, immobile ; celle qu'on regardait, sur la page qui sort
     @ViewBuilder private func apercu(_ v: Accueil, _ etape: Int?, _ taille: CGSize, _ bas: CGFloat) -> some View {
-        if let e = v.etapes.first(where: { $0.id == etape ?? v.prochaine ?? 0 }) {
+        if let e = v.etapes.first(where: { $0.id == etape }) ?? v.etapes.first(where: { $0.id == v.prochaine ?? 0 }) {
             EtapePlein(a: v, e: e, visible: false, mini: engine.active && engine.minimized, conseils: [], revoir: { _ in }, toucher: { _ in }, action: { _ in })
                 .frame(width: taille.width, height: taille.height)
                 .allowsHitTesting(false).accessibilityHidden(true)

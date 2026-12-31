@@ -39,9 +39,9 @@ extension Sante {
     }
 
     /// Calories de cet entraînement : celles notées sur le vélo, sinon l'estimation
-    nonisolated static func kcalManquantes(_ l: LogItem, velo: Bool, debut: Date, fin: Date, pauses: Double, kg: Double?, rythme: (Bool) -> Double? = { _ in nil }) -> Double? {
+    nonisolated static func kcalManquantes(_ l: LogItem, velo: Bool, debut: Date, fin: Date, pauses: Double, kg: Double?, etape: Int? = nil, rythme: (Bool) -> Double? = { _ in nil }) -> Double? {
         if velo {
-            guard let e = Sante.velo(l, debut: debut, fin: fin) else { return nil }
+            guard let e = Sante.velo(l, debut: debut, fin: fin, etape: etape) else { return nil }
             let f = e.fmt == "cardioF", m = fin.timeIntervalSince(debut) / 60
             return e.kcal.map(Double.init) ?? rythme(f).map { ($0 * m).rounded() } ?? kcalVelo(fractionne: f, minutes: m, kg: kg)
         }
@@ -76,7 +76,8 @@ extension Sante {
 
     private func calories(_ w: HKWorkout, _ l: LogItem, _ s: Store) -> Double? {
         let sans = w.duree - moments(w, l).reduce(0) { $0 + $1.duration }
-        return Sante.kcalManquantes(l, velo: w.workoutActivityType == .cycling, debut: w.startDate, fin: w.endDate, pauses: sans, kg: s.poids(le: l.date), rythme: s.rythmeVelo)
+        return Sante.kcalManquantes(l, velo: w.workoutActivityType == .cycling, debut: w.startDate, fin: w.endDate, pauses: sans, kg: s.poids(le: l.date),
+                                     etape: w.metadata?[Sante.cleEtape] as? Int, rythme: s.rythmeVelo)
     }
 
     /// Moments actifs d'une ligne de musculation : sans ses pauses, ni un vélo resté compté dedans (séance sans horaires d'étapes)

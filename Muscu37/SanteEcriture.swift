@@ -118,11 +118,12 @@ extension Sante {
             Sante.tentees.insert(id)
             Sante.ecritures += 1
             defer { Sante.ecritures -= 1 }
-            guard var manque = await lire() else { continue }
+            // Lecture impossible (iPhone verrouillé) : nouvel essai au prochain retour dans l'app
+            guard var manque = await lire() else { Sante.tentees.remove(id); continue }
             // Écrite iPhone verrouillé, une ligne n'apparaît qu'un peu après le déverrouillage : relue avant d'être réécrite
             if manque.muscu || !manque.velos.isEmpty {
                 try? await Task.sleep(for: .seconds(5))
-                guard let encore = await lire() else { continue }
+                guard s.log(id) != nil, let encore = await lire() else { Sante.tentees.remove(id); continue }
                 manque = encore
             }
             var fait = true
