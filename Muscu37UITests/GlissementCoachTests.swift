@@ -59,10 +59,12 @@ final class GlissementCoachTests: RobotTestCase {
 
     func testGlisserUneSerieAutomatique() {
         lancer(["-auto37"])
-        app.buttons["etalonnage-passer"].tap()
+        let etalonnage = app.buttons["etalonnage-passer"]
+        etalonnage.tap()
         let depart = app.descendants(matching: .any)["decompte-depart"].firstMatch, reps = app.staticTexts["repetitions"]
-        // La série part, avec du temps devant elle
+        // La série part, avec du temps devant elle ; jamais finie, elle propose encore l'étalonnage
         let partir = {
+            if etalonnage.waitForExistence(timeout: 2) { etalonnage.tap() }
             XCTAssertTrue(depart.waitForExistence(timeout: 8), "Décompte de départ")
             self.app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.66)).tap()
             XCTAssertTrue(reps.waitForExistence(timeout: 8))

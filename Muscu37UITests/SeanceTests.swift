@@ -97,7 +97,11 @@ final class SeanceUITests: RobotTestCase {
         fini.tap()
         XCTAssertTrue(app.buttons["passer"].waitForExistence(timeout: 5))
         app.buttons["passer"].tap()
-        if passer.waitForExistence(timeout: 2) { passer.tap() }
+        if passer.waitForExistence(timeout: 2) {
+            passer.tap()
+            // Pendant le décompte, l'écran entier se touche pour partir : pas de boutons
+            if un("decompte-depart").waitForExistence(timeout: 5) { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.66)).tap() }
+        }
         let stop = app.buttons["je-n-y-arrive-plus"]
         XCTAssertTrue(stop.waitForExistence(timeout: 5))
         stop.tap()
