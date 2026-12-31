@@ -189,11 +189,11 @@ struct CaloriesCoupees: View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(spacing: 0) {
-                    Image(systemName: "heart.fill").font(.system(size: 28)).foregroundStyle(T.accent)
+                    Image(systemName: "heart").font(.system(size: 30, weight: .semibold)).foregroundStyle(T.accent)
                         .frame(width: 64, height: 64).background(Circle().fill(T.accentSoft)).padding(.top, 34).padding(.bottom, 18)
                     Text("Tes calories n'arrivent pas dans Santé").font(.title.weight(.heavy)).foregroundStyle(T.ink)
                         .padding(.horizontal, 28).accessibilityIdentifier("calories-coupees")
-                    Text("L'accès « Énergie active » est coupé. Ta séance, elle, est bien enregistrée.").font(.body).foregroundStyle(T.sub)
+                    Text("Ta séance est enregistrée. Seule « Énergie active » est coupée.").font(.body).foregroundStyle(T.sub)
                         .padding(.horizontal, 30).padding(.top, 10)
                     VStack(spacing: 0) {
                         etape(1, L("Ouvre Santé, puis Partage"))
@@ -202,26 +202,26 @@ struct CaloriesCoupees: View {
                         Divider()
                         etape(3, L("Allume « Énergie active »"))
                     }
-                    .padding(.horizontal, 16).card().padding(.horizontal, 16).padding(.top, 22)
-                    Text("iOS ne permet pas à l'app de l'allumer elle-même.").font(.footnote).foregroundStyle(T.sub).padding(.horizontal, 32).padding(.top, 12)
+                    .padding(.horizontal, 16).card().padding(.horizontal, 20).padding(.top, 22)
                 }
                 .multilineTextAlignment(.center)
             }
             .scrollBounceBehavior(.basedOnSize)
             Button("Ouvrir Santé") { Sante.ouvrirSante(); dismiss() }.buttonStyle(PrimaryButton(color: T.accent)).padding(.horizontal, 20)
-            Button("Plus tard") { dismiss() }.font(.headline).foregroundStyle(T.sub).frame(minHeight: 50).padding(.bottom, 8)
+            Button("Plus tard") { dismiss() }.buttonStyle(SecondaryButton()).padding(.horizontal, 20).padding(.top, 10).padding(.bottom, 12)
                 .accessibilityIdentifier("calories-plus-tard")
         }
         .background(T.bg.ignoresSafeArea())
+        .retourGlisse()
     }
 
     private func etape(_ n: Int, _ texte: String) -> some View {
         HStack(spacing: 14) {
-            Text(verbatim: "\(n)").font(.subheadline.weight(.heavy)).foregroundStyle(T.accent).frame(width: 30, height: 30).background(Circle().fill(T.accentSoft))
+            Text(verbatim: "\(n)").font(.footnote.weight(.heavy)).foregroundStyle(.white).frame(width: 26, height: 26).background(Circle().fill(T.ink))
             Text(texte).font(.callout.weight(.semibold)).foregroundStyle(T.ink)
             Spacer(minLength: 0)
         }
-        .multilineTextAlignment(.leading).frame(minHeight: 60)
+        .multilineTextAlignment(.leading).frame(minHeight: 58)
         .accessibilityElement(children: .combine)
     }
 }

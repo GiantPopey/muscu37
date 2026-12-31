@@ -6,7 +6,6 @@ struct RanksView: View {
     @Environment(UIState.self) private var ui
     @State private var showSkins = false
     @State private var showDisques = false
-    @State private var stripes = false
     private let gap: CGFloat = 245
     private let top: CGFloat = 130
 
@@ -16,7 +15,7 @@ struct RanksView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    xpCard(p, live: live).padding(.horizontal, 16)
+                    xpCard(p).padding(.horizontal, 16)
                     SemaineCarte { showDisques = true }.padding(.horizontal, 16).padding(.top, 12)
                     GeometryReader { geo in
                         let w = geo.size.width
@@ -53,13 +52,15 @@ struct RanksView: View {
                     }
                     .frame(height: top + gap * 9 + 120)
                     Button("Mes barres à débloquer") { showSkins = true }
-                        .buttonStyle(PrimaryButton())
-                        .padding(16)
+                        .buttonStyle(SecondaryButton())
+                        .padding(16).accessibilityIdentifier("mes-barres")
                 }
             }
             .background(T.bg)
             .overlay(alignment: .center) { if FrameProbeLabel.enabled { FrameProbeLabel() } }
             .pageHeader(title: "Rangs")
+            // À gauche de la photo, dans l'en-tête figé : visible où que l'on soit dans la page
+            .overlay(alignment: .topTrailing) { DisquesBouton { showDisques = true }.padding(.top, 12).padding(.trailing, 86) }
             .navigationDestination(isPresented: $showSkins) { SkinsView() }
             .navigationDestination(isPresented: $showDisques) { DisquesView() }
         }
@@ -77,51 +78,32 @@ struct RanksView: View {
 
     private func label(_ r: Rank, p: Progression, mode: RevealMode, left: Bool) -> some View {
         VStack(alignment: left ? .leading : .trailing, spacing: 2) {
-            Text("Niv. \(r.from) à \(r.to)").font(.caption.bold()).foregroundStyle(T.sub)
-            Text(r.name).font(T.display(28)).foregroundStyle(T.ink)
+            Text("Niveaux \(r.from) à \(r.to)").font(.subheadline).foregroundStyle(T.sub)
+            Text(r.name).font(.title2.weight(.heavy)).lineLimit(1).minimumScaleFactor(0.7).foregroundStyle(T.ink)
             // Le nom du rang suffit : pas de nom de pose en dessous (retour de Yen)
             if r.id < p.rank {
-                Text("Obtenu").font(.caption.weight(.heavy)).foregroundStyle(T.ok)
+                Text("Obtenu").font(.subheadline.weight(.bold)).foregroundStyle(T.ok)
             } else if r.id == p.rank {
-                Text("Ton rang").font(.caption.weight(.heavy)).foregroundStyle(T.accent)
+                Text("Ton rang").font(.subheadline.weight(.bold)).foregroundStyle(T.accent)
             } else if r.id == p.rank + 1 {
-                Text("Prochain · \(Int(p.nextRankProgress * 100)) %").font(.caption.weight(.heavy)).foregroundStyle(T.ink)
+                Text("Prochain · \(Int(p.nextRankProgress * 100)) %").font(.subheadline.weight(.bold)).foregroundStyle(T.ink)
+            } else {
+                Text("Caché pour l'instant").font(.subheadline.weight(.semibold)).foregroundStyle(T.sub)
             }
         }
         .multilineTextAlignment(left ? .leading : .trailing)
     }
 
-    private func xpCard(_ p: Progression, live: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+    private func xpCard(_ p: Progression) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
-                Text("Niveau \(p.level)").font(.headline.weight(.heavy))
+                Text("Niveau \(p.level)").font(.headline.weight(.heavy)).foregroundStyle(T.ink)
                 Spacer()
-                Text("\(p.xp - p.levelStart) / \(p.levelEnd - p.levelStart) XP").font(.subheadline.monospacedDigit()).foregroundStyle(T.sub)
+                Text("\(p.levelEnd - p.xp) XP pour le niveau \(p.level + 1)").font(.subheadline.monospacedDigit()).foregroundStyle(T.sub)
             }
-            GeometryReader { g in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(T.line)
-                    Capsule().fill(T.accent)
-                        .overlay(alignment: .leading) {
-                            HStack(spacing: 14) { ForEach(0..<40, id: \.self) { _ in Rectangle().fill(.white.opacity(0.22)).frame(width: 14).rotationEffect(.degrees(30)) } }
-                                .offset(x: stripes && live ? -28 : 0)
-                        }
-                        .clipShape(Capsule())
-                        .frame(width: max(22, g.size.width * min(max(p.levelProgress, 0), 1)))
-                        .onAppear {
-                            // Animation continue : coupée en test automatique, sinon XCTest attend indéfiniment que l'app soit au repos
-                            guard !Store.isUITest, !UIAccessibility.isReduceMotionEnabled else { return }
-                            withAnimation(.linear(duration: 1).repeatForever(autoreverses: false)) { stripes = true }
-                        }
-                    Text("\(p.level + 1)").font(.caption.weight(.heavy)).foregroundStyle(T.sub)
-                        .frame(maxWidth: .infinity, alignment: .trailing).padding(.trailing, 8)
-                }
-            }
-            .frame(height: 22)
-            Text("Encore **\(p.levelEnd - p.xp) XP** pour le niveau \(p.level + 1).")
-                .font(.footnote).foregroundStyle(Color(hex: 0x3A3A3C))
+            Jauge(part: p.levelProgress)
         }
-        .padding(16)
+        .padding(.horizontal, 18).padding(.vertical, 16)
         .card()
         .padding(.top, 8)
     }

@@ -84,7 +84,7 @@ final class ImagesTests: XCTestCase {
         // Flamme figée directement : s'en remettre à l'état du coach l'a laissée bouger pendant la photo (25/12)
         FlammeView.figee = true
         defer { FlammeView.figee = false }
-        let x = try ecran(SerieSheet(), hauteur: 1500)
+        let x = try ecran(SerieSheet(), hauteur: 1000)
         verifier(x, nom)
         XCTAssertNotNil(x.element("serie-frise"), "frise des 28 jours")
         XCTAssertTrue(x.contient(L("Comment ça marche")))
@@ -104,7 +104,7 @@ final class ImagesTests: XCTestCase {
         let x = try flamme("flamme-danger", avant: Array(stride(from: 30, through: 8, by: -2)) + [4])
         XCTAssertEqual(s.serie.etat, .faible)
         XCTAssertEqual(s.serie.jours, 31)
-        XCTAssertEqual(texte(x, "serie-titre"), String(localized: "\(String(localized: "\(31) jours")) · en danger"))
+        XCTAssertEqual(texte(x, "serie-titre"), String(localized: "\(String(localized: "\(31) jours")), en danger"))
         XCTAssertTrue(texte(x, "serie-echeance").contains("23") || texte(x, "serie-echeance").contains("11:59"), "dernier délai")
     }
 
@@ -112,7 +112,7 @@ final class ImagesTests: XCTestCase {
         let x = try flamme("flamme-glacee", avant: Array(stride(from: 30, through: 12, by: -2)) + [8], achat: 20)
         XCTAssertEqual(s.serie.etat, .glace)
         XCTAssertEqual(s.serie.jours, 28)
-        XCTAssertEqual(texte(x, "serie-titre"), String(localized: "\(String(localized: "\(28) jours")) · glacée"))
+        XCTAssertEqual(texte(x, "serie-titre"), String(localized: "\(String(localized: "\(28) jours")), glacée"))
         XCTAssertFalse(texte(x, "serie-echeance").isEmpty)
     }
 
@@ -147,7 +147,7 @@ final class ImagesTests: XCTestCase {
         x.attendre(1.5)   // l'écran de lancement s'efface
         x.toucher("serie")
         x.jusqua("feuille de la flamme") { x.element("serie-titre") != nil }
-        x.toucher(L("OK"))
+        x.toucher("fermer")
         x.jusqua("la feuille se ferme") { x.element("serie-titre") == nil }
         x.toucher("aide")
         x.jusqua("le mémo s'ouvre") { x.contient(L("La méthode 3/7")) }

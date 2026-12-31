@@ -43,7 +43,6 @@ enum SerieRegles {
 
     static var contenu: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Comment ça marche").font(.headline).foregroundStyle(T.ink)
             Text("2 séances valides sur les 7 derniers jours gardent ta flamme (une par jour au plus). Elle grandit d'un jour chaque jour. Une séance est valide quand au moins la moitié des étapes sont faites.")
             Text("Rattrapage : sous 2 séances, ta flamme est en danger 2 jours ; une séance la sauve (une fois tous les 14 jours). Il faut ensuite 2 nouvelles séances dans les 7 jours.")
             Text("Glaçon : sinon, il protège ta flamme 5 jours (un seul par arrêt). Tu en gagnes un toutes les 2 semaines à 3 séances ou plus, ou tu l'achètes \(Series.prixGlacon) XP gagnés dans ton rang (le niveau peut baisser, jamais le rang). \(Series.maxGlacons) au plus.")
@@ -55,6 +54,40 @@ enum SerieRegles {
         }
         .font(.subheadline).foregroundStyle(T.sub)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// « Comment ça marche » : le bonus de la semaine en cours, puis le règlement
+struct ReglesFlamme: View {
+    @Environment(Store.self) private var store
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 12) {
+                bonus(store.serie.cetteSemaine).padding(16).card()
+                SerieRegles.contenu.padding(16).card()
+            }
+            .padding(.horizontal, 20).padding(.vertical, 12)
+        }
+        .background(T.bg)
+        .navigationTitle("Comment ça marche")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func bonus(_ n: Int) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                (n == 0 ? Text("**Bonus de la semaine** · aucune séance")
+                 : n > 1 ? Text("**Bonus de la semaine** · \(n) séances") : Text("**Bonus de la semaine** · 1 séance"))
+                    .font(.subheadline).foregroundStyle(T.ink)
+                Spacer()
+                HStack(spacing: 5) {
+                    ForEach(0..<4, id: \.self) { i in Circle().fill(i < n ? T.accent : T.line).frame(width: 10, height: 10) }
+                }
+                .accessibilityHidden(true)
+            }
+            Text("+\(Series.bonus3) XP à 3 séances, +\(Series.bonus4) XP à 4 (lundi → dimanche)").font(.footnote).foregroundStyle(T.sub)
+        }
+        .accessibilityElement(children: .combine).accessibilityIdentifier("serie-bonus")
     }
 }
 
@@ -88,31 +121,33 @@ struct SerieFete: Identifiable, Equatable {
 
 struct SerieFeteView: View {
     @Environment(Store.self) private var store
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var fete: SerieFete
     var fini: () -> Void
-    @State private var montre = false
+    @State private var montre = FlammeView.figee
 
     var body: some View {
         let s = store.serie
-        ZStack {
-            Color.black.opacity(0.88).ignoresSafeArea()
-            VStack(spacing: 18) {
-                FlammeView(palier: s.palier, taille: s.taille, etat: s.flamme)
-                    .frame(width: 190, height: 310)
-                    .scaleEffect(montre ? 1 : 0.4)
-                    .opacity(montre ? 1 : 0)
-                Text("\(s.jours)").font(.system(size: 64, weight: .heavy).monospacedDigit()).foregroundStyle(.white)
-                Text(fete.titre).font(.title2.weight(.heavy)).foregroundStyle(.white)
-                Text(fete.detail).font(.subheadline).foregroundStyle(.white.opacity(0.8)).multilineTextAlignment(.center)
-                Button("Continuer", action: fini)
-                    .buttonStyle(PrimaryButton(color: T.accent))
-                    .padding(.top, 10)
-                    .accessibilityIdentifier("serie-continuer")
-            }
-            .padding(32)
+        VStack(spacing: 6) {
+            Spacer(minLength: 0)
+            // Toujours en grand : c'est son moment
+            GrandeFlamme(palier: s.palier, taille: 2, etat: s.flamme)
+                .scaleEffect(montre ? 1 : 0.4).opacity(montre ? 1 : 0)
+            Text(verbatim: "\(s.jours)").font(.system(size: 108, weight: .heavy)).monospacedDigit().tracking(-3).lineLimit(1).minimumScaleFactor(0.6)
+            Text(fete.titre).font(.title.weight(.heavy)).accessibilityIdentifier("serie-fete")
+            Text(fete.detail).font(.callout).foregroundStyle(T.sub).padding(.horizontal, 16)
+            Spacer(minLength: 0)
+            Spacer(minLength: 0)
+            Button("Continuer", action: fini).buttonStyle(PrimaryButton(color: T.ink)).accessibilityIdentifier("serie-continuer")
         }
+        .foregroundStyle(T.ink).multilineTextAlignment(.center)
+        .padding(.horizontal, 22).padding(.bottom, 12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(T.bg.ignoresSafeArea())
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .accessibilityAddTraits(.isModal)
         .onAppear {
-            withAnimation(.spring(response: 0.5, dampingFraction: 0.6)) { montre = true }
+            if reduceMotion { montre = true } else { withAnimation(.spring(response: 0.5, dampingFraction: 0.6)) { montre = true } }
             SoundKit.shared.reward(levelUp: false, rank: false)
         }
     }

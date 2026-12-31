@@ -83,6 +83,8 @@ struct DisqueView: View {
     var or = false
     /// Pas encore gagné : le contour seul
     var vide = false
+    /// Contour de celui à gagner cette semaine
+    var contour = Color(hex: 0xBDBDB8)
     private static let teintes: [(UInt32, UInt32)] = [(0xF2B705, 0x0B0B0C), (0x1D63B8, 0xFFFFFF), (0x0B0B0C, 0xFFD36B), (0x1F8F4A, 0xFFFFFF),
                                                       (0xD7193F, 0xFFFFFF), (0x6D28D9, 0xFFFFFF), (0xE8E8E4, 0xD7193F), (0xC2571A, 0xFFFFFF)]
 
@@ -91,8 +93,8 @@ struct DisqueView: View {
             let c = CGPoint(x: s.width / 2, y: s.height / 2), u = min(s.width, s.height) / 200
             func cercle(_ r: CGFloat) -> Path { Path(ellipseIn: CGRect(x: c.x - r * u, y: c.y - r * u, width: 2 * r * u, height: 2 * r * u)) }
             guard !vide else {
-                ctx.stroke(cercle(94), with: .color(Color(hex: 0xBDBDB8)), style: StrokeStyle(lineWidth: 4 * u, dash: [9 * u, 9 * u]))
-                ctx.stroke(cercle(15), with: .color(Color(hex: 0xBDBDB8)), lineWidth: 4 * u)
+                ctx.stroke(cercle(94), with: .color(contour), style: StrokeStyle(lineWidth: 5 * u, dash: [13 * u, 13 * u]))
+                ctx.stroke(cercle(17), with: .color(Color(hex: 0xBDBDB8)), lineWidth: 5 * u)
                 return
             }
             let (fond, trait) = Self.teintes[numero % 8], f = Color(hex: fond), k = Color(hex: trait)
@@ -139,75 +141,139 @@ struct DisqueView: View {
     }
 }
 
+extension SemaineDisque {
+    /// Où en est ce disque ; `nomme` : avec son nom (« S52 »)
+    func suite(nomme: Bool = false) -> String {
+        let reste = Self.seances - faites, nom = String(localized: "S\(numero)")
+        if gagne { return or && !nomme ? String(localized: "\(faites) séances et ton défi") : L("Le prochain commence lundi") }
+        if nomme { return reste == 1 ? String(localized: "Encore 1 séance pour gagner \(nom)") : String(localized: "Encore \(reste) séances pour gagner \(nom)") }
+        return reste == 1 ? L("Encore 1 séance pour le gagner") : String(localized: "Encore \(reste) séances pour le gagner")
+    }
+}
+
 /// Rangs : le disque de la semaine, le défi, et l'accès à la collection
 struct SemaineCarte: View {
     @Environment(Store.self) private var store
     let voir: () -> Void
 
     var body: some View {
-        let toutes = store.semaines(), s = store.semaineEnCours(toutes), d = store.data.defis[s.id], n = toutes.filter(\.gagne).count, reste = SemaineDisque.seances - s.faites
+        let toutes = store.semaines(), s = store.semaineEnCours(toutes), n = toutes.filter(\.gagne).count
         VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 14) {
-                DisqueView(numero: s.numero, or: s.or, vide: !s.gagne).frame(width: 72)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Disque de la semaine").font(.headline.weight(.heavy))
-                    Text(s.gagne ? L("Gagné. Le prochain t'attend lundi.") : reste == 1 ? L("Encore 1 séance pour le gagner.") : String(localized: "Encore \(reste) séances pour le gagner."))
-                        .font(.subheadline).foregroundStyle(T.sub).accessibilityIdentifier("disque-semaine")
-                    HStack(spacing: 5) {
-                        ForEach(0..<SemaineDisque.seances, id: \.self) { i in Capsule().fill(i < s.faites ? T.accent : T.line).frame(height: 7) }
-                    }
-                    .padding(.top, 5).accessibilityHidden(true)
-                }
-            }
-            if let d {
+            disque(s)
+            // Bord doré gagné : le titre le dit déjà
+            if let d = store.data.defis[s.id], !(s.gagne && s.or) {
                 Divider()
-                HStack(alignment: .top, spacing: 12) {
-                    Image(systemName: s.or ? "checkmark.seal.fill" : "target").font(.title3.weight(.bold)).foregroundStyle(s.or ? T.ok : T.accent).frame(width: 26)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(s.or ? L("Défi réussi : bord doré") : L("Ton défi")).font(.subheadline.weight(.bold))
-                        Text(d.texte).font(.subheadline)
-                        if !s.or {
-                            Text(d.ex == nil ? L("Réussi, il dore le bord de ton disque.") : L("Tes ressentis disent que tu es prêt. Réussi, il dore le bord de ton disque ; trop lourd, garde ta charge."))
-                                .font(.footnote).foregroundStyle(T.sub)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .accessibilityElement(children: .combine).accessibilityIdentifier("defi")
+                defi(d, reussi: s.or)
             }
-            if n > 0 {
-                Divider()
-                Button(action: voir) {
-                    HStack { Text("Mes disques").font(.subheadline.weight(.bold)); Spacer(); Text("\(n)").foregroundStyle(T.sub); Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundStyle(T.sub) }
-                        .foregroundStyle(T.ink).frame(minHeight: 30).contentShape(Rectangle())
-                }
-                .buttonStyle(Nu()).accessibilityIdentifier("mes-disques")
+            Divider()
+            Button(action: voir) {
+                HStack { Text("Mes disques").font(.callout.weight(.semibold)); Spacer(); Text("\(n)").foregroundStyle(T.sub); Image(systemName: "chevron.right").font(.subheadline.weight(.semibold)).foregroundStyle(Color(hex: 0xB4B4B9)) }
+                    .foregroundStyle(T.ink).frame(minHeight: 30).contentShape(Rectangle())
             }
+            .buttonStyle(Nu()).accessibilityIdentifier("mes-disques")
         }
         .fixedSize(horizontal: false, vertical: true)
         .padding(16).card()
         .onAppear { store.choisirDefi() }
     }
-}
 
-/// Collection : un disque par semaine gagnée
-struct DisquesView: View {
-    @Environment(Store.self) private var store
-    var body: some View {
-        let gagnes = store.semaines().filter(\.gagne)
-        ScrollView {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 18) {
-                ForEach(gagnes) { s in
-                    VStack(spacing: 6) {
-                        DisqueView(numero: s.numero, or: s.or)
-                        Text(D.date(s.id).formatted(.dateTime.day().month(.abbreviated).year(.twoDigits))).font(.caption).foregroundStyle(T.sub)
+    private func disque(_ s: SemaineDisque) -> some View {
+        HStack(spacing: 14) {
+            DisqueView(numero: s.numero, or: s.or, vide: !s.gagne).frame(width: 82)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(!s.gagne ? L("Disque de la semaine") : s.or ? L("Bord doré gagné") : L("Disque gagné")).font(.headline.weight(.bold)).foregroundStyle(T.ink)
+                Text(s.suite()).font(.subheadline).foregroundStyle(T.sub).accessibilityIdentifier("disque-semaine")
+                if !s.gagne {
+                    HStack(spacing: 6) {
+                        ForEach(0..<SemaineDisque.seances, id: \.self) { i in Capsule().fill(i < s.faites ? T.accent : Color(hex: 0xE4E4E0)).frame(height: 7) }
                     }
+                    .padding(.top, 10).accessibilityHidden(true)
                 }
             }
-            .padding(16).card().padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    private func defi(_ d: Defi, reussi: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 6) {
+                if reussi { Image(systemName: "checkmark.circle.fill").foregroundStyle(T.ok) }
+                Text(reussi ? L("Défi réussi : bord doré") : L("Ton défi")).fontWeight(.semibold)
+            }
+            Text(d.texte)
+            if !reussi {
+                Text(d.ex == nil ? L("Réussi, il dore le bord de ton disque.") : L("Réussi, il dore le bord de ton disque ; trop lourd, garde ta charge."))
+                    .font(.footnote).foregroundStyle(T.sub)
+            }
+        }
+        .font(.subheadline).foregroundStyle(T.ink).frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine).accessibilityIdentifier("defi")
+    }
+}
+
+/// Rond toujours visible en haut de Rangs : le dernier disque gagné, ou un emplacement vide
+struct DisquesBouton: View {
+    @Environment(Store.self) private var store
+    let voir: () -> Void
+    var body: some View {
+        let toutes = store.semaines(), s = toutes.first(where: \.gagne)
+        Button(action: voir) {
+            DisqueView(numero: s?.numero ?? 0, or: s?.or ?? false, vide: s == nil).accessibilityHidden(true).frame(width: 34)
+                .frame(width: 48, height: 48).background(Circle().fill(T.card).shadow(color: .black.opacity(0.05), radius: 5, y: 1)).contentShape(Circle())
+        }
+        .buttonStyle(Nu())
+        .accessibilityLabel(Text("Mes disques"))
+        .accessibilityIdentifier("disques")
+    }
+}
+
+/// Collection : un disque par semaine gagnée, dans l'ordre ; puis celui de la semaine et les suivants, en pointillés
+struct DisquesView: View {
+    @Environment(Store.self) private var store
+
+    var body: some View {
+        let toutes = store.semaines(), s = store.semaineEnCours(toutes), gagnes = Array(toutes.filter(\.gagne).reversed())
+        // Au moins 16 places, et toujours une ligne à gagner
+        let vides = max(16, (gagnes.count / 4 + 2) * 4) - gagnes.count
+        ScrollView {
+            VStack(spacing: 0) {
+                Text(gagnes.count == 1 ? L("1 disque") : String(localized: "\(gagnes.count) disques")).font(.title.weight(.heavy)).foregroundStyle(T.ink)
+                Text("Bord doré : défi réussi").font(.subheadline).foregroundStyle(T.sub).padding(.top, 2)
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 4), spacing: 12) {
+                    ForEach(gagnes) { d in
+                        place(DisqueView(numero: d.numero, or: d.or).accessibilityValue(D.date(d.id).formatted(.dateTime.day().month(.wide).year())), d.numero)
+                    }
+                    ForEach(0..<vides, id: \.self) { i in
+                        let n = s.gagne ? i + 1 : i, ici = n == 0, numero = semaine(n, apres: s.id)
+                        place(DisqueView(numero: numero, vide: true, contour: ici ? T.accent : Color(hex: 0xCFCFCA)), numero, ici: ici)
+                    }
+                }
+                .padding(.top, 20)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Cette semaine").font(.headline).foregroundStyle(T.ink)
+                    Text(s.suite(nomme: true)).font(.subheadline).foregroundStyle(T.sub)
+                }
+                .accessibilityElement(children: .combine).accessibilityIdentifier("disques-semaine")
+                .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 18).padding(.vertical, 14).card().padding(.top, 24)
+            }
+            .padding(.horizontal, 20).padding(.vertical, 12)
+        }
+        // Longue collection : la page s'ouvre sur les derniers
+        .defaultScrollAnchor(gagnes.count > 12 ? .bottom : .top)
         .background(T.bg)
-        .navigationTitle("Mes disques")
+        .navigationTitle("Mes disques").navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func semaine(_ n: Int, apres lundi: String) -> Int {
+        let cal = Series.calendrier
+        return cal.component(.weekOfYear, from: cal.date(byAdding: .day, value: 7 * n, to: D.date(lundi)) ?? Date())
+    }
+
+    private func place(_ d: some View, _ numero: Int, ici: Bool = false) -> some View {
+        VStack(spacing: 4) {
+            d
+            Text("S\(numero)").font(.footnote.weight(ici ? .heavy : .regular)).foregroundStyle(ici ? T.accent : T.sub).accessibilityHidden(true)
+        }
     }
 }
 

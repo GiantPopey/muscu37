@@ -26,6 +26,15 @@ final class AuditBoutonsTests: RobotTestCase {
         let rang = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'rang-'")).firstMatch
         XCTAssertTrue(rang.waitForExistence(timeout: 5), "Les Rangs s'affichent")
         shot("audit-01-niveau-rangs")
+        // Mes disques, même sans aucun disque : par le rond de l'en-tête, puis par la carte de la semaine
+        for id in ["disques", "mes-disques"] {
+            let b = app.buttons[id]
+            XCTAssertTrue(b.waitForExistence(timeout: 8), id)
+            b.tap()
+            XCTAssertTrue(app.descendants(matching: .any)["disques-semaine"].firstMatch.waitForExistence(timeout: 8), "\(id) ouvre la collection")
+            if id == "disques" { shot("audit-01b-disques") }
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+        }
     }
 
     /// Le « ? » de l'en-tête ouvre le mémo de la méthode
