@@ -50,7 +50,7 @@ struct EtapePlein: View {
             ForEach(Array(e.block.ex.enumerated()), id: \.element) { n, x in
                 exercice(x, n, bouge: scene.ex == n, cote: scene.cote)
             }
-            if !deux { Spacer(minLength: 0) }
+            if !deux || petit { Spacer(minLength: 0) }
             bas.padding(.top, 2).cibleEssai(visible && a.saved == nil && !a.ouverte)
         }
         .padding(.horizontal, 20)
@@ -86,17 +86,19 @@ struct EtapePlein: View {
 
     @ViewBuilder private func exercice(_ x: String, _ n: Int, bouge: Bool, cote: Cote?) -> some View {
         let real = store.actual(x, a.draft)
-        VStack(alignment: .leading, spacing: petit ? 5 : 7) {
+        VStack(alignment: .leading, spacing: 5) {
             if petit, deux {
                 HStack(alignment: .bottom, spacing: 6) {
-                    titre(real, n, bouge, cote)
+                    pastilles(real, n, bouge, cote)
                     Spacer(minLength: 0)
-                    dessin(real, bouge, cote).frame(width: 78).frame(minHeight: 40, maxHeight: 96)
+                    dessin(real, bouge, cote).frame(width: 90).frame(minHeight: 40, maxHeight: 96)
                 }
                 .padding(.trailing, n == 0 ? Self.colonne : 0)
+                nom(real)
             } else {
                 dessin(real, bouge, cote).frame(maxWidth: .infinity, minHeight: 40, maxHeight: deux ? .infinity : 280).padding(.trailing, Self.colonne)
-                titre(real, n, bouge, cote)
+                pastilles(real, n, bouge, cote)
+                nom(real)
             }
             if e.block.kind == .cardio { Text(P.subtitle(e.block, fmt: e.fmt)).font(.body.weight(.medium)).foregroundStyle(T.sub) } else { series(x, real) }
             if let c = conseils.first(where: { $0.ex == x && $0.fmt == e.fmt }) {
@@ -121,17 +123,18 @@ struct EtapePlein: View {
         .animation(.easeInOut(duration: 0.25), value: bouge)
     }
 
-    private func titre(_ real: String, _ n: Int, _ bouge: Bool, _ cote: Cote?) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            HStack(spacing: 6) {
-                if deux { pastille(n == 0 ? L("En premier") : L("Ensuite"), .white, n == 0 ? T.accent : T.ink) }
-                if P.unCote(real) {
-                    cotePastille(L("Gauche"), T.accent, bouge && cote == .gauche)
-                    cotePastille(L("Droite"), Color(hex: 0x2F6FDB), bouge && cote == .droite)
-                }
+    private func pastilles(_ real: String, _ n: Int, _ bouge: Bool, _ cote: Cote?) -> some View {
+        HStack(spacing: 6) {
+            if deux { pastille(n == 0 ? L("En premier") : L("Ensuite"), .white, n == 0 ? T.accent : T.ink) }
+            if P.unCote(real) {
+                cotePastille(L("Gauche"), T.accent, bouge && cote == .gauche)
+                cotePastille(L("Droite"), Color(hex: 0x2F6FDB), bouge && cote == .droite)
             }
-            NomExercice(ex: real, titre: P.name(real, fmt: e.fmt), police: deux ? Font.title3.weight(.heavy) : T.display(38)).lineLimit(2).minimumScaleFactor(0.7)
         }
+    }
+
+    private func nom(_ real: String) -> some View {
+        NomExercice(ex: real, titre: P.name(real, fmt: e.fmt), police: deux ? Font.title3.weight(.heavy) : T.display(38)).lineLimit(petit ? 1 : 2).minimumScaleFactor(0.7)
     }
 
     private func series(_ x: String, _ real: String) -> some View {

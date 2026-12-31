@@ -81,7 +81,8 @@ struct TempsEtapes: View {
 extension View {
     /// Rien à enregistrer : le message flotte juste au-dessus du bouton touché
     func messageRien(_ oui: Bool) -> some View {
-        overlay(alignment: .top) {
+        // Posé sur une ligne vide en haut du bouton : le message monte au-dessus d'elle
+        overlay(alignment: .top) { Color.clear.frame(height: 0).overlay(alignment: .bottom) {
             if oui {
                 HStack(spacing: 12) {
                     Text(verbatim: "!").font(.headline.weight(.heavy)).foregroundStyle(T.ink).frame(width: 36, height: 36).background(Circle().fill(T.line))
@@ -95,10 +96,10 @@ extension View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 16).padding(.vertical, 16).card()
                 .shadow(color: .black.opacity(0.13), radius: 11, y: 6)
-                .alignmentGuide(.top) { $0[.bottom] + 8 }
+                .padding(.bottom, 8)
                 .accessibilityElement(children: .combine).accessibilityIdentifier("rien-a-enregistrer")
                 .transition(.opacity)
             }
-        }
+        } }
     }
 }

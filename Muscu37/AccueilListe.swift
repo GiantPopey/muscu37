@@ -153,7 +153,9 @@ extension TodayView {
                     Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color(hex: 0xB4B4B9))
                         .rotationEffect(.degrees(ouverte ? 90 : 0)).allowsHitTesting(false).accessibilityHidden(true)
                 }
-                .padding(.horizontal, 14).padding(.vertical, 6)
+                // Glissée, la ligne grandit : le nom des boutons tient dessous
+                .padding(.horizontal, 14).padding(.vertical, rangeeGlissee == e.id ? 14 : 6)
+                .animation(.snappy, value: rangeeGlissee)
                 // Toute la ligne se touche ; les noms et le numéro gardent leur bouton
                 .contentShape(Rectangle())
                 .onTapGesture { ouvrir(e.id, a) }

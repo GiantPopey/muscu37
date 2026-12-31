@@ -16,7 +16,7 @@ final class ImagesTests: XCTestCase {
     /// Jeudi 10 décembre 2026, midi : « aujourd'hui » pour la flamme
     let jeudi = Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 10, hour: 12))!
     /// Ligne « jeudi 10 déc. · Semaine A » de l'en-tête : elle change chaque jour
-    private let dateEnTete = CGRect(x: 14, y: 60, width: 290, height: 24)
+    private let dateEnTete = CGRect(x: 14, y: 60, width: 296, height: 30)
 
     override func setUp() async throws {
         continueAfterFailure = true

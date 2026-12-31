@@ -4,7 +4,7 @@ import XCTest
 
 /// 2.16 : accueil (carte, liste, plein écran), page de l'étape, étape quittée pour une autre, jour de repos
 extension ImagesTests {
-    private var masque: CGRect { CGRect(x: 14, y: 60, width: 290, height: 24) }
+    private var masque: CGRect { CGRect(x: 14, y: 60, width: 296, height: 30) }
 
     /// Haut 1 commencée il y a une heure (dans une heure pour l'horloge de la carte, qui reste à 0 min) : étape 1 faite, `n` séries de l'étape 2
     private func commencee(series n: Int, coach: Bool) {

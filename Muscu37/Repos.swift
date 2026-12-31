@@ -23,7 +23,7 @@ struct ReposView: View {
         let s = store.serie, jour = prochaine.formatted(.dateTime.weekday(.wide))
         VStack(spacing: 14) {
             VStack(spacing: 10) {
-                FlammeView(palier: s.palier, taille: s.taille, etat: s.flamme, anime: !CoachEngine.shared.active).frame(width: 160, height: 190).padding(.bottom, -12)
+                FlammeView(palier: s.palier, taille: s.taille, etat: s.flamme, anime: !CoachEngine.shared.active).frame(width: 160, height: 190).padding(.top, -24).padding(.bottom, -8)
                 Text("Ta flamme est en sécurité").font(.title.weight(.heavy)).foregroundStyle(T.ink).minimumScaleFactor(0.7)
                 VStack(spacing: 14) {
                     Text("Repose-toi : tes muscles se construisent aujourd'hui.")
