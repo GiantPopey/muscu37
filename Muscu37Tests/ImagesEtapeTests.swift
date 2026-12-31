@@ -21,7 +21,7 @@ extension ImagesTests {
         var xp: Int?
         let x = try ecran(StepFeelSheet(target: etape2(ex)) { xp = $0 })
         XCTAssertEqual(x.element("resultat-etape-\(ex[0])")?.accessibilityLabel, L("Toutes les séries faites"))
-        verifier(x, "ressenti-etape")
+        photo(x, "ressenti-etape")
         x.toucher("ressenti-\(ex[0])-1")
         x.attendre(1)
         XCTAssertNil(xp, "Il manque la réponse du deuxième exercice")
@@ -94,7 +94,7 @@ extension ImagesTests {
         ExerciseAnimation.figee = true
         addTeardownBlock { @MainActor in ExerciseAnimation.figee = false }
         let x = try ecran(EtapeSuivanteView(day: day, week: "A", block: 1, autres: [2, 3], choisir: { choix = $0 }, fini: { lance = $0 }))
-        verifier(x, "etape-suivante", masques: [CGRect(x: 110, y: 60, width: 170, height: 50)])   // chrono de la séance
+        photo(x, "etape-suivante", masques: [CGRect(x: 110, y: 60, width: 170, height: 50)])   // chrono de la séance
         XCTAssertTrue(x.contient(L("1 · En premier")))
         x.toucher("charge-plus-\(ex[0])")
         XCTAssertEqual(s.draft("lun", "A").kg[ex[0] + "|37"], 7.5 + P.step(ex[0]))
@@ -119,7 +119,7 @@ extension ImagesTests {
         y.fermer()
         // Exercice seul : une carte large, le même décompte
         let bas = P.day("mar"), seul = try XCTUnwrap(bas.blocks("A").firstIndex { $0.ex.count == 1 && $0.kind != .cardio })
-        verifier(try ecran(EtapeSuivanteView(day: bas, week: "A", block: seul, autres: [], choisir: { _ in }, fini: { _ in })), "etape-suivante-seul",
+        photo(try ecran(EtapeSuivanteView(day: bas, week: "A", block: seul, autres: [], choisir: { _ in }, fini: { _ in })), "etape-suivante-seul",
                  masques: [CGRect(x: 110, y: 60, width: 170, height: 50)])
     }
 
@@ -184,7 +184,7 @@ extension ImagesTests {
         while e.step?.work == true { e.startAuto(); e.advance(seule: true) }
         e.togglePause()
         let x = try ecran(CoachView()), fini = try XCTUnwrap(e.tempoAuRepos)
-        verifier(x, "tempo-au-repos")
+        photo(x, "tempo-au-repos")
         x.toucher("rythme-vite")
         XCTAssertEqual(Tempo.secondes(fini), 3.4 * 0.87, accuracy: 0.001)
         x.toucher("rythme-lent")
@@ -198,6 +198,6 @@ extension ImagesTests {
             XCTAssertNotNil(x.element(id), id)
         }
         // Le numéro de compilation change à chaque envoi
-        verifier(x, "reglages", masques: [CGRect(x: 0, y: 640, width: 393, height: 212)])
+        photo(x, "reglages", masques: [CGRect(x: 0, y: 640, width: 393, height: 212)])
     }
 }

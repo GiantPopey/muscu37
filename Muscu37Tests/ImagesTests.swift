@@ -167,14 +167,14 @@ final class ImagesTests: XCTestCase {
     /// Fermé, l'essentiel tient sur un écran ; chaque règle s'ouvre au toucher
     func testMemo() throws {
         let x = try ecran(MemoView())
-        verifier(x, "memo")
+        photo(x, "memo")
         XCTAssertFalse(x.contient(L("Le coach les chronomètre pour toi.")))
         x.toucher("memo-repos")
         x.jusqua("la règle s'ouvre") { x.contient(L("Le coach les chronomètre pour toi.")) }
         x.toucher("memo-repos")
         x.jusqua("et se referme") { !x.contient(L("Le coach les chronomètre pour toi.")) }
         x.fermer()
-        verifier(try ecran(MemoView(ouvertes: Set(MemoView.Regle.allCases)), hauteur: 1500), "memo-ouvert")
+        photo(try ecran(MemoView(ouvertes: Set(MemoView.Regle.allCases)), hauteur: 1500), "memo-ouvert")
     }
 
     /// Toucher la photo ouvre le recadrage ; « Annuler » ne change rien, « Choisir » enregistre la photo recadrée
@@ -340,7 +340,7 @@ final class ImagesTests: XCTestCase {
         XCTAssertTrue(e.isPaused)
         e.paused = e.restTotal   // 0:00
         x.jusqua("en pause") { x.contient(L("En pause · touche pour reprendre")) }
-        verifier(x, "echauffement-pause")
+        photo(x, "echauffement-pause")
         x.toucher("pause")
         x.toucher("echauffement-fait")
         x.jusqua("première vraie série") { x.element("fait") != nil }

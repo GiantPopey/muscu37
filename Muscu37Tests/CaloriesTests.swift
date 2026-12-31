@@ -66,8 +66,8 @@ extension ImagesTests {
     }
 
     func testEcransCalories() throws {
-        verifier(try fige(CaloriesCoupees()), "calories-coupees")
-        verifier(try fige(List {
+        photo(try fige(CaloriesCoupees()), "calories-coupees")
+        photo(try fige(List {
             Section { LignesCalories(acces: .coupe, manquantes: 0) }
             Section { LignesCalories(acces: .permis, manquantes: 12) }
             Section { CardioFields(data: .constant(CardioTest()), fractionne: true, last: nil, estimation: 200) }.listRowInsets(EdgeInsets())
