@@ -146,8 +146,10 @@ extension ImagesTests {
 
     func testRessentiDuVelo() throws {
         let velo = 5
+        var avant = Entry(ex: "velo", fmt: "cardio", kg: 0, ok: true)
+        avant.kcal = 94; avant.resist = [6]; avant.km = 8.2
         s.data.logs = [LogItem(id: "v", date: D.string(Date().addingTimeInterval(-3 * 86_400)), day: "lun", week: "A",
-                               entries: [Entry(ex: "velo", fmt: "cardio", kg: 0, ok: true, kcal: 94, resist: [6], km: 8.2)])]
+                               entries: [avant])]
         var d = Draft()
         d.started = Date().addingTimeInterval(-1300)
         d.times = [TimeMark(b: velo, x: "velo", l: "", w: false, warm: false, s: Date().addingTimeInterval(-1260), e: Date().addingTimeInterval(-60), i: 0)]
