@@ -115,4 +115,22 @@ extension ImagesTests {
         let grille = LazyVGrid(columns: Array(repeating: GridItem(), count: 4)) { ForEach(44..<52, id: \.self) { DisqueView(numero: $0, or: $0 % 3 == 0) }; DisqueView(numero: 1, vide: true) }
         verifier(try fige(grille.padding(16), hauteur: 330), "disques")
     }
+
+    /// Le pion reste sur la route visible : jamais dans le cercle d'un rang pas encore gagné
+    func testPionHorsDuCercle() {
+        for w in [375.0, 393, 440] as [CGFloat] {
+            let pts = (0..<10).map { CGPoint(x: $0 % 2 == 0 ? w * 0.28 : w * 0.72, y: 130 + CGFloat($0) * 245) }
+            let route = RankPath(points: pts).path(in: CGRect(x: 0, y: 0, width: w, height: 2500))
+            func pion(_ rang: Int, _ x: Double) -> CGPoint {
+                route.trimmedPath(from: 0, to: RankPath.avance(rang: rang, progres: x, points: pts, largeur: w)).currentPoint ?? .zero
+            }
+            func ecart(_ a: CGPoint, _ b: CGPoint) -> CGFloat { hypot(a.x - b.x, a.y - b.y) }
+            for rang in [1, 2, 9] {
+                XCTAssertGreaterThan(ecart(pion(rang, 0), pts[rang - 1]), 97, "sorti de son cercle, rang \(rang)")
+                XCTAssertGreaterThan(ecart(pion(rang, 1), pts[rang]), 97, "arrêté avant le suivant, rang \(rang)")
+                XCTAssertLessThan(ecart(pion(rang, 0.97), pts[rang]), 130, "mais tout près, rang \(rang)")
+            }
+            XCTAssertLessThan(ecart(pion(10, 0), pts[9]), 2, "dernier rang : arrivé")
+        }
+    }
 }

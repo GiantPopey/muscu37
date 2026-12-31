@@ -11,6 +11,7 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 - Un carillon sonne à la fin de chaque série, différent du son de fin de repos.
 - Repos plus simple : touche le chrono pour mettre en pause ou reprendre. Il ne reste que « Plus lent », « + 15 s » et « Plus vite ».
 ### Corrections
+- Rangs : ton pion s'arrête juste avant le cercle du prochain rang tant qu'il n'est pas gagné. À 97 %, il était déjà dedans.
 - Santé : les calories de la musculation ne perdent plus la part qui tombait pendant la pause du vélo, et un vélo sans horaires n'est plus compté deux fois.
 - Santé : deux vélos dans une séance gardent chacun leurs calories et leur distance.
 - Santé : l'app relit ce qu'elle a écrit et réécrit une ligne perdue en route. Une séance que tu effaces toi-même dans Santé reste effacée.

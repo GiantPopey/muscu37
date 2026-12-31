@@ -54,6 +54,7 @@ Claire, énergique, sportive (esprit Nike Training / App Store). Un seul accent 
 - Voix du vélo tranquille : voix ElevenLabs « Koraly » (modèle eleven_v4, ton encourageant), fichiers `Sons/voix-N.mp3` (45, 30, 20, 15, 10, 5) et `voix-N-fin.mp3` (5, 10, 15, suivis de « Dernier effort ! »), coupés au ras de la voix, à −16 LUFS, mono 96 kb/s. Anglais : même voix, fichiers `voix-en-N(-fin).mp3`.
 - Vélo (cardio) : pédalage circulaire, cuisse proche en framboise, jambe éloignée en gris et sa cuisse en framboise terne (`#9E3A4C`) pour la profondeur.
 - Rangs : personnages façon JoJo, poses de culturisme du bébé à Mr. Olympia, trophée aux 3 derniers rangs ; immobiles, un toucher joue la pose (coupes franches, jamais de fondu).
+- Route des rangs (2.19, planche 63) : le rouge et le pion « Toi » avancent sur la partie visible entre deux cercles ; le pion s'arrête 12 pt avant le prochain cercle et n'y entre que rang gagné (il en ressort de l'autre côté).
 
 ## Vocabulaire
 « Étape » (pas « bloc »), « Force » (pas « lourd »), « Superset », « 3/7 », « Classique ». Tutoiement, phrases courtes.
