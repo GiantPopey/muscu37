@@ -29,7 +29,7 @@ struct PleinEcran: View {
     @State private var dx: CGFloat = 0
     @State private var lateral: Bool?
     /// Jour qu'on voit à côté pendant le glissement, et de quel côté (1 : à droite)
-    @State private var cote: (jour: String, sens: CGFloat)?
+    @State private var cote: (jour: String, sens: CGFloat, etape: Int?)?
     @State private var tours = 0
     @Environment(\.accessibilityReduceMotion) private var reduit
     @State private var finGeste = Date.distantPast
@@ -69,7 +69,7 @@ struct PleinEcran: View {
             .disabled(dx != 0)
             .ignoresSafeArea(edges: .bottom)
             .offset(x: dx)
-            .background { if let c = cote { apercu(voisin(c.jour), g.size, bas).offset(x: dx + c.sens * l) } }
+            .background { if let c = cote { apercu(voisin(c.jour), c.etape, g.size, bas).offset(x: dx + c.sens * l) } }
             .simultaneousGesture(DragGesture(minimumDistance: 18, coordinateSpace: .global)
                 .updating($doigt) { _, d, _ in d = true }
                 .onChanged(suivre)
@@ -111,7 +111,7 @@ struct PleinEcran: View {
         // Au bout de la semaine : résistance
         guard lateral == true else { return }
         let j = jour(suivant: t.width < 0)
-        if let j { cote = (j, t.width < 0 ? 1 : -1) } else { cote = nil }
+        if let j { cote = (j, t.width < 0 ? 1 : -1, nil) } else { cote = nil }
         tours += 1
         // Page encore en mouvement : elle rejoint le doigt sans sauter
         withAnimation(reduit ? nil : .interactiveSpring(response: 0.12)) { dx = j == nil ? t.width / 5 : t.width }
@@ -125,12 +125,12 @@ struct PleinEcran: View {
         guard abs(t) > 90 || abs(v.predictedEndTranslation.width) > 260, let j = jour(suivant: avant) else { return revenir() }
         Haptics.tap()
         // Le jour change tout de suite : un second glissement part de lui, même avant la fin du mouvement
-        let ancien = a.day.id, depart = t + (avant ? largeur : -largeur)
+        let ancien = a.day.id, vue = visible, depart = t + (avant ? largeur : -largeur)
         var sec = Transaction(); sec.disablesAnimations = true
         withTransaction(sec) {
             etape = voisin(j).prochaine ?? 0
             dayId = j
-            cote = (ancien, avant ? -1 : 1)
+            cote = (ancien, avant ? -1 : 1, vue)
             dx = depart
         }
         revenir(vitesse: min(max(-v.velocity.width / depart, 0), 12))
@@ -145,9 +145,9 @@ struct PleinEcran: View {
         }
     }
 
-    /// L'étape que montrera le jour voisin, immobile
-    @ViewBuilder private func apercu(_ v: Accueil, _ taille: CGSize, _ bas: CGFloat) -> some View {
-        if let e = v.etapes.first(where: { $0.id == v.prochaine ?? 0 }) {
+    /// L'étape que montrera le jour voisin, immobile ; celle qu'on regardait, sur la page qui sort
+    @ViewBuilder private func apercu(_ v: Accueil, _ etape: Int?, _ taille: CGSize, _ bas: CGFloat) -> some View {
+        if let e = v.etapes.first(where: { $0.id == etape ?? v.prochaine ?? 0 }) {
             EtapePlein(a: v, e: e, visible: false, mini: engine.active && engine.minimized, conseils: [], revoir: { _ in }, toucher: { _ in }, action: { _ in })
                 .frame(width: taille.width, height: taille.height)
                 .allowsHitTesting(false).accessibilityHidden(true)

@@ -124,7 +124,7 @@ extension Sante {
     }
 
     private func copier(_ w: HKWorkout, kcal: Double, _ l: LogItem) async -> Bool {
-        let logId = l.id, velo = w.workoutActivityType == .cycling ? Sante.velo(l, debut: w.startDate, fin: w.endDate) : nil
+        let logId = l.id, velo = w.workoutActivityType == .cycling ? Sante.velo(l, debut: w.startDate, fin: w.endDate, etape: w.metadata?[Sante.cleEtape] as? Int) : nil
         let c = HKWorkoutConfiguration()
         c.activityType = w.workoutActivityType
         c.locationType = .indoor
@@ -134,9 +134,9 @@ extension Sante {
             // Les clés privées d'iOS ne se recopient pas
             try await b.addMetadata((w.metadata ?? [Sante.cleSeance: logId]).filter { !$0.key.hasPrefix("_") })
             if let e = w.workoutEvents, !e.isEmpty { try await b.addWorkoutEvents(e) }
-            try await b.addSamples(kcalSamples(kcal, moments(w, l), logId: logId))
+            try await b.addSamples(kcalSamples(kcal, moments(w, l), logId: logId, etape: velo?.step))
             if let km = w.statistics(for: distance)?.sumQuantity() ?? velo?.km.map({ HKQuantity(unit: .meterUnit(with: .kilo), doubleValue: $0) }) {
-                try? await b.addSamples([HKQuantitySample(type: distance, quantity: km, start: w.startDate, end: w.endDate, metadata: [Sante.cleSeance: logId])])
+                try? await b.addSamples([HKQuantitySample(type: distance, quantity: km, start: w.startDate, end: w.endDate, metadata: Sante.etiquette(logId, velo?.step))])
             }
             try await b.endCollection(at: w.endDate)
             return try await b.finishWorkout() != nil

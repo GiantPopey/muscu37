@@ -28,10 +28,14 @@ extension Sante {
         return r.reversed()
     }
 
-    /// Le vélo de la séance qui correspond à ces horaires
-    nonisolated static func velo(_ l: LogItem, debut: Date, fin: Date) -> Entry? {
-        func ecart(_ v: Velo) -> TimeInterval { abs(v.plage.start.timeIntervalSince(debut)) + abs(v.plage.end.timeIntervalSince(fin)) }
-        return velos(l).min { ecart($0) < ecart($1) }?.entree ?? l.entries.first { P.cardioEx.contains($0.ex) && $0.result != "skip" }
+    /// Le vélo de la séance qui correspond à cette ligne : son numéro d'étape, sinon sa durée (à la minute), puis ses horaires.
+    /// Avant la 2.19, deux vélos sans horaires finissaient à la même heure : l'heure seule les confondait.
+    nonisolated static func velo(_ l: LogItem, debut: Date, fin: Date, etape: Int? = nil) -> Entry? {
+        func ecart(_ v: Velo) -> (Double, TimeInterval) {
+            (abs((v.plage.duration - fin.timeIntervalSince(debut)) / 60).rounded(), abs(v.plage.start.timeIntervalSince(debut)))
+        }
+        let v = velos(l)
+        return (v.first { $0.entree.step == etape } ?? v.min { ecart($0) < ecart($1) })?.entree ?? l.entries.first { P.cardioEx.contains($0.ex) && $0.result != "skip" }
     }
 
     /// Ce qui reste de la plage une fois ces moments retirés, même s'ils se chevauchent
@@ -46,10 +50,10 @@ extension Sante {
     }
 
     /// Calories de la musculation, une mesure par moment actif : Santé retire d'une mesure la part qui tombe pendant une pause
-    func kcalSamples(_ kcal: Double?, _ moments: [DateInterval], logId: String) -> [HKSample] {
+    func kcalSamples(_ kcal: Double?, _ moments: [DateInterval], logId: String, etape: Int? = nil) -> [HKSample] {
         let total = moments.reduce(0) { $0 + $1.duration }
         guard let kcal, total > 0 else { return [] }
-        return moments.flatMap { kcalSample(kcal * $0.duration / total, start: $0.start, end: $0.end, logId: logId) }
+        return moments.flatMap { kcalSample(kcal * $0.duration / total, start: $0.start, end: $0.end, logId: logId, etape: etape) }
     }
 
     // MARK: Écrire, puis contrôler
@@ -84,6 +88,7 @@ extension Sante {
 
     private func ecrireMuscu(_ l: LogItem, _ s: Store) async -> Bool {
         guard let debut = l.start, let fin = l.end else { return false }
+        guard l.entries.contains(where: { !P.cardioEx.contains($0.ex) }) else { return true }
         let d = P.day(l.day)
         return await saveWorkout(start: debut, end: fin, bikes: Sante.pauses(l), title: "\(d.nameL) · \(d.titleL)", logId: l.id, fmts: l.entries.map(\.fmt), kg: s.latestKg)
     }
@@ -104,11 +109,22 @@ extension Sante {
             let pred = NSCompoundPredicate(andPredicateWithSubpredicates: [
                 HKQuery.predicateForObjects(withMetadataKey: Sante.cleSeance, allowedValues: [id]), HKQuery.predicateForObjects(from: HKSource.default())
             ])
-            guard Sante.ecritures == 0,
-                  let ws = try? await HKSampleQueryDescriptor(predicates: [.workout(pred)], sortDescriptors: []).result(for: store) else { continue }
+            func lire() async -> (muscu: Bool, velos: [Velo])? {
+                guard let ws = try? await HKSampleQueryDescriptor(predicates: [.workout(pred)], sortDescriptors: []).result(for: store) else { return nil }
+                return Sante.manquants(l, ws.map { Ligne(velo: $0.workoutActivityType == .cycling, debut: $0.startDate, etape: $0.metadata?[Sante.cleEtape] as? Int) })
+            }
+            // Réservé avant toute attente : deux contrôles en même temps écriraient la ligne deux fois
+            guard Sante.ecritures == 0, !Sante.tentees.contains(id) else { continue }
             Sante.tentees.insert(id)
             Sante.ecritures += 1
-            let manque = Sante.manquants(l, ws.map { Ligne(velo: $0.workoutActivityType == .cycling, debut: $0.startDate, etape: $0.metadata?[Sante.cleEtape] as? Int) })
+            defer { Sante.ecritures -= 1 }
+            guard var manque = await lire() else { continue }
+            // Écrite iPhone verrouillé, une ligne n'apparaît qu'un peu après le déverrouillage : relue avant d'être réécrite
+            if manque.muscu || !manque.velos.isEmpty {
+                try? await Task.sleep(for: .seconds(5))
+                guard let encore = await lire() else { continue }
+                manque = encore
+            }
             var fait = true
             for v in manque.velos {
                 await retirerMesures(id, etape: v.entree.step)
@@ -118,7 +134,6 @@ extension Sante {
                 await retirerMesures(id, etape: nil)
                 fait = await ecrireMuscu(l, s) && fait
             }
-            Sante.ecritures -= 1
             if fait { Sante.noter(id, nil) }
         }
     }
@@ -166,11 +181,11 @@ extension Sante {
     // MARK: Entraînement en direct retrouvé
 
     /// App fermée en pleine séance : iOS garde l'entraînement en direct. Il reprend si la séance est encore ouverte, sinon il est jeté.
-    func reprendreDirect(ouverte: Bool) async {
+    func reprendreDirect(ouverte: () -> Bool) async {
         guard Sante.enabled, available, live == nil else { return }
         guard #available(iOS 26.0, *), let session = try? await store.recoverActiveWorkoutSession() else { return }
         let builder = session.associatedWorkoutBuilder()
-        guard ouverte, live == nil, session.state == .running || session.state == .paused else {
+        guard ouverte(), live == nil, session.state == .running || session.state == .paused else {
             session.end()
             builder.discardWorkout()
             return

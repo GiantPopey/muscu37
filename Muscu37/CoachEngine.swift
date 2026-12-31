@@ -203,7 +203,8 @@ final class CoachEngine {
     func advance(timed: Bool = true, seule: Bool = false) {
         if inWarmup { warmMarkFromChrono() }
         if timed { noteTempo(seule: seule) }
-        if let s = step, s.work, !s.warm, !free { SoundKit.shared.serieFinie() }
+        // Pas entre gauche et droite : la voix annonce déjà le changement
+        if timed, let s = step, s.work, !s.warm, s.cote != .gauche, !free { SoundKit.shared.serieFinie() }
         if let p = pauseStart { addPaused(Date().timeIntervalSince(p)) }
         pauseStart = nil
         closeMark(done: timed)

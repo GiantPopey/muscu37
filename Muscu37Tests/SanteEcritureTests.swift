@@ -46,6 +46,8 @@ final class SanteEcritureTests: XCTestCase {
         XCTAssertEqual(Sante.velos(l).map(\.plage), [plage(70, 80), plage(80, 100)], "l'un derrière l'autre, jamais superposés")
         XCTAssertEqual(Sante.velo(l, debut: a(70), fin: a(80))?.km, 3)
         XCTAssertEqual(Sante.velo(l, debut: a(80), fin: a(100))?.km, 8, "chacun garde ses valeurs")
+        XCTAssertEqual(Sante.velo(l, debut: a(90), fin: a(100))?.km, 3, "écrit avant la 2.19 : la durée départage, pas l'heure")
+        XCTAssertEqual(Sante.velo(l, debut: a(80), fin: a(100), etape: 1)?.km, 3, "le numéro d'étape décide")
         XCTAssertEqual(Sante.kcalManquantes(l, velo: true, debut: a(80), fin: a(100), pauses: 0, kg: 90), 120)
         let reste = Sante.actives(a(0), a(100), sans: Sante.pauses(l)).reduce(0) { $0 + $1.duration }
         XCTAssertEqual(reste, 70 * 60, "les deux vélos sortent de la musculation")
