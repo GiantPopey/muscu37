@@ -1,158 +1,210 @@
 import SwiftUI
 import UIKit
 
-/// Pages du coach : série, repos, étalonnage, décompte
-extension CoachView {
-    /// « Ensuite : Tirage horizontal », puis la charge à préparer pendant le repos, la série et le côté
-    func ensuite(_ n: Step) -> Text {
-        let debut = String(localized: "Ensuite : ")
-        if n.isSegment { return Text(debut + n.label + " · " + mmss(Double(n.secs))) }
-        var t = Text(debut + P.name(n.ex) + "\n")
-        if let kg = charge(n), kg > 0 { t = t + Text(nf(kg) + " kg").foregroundColor(T.accent) + Text(" · ") }
-        t = t + Text(n.court ?? n.label)
-        if let c = n.cote { t = t + Text(" · " + c.nom.lowercased()).foregroundColor(c.couleur) }
-        return t
+extension Step {
+    private var texte: String { court ?? label }
+    /// « Série 2/4 · 5 rép. » : « 5 rép. » en gros
+    var gros: String { reps.map { String(localized: "\($0) rép.") } ?? texte.components(separatedBy: " · ").last ?? texte }
+    /// … et « Série 2 sur 4 » dessous
+    var rang: String? {
+        guard reps == nil, let r = texte.components(separatedBy: " · ").first, r != texte else { return nil }
+        return r.replacingOccurrences(of: "/", with: L(" sur "))
     }
+}
 
+/// Charges de l'étape du coach
+extension CoachEngine {
+    var fmt: String {
+        let d = P.day(dayId), b = d.blocks(week)
+        return blockIndex < b.count ? P.fmt(b[blockIndex], upper: d.upper, week: week) : "37"
+    }
     /// Exercice prévu au programme : sa charge y est rangée, même s'il est remplacé
     func prevu(_ s: Step) -> String {
-        let d = store.draft(engine.dayId, engine.week), blocks = P.day(engine.dayId).blocks(engine.week)
-        return engine.blockIndex < blocks.count ? blocks[engine.blockIndex].ex.first { store.actual($0, d) == s.ex } ?? s.ex : s.ex
+        let d = store.draft(dayId, week), blocks = P.day(dayId).blocks(week)
+        return blockIndex < blocks.count ? blocks[blockIndex].ex.first { store.actual($0, d) == s.ex } ?? s.ex : s.ex
     }
     /// Charge de la série : notée pour cette séance, sinon la dernière
-    func charge(_ s: Step) -> Double? { s.kg ?? store.charge(prevu(s), currentFmt(), engine.dayId, engine.week).wrappedValue }
+    func charge(_ s: Step) -> Double? { s.kg ?? store.charge(prevu(s), fmt, dayId, week).wrappedValue }
+    /// L'exercice se charge : ni poids du corps, ni vélo
+    func seCharge(_ s: Step) -> Bool { !free && !s.warm && !s.isSegment && !Store.bodyweight.contains(s.ex) }
+}
 
+/// Page d'une série, étalonnage et décompte de départ
+extension CoachView {
     /// Aperçu simplifié de la page d'arrivée pendant le glissement
     func preview(_ s: Step) -> some View {
         VStack(spacing: 10) {
-            Text(s.work ? P.name(s.ex) : s.label).font(T.display(s.work ? 40 : 44))
-                .foregroundStyle(s.work ? T.ink : T.accent)
-                .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.6).padding(.horizontal, 20)
-            if s.work { Text(s.label).font(.system(size: 26, weight: .bold)).foregroundStyle(T.ink) }
+            Text(s.work ? P.name(s.ex) : s.label).font(.system(size: 34, weight: .heavy)).foregroundStyle(engine.hot ? .white : T.ink)
+                .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.6).padding(.horizontal, 40)
+            if s.work { Text(s.gros).font(.title2.weight(.bold)).foregroundStyle(engine.hot ? .white : T.sub) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .allowsHitTesting(false)
     }
 
-    func workView(_ s: Step) -> some View {
-        VStack(spacing: 12) {
-            if ExerciseAnimation.available(s.ex) {
-                ExerciseAnimation(ex: s.ex, paused: engine.autoWork && engine.isPaused, period: engine.animPeriod, origin: engine.animOrigin)
-                    .frame(height: engine.calibWait ? 110 : 170)
-                    .opacity(engine.autoWork && engine.isPaused ? 0.35 : 1)
-                    // Série automatique : toucher l'animation met en pause ; sinon, les muscles travaillés
-                    .onTapGesture { if engine.autoWork && !engine.isPaused { engine.togglePause() } else if !engine.autoWork { muscles = s.ex } }
-                    .overlay {
-                        if engine.autoWork && engine.isPaused && engine.leadIn == nil {
-                            Button { engine.togglePause() } label: {
-                                Image(systemName: "pause.fill").font(.system(size: 38, weight: .bold)).foregroundStyle(.white)
-                                    .frame(width: 96, height: 96).background(Circle().fill(T.accent))
-                                    .shadow(color: T.accent.opacity(0.35), radius: 12, y: 8)
-                            }
-                            .accessibilityLabel("Reprendre la série")
-                            .accessibilityIdentifier("reprendre-serie")
-                        }
-                    }
-                    .accessibilityElement()
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityIdentifier("animation-serie")
-            } else {
-                Image(systemName: P.icon(s.ex)).font(.system(size: 40)).foregroundStyle(T.accent)
-            }
-            Text(P.name(s.ex)).font(T.display(40)).multilineTextAlignment(.center)
-                .lineLimit(2).minimumScaleFactor(0.6).padding(.horizontal, 20)
-            HStack(spacing: 10) {
-                Text(s.court ?? s.label).font(.system(size: 30, weight: .bold)).foregroundStyle(T.ink).multilineTextAlignment(.center)
-                if let c = s.cote { CotePastille(cote: c, taille: 22) }
-            }
-            .padding(.horizontal, 16)
-            if let kg = s.kg { Text("\(nf(kg)) kg").font(.title2.weight(.semibold).monospacedDigit()).foregroundStyle(T.sub) }
-            else if !engine.free && !s.warm && !Store.bodyweight.contains(s.ex) { ChargeCapsule(x: prevu(s), fmt: currentFmt(), day: engine.dayId, week: engine.week, coach: engine) }
-            if Anatomy.known(s.ex) {
-                Button { muscles = s.ex } label: {
-                    Label("Muscles travaillés", systemImage: "figure.arms.open").font(.subheadline.weight(.bold))
-                }
-                .foregroundStyle(T.accent)
-            }
-            if !s.warm { repsDots(s) }
-            if engine.autoWork, let n = s.reps { repsProgress(n) }
-            if engine.calibWait { calibCard(s) }
-            // Prévenir de l'exercice qui suit, sans le confondre avec celui-ci : discret, et seulement s'il change
-            if let n = nextExercise(after: s) {
-                Label {
-                    Text("Puis : ") + Text(P.name(n.ex)).bold()
-                } icon: { Image(systemName: "arrow.turn.down.right") }
-                .font(.footnote).foregroundStyle(T.sub)
-                .padding(.horizontal, 12).padding(.vertical, 6)
-                .background(Capsule().strokeBorder(Color(hex: 0xD6D6D1), lineWidth: 1))
-                .padding(.top, 6)
-                .accessibilityIdentifier("puis")
-            }
+    /// `h` : hauteur libre. Le dessin et le grand chiffre rétrécissent sur un petit iPhone ; avec de très grands textes, la page défile.
+    func workView(_ s: Step, _ h: CGFloat) -> some View {
+        let k = min(1, max(0.5, (h - 250) / 300))
+        return ViewThatFits(in: .vertical) {
+            serie(s, k)
+            ScrollView { serie(s, k) }.scrollIndicators(.hidden)
         }
     }
 
-    /// Avancement des répétitions d'une série automatique
-    func repsProgress(_ n: Int) -> some View {
-        TimelineView(.periodic(from: .now, by: 0.1)) { tl in
-            let k = engine.repsDone(tl.date)
-            let teinte = engine.step?.cote?.couleur ?? T.accent
-            VStack(spacing: 6) {
-                ProgressView(value: Double(k), total: Double(n)).tint(teinte).frame(width: 240)
-                // Même compte que la voix : ce qu'il reste, répétition en cours comprise
-                Text(engine.isPaused ? L("En pause · touche l'icône") : n - k <= 1 ? L("Dernière !") : String(localized: "Encore \(n - k)"))
-                    .font(.subheadline.weight(.bold)).foregroundStyle(engine.isPaused ? T.accent : teinte)
-                    .accessibilityIdentifier("repetitions")
+    private func serie(_ s: Step, _ k: CGFloat) -> some View {
+        let auto = engine.autoWork
+        return VStack(spacing: 0) {
+            // En automatique, le bonhomme, le nom et le grand chiffre mettent en pause et reprennent.
+            // Un toucher, pas un bouton : un glissement qui part d'ici change de page
+            VStack(spacing: 0) {
+                dessin(s).frame(height: (engine.calibWait ? 116 : 176) * k)
+                Text(P.name(s.ex)).font(.system(size: 30, weight: .heavy)).foregroundStyle(T.ink).multilineTextAlignment(.center)
+                    .lineLimit(2).minimumScaleFactor(0.6).padding(.horizontal, 56)
+                if auto, let n = s.reps { compteRebours(s, n, k) } else {
+                    HStack(spacing: 12) {
+                        Text(s.gros).font(.system(size: engine.calibWait ? 40 : 60 * max(k, 0.7), weight: .heavy)).foregroundStyle(T.ink).lineLimit(1).minimumScaleFactor(0.5)
+                        if let c = s.cote { CotePastille(cote: c, taille: 20) }
+                    }
+                    .padding(.horizontal, 20).padding(.top, 6)
+                    if let r = s.rang { Text(r).font(.headline).foregroundStyle(T.sub) }
+                }
             }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+            .onTapGesture { if auto { engine.togglePause() } }
+            if !s.warm && !engine.calibWait { repsDots(s).padding(.top, 12) }
+            charge(s, auto).padding(.top, 14)
+            if engine.calibWait { calibCard }
+            // Prévenir de l'exercice qui suit, sans le confondre avec celui-ci : discret, et seulement s'il change
+            if let n = nextExercise(after: s), !engine.calibWait {
+                (Text("Puis : ") + Text(P.name(n.ex)).bold().foregroundColor(T.ink))
+                    .font(.subheadline).foregroundStyle(T.sub).lineLimit(1).minimumScaleFactor(0.7)
+                    .padding(.horizontal, 56).padding(.top, auto ? 8 : 20)
+                    .accessibilityIdentifier("puis")
+            }
+        }
+        .padding(.top, 4)
+    }
+
+    /// Le geste de l'exercice. En pause : estompé sous un rond rouge ; hors série automatique, le toucher ouvre ses muscles
+    @ViewBuilder private func dessin(_ s: Step) -> some View {
+        let auto = engine.autoWork, pause = auto && engine.isPaused
+        let toucher: () -> Void = { if auto { engine.togglePause() } else { muscles = s.ex } }
+        if ExerciseAnimation.available(s.ex) {
+            ExerciseAnimation(ex: s.ex, paused: pause, period: engine.animPeriod, origin: engine.animOrigin)
+                .opacity(pause ? 0.4 : 1)
+                .overlay {
+                    if pause {
+                        Image(systemName: "pause.fill").font(.system(size: 40, weight: .bold)).foregroundStyle(.white)
+                            .frame(width: 94, height: 94).background(Circle().fill(T.accent))
+                            .shadow(color: T.accent.opacity(0.3), radius: 10, y: 8)
+                    }
+                }
+                .contentShape(Rectangle())
+                .onTapGesture(perform: toucher)
+                .accessibilityElement()
+                .accessibilityLabel(!auto ? Text("Muscles travaillés") : pause ? Text("Reprendre la série") : Text("Mettre la série en pause"))
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction(.default, toucher)
+                .accessibilityIdentifier("animation-serie")
+        } else {
+            Image(systemName: pause ? "pause.circle.fill" : P.icon(s.ex)).font(.system(size: 72)).foregroundStyle(pause ? T.accent : T.ink)
+        }
+    }
+
+    /// Série automatique : ce qui reste, répétition en cours comprise, comme la voix (3, 2, dernière)
+    private func compteRebours(_ s: Step, _ n: Int, _ k: CGFloat) -> some View {
+        TimelineView(.periodic(from: .now, by: 0.1)) { tl in
+            let reste = max(1, n - engine.repsDone(tl.date))
+            VStack(spacing: 0) {
+                Text("\(reste)").font(.system(size: 128 * k, weight: .heavy).monospacedDigit()).foregroundStyle(s.cote?.couleur ?? T.ink)
+                    .frame(height: 122 * k)
+                    .accessibilityLabel(reste == 1 ? L("Dernière !") : String(localized: "Encore \(reste)"))
+                    .accessibilityIdentifier("repetitions")
+                HStack(spacing: 10) {
+                    Text(reste == 1 ? "dernière répétition" : "répétitions restantes").font(.headline).foregroundStyle(T.sub).accessibilityHidden(true)
+                    if let c = s.cote { CotePastille(cote: c, taille: 16) }
+                }
+            }
+        }
+        .padding(.top, 4)
+    }
+
+    /// La charge, à toucher pour l'écrire ; en automatique, le bouton des muscles à côté
+    @ViewBuilder private func charge(_ s: Step, _ auto: Bool) -> some View {
+        let vide = engine.seCharge(s) && engine.charge(s) == nil, bas = vide && !auto && !engine.calibWait
+        VStack(spacing: 8) {
+            if bas { Text("Indique la charge que tu utilises").font(.callout.weight(.bold)).foregroundStyle(T.accent) }
+            HStack(spacing: 8) {
+                if engine.seCharge(s) {
+                    ChargeCapsule(x: engine.prevu(s), fmt: engine.fmt, day: engine.dayId, week: engine.week, serree: auto || engine.calibWait, coach: engine, vide: vide)
+                }
+                if auto && Anatomy.known(s.ex) {
+                    Button("Muscles") { muscles = s.ex }
+                        .font(.footnote.weight(.bold)).foregroundStyle(T.ink).buttonStyle(Nu())
+                        .padding(.horizontal, 12).frame(minHeight: 44).background(Capsule().fill(T.card))
+                        .accessibilityLabel("Muscles travaillés").accessibilityIdentifier("muscles-serie")
+                }
+            }
+            .dynamicTypeSize(...DynamicTypeSize.xLarge)
+            if bas { Text("Touche le chiffre pour l'écrire").font(.subheadline).foregroundStyle(T.sub) }
         }
     }
 
     /// Exercice jamais chronométré : série d'étalonnage facultative
-    func calibCard(_ s: Step) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Série d'étalonnage · facultative").sectionLabel(T.accent)
-            (Text("Une seule fois : touche ") + Text("Démarrer").bold() + Text(", fais tes répétitions à ton rythme, puis ") + Text("Fait").bold() + Text(". L'app garde ton rythme pour les autres exercices."))
-                .font(.subheadline).fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: 8) {
-                Button("Démarrer") { engine.calibStart() }
-                    .buttonStyle(PillButton(fill: T.accent, ink: .white))
-                    .accessibilityIdentifier("etalonnage-demarrer")
-                Button(String(localized: "Passer (auto \(nf(Tempo.secondes(s.ex))) s)")) { engine.calibSkip() }
-                    .buttonStyle(PillButton(fill: Color(hex: 0xF1F1EF)))
-                    .accessibilityIdentifier("etalonnage-passer")
-            }
+    private var calibCard: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Règle ton rythme, une seule fois").font(.title3.weight(.heavy))
+            Text("Touche Démarrer, fais tes répétitions à ton rythme, puis touche Fait. Le coach comptera à cette vitesse.")
+                .font(.callout).foregroundStyle(Color(hex: 0x3F3F44)).fixedSize(horizontal: false, vertical: true)
         }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 18).fill(T.card))
-        .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(T.accent, lineWidth: 1.5))
-        .padding(.horizontal, 22)
+        .padding(20).frame(maxWidth: .infinity, alignment: .leading).card()
+        .padding(.horizontal, 20).padding(.top, 20)
     }
 
-    /// Grand décompte avant la série
+    /// Décompte avant la série : le geste à faire, en mouvement, puis le chiffre. Entre la gauche et la droite, le côté qui suit.
     func leadInView(_ l: Date) -> some View {
-        TimelineView(.periodic(from: .now, by: 0.1)) { tl in
-            let left = max(1, Int(l.timeIntervalSince(tl.date).rounded(.up)))
-            VStack(spacing: 6) {
-                if engine.changement, let s = engine.step, let c = s.cote {
-                    // Entre la gauche et la droite : juste le temps de changer de jambe ou de bras
-                    Text("\(left)").font(T.display(170)).foregroundStyle(c.couleur).monospacedDigit()
-                    CotePastille(cote: c, taille: 40).padding(.bottom, 8)
-                    Text(P.changeDe(s.ex)).font(.title3.weight(.heavy))
-                    Text("La série repart toute seule.").font(.subheadline).foregroundStyle(T.sub)
-                } else {
-                    // Seul le dessin reste, estompé : plus de texte derrière le chiffre
-                    if let s = engine.step, ExerciseAnimation.available(s.ex) { ExerciseAnimation(ex: s.ex, paused: true).frame(height: 170).opacity(0.16).accessibilityHidden(true) }
-                    Text("\(left)").font(T.display(170)).foregroundStyle(T.accent).monospacedDigit()
-                    Text("Pose ton téléphone").font(.title3.weight(.heavy))
-                    Text("Touche l'écran pour partir tout de suite.").font(.subheadline).foregroundStyle(T.sub)
+        GeometryReader { g in
+            TimelineView(.periodic(from: .now, by: 0.1)) { tl in
+                let left = ExerciseAnimation.figee ? 3 : max(1, Int(l.timeIntervalSince(tl.date).rounded(.up)))
+                VStack(spacing: 0) {
+                    if let s = engine.step { decompte(s, left, g.size.height) }
                 }
+                .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.6).padding(.horizontal, 20)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .background(T.bg)
+                .contentShape(Rectangle())
+                .onTapGesture { engine.skipLead() }
+                .accessibilityIdentifier(engine.changement ? "changement-cote" : "decompte-depart")
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(T.bg.opacity(engine.changement ? 0.88 : 1))
-            .contentShape(Rectangle())
-            .onTapGesture { engine.skipLead() }
-            .accessibilityIdentifier(engine.changement ? "changement-cote" : "decompte-depart")
         }
+    }
+
+    @ViewBuilder private func decompte(_ s: Step, _ left: Int, _ h: CGFloat) -> some View {
+        let kg = engine.seCharge(s) ? engine.charge(s).map { " · " + nf($0) + " kg" } ?? "" : ""
+        if engine.changement, let c = s.cote {
+            Text(P.changeDe(s.ex)).font(.system(size: 34, weight: .heavy)).foregroundStyle(T.ink).padding(.top, h * 0.06)
+            chiffre(left, h * 0.36, c.couleur).padding(.top, 8)
+            CotePastille(cote: c, taille: 34)
+            Text("La série repart toute seule.").font(.callout).foregroundStyle(T.sub).padding(.top, 24)
+            Spacer(minLength: 8)
+            Text(P.name(s.ex) + kg).font(.subheadline.weight(.semibold)).foregroundStyle(T.ink).padding(.bottom, 24)
+        } else {
+            Text(P.name(s.ex)).font(.system(size: 28, weight: .heavy)).foregroundStyle(T.ink).padding(.top, 6)
+            HStack(spacing: 8) {
+                Text(s.gros + kg).font(.headline).foregroundStyle(T.sub)
+                if let c = s.cote { CotePastille(cote: c, taille: 14) }
+            }
+            .padding(.top, 2)
+            if ExerciseAnimation.available(s.ex) { ExerciseAnimation(ex: s.ex).frame(height: h * 0.33).padding(.top, 8) }
+            else { Image(systemName: P.icon(s.ex)).font(.system(size: 72)).foregroundStyle(T.ink).frame(height: h * 0.33) }
+            chiffre(left, h * 0.32, T.accent)
+            Text("Pose ton téléphone").font(.title2.weight(.heavy)).foregroundStyle(T.ink).padding(.top, 8)
+            Text("Touche l'écran pour partir tout de suite.").font(.callout).foregroundStyle(T.sub).padding(.top, 4)
+        }
+    }
+    private func chiffre(_ n: Int, _ t: CGFloat, _ c: Color) -> some View {
+        Text("\(n)").font(.system(size: t, weight: .heavy).monospacedDigit()).foregroundStyle(c).frame(height: t)
     }
 
     /// Prochaine série d'un autre exercice que celui en cours (nil si on enchaîne le même)
@@ -160,92 +212,6 @@ extension CoachView {
         guard engine.at + 1 < engine.steps.count else { return nil }
         let n = engine.steps[(engine.at + 1)...].first { $0.work }
         return n?.ex != s.ex ? n : nil
-    }
-
-    func restView(_ s: Step) -> some View {
-        VStack(spacing: 8) {
-            // Ce qui se passe maintenant en gros (repos, échauffement) ; la suite en petit, pour ne pas croire que l'exercice dure
-            // Fractionné : minute forte en framboise, minute facile en encre, reconnaissables sans lire
-            // Minute forte : fond framboise, donc titre et anneau en blanc
-            let tint = engine.hot ? Color.white : (s.isSegment && !s.hard ? T.ink : T.accent)
-            Text(engine.free ? String(localized: "Minuteur") : s.label).font(T.display(s.isSegment ? 64 : 44))
-                .foregroundStyle(tint).lineLimit(1).minimumScaleFactor(0.5).padding(.horizontal, 20)
-            if let n = engine.nextWork {
-                ensuite(n)
-                    .font(.subheadline.weight(.bold)).foregroundStyle(engine.hot ? .white : T.ink)
-                    .multilineTextAlignment(.center).lineLimit(3).padding(.horizontal, 24)
-            }
-            TimelineView(.animation(paused: engine.isPaused)) { tl in
-                let left = engine.remaining(tl.date)
-                // Échauffement : un simple chrono qui monte, sans anneau ni objectif
-                let up = engine.inWarmup, shown = engine.chrono(tl.date)
-                let frac = left / max(engine.restTotal, 1)
-                // Décompte des 5 dernières secondes : le chiffre bat à chaque seconde
-                let last = !up && left > 0 && left <= 5
-                let beat = last ? 1 + 0.12 * max(0, (left - left.rounded(.down)) * 2 - 1) : 1
-                let ring: CGFloat = engine.inWarmup ? 150 : (s.isSegment ? 270 : UIScreen.main.bounds.height < 700 ? 220 : 290)   // petit iPhone : la place du tempo
-                ZStack {
-                    // Disque blanc en minute forte : le chrono et la cuisse rouge du vélo restent lisibles
-                    if engine.hot { Circle().fill(.white).padding(12) }
-                    if !up {
-                        Circle().stroke(engine.hot ? Color.white.opacity(0.35) : Color(hex: 0xE4E4E0), lineWidth: 9)
-                        Circle().trim(from: 0, to: CGFloat(min(max(frac, 0), 1)))
-                            .stroke(tint, style: StrokeStyle(lineWidth: last ? 12 : 9, lineCap: .round))
-                            .rotationEffect(.degrees(-90))
-                    }
-                    VStack(spacing: 6) {
-                        // Cardio : l'animation reste visible au centre de l'anneau (une seule page pour tout le vélo)
-                        if s.isSegment && ExerciseAnimation.available(s.ex) {
-                            ExerciseAnimation(ex: s.ex).frame(height: 118).onTapGesture { muscles = s.ex }
-                        }
-                        Text(mmss(shown)).font(.system(size: s.isSegment ? 56 : 80, weight: last ? .semibold : .thin).monospacedDigit())
-                            .foregroundStyle(last ? T.accent : T.ink)
-                            .accessibilityIdentifier("chrono")
-                            // Toujours tous les chiffres : jamais « 0:1… », quelle que soit la place proposée
-                            .lineLimit(1).fixedSize()
-                            .scaleEffect(beat)
-                        if up && !engine.isPaused {
-                            Text("conseillé : 5 à 10 min").font(.subheadline).foregroundStyle(T.sub)
-                        } else if let e = engine.end {
-                            Label(e.formatted(date: .omitted, time: .shortened), systemImage: "bell.fill")
-                                .font(.subheadline).foregroundStyle(T.sub)
-                        } else if engine.isPaused {
-                            Text("En pause").font(.subheadline.bold()).foregroundStyle(T.accent)
-                        }
-                    }
-                }
-                .frame(width: ring, height: ring)
-                .overlay {
-                    if reposSimple {
-                        Button { Haptics.tap(); engine.togglePause() } label: { Color.clear.contentShape(Circle()) }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel(engine.isPaused ? Text("Reprendre") : Text("Pause")).accessibilityIdentifier("pause")
-                    }
-                }
-            }
-            .padding(.top, 10)
-            // Vélo : « Muscles travaillés » comme pour les autres exercices (fiche cœur et poumons)
-            if s.isSegment && Anatomy.known(s.ex) {
-                Button { muscles = s.ex } label: {
-                    Label("Muscles travaillés", systemImage: "heart.fill").font(.subheadline.weight(.bold))
-                }
-                .foregroundStyle(engine.hot ? .white : T.accent)
-                .accessibilityIdentifier("muscles-velo")
-            }
-            // Échauffement libre : des idées, pas un programme imposé
-            if engine.inWarmup && !engine.warmTips.isEmpty {
-                VStack(alignment: .leading, spacing: 8) {
-                    ForEach(engine.warmTips, id: \.self) { t in
-                        Label(t, systemImage: "checkmark.circle").font(.subheadline).foregroundStyle(T.ink)
-                            // Toujours en entier : les charges sont au bout de la ligne
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                .padding(14).frame(maxWidth: .infinity, alignment: .leading).card()
-                .padding(.horizontal, 20).padding(.top, 6)
-                .accessibilityIdentifier("conseils-echauffement")
-            }
-        }
     }
 
     /// Pastilles 3-4-5-6-7 du cycle en cours
@@ -258,10 +224,10 @@ extension CoachView {
                     Button {
                         if let i = engine.cycleStep(reps: r) { Haptics.tap(); withAnimation(.snappy) { engine.jump(to: i) } }
                     } label: {
-                        Text("\(r)").font(T.display(20))
+                        Text("\(r)").font(.system(size: 16, weight: .heavy))
                             .frame(width: 42, height: 42)
-                            .background(Circle().fill(r < n ? Color(hex: 0xE4E4E0) : (r == n ? T.card : .clear)))
-                            .overlay(Circle().strokeBorder(r == n ? T.accent : Color(hex: 0xD6D6D1), lineWidth: 2))
+                            .background(Circle().fill(r < n ? Color(hex: 0xE4E4E0) : .clear))
+                            .overlay { if r >= n { Circle().strokeBorder(r == n ? T.accent : Color(hex: 0xCFCFCA), lineWidth: r == n ? 2.5 : 2) } }
                             .foregroundStyle(r == n ? T.accent : T.sub)
                             .frame(width: 46, height: 46)
                             .contentShape(Circle())
@@ -273,53 +239,6 @@ extension CoachView {
                     .accessibilityIdentifier("reps-\(r)")
                 }
             }
-            .padding(.top, 8)
         }
-    }
-
-    func circleButton(_ t: String, fg: Color, bg: Color, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(t).font(.subheadline.weight(.semibold)).foregroundStyle(fg)
-                .frame(width: 84, height: 84)
-                .background(Circle().fill(bg))
-                .overlay(Circle().strokeBorder(bg, lineWidth: 2).padding(-5))
-        }
-        .buttonStyle(.plain)
-    }
-
-    func currentFmt() -> String {
-        let d = P.day(engine.dayId)
-        let b = d.blocks(engine.week)
-        guard engine.blockIndex < b.count else { return "37" }
-        return P.fmt(b[engine.blockIndex], upper: d.upper, week: engine.week)
-    }
-}
-
-/// Sous le chrono du repos : du temps en plus et, après une série automatique, le rythme de la voix
-struct BoutonsRepos: View {
-    /// Exercice dont le tempo se corrige ; nil après une série sans compte
-    let ex: String?
-    @State private var secondes: Double
-
-    init(ex: String?) { self.ex = ex; _secondes = State(initialValue: ex.map { Tempo.secondes($0) } ?? 0) }
-
-    var body: some View {
-        HStack(spacing: 8) {
-            if let ex { rythme(ex, L("Plus lent"), plusVite: false).accessibilityIdentifier("rythme-lent") }
-            Button { Haptics.tap(); CoachEngine.shared.addTime(15) } label: { Text(verbatim: "+15 s").frame(maxWidth: ex == nil ? nil : .infinity) }
-            if let ex { rythme(ex, L("Plus vite"), plusVite: true).accessibilityIdentifier("rythme-vite") }
-        }
-        .buttonStyle(PillButton())
-        .padding(.horizontal, 20).padding(.bottom, 16)
-    }
-
-    private func rythme(_ ex: String, _ nom: String, plusVite: Bool) -> some View {
-        Button {
-            Haptics.tap()
-            Tempo.corriger(ex, plusVite: plusVite)
-            secondes = Tempo.secondes(ex)
-        } label: { Text(nom).frame(maxWidth: .infinity) }
-        // Le chiffre n'est plus à l'écran, VoiceOver le dit encore
-        .accessibilityValue(P.name(ex) + ", " + String(localized: "\(nf((secondes * 10).rounded() / 10)) s par rép."))
     }
 }

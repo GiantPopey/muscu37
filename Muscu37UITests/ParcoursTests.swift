@@ -205,7 +205,7 @@ final class EchauffementTests: RobotTestCase {
         lancer()
         XCTAssertTrue(texte("haut du corps").exists, "Échauffement du haut du corps en début de séance du haut")
         XCTAssertTrue(app.descendants(matching: .any)["conseils-echauffement"].exists, "Conseils affichés")
-        XCTAssertTrue(texte("conseillé : 5 à 10 min").exists, "Durée conseillée affichée, sans objectif imposé")
+        XCTAssertTrue(texte("5 à 10 min").exists, "Durée conseillée affichée, sans objectif imposé")
         XCTAssertFalse(app.buttons["+15 s"].exists, "Pas de « +15 s » sur un chrono qui monte")
         let chrono = app.staticTexts["chrono"]
         XCTAssertTrue(chrono.label.hasPrefix("0:0"), "Le chrono part de 0:00 : \(chrono.label)")

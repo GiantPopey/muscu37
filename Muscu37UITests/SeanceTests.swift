@@ -125,9 +125,14 @@ final class SeanceUITests: RobotTestCase {
             etape.tap()
             XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", "Étape \(n)")).firstMatch.waitForExistence(timeout: 5))
         }
-        // Leg curl : aucune charge connue, « Démarrer » attend qu'elle soit choisie
+        // Leg curl : aucune charge connue, le bouton la demande et ouvre le clavier
+        XCTAssertEqual(demarrer.label, "Indique la charge")
         demarrer.tap()
-        app.buttons["charge-plus-legCurl"].tap()
+        let champ = app.alerts.textFields.firstMatch
+        XCTAssertTrue(champ.waitForExistence(timeout: 8))
+        champ.typeText("20")
+        app.alerts.buttons["OK"].tap()
+        XCTAssertTrue(app.buttons["J'y suis"].waitForExistence(timeout: 8))
         demarrer.tap()
         let reduire = app.buttons["fermer-coach"]
         XCTAssertTrue(reduire.waitForExistence(timeout: 8), "Le coach se lance sur l'étape suivante")

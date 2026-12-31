@@ -9,8 +9,9 @@ struct Banner: Identifiable, Equatable {
     /// true : XP gagnée (vert) ; false : pas d'XP, avec la raison (gris)
     var earned: Bool
     var seconds: Double = 3
-    /// Grande fête (étape terminée) : confettis et jackpot ; sinon (exercice) un tic et une petite vibration
+    /// Grande fête (étape terminée) : vibration et jackpot ; sinon (exercice) un tic et une petite vibration
     var party = false
+    /// « checkmark », « star.fill » (record : les seuls confettis) ou « minus » (étape gardée en partie)
     var icone = "checkmark"
 
     /// Exercice validé depuis l'écran Aujourd'hui
@@ -26,7 +27,7 @@ struct Banner: Identifiable, Equatable {
         if xp > 0 {
             let gain = xp >= Rewards.stepXP + Rewards.perfectStepXP ? String(localized: "+\(xp) XP · tout réussi") : String(localized: "+\(xp) XP")
             // Record battu : il passe en titre, tout de suite, sans attendre la fin de la séance
-            if !records.isEmpty { return Banner(title: L("Nouveau record !"), detail: (records + [gain]).joined(separator: " · "), earned: true, party: true) }
+            if !records.isEmpty { return Banner(title: L("Nouveau record !"), detail: (records + [gain]).joined(separator: " · "), earned: true, party: true, icone: "star.fill") }
             return Banner(title: t, detail: gain, earned: true, party: true)
         }
         return Banner(title: t, detail: String(localized: "Pas d'XP : \(reason ?? L("étape faite trop vite"))"), earned: false, party: true)
@@ -34,7 +35,7 @@ struct Banner: Identifiable, Equatable {
 }
 
 extension UIState {
-    /// Montre le bandeau avec vibration, son façon casino et confettis (selon les réglages)
+    /// Montre le bandeau avec vibration et son façon casino (selon les réglages)
     @MainActor func celebrate(_ b: Banner) {
         banner = b
         if b.party { Haptics.success(); SoundKit.shared.jackpot() } else { Haptics.tap(); if b.earned { SoundKit.shared.tick() } }
@@ -44,24 +45,26 @@ extension UIState {
 struct BannerView: View {
     let banner: Banner
     var body: some View {
-        HStack(spacing: 14) {
+        let jaune = banner.icone != "checkmark", record = banner.icone == "star.fill"
+        HStack(spacing: 13) {
             Image(systemName: banner.icone)
-                .font(.system(size: 18, weight: .heavy)).foregroundStyle(.white)
-                .frame(width: 36, height: 36)
-                .background(Circle().fill(Color(hex: banner.icone == "minus" ? 0xC98A00 : 0x28AA5F)))
-            VStack(alignment: .leading, spacing: 2) {
-                Text(banner.title).font(.headline).foregroundStyle(.white).lineLimit(1)
-                Text(banner.detail).font(.subheadline.weight(.medium))
-                    .foregroundStyle(banner.earned ? Color(hex: 0x78DC96) : Color(hex: 0xC8C8CD)).lineLimit(2)
+                .font(.system(size: 18, weight: .heavy)).foregroundStyle(jaune ? T.ink : .white)
+                .frame(width: 42, height: 42)
+                .background(Circle().fill(jaune ? Color(hex: 0xF6C445) : T.ok))
+            VStack(alignment: .leading, spacing: 1) {
+                Text(banner.title).font(.headline).foregroundStyle(T.ink).lineLimit(1).minimumScaleFactor(0.8)
+                Text(banner.detail).font(.subheadline.weight(.semibold))
+                    .foregroundStyle(record ? T.part : banner.earned ? T.ok : T.sub).lineLimit(2).minimumScaleFactor(0.8)
             }
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 16).padding(.vertical, 12)
-        .background(Capsule().fill(Color(hex: 0x1C1C1E)))
+        .padding(.horizontal, 16).padding(.vertical, 12).frame(minHeight: 74)
+        .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(T.card).shadow(color: .black.opacity(0.2), radius: 15, y: 10))
         .overlay {
-            if banner.party && Prefs.rewardAnim { Confetti().allowsHitTesting(false) }
+            if record && Prefs.rewardAnim && !ExerciseAnimation.figee { Confetti().allowsHitTesting(false) }
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 14)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("bandeau")
     }

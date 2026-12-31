@@ -76,7 +76,7 @@ struct EssaiView: View {
             VStack(spacing: 0) {
                 ligne("play.fill", L("Une vraie séance, en court"), L("Le coach, le repos, ton ressenti"))
                 ligne("xmark", L("Rien n'est enregistré"), L("Ni séance, ni charge, ni XP"))
-                ligne("arrow.right", L("Tu peux passer à tout moment"), L("Il reste dans Réglages › Aide"))
+                ligne("arrow.right", L("Tu peux passer à tout moment"), L("Il reste dans Profil › Aide"))
             }
             .padding(.horizontal, 18).padding(.vertical, 8).card().padding(.horizontal, 20).padding(.top, 20)
             Spacer(minLength: 12)
@@ -211,7 +211,7 @@ struct EssaiView: View {
             Text("L'essai est effacé : tes charges et tes XP n'ont pas bougé.").font(.body).foregroundStyle(T.sub).padding(.top, 8).padding(.horizontal, 32)
             VStack(spacing: 0) {
                 ligne("flame.fill", L("Garde ta flamme allumée"), L("2 séances en 7 jours suffisent"))
-                ligne("arrow.counterclockwise", L("À refaire quand tu veux"), L("Réglages › Aide › Essai guidé"))
+                ligne("arrow.counterclockwise", L("À refaire quand tu veux"), L("Profil › Aide › Essai guidé"))
             }
             .padding(.horizontal, 18).padding(.vertical, 8).card().padding(.horizontal, 20).padding(.top, 24)
             Spacer(minLength: 12)

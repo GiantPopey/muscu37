@@ -246,31 +246,16 @@ struct ResultSheet: View {
     }
 }
 
-/// Les 5 niveaux de ressenti
+/// Les 5 niveaux de ressenti, et ce que veut dire le choix
 struct FeelChooser: View {
     @Binding var feel: Int?
     var hints = T.feelHints
     var body: some View {
-        VStack(spacing: 6) {
-            ForEach(0..<5, id: \.self) { i in
-                Button { feel = i } label: {
-                    HStack(spacing: 12) {
-                        RoundedRectangle(cornerRadius: 5).fill(T.feelColors[i]).frame(width: 10, height: 28)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(T.feelLabels[i]).font(.subheadline.bold()).foregroundStyle(T.ink)
-                            Text(hints[i]).font(.caption).foregroundStyle(T.sub)
-                        }
-                        Spacer()
-                        if feel == i { Image(systemName: "checkmark").font(.subheadline.bold()).foregroundStyle(T.accent) }
-                    }
-                    .padding(.horizontal, 12).padding(.vertical, 8)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(T.card))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(feel == i ? T.accent : .clear, lineWidth: 2))
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("ressenti-\(i)")
-            }
+        VStack(spacing: 8) {
+            FeelChips(feel: $feel, hints: hints)
+            if let feel { Text(hints[feel]).font(.footnote).foregroundStyle(T.sub).multilineTextAlignment(.center) }
         }
+        .frame(maxWidth: .infinity)
     }
 }
 

@@ -180,30 +180,57 @@ struct CardioCard: View {
     }
 }
 
-/// Fiche d'un exercice (ouverte depuis le coach) : animation, puis muscles de face et de dos
+/// Fiche d'un exercice (ouverte depuis le coach) : animation, muscles de face et de dos, puis leurs noms
 struct MuscleSheet: View {
-    @Environment(Store.self) private var store
     @Environment(\.dismiss) private var dismiss
     let ex: String
     var body: some View {
-        let m = Anatomy.muscles([ex])
+        let m = Anatomy.muscles([ex]), principaux = Anatomy.families(m.primary)
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(spacing: 14) {
                     if ExerciseAnimation.available(ex) {
-                        ExerciseAnimation(ex: ex).frame(height: 200).frame(maxWidth: .infinity)
+                        ExerciseAnimation(ex: ex).frame(height: 176).padding(.vertical, 10).frame(maxWidth: .infinity).card()
                     }
                     if Anatomy.cardio([ex]) { CardioCard() } else {
-                        MuscleBoard(primary: m.primary, support: m.support).frame(maxHeight: 420).frame(maxWidth: .infinity)
-                        MuscleChips(primary: m.primary, support: m.support)
+                        VStack(spacing: 4) {
+                            MuscleBoard(primary: m.primary, support: m.support).frame(maxHeight: 320)
+                            HStack { Text("Face").frame(maxWidth: .infinity); Text("Dos").frame(maxWidth: .infinity) }.font(.subheadline).foregroundStyle(T.sub)
+                        }
+                        .padding(14).frame(maxWidth: .infinity).card()
+                        VStack(alignment: .leading, spacing: 12) {
+                            ligne("Principal", principaux, Color(hex: 0xD7193F))
+                            let soutien = Anatomy.families(m.support).filter { !principaux.contains($0) }
+                            if !soutien.isEmpty { ligne("En soutien", soutien, Color(hex: 0xF59AAE)) }
+                        }
+                        .padding(18).frame(maxWidth: .infinity, alignment: .leading).card()
                     }
                 }
-                .padding(16)
+                .padding(20)
             }
             .background(T.bg)
             .navigationTitle(P.name(ex))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fermer") { dismiss() } } }
+            .croix { dismiss() }
+            .retourGlisse()
+        }
+    }
+
+    private func ligne(_ titre: LocalizedStringKey, _ noms: [String], _ couleur: Color) -> some View {
+        HStack(alignment: .top, spacing: 14) {
+            Text(titre).font(.callout.weight(.bold)).foregroundStyle(T.ink).padding(.top, 5)
+            Spacer(minLength: 0)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) { etiquettes(noms, couleur) }
+                FlowLayout(spacing: 6) { etiquettes(noms, couleur) }
+            }
+        }
+    }
+    private func etiquettes(_ noms: [String], _ couleur: Color) -> some View {
+        ForEach(noms, id: \.self) { n in
+            HStack(spacing: 6) { Circle().fill(couleur).frame(width: 9, height: 9); Text(n).font(.subheadline.weight(.semibold)).foregroundStyle(T.ink) }
+                .lineLimit(1).fixedSize()
+                .padding(.horizontal, 12).padding(.vertical, 6).background(Capsule().fill(Color(hex: 0xF1F1EE)))
         }
     }
 }
@@ -218,15 +245,17 @@ struct ExerciseAnimation: View {
     var origin: Date? = nil
     /// Sans origine donnée : la première répétition part de l'affichage, jamais du milieu
     @State private var affichage = Date()
+    /// « Réduire les animations » : le geste en image fixe
+    @Environment(\.accessibilityReduceMotion) private var fixe
     /// Dessin immobile : photographié par les tests
     static var figee = false
     static func available(_ ex: String) -> Bool { ["squat", "biceps", "devInc"].contains(ex) || AnimSpec.all[ex] != nil }
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 60, paused: paused || Self.figee)) { tl in
+        TimelineView(.animation(minimumInterval: 1 / 60, paused: paused || fixe || Self.figee)) { tl in
             Canvas { ctx, size in
                 let t: Double = {
-                    if Self.figee { return 0 }
+                    if Self.figee || fixe { return 0 }
                     guard let period, let origin, period > 0 else { return max(0, tl.date.timeIntervalSince(affichage)).truncatingRemainder(dividingBy: Pose.cycle) }
                     return max(0, tl.date.timeIntervalSince(origin)).truncatingRemainder(dividingBy: period) * Pose.cycle / period
                 }()

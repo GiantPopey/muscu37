@@ -36,13 +36,15 @@ struct CardioFields<D: CardioData>: View {
     var foldable = false
     /// Vélo arrêté avant la fin : la durée reste visible, sur ce nombre de minutes prévues
     var arrete: Int? = nil
+    /// Vélo fini avec le coach : ses minutes, à lire
+    var faite: Int? = nil
     /// Calories estimées si la case reste vide (elles vont dans Santé, jamais dans les records)
     var estimation: Double?
     @State private var open = false
 
     var body: some View {
         if foldable && !open {
-            if let p = arrete { duree(p).padding(.horizontal, 14).card() }
+            if let p = arrete { duree(p).padding(.horizontal, 18).card() }
             Button { withAnimation(.snappy) { open = true } } label: {
                 Label("Ajouter mes chiffres (facultatif)", systemImage: "plus.circle")
                     .font(.subheadline.bold()).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
@@ -57,24 +59,46 @@ struct CardioFields<D: CardioData>: View {
     }
 
     private var fields: some View {
-        VStack(spacing: 0) {
-            if let p = arrete { duree(p) }
-            if let p = planned { field(L("Durée"), $data.mins, p, unit: "min", id: "minutes", format: IntegerFormatStyle<Int>()) }
-            field(L("Calories"), $data.kcal, last?.kcal, vide: estimation.map { "≈ \(Int($0))" }, unit: "kcal", id: "kcal", format: IntegerFormatStyle<Int>())
-            field(fractionne ? L("Résistance minutes fortes") : L("Résistance"), resist(0), last?.resist?.first, unit: L("niv."), id: "resistance", format: IntegerFormatStyle<Int>())
-            if fractionne { field(L("Résistance minutes faciles"), resist(1), last?.resist?.dropFirst().first, unit: L("niv."), id: "resistance-facile", format: IntegerFormatStyle<Int>()) }
-            field(L("Distance"), $data.km, last?.km, unit: "km", id: "km", format: FloatingPointFormatStyle<Double>().precision(.fractionLength(0...1)), pad: .decimalPad)
-            if let e = estimation {
-                Text("Laisse vide : \(Int(e)) kcal estimées iront dans Santé. Écris celles du vélo si tu les as.")
-                    .font(.caption).foregroundStyle(T.sub).fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 8).accessibilityIdentifier("calories-estimees")
+        VStack(alignment: .leading, spacing: 10) {
+            VStack(spacing: 0) {
+                if let p = faite { fixe(p); trait }
+                if let p = arrete { duree(p); trait }
+                if let p = planned { field(L("Durée"), $data.mins, p, unit: "min", id: "minutes", format: IntegerFormatStyle<Int>()); trait }
+                field(L("Distance"), $data.km, last?.km, unit: "km", id: "km", format: FloatingPointFormatStyle<Double>().precision(.fractionLength(0...1)), pad: .decimalPad)
+                trait
+                field(L("Calories"), $data.kcal, last?.kcal, vide: estimation.map { "≈ \(Int($0))" }, unit: "kcal", id: "kcal", format: IntegerFormatStyle<Int>())
+                trait
+                field(fractionne ? L("Résistance, forte") : L("Résistance"), resist(0), last?.resist?.first, unit: L("niv."), id: "resistance", format: IntegerFormatStyle<Int>())
+                if fractionne {
+                    trait
+                    field(L("Résistance, facile"), resist(1), last?.resist?.dropFirst().first, unit: L("niv."), id: "resistance-facile", format: IntegerFormatStyle<Int>())
+                }
             }
-            Text(planned == nil ? L("Facultatif · en gris, la dernière fois") : L("Durée : celle prévue si tu la laisses vide · le reste est facultatif"))
-                .font(.caption).foregroundStyle(T.sub)
-                .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
+            .padding(.horizontal, 18).card()
+            VStack(alignment: .leading, spacing: 4) {
+                if planned != nil { Text("Durée : celle prévue si tu la laisses vide · le reste est facultatif") }
+                if last != nil { Text(fractionne ? "En gris, ton dernier vélo fractionné." : "En gris, ton dernier vélo tranquille.") }
+                if let e = estimation {
+                    Text("Calories vides : environ \(Int(e)) kcal iront dans Santé.").accessibilityIdentifier("calories-estimees")
+                }
+            }
+            .font(.footnote).foregroundStyle(T.sub).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4)
         }
-        .padding(.horizontal, 14).card()
     }
+
+    private var trait: some View { Rectangle().fill(T.line).frame(height: 1) }
+
+    private func fixe(_ p: Int) -> some View {
+        HStack {
+            Text("Durée").font(.callout.weight(.semibold)).foregroundStyle(T.ink)
+            Spacer()
+            Text("\(p)").font(.title3.weight(.bold).monospacedDigit()).foregroundStyle(T.ink)
+            unite("min")
+        }
+        .frame(minHeight: 54)
+        .accessibilityElement(children: .combine)
+    }
+    private func unite(_ u: String) -> some View { Text(u).font(.subheadline).foregroundStyle(T.sub).fixedSize().frame(minWidth: 40, alignment: .trailing) }
 
     /// Résistance forte (0) ou facile (1), rangée dans un seul tableau
     private func resist(_ i: Int) -> Binding<Int?> {
@@ -85,18 +109,15 @@ struct CardioFields<D: CardioData>: View {
     private func field<F: ParseableFormatStyle>(_ title: String, _ v: Binding<F.FormatInput?>, _ last: F.FormatInput?, vide: String? = nil, unit: String, id: String,
                                                 format: F, pad: UIKeyboardType = .numberPad) -> some View where F.FormatOutput == String {
         HStack {
-            Text(title).font(.subheadline)
+            Text(title).font(.callout.weight(.semibold)).foregroundStyle(T.ink).lineLimit(2).minimumScaleFactor(0.8)
             Spacer()
-            TextField(vide ?? last.map { format.format($0) } ?? "–", value: v, format: format)
+            TextField(title, value: v, format: format, prompt: Text(vide ?? last.map { format.format($0) } ?? "–").foregroundStyle(Color(hex: 0x8E8E93)))
                 .keyboardType(pad).multilineTextAlignment(.trailing)
-                .font(.body.monospacedDigit().weight(.semibold))
-                .frame(width: 58)
-                .padding(.vertical, 6).padding(.horizontal, 6)
-                .background(RoundedRectangle(cornerRadius: 8).fill(T.bg))
+                .font(.title3.weight(.bold).monospacedDigit()).foregroundStyle(T.ink)
+                .frame(width: 92).frame(minHeight: 54)
                 .accessibilityLabel(Text(title))
                 .accessibilityIdentifier(id)
-            Text(unit).font(.caption).foregroundStyle(T.sub).fixedSize().frame(minWidth: 30, alignment: .leading)
+            unite(unit)
         }
-        .padding(.vertical, 8)
     }
 }

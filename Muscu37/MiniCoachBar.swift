@@ -37,40 +37,35 @@ struct MiniCoachBar: View {
     var body: some View {
         Button { engine.minimized = false } label: {
             HStack(spacing: 12) {
-                ZStack {
-                    Circle().fill(T.accentSoft)
-                    Image(systemName: engine.isRest ? "timer" : "figure.strengthtraining.traditional")
-                        .font(.headline).foregroundStyle(T.accent)
-                }
-                .frame(width: 40, height: 40)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(engine.isRest ? (engine.step?.label ?? "") : P.name(engine.step?.ex ?? ""))
-                        .font(.subheadline.weight(.heavy)).foregroundStyle(T.ink).lineLimit(1)
+                        .font(.callout.weight(.bold)).foregroundStyle(.white).lineLimit(1)
                     Text(engine.free ? String(localized: "Minuteur") : (engine.step?.work == true ? (engine.step?.label ?? "")
                          : engine.nextWork.map { String(localized: "Ensuite : ") + ($0.isSegment ? $0.label : P.name($0.ex)) } ?? String(localized: "Fin de l'étape")))
-                        .font(.caption).foregroundStyle(T.sub).lineLimit(1)
+                        .font(.footnote).foregroundStyle(Color(hex: 0xC9C9CE)).lineLimit(1)
                 }
                 Spacer(minLength: 6)
                 if engine.isRest {
                     TimelineView(.periodic(from: .now, by: 0.5)) { tl in
-                        Text(mmss(engine.chrono(tl.date))).font(.title3.weight(.bold).monospacedDigit()).foregroundStyle(T.ink)
+                        Text(mmss(engine.chrono(tl.date))).font(.title2.weight(.bold).monospacedDigit()).foregroundStyle(.white)
                     }
                     Button { engine.togglePause() } label: {
-                        Image(systemName: engine.isPaused ? "play.fill" : "pause.fill").font(.headline)
-                            .frame(width: 40, height: 40).background(Circle().fill(T.line))
+                        Image(systemName: engine.isPaused ? "play.fill" : "pause.fill").font(.title3)
+                            .frame(width: 50, height: 50).background(Circle().fill(.white))
                     }
                     .buttonStyle(Nu()).foregroundStyle(T.ink)
                     .accessibilityLabel(engine.isPaused ? Text("Reprendre") : Text("Pause"))
                 }
             }
-            .padding(.horizontal, 12).padding(.vertical, 10)
-            // Toute la barre réagit au toucher, pas seulement l'icône (les espaces vides comptent aussi)
-            .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .padding(.leading, 22).padding(.trailing, 8).frame(minHeight: 66)
+            .background(Capsule().fill(T.ink))
             .overlay(alignment: .bottom) {
-                // Fine ligne rouge : où j'en suis dans l'étape
-                if !engine.free { StepProgressBar(compact: true).allowsHitTesting(false).padding(.horizontal, 16).padding(.bottom, 3) }
+                // Fine ligne : où j'en suis dans l'étape
+                if !engine.free { StepProgressBar(compact: true).allowsHitTesting(false).padding(.horizontal, 34).padding(.bottom, 4) }
             }
-            .liquidGlass(22)
+            // Toute la barre réagit au toucher (les espaces vides comptent aussi)
+            .contentShape(Capsule())
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         }
         .buttonStyle(Nu())
         .accessibilityLabel("Rouvrir le coach")

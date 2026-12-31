@@ -54,12 +54,14 @@ struct FondLiquide<Textes: View>: View {
     /// Secondes qui restent, et durée totale
     let reste: (Date) -> Double
     let total: Double
+    /// Décompte suspendu : le liquide ne bouge plus
+    var arrete = false
     @ViewBuilder let textes: (_ secondes: Int, _ encre: Color, _ discret: Color) -> Textes
 
     var body: some View {
         GeometryReader { g in
             let marges = g.safeAreaInsets, h = g.size.height + marges.top + marges.bottom
-            TimelineView(.animation(minimumInterval: 1 / 60, paused: ExerciseAnimation.figee)) { tl in
+            TimelineView(.animation(minimumInterval: 1 / 60, paused: arrete || ExerciseAnimation.figee)) { tl in
                 let r = reste(tl.date), part = CGFloat(min(1, max(0, r / max(total, 1)))), n = max(0, Int(r.rounded(.up)))
                 let t = ExerciseAnimation.figee || reduceMotion ? 0 : tl.date.timeIntervalSinceReferenceDate
                 // Pleine, la surface est juste au-dessus de l'écran ; vide, juste en dessous

@@ -59,11 +59,14 @@ struct EtapeSuivanteView: View {
     var terminer: () -> Void = {}
     let fini: (Int?) -> Void
     static let duree: Double = 120
-    /// « Démarrer » touché sans charge : les charges vides s'entourent de rouge
-    @State private var rouge = false
+    /// « Indique la charge » touché : ouvre le clavier de cet exercice
+    @State private var demandes: [String: Int] = [:]
+    /// « Machine prise ? » : la liste des autres étapes, le décompte attend ; « Revenir à l'accueil » agit une fois la liste fermée
+    @State private var liste = false
+    @State private var accueil = false
     @State private var fin = Date().addingTimeInterval(Self.duree)
     @State private var total = Self.duree
-    /// Charge en cours de saisie : le décompte attend
+    /// Charge en cours de saisie, ou liste ouverte : le décompte attend
     @State private var suspendu: Double?
     @State private var parti = false
     @State private var ouvert = Date()
@@ -76,27 +79,26 @@ struct EtapeSuivanteView: View {
         let blocks = day.blocks(week), b = blocks[block], fmt = P.fmt(b, upper: day.upper, week: week)
         let manque = store.missingKg(day: day, week: week, block: block)
         GeometryReader { g in
-            // Titre et chiffre dans le liquide ; les cartes et les boutons par-dessus
-            let chiffre = min(185, g.size.height * 0.245)
+            // Titre, chiffre et consigne dans le liquide ; les cartes et les boutons par-dessus
+            let grand = g.size.height > 700, chiffre: CGFloat = grand ? 150 : 104, haut: CGFloat = grand ? 36 : 8
             ZStack(alignment: .top) {
-                FondLiquide(reste: reste, total: total) { n, encre, _ in
+                FondLiquide(reste: reste, total: total, arrete: suspendu != nil) { n, encre, _ in
                     VStack(spacing: 0) {
-                        Text("Étape suivante").font(T.display(46)).foregroundStyle(encre).lineLimit(1).minimumScaleFactor(0.6)
+                        Text("Étape suivante").font(.system(size: 32, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.6).frame(height: 40)
                             .accessibilityIdentifier("etape-suivante")
-                        Text(mmss(Double(n))).font(.system(size: chiffre, weight: .heavy).monospacedDigit()).foregroundStyle(encre)
+                        Text(mmss(Double(n))).font(.system(size: chiffre, weight: .heavy).monospacedDigit())
                             .lineLimit(1).minimumScaleFactor(0.5).frame(height: chiffre).accessibilityIdentifier("chrono")
+                        Text(consigne(b, manque)).font(.callout.weight(.semibold)).lineLimit(2).minimumScaleFactor(0.7).frame(height: 44)
                         Spacer(minLength: 0)
                     }
+                    .foregroundStyle(encre).multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
-                    .padding(.horizontal, 16).padding(.top, 60)
+                    .padding(.horizontal, 20).padding(.top, 52 + haut)
                 }
-                // Toucher l'écran démarre ; un vrai bouton, pour VoiceOver. Le doigt qui vient de donner le ressenti ne lance pas l'étape.
-                Button { if Date().timeIntervalSince(ouvert) > 0.8 { demarrer(manque) } } label: { Color.clear.contentShape(Rectangle()) }
-                    .buttonStyle(.plain).ignoresSafeArea()
-                    .accessibilityLabel(Text("Démarrer l'étape \(block + 1)")).accessibilityIdentifier("demarrer-suivante")
+                // Toucher l'écran démarre aussi. Le doigt qui vient de donner le ressenti ne lance pas l'étape.
+                Color.clear.contentShape(Rectangle()).onTapGesture { toucher(manque) }.ignoresSafeArea().accessibilityHidden(true)
                 VStack(spacing: 0) {
                     entete
-                    Spacer(minLength: chiffre + 66)
                     // Juste la hauteur des cartes ; elles défilent si elles ne tiennent pas (petit iPhone, clavier ouvert)
                     ScrollView {
                         cartes(b, fmt, manque).onGeometryChange(for: CGFloat.self, of: \.size.height) { hauteur = $0 }
@@ -104,12 +106,19 @@ struct EtapeSuivanteView: View {
                     .scrollBounceBehavior(.basedOnSize)
                     .frame(maxHeight: hauteur)
                     .contentShape(Rectangle())
-                    .onTapGesture { demarrer(manque) }
-                    boutons(manque, blocks).padding(.top, 14)
+                    .onTapGesture { toucher(manque) }
+                    .padding(.top, haut + 40 + chiffre + 44 + (grand ? 28 : 4))
+                    Spacer(minLength: 10)
+                    boutons.padding(.bottom, grand ? 50 : 10)
+                    Button(manque.isEmpty ? "J'y suis" : "Indique la charge") { toucher(manque) }
+                        .buttonStyle(PrimaryButton(color: T.ink)).accessibilityIdentifier("demarrer-suivante")
                 }
-                .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 8)
+                .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 14)
                 if let bandeau, bandeauVu { BannerView(banner: bandeau).transition(.move(edge: .top).combined(with: .opacity)) }
             }
+        }
+        .sheet(isPresented: $liste, onDismiss: { if accueil { fini(nil) } else { suspendre(false) } }) {
+            MachinePrise(day: day, week: week, autres: autres, choisir: { liste = false; choisir($0) }, accueil: { accueil = true; liste = false })
         }
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .task(id: Attente(fin: fin, suspendu: suspendu != nil, block: block)) { await attendre(manque) }
@@ -134,7 +143,7 @@ struct EtapeSuivanteView: View {
         guard d > 0 else { return }
         // Écran verrouillé : la notification joue les 5 dernières secondes, comme pendant un repos du coach
         let compte = Prefs.countdown, long = compte && d > 6
-        let nom = noms(day.blocks(week)[block])
+        let nom = MachinePrise.noms(day.blocks(week)[block], store.draft(day.id, week)).joined(separator: " + ")
         Notif.schedule(id: "coach", at: long ? fin.addingTimeInterval(-5) : fin, title: L("Étape suivante"), body: nom,
                        sound: SoundKit.notificationSound(countdown: long), urgent: true)
         var arme = false
@@ -167,16 +176,33 @@ struct EtapeSuivanteView: View {
         demarrer(store.missingKg(day: day, week: week, block: block))
     }
 
+    /// Le temps d'écrire la charge ou de choisir une autre étape ne compte pas
+    private func suspendre(_ oui: Bool) {
+        if oui { suspendu = suspendu ?? reste(Date()) } else if let s = suspendu { fin = Date().addingTimeInterval(max(s, 10)); suspendu = nil }
+    }
+
+    /// Écran ou bouton touché : l'étape démarre, ou la première charge vide s'ouvre
+    private func toucher(_ manque: [String]) {
+        guard Date().timeIntervalSince(ouvert) > 0.8 else { return }
+        if let m = manque.first { demandes[m, default: 0] += 1 }
+        demarrer(manque)
+    }
+
     private func demarrer(_ manque: [String]) {
         guard !parti else { return }
-        guard manque.isEmpty else { rouge = true; Haptics.missing(); return }
+        guard manque.isEmpty else { Haptics.missing(); return }
         parti = true
         fini(block)
     }
 
+    private func consigne(_ b: Block, _ manque: [String]) -> String {
+        if let x = manque.first?.components(separatedBy: "|").first { return String(localized: "Indique la charge pour \(P.name(store.actual(x, store.draft(day.id, week))))") }
+        return b.kind == .cardio ? L("Va au vélo") : L("Va à la machine et règle ta charge")
+    }
+
     private var entete: some View {
         TimelineView(.periodic(from: .now, by: 0.5)) { tl in
-            let blanc = !ExerciseAnimation.figee && reste(tl.date) / max(total, 1) > 0.9
+            let encre = ExerciseAnimation.figee || reste(tl.date) / max(total, 1) > 0.9 ? Color.white : T.ink
             HStack {
                 Button { fini(nil) } label: {
                     Image(systemName: "chevron.down").font(.headline.bold()).foregroundStyle(T.ink)
@@ -184,13 +210,13 @@ struct EtapeSuivanteView: View {
                 }
                 .accessibilityLabel(Text("Revenir à l'accueil")).accessibilityIdentifier("suivante-accueil")
                 Spacer()
-                VStack(spacing: 2) {
-                    Text("Étape \(block + 1)").sectionLabel(blanc ? .white : T.sub)
-                    SessionClock(dayId: day.id, week: week, tint: blanc ? .white : T.sub)
+                VStack(spacing: 1) {
+                    Text("Étape \(block + 1)").font(.footnote).foregroundStyle(encre)
+                    SessionClock(dayId: day.id, week: week, tint: encre, gras: true)
                 }
                 Spacer()
                 Button("Fin", action: terminer)
-                    .font(.subheadline.weight(.heavy)).foregroundStyle(T.accent)
+                    .font(.subheadline.weight(.heavy)).foregroundStyle(T.ink)
                     .padding(.horizontal, 14).frame(height: 44).background(Capsule().fill(T.card))
                     .accessibilityIdentifier("suivante-fin")
             }
@@ -198,42 +224,27 @@ struct EtapeSuivanteView: View {
         .frame(height: 44)
     }
 
-    private func boutons(_ manque: [String], _ blocks: [Block]) -> some View {
+    private var boutons: some View {
         HStack(spacing: 10) {
-            Menu {
-                ForEach(autres, id: \.self) { i in
-                    Button { rouge = false; choisir(i) } label: { Text(P.stepTitle(blocks[i], index: i)); Text(noms(blocks[i])) }
-                }
-                Button("Revenir à l'accueil", systemImage: "house") { fini(nil) }
-            } label: {
-                Text("Machine prise ?").font(.headline).foregroundStyle(T.accent).lineLimit(1)
-                    .frame(maxWidth: .infinity, minHeight: 50).background(Capsule().fill(T.card))
-            }
-            .accessibilityLabel(Text("Machine prise ? Faire une autre étape"))
-            .accessibilityIdentifier("autre-etape")
+            Button("Machine prise ?") { suspendre(true); liste = true }
+                .accessibilityLabel(Text("Machine prise ? Faire une autre étape"))
+                .accessibilityIdentifier("autre-etape")
             Button("+30 s") {
                 Haptics.tap()
                 // Décompte déjà fini : 30 s à partir de maintenant
                 fin = max(fin, Date()).addingTimeInterval(30)
                 total = max(total, fin.timeIntervalSinceNow)
             }
-            .font(.headline.weight(.heavy)).foregroundStyle(T.ink).fixedSize()
-            .padding(.horizontal, 20).frame(height: 50).background(Capsule().fill(T.card))
+            .frame(maxWidth: 106)
             .accessibilityIdentifier("suivante-plus-30")
         }
-    }
-
-    private func noms(_ b: Block) -> String {
-        let d = store.draft(day.id, week)
-        return b.ex.map { P.name(store.actual($0, d)) }.joined(separator: " + ")
+        .buttonStyle(BoutonBlanc(hauteur: 52))
     }
 
     private func cartes(_ b: Block, _ fmt: String, _ manque: [String]) -> some View {
         VStack(spacing: 10) {
             ForEach(Array(b.ex.enumerated()), id: \.element) { n, x in
-                carte(x, ordre: b.ex.count > 1 ? n : nil, fmt: fmt, cardio: b.kind == .cardio, vide: rouge && manque.contains(x + "|" + fmt))
-                    .contentShape(Rectangle())
-                    .onTapGesture { demarrer(manque) }
+                carte(x, ordre: b.ex.count > 1 ? n : nil, fmt: fmt, cardio: b.kind == .cardio, vide: manque.contains(x + "|" + fmt))
             }
         }
     }
@@ -242,34 +253,30 @@ struct EtapeSuivanteView: View {
     private func carte(_ x: String, ordre: Int?, fmt: String, cardio: Bool, vide: Bool) -> some View {
         let real = store.actual(x, store.draft(day.id, week))
         return HStack(spacing: 10) {
-            if ordre != nil { dessin(real, 84, 78) }
-            VStack(alignment: .leading, spacing: ordre == nil ? 12 : 5) {
+            if ordre != nil { dessin(real, 80, 78) }
+            VStack(alignment: .leading, spacing: ordre == nil ? 14 : 5) {
                 HStack(spacing: 8) {
                     if let ordre {
                         Text("\(ordre + 1)").font(.footnote.weight(.heavy)).foregroundStyle(.white)
-                            .frame(width: 24, height: 24).background(Circle().fill(ordre == 0 ? T.accent : T.ink))
+                            .frame(width: 26, height: 26).background(Circle().fill(T.ink))
                             .accessibilityLabel(ordre == 0 ? L("1 · En premier") : String(localized: "\(ordre + 1) · Ensuite"))
                     }
-                    Text(P.name(real)).font(ordre == nil ? .title2.weight(.heavy) : .callout.weight(.heavy)).foregroundStyle(T.ink)
+                    Text(P.name(real, fmt: fmt)).font(ordre == nil ? .title2.weight(.heavy) : .callout.weight(.bold)).foregroundStyle(T.ink)
                         .lineLimit(ordre == nil ? 3 : 1).minimumScaleFactor(0.75)
                 }
                 HStack(spacing: 8) {
                     if !cardio && !Store.bodyweight.contains(real) {
-                        ChargeCapsule(x: x, fmt: fmt, day: day.id, week: week, fond: T.bg, serree: ordre != nil, saisie: { oui in
-                            // Le temps d'écrire la charge ne compte pas
-                            if oui { suspendu = reste(Date()) } else if let s = suspendu { fin = Date().addingTimeInterval(max(s, 10)); suspendu = nil }
-                        })
-                            .overlay(Capsule().strokeBorder(T.accent, lineWidth: vide ? 2.5 : 0))
+                        ChargeCapsule(x: x, fmt: fmt, day: day.id, week: week, fond: T.bg, serree: true, vide: vide,
+                                      ouvrir: demandes[x + "|" + fmt] ?? 0, saisie: suspendre)
                     }
                     if ordre != nil, P.unCote(real) { Text("1 côté à la fois").font(.caption).foregroundStyle(T.sub).lineLimit(2) }
                 }
                 if ordre == nil, P.unCote(real) { Text("1 côté à la fois").font(.footnote).foregroundStyle(T.sub) }
-                if vide { Text("Indique la charge pour lancer le coach").font(.caption.weight(.bold)).foregroundStyle(T.accent) }
             }
             Spacer(minLength: 0)
-            if ordre == nil { dessin(real, 132, 156) }
+            if ordre == nil { dessin(real, 136, 158) }
         }
-        .padding(.horizontal, 12).padding(.vertical, ordre == nil ? 12 : 7)
+        .padding(.horizontal, ordre == nil ? 20 : 12).padding(.vertical, ordre == nil ? 16 : 9)
         .card()
     }
 
@@ -279,64 +286,62 @@ struct EtapeSuivanteView: View {
     }
 }
 
-/// Charge d'un exercice : « − » et « + » changent d'un cran, toucher le poids ouvre le clavier sur place
-struct ChargeCapsule: View {
+/// « Machine prise ? » : les autres étapes à faire ; celle-ci reste pour plus tard
+struct MachinePrise: View {
     @Environment(Store.self) private var store
-    let x: String, fmt: String, day: String, week: String
-    var fond = T.card
-    /// Plus étroite, pour tenir à côté des ronds du plein écran
-    var serree = false
-    /// Dans le coach : la série automatique attend la fin de la saisie (sinon le repos remplace la page, et le texte est perdu)
-    var coach: CoachEngine?
-    /// Le clavier s'ouvre ou se ferme
-    var saisie: ((Bool) -> Void)?
-    @State private var suspendue = false
-    @State private var saisir = false
-    @State private var texte = ""
+    let day: Day
+    let week: String
+    let autres: [Int]
+    let choisir: (Int) -> Void
+    let accueil: () -> Void
+
+    static func noms(_ b: Block, _ d: Draft) -> [String] { b.ex.map { P.name(Store.shared.actual($0, d), fmt: b.fractionne ? "cardioF" : "cardio") } }
 
     var body: some View {
-        let kg = store.charge(x, fmt, day, week), v = kg.wrappedValue
-        let real = store.actual(x, store.draft(day, week)), cran = P.step(real)
-        HStack(spacing: 0) {
-            bouton("minus", L("Diminuer la charge") + ", " + P.name(real)) { if let v { kg.wrappedValue = v - cran } }
-                // Jamais 0 kg : la prochaine séance perdrait la dernière vraie charge
-                .disabled((v ?? 0) <= cran).opacity((v ?? 0) <= cran ? 0.35 : 1).accessibilityIdentifier("charge-moins-\(x)")
-            if !serree { Divider().frame(height: 22) }
-            Button { texte = ""; saisir = true } label: {
-                Text(v.map { nf($0) + " kg" } ?? "– kg").font(.title3.weight(.bold).monospacedDigit()).foregroundStyle(T.ink)
-                    .lineLimit(1).fixedSize().padding(.horizontal, serree ? 2 : 12).frame(minWidth: serree ? 66 : 84, minHeight: 44).contentShape(Rectangle())
+        let blocks = day.blocks(week), d = store.draft(day.id, week)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Machine prise ?").font(.title.weight(.heavy)).foregroundStyle(T.ink)
+                Text(autres.isEmpty ? "C'est la dernière étape à faire." : "Choisis une autre étape. Celle-ci reste pour plus tard.")
+                    .font(.subheadline).foregroundStyle(T.sub).fixedSize(horizontal: false, vertical: true)
+                if !autres.isEmpty {
+                    VStack(spacing: 0) {
+                        ForEach(autres, id: \.self) { i in
+                            if i != autres.first { Rectangle().fill(T.line).frame(height: 1) }
+                            ligne(i, blocks[i], d)
+                        }
+                    }
+                    .padding(.horizontal, 14).card().padding(.top, 14)
+                }
             }
-            .accessibilityLabel(Text("Charge de \(P.name(real))")).accessibilityValue(v.map { nf($0) + " kg" } ?? "")
-            .accessibilityHint(Text("Ouvre le clavier"))
-            .accessibilityIdentifier("charge-\(x)")
-            if !serree { Divider().frame(height: 22) }
-            bouton("plus", L("Augmenter la charge") + ", " + P.name(real)) { kg.wrappedValue = (v ?? 0) + cran }
-                .accessibilityIdentifier("charge-plus-\(x)")
+            .padding(.horizontal, 20).padding(.top, 30)
         }
-        .buttonStyle(Nu())
-        .background(Capsule().fill(fond))
-        .onChange(of: saisir) { _, ouvert in
-            saisie?(ouvert)
-            guard let coach else { return }
-            if ouvert, coach.autoWork, coach.paused == nil { coach.togglePause(); suspendue = true }
-            if !ouvert, suspendue { suspendue = false; if coach.autoWork, coach.paused != nil { coach.togglePause() } }
+        .scrollBounceBehavior(.basedOnSize)
+        .safeAreaInset(edge: .bottom) {
+            Button("Revenir à l'accueil", action: accueil).buttonStyle(SecondaryButton())
+                .padding(.horizontal, 20).padding(.vertical, 12).background(T.bg).accessibilityIdentifier("autre-accueil")
         }
-        .alert(P.name(real), isPresented: $saisir) {
-            TextField(v.map { nf($0) } ?? "kg", text: $texte).keyboardType(.decimalPad)
-            Button("OK") { if let n = Self.nombre(texte) { kg.wrappedValue = n } }
-            Button("Annuler", role: .cancel) {}
-        } message: {
-            Text("Nouvelle charge, en kg")
-        }
+        .background(T.bg)
+        .presentationDetents(autres.count > 5 ? [.large] : [.height(210 + 62 * CGFloat(autres.count)), .large])
+        .presentationDragIndicator(.visible)
     }
 
-    /// « 22,5 » ou « 22.5 » ; nil si ce n'est pas une charge possible
-    static func nombre(_ t: String) -> Double? { Double(t.replacingOccurrences(of: ",", with: ".")).flatMap(Store.clampKg) }
-
-    private func bouton(_ icone: String, _ nom: String, _ action: @escaping () -> Void) -> some View {
-        Button { Haptics.tap(); action() } label: {
-            Image(systemName: icone).font(.headline.bold()).foregroundStyle(T.accent).frame(width: serree ? 36 : 46, height: 44).contentShape(Rectangle())
+    private func ligne(_ i: Int, _ b: Block, _ d: Draft) -> some View {
+        let noms = Self.noms(b, d)
+        return Button { Haptics.tap(); choisir(i) } label: {
+            HStack(spacing: 12) {
+                RondEtat(etat: .aFaire(i + 1))
+                VStack(alignment: .leading, spacing: 2) {
+                    ForEach(noms, id: \.self) { Text($0).font(.subheadline.weight(.semibold)).foregroundStyle(T.ink).lineLimit(1).minimumScaleFactor(0.8) }
+                    if b.kind == .cardio { Text(P.subtitle(b, fmt: "cardio")).font(.subheadline).foregroundStyle(T.sub).lineLimit(1).minimumScaleFactor(0.8) }
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color(hex: 0xB4B4B9))
+            }
+            .padding(.vertical, 9).frame(minHeight: 60).contentShape(Rectangle())
         }
-        .accessibilityLabel(nom)
+        .buttonStyle(Nu())
+        .accessibilityLabel(Text("Étape \(i + 1)") + Text(verbatim: ", " + noms.joined(separator: ", ")))
+        .accessibilityIdentifier("autre-etape-\(i)")
     }
 }

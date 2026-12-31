@@ -11,9 +11,10 @@ enum Geste {
         if t == .zero { sens = nil }
         return abs(t.width) > 16 || abs(t.height) > 16 || sens != nil
     }
-    static func horizontal(_ t: CGSize) -> Bool { abs(t.width) > abs(t.height) }
+    /// Changer de page (vrai), réduire (faux) ; nil : le pouce part vers le haut ou en biais, on attend de voir
+    static func horizontal(_ t: CGSize) -> Bool? { abs(t.width) > abs(t.height) ? true : t.height > abs(t.width) * 1.5 ? false : nil }
     /// Glissement assez long, ou lancé assez vite, pour changer de page
-    static func tourne(_ t: CGSize, prevu: CGSize) -> Bool { abs(t.width) > 110 || abs(prevu.width) > 260 }
+    static func tourne(_ t: CGSize, prevu: CGSize) -> Bool { abs(t.width) > 110 || (abs(t.width) > 50 && abs(prevu.width) > 200) }
     /// Glisser vers la droite pour revenir à la page précédente : assez loin, ou lancé assez vite
     static func ferme(_ t: CGFloat, vitesse v: CGFloat) -> Bool { t > 110 || (t > 30 && v > 600) }
     /// … pour réduire le coach
@@ -88,29 +89,34 @@ extension CoachView {
         // Le sens est fixé au début du geste : horizontal (changer de page) ou vers le bas (réduire)
         if horizontal == nil { horizontal = Geste.horizontal(v.translation) }
         if horizontal == true {
+            // La page d'avant finit de tourner : elle garde son mouvement, le lâcher comptera quand même
+            guard !turning else { return }
             // Pas de page avant la première / après la dernière : résistance
             let can = target(forward: v.translation.width < 0) != nil
             dx = can ? v.translation.width : v.translation.width / 4
-        } else if v.translation.height > 0 {
-            drag = v.translation.height
+        } else if horizontal == false {
+            drag = max(0, v.translation.height)
         }
     }
 
     func dragEnded(_ v: DragGesture.Value) {
-        defer { horizontal = nil }
         guard !engine.free else { return }
-        if horizontal == true {
-            let w = v.translation.width
-            // On peut rebrousser chemin : en dessous du seuil, la page revient en place
-            if Geste.tourne(v.translation, prevu: v.predictedEndTranslation) && target(forward: w < 0) != nil {
-                turn(forward: w < 0)
-            } else {
-                withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { dx = 0 }
-            }
-        } else if horizontal == false {
-            if Geste.reduit(drag, prevu: v.predictedEndTranslation) { engine.minimized = true }
-            withAnimation(.snappy) { drag = 0 }
+        let w = v.translation.width
+        // On peut rebrousser chemin : en dessous du seuil, la page revient en place
+        if horizontal == true, Geste.tourne(v.translation, prevu: v.predictedEndTranslation), turning || target(forward: w < 0) != nil {
+            horizontal = nil
+            edgeTap(forward: w < 0)
+        } else {
+            if horizontal == false, Geste.reduit(drag, prevu: v.predictedEndTranslation) { engine.minimized = true }
+            oublierGeste()
         }
+    }
+
+    /// Fin d'un geste sans changement de page, ou geste interrompu : tout revient en place
+    func oublierGeste() {
+        horizontal = nil
+        if dx != 0, !turning { withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { dx = 0 } }
+        if drag != 0 { withAnimation(.snappy) { drag = 0 } }
     }
 
     /// Toucher un bord : tourne la page. Pendant qu'une page tourne, le toucher suivant attend son tour au lieu d'être perdu.
@@ -134,8 +140,7 @@ extension CoachView {
                     .onEnded { v in
                         // Toucher ou glissement : décidé par ce geste-ci seulement
                         if Geste.toucher(v.translation) {
-                            horizontal = nil
-                            if dx != 0 { withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { dx = 0 } }
+                            oublierGeste()
                             edgeTap(forward: forward)
                         } else {
                             dragEnded(v)
