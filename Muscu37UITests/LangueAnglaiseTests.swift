@@ -83,16 +83,25 @@ final class LangueAnglaiseTests: RobotTestCase {
         app.buttons["vue-liste"].tap()
 
         // Profil et réglages
-        if app.buttons["Profil"].waitForExistence(timeout: 8) {
-            app.buttons["Profil"].tap(); sleep(1)
-            defile("profil", fois: 2)
-            if app.buttons["reglages"].exists {
-                app.buttons["reglages"].tap(); sleep(1)
-                defile("reglages", fois: 2)
-                app.navigationBars.buttons.element(boundBy: 0).tap()
+        ouvrirProfil()
+        defile("profil", fois: 1)
+        // Chaque page des réglages est ouverte pour de vrai : une ligne absente est un échec
+        for (id, sous) in [("reglages-pendant", ["reglages-son", "tempo-exercice"]), ("reglages-rappels", ["reglages-motivation"]), ("absences", []), ("reglages-sante", []),
+                           ("reglages-donnees", ["sauvegarde-auto", "sauvegarde-restaurer"]), ("reglages-apparence", []), ("reglages-aide", [])] {
+            scrollTo(app.buttons[id], max: 4)
+            guard app.buttons[id].exists else { XCTFail("Ligne « \(id) » absente du Profil"); continue }
+            app.buttons[id].tap(); sleep(1)
+            defile(id, fois: 1)
+            for s in sous {
+                let b = app.buttons[s]
+                XCTAssertTrue(b.waitForExistence(timeout: 8), s)
+                b.tap(); sleep(1)
+                defile(s, fois: 1)
+                retour(); sleep(1)
             }
-            fermerFeuille()
+            retour(); sleep(1)
         }
+        fermerFeuille()
 
         // Rangs puis Progrès (onglets 2 et 3)
         app.tabBars.buttons.element(boundBy: 1).tap(); sleep(1)

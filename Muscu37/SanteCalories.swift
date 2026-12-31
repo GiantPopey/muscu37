@@ -226,7 +226,7 @@ struct CaloriesCoupees: View {
     }
 }
 
-/// Lignes « calories » de la section Santé du profil
+/// Calories dans la page Santé : accès coupé, ou séances passées à compléter
 struct LignesCalories: View {
     let acces: Sante.Acces
     let manquantes: Int
@@ -236,31 +236,12 @@ struct LignesCalories: View {
 
     var body: some View {
         if acces == .coupe {
-            HStack(spacing: 12) {
-                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(T.part)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Calories coupées").fontWeight(.semibold)
-                    Text("Santé › Partage › Apps › Muscu 3/7 › Énergie active").font(.caption).foregroundStyle(T.sub)
-                }
-                Spacer(minLength: 4)
-                Button("Activer", action: activer).buttonStyle(CapsuleRouge(doux: true)).accessibilityIdentifier("calories-activer")
-            }
+            CarteAction(titre: L("Calories coupées"), texte: L("Santé › Partage › Apps › Muscu 3/7 › Énergie active"), bouton: L("Ouvrir Santé"), couleur: T.ink,
+                        id: "calories-activer", action: activer)
         } else if acces == .permis, manquantes > 0 {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 12) {
-                    Image(systemName: "checkmark.circle.fill").foregroundStyle(T.ok)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Calories activées").fontWeight(.semibold)
-                        Text(manquantes == 1 ? L("1 séance passée n'en a pas") : String(localized: "\(manquantes) séances passées n'en ont pas")).font(.caption).foregroundStyle(T.sub)
-                    }
-                }
-                Button(action: completer) {
-                    if enCours { ProgressView().tint(.white) } else { Text(manquantes == 1 ? L("Compléter la séance") : String(localized: "Compléter les \(manquantes) séances")) }
-                }
-                .buttonStyle(PrimaryButton(color: T.accent)).disabled(enCours).accessibilityIdentifier("calories-completer")
-                Text("Calories estimées avec ton poids et la durée. Celles déjà notées ne changent pas.").font(.caption).foregroundStyle(T.sub)
-            }
-            .padding(.vertical, 4)
+            CarteAction(titre: manquantes == 1 ? L("1 séance passée n'a pas de calories") : String(localized: "\(manquantes) séances passées n'ont pas de calories"),
+                        texte: L("Estimées avec ton poids et la durée. Celles déjà notées ne changent pas."), bouton: L("Les ajouter"),
+                        id: "calories-completer", enCours: enCours, action: completer)
         }
     }
 }

@@ -61,15 +61,13 @@ final class ParcoursTests: RobotTestCase {
         let profil = app.buttons["Profil"]
         XCTAssertTrue(profil.waitForExistence(timeout: 5))
         profil.tap()
-        let reglages = app.buttons["reglages"]
-        XCTAssertTrue(reglages.waitForExistence(timeout: 5))
-        shot("06-profil")
-        reglages.tap()
         let pendant = app.buttons["reglages-pendant"], son = app.buttons["reglages-son"]
         XCTAssertTrue(pendant.waitForExistence(timeout: 5))
-        shot("06b-reglages")
+        shot("06-profil")
+        scrollTo(app.descendants(matching: .any)["version-app"], max: 3)
         XCTAssertTrue(app.descendants(matching: .any)["version-app"].exists, "La version de l'app doit apparaître dans les réglages")
         XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'compilation'")).firstMatch.exists, "La version seule")
+        app.swipeDown(); app.swipeDown()
         pendant.tap()
         XCTAssertTrue(son.waitForExistence(timeout: 5))
         son.tap()
@@ -79,8 +77,7 @@ final class ParcoursTests: RobotTestCase {
         XCTAssertTrue(son.waitForExistence(timeout: 5))
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(pendant.waitForExistence(timeout: 5))
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        app.buttons["Terminé"].tap()
+        app.navigationBars["Profil"].buttons["fermer"].tap()
 
         // 5. Enregistrer la séance
         let fin = app.buttons["terminer"]

@@ -25,6 +25,23 @@ class RobotTestCase: XCTestCase {
         guard trop > 0, e.frame.height < app.frame.height / 2 else { return }
         glisser(-min(trop + 12, app.frame.height * 0.35))
     }
+    /// Ouvre le Profil, puis la ligne demandée
+    func ouvrirProfil(_ ligne: String? = nil, file: StaticString = #filePath, line: UInt = #line) {
+        let profil = app.buttons["Profil"]
+        XCTAssertTrue(profil.waitForExistence(timeout: 8), file: file, line: line)
+        profil.tap()
+        XCTAssertTrue(app.buttons["reglages-seances"].waitForExistence(timeout: 8), "Le Profil s'ouvre", file: file, line: line)
+        guard let ligne else { return }
+        scrollTo(app.buttons[ligne], max: 4)
+        app.buttons[ligne].tap()
+    }
+    /// Page précédente, par la flèche
+    func retour() { app.navigationBars.buttons.element(boundBy: 0).tap() }
+    /// Glisse vers la droite depuis le milieu de la page, pas depuis le bord
+    func glisserRetour() {
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.6))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.6)), withVelocity: .fast, thenHoldForDuration: 0)
+    }
     /// Après une séance : XP, niveau et disque, s'ils viennent ; on s'arrête au résumé
     func passerRecompenses() {
         for id in ["fin-seance-continuer", "niveau-continuer", "disque-continuer"] {

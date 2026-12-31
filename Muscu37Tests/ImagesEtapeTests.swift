@@ -189,13 +189,4 @@ extension ImagesTests {
         x.toucher("rythme-lent")
         XCTAssertEqual(Tempo.secondes(fini), 3.4 * 0.87 * 1.15 * 1.15, accuracy: 0.001)
     }
-
-    func testReglagesCourts() throws {
-        let x = try ecran(NavigationStack { SettingsPage() })
-        for id in ["reglages-seances", "reglages-pendant", "reglages-rappels", "absences", "reglages-apparence", "reglages-aide"] {
-            XCTAssertNotNil(x.element(id), id)
-        }
-        // Le numéro de compilation change à chaque envoi
-        verifier(x, "reglages", masques: [CGRect(x: 0, y: 640, width: 393, height: 212)])
-    }
 }

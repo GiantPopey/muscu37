@@ -82,15 +82,17 @@ enum RappelPlanner {
         return out
     }
 
+    /// « lun., jeu., sam. à 17:30 » ; la fréquence et les dates seulement si elles changent quelque chose
     static func summary(_ r: Rappel) -> String {
-        let s = r.sanitized
-        let days = s.days.count == 7 ? L("tous les jours") : s.days.map { dayNames[$0 - 1] }.joined(separator: ", ")
-        let freq = s.everyWeeks == 1 ? L("chaque semaine") : String(localized: "toutes les \(s.everyWeeks) semaines")
-        let time = String(s.hour) + ":" + (s.minute < 10 ? "0" : "") + String(s.minute)
+        let s = r.sanitized, courts = Calendar.current.shortWeekdaySymbols
+        let jours = s.days.count == 7 ? L("Tous les jours") : s.days.count == 1 ? String(localized: "Chaque \(dayNames[s.days[0] - 1])")
+            : s.days.map { courts[$0 % 7] }.joined(separator: ", ")
+        let heure = (Calendar.current.date(bySettingHour: s.hour, minute: s.minute, second: 0, of: Date()) ?? Date()).formatted(date: .omitted, time: .shortened)
+        let freq = s.everyWeeks == 1 ? "" : ", " + String(localized: "toutes les \(s.everyWeeks) semaines")
         let debut = Calendar.current.startOfDay(for: s.start) > Calendar.current.startOfDay(for: Date())
             ? L(" · dès le ") + s.start.formatted(.dateTime.day().month(.abbreviated)) : ""
-        let fin = s.end.map { L(" · jusqu'au ") + $0.formatted(.dateTime.day().month(.abbreviated).year()) } ?? L(" · toujours")
-        return String(localized: "\(days) à \(time), \(freq)\(debut)\(fin)")
+        let fin = s.end.map { L(" · jusqu'au ") + $0.formatted(.dateTime.day().month(.abbreviated).year()) } ?? ""
+        return String(localized: "\(jours) à \(heure)") + freq + debut + fin
     }
 
     static func content(_ r: Rappel, at date: Date) -> UNMutableNotificationContent {

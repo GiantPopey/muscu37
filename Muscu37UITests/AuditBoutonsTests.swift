@@ -9,15 +9,6 @@ final class AuditBoutonsTests: RobotTestCase {
         app.launch()
     }
 
-    private func ouvrirReglages() {
-        let profil = app.buttons["Profil"]
-        XCTAssertTrue(profil.waitForExistence(timeout: 8))
-        profil.tap()
-        let reglages = app.buttons["reglages"]
-        XCTAssertTrue(reglages.waitForExistence(timeout: 5))
-        reglages.tap()
-    }
-
     /// Le badge de niveau ouvre les Rangs
     func testNiveauOuvreLesRangs() {
         let niveau = app.buttons["niveau"].firstMatch
@@ -70,18 +61,14 @@ final class AuditBoutonsTests: RobotTestCase {
 
     /// Réglages : ajouter une absence, ajouter une étape au programme, masquer la bulle d'aide
     func testReglagesAbsenceEtapeAide() {
-        ouvrirReglages()
-
-        let absences = app.buttons["absences"]
-        XCTAssertTrue(absences.waitForExistence(timeout: 5))
-        absences.tap()
+        ouvrirProfil("absences")
         let ajouter = app.buttons["ajouter-absence"]
         XCTAssertTrue(ajouter.waitForExistence(timeout: 5))
         ajouter.tap()
         let enregistrer = app.buttons["enregistrer-absence"]
         XCTAssertTrue(enregistrer.waitForExistence(timeout: 5), "La fiche d'absence s'ouvre")
         enregistrer.tap()
-        XCTAssertTrue(app.staticTexts["Prévues et en cours"].waitForExistence(timeout: 5), "L'absence est enregistrée")
+        XCTAssertTrue(app.staticTexts["En ce moment"].waitForExistence(timeout: 5), "L'absence est enregistrée")
         shot("audit-04-absence")
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
@@ -102,6 +89,7 @@ final class AuditBoutonsTests: RobotTestCase {
         XCTAssertTrue(annuler.waitForExistence(timeout: 5))
         annuler.tap()
 
+        scrollTo(app.buttons["reglages-aide"], max: 4)
         app.buttons["reglages-aide"].tap()
         let aide = app.switches["bouton-aide"]
         XCTAssertTrue(aide.waitForExistence(timeout: 5))
@@ -113,7 +101,7 @@ final class AuditBoutonsTests: RobotTestCase {
 
     /// Bibliothèque : « Vélo tranquille » et « Vélo fractionné » créent chacun une étape de cardio, pas une étape 3/7
     func testAjouterLesDeuxVelos() {
-        ouvrirReglages()
+        ouvrirProfil()
         let modifier = app.buttons["reglages-seances"]
         XCTAssertTrue(modifier.waitForExistence(timeout: 5))
         modifier.tap()
@@ -224,6 +212,7 @@ final class AuditBoutonsTests: RobotTestCase {
         let choisir = app.buttons["choisir-cadrage"]
         XCTAssertTrue(choisir.waitForExistence(timeout: 5), "Toucher la photo ouvre le recadrage")
         app.buttons["Annuler"].firstMatch.tap()
+        XCTAssertTrue(choisir.waitForNonExistence(timeout: 5))
         XCTAssertTrue(photo.waitForExistence(timeout: 5))
         XCTAssertFalse(choisir.exists, "Annuler ferme le recadrage")
         photo.tap()
@@ -238,18 +227,20 @@ final class AuditBoutonsTests: RobotTestCase {
 
     /// Réinitialiser : rien de coché = bouton inactif ; cocher puis effacer demande confirmation et efface. Exporter ouvre le partage.
     func testReinitialiserEtExporter() {
-        let profil = app.buttons["Profil"]
-        XCTAssertTrue(profil.waitForExistence(timeout: 8))
-        profil.tap()
+        ouvrirProfil("reglages-donnees")
         let reset = app.buttons["reinitialiser"]
         scrollTo(reset, max: 15)
         reset.tap()
         let effacer = app.buttons["effacer-selection"]
         XCTAssertTrue(effacer.waitForExistence(timeout: 5))
         XCTAssertFalse(effacer.isEnabled, "Rien de coché : rien à effacer")
+        // « Exporter d'abord » ouvre la feuille d'export par-dessus, puis on revient ici
+        app.buttons["exporter-avant"].tap()
+        XCTAssertTrue(app.buttons["exporter-selection"].waitForExistence(timeout: 8), "Exporter d'abord ouvre l'export")
+        app.navigationBars["Exporter"].buttons["fermer"].tap()
+        XCTAssertTrue(app.buttons["exporter-selection"].waitForNonExistence(timeout: 8))
         app.switches["donnees-rappels"].coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
         XCTAssertTrue(effacer.isEnabled)
-        scrollTo(effacer)
         effacer.tap()
         XCTAssertTrue(app.alerts.buttons["Effacer"].waitForExistence(timeout: 5), "Confirmation avant d'effacer")
         shot("audit2-07-effacer-confirmation")
@@ -257,7 +248,7 @@ final class AuditBoutonsTests: RobotTestCase {
         XCTAssertTrue(reset.waitForExistence(timeout: 5))
         XCTAssertFalse(effacer.exists, "Effacer ferme la feuille")
 
-        let exporter = app.buttons["Exporter mes données…"]
+        let exporter = app.buttons["exporter"]
         scrollTo(exporter, max: 15)
         exporter.tap()
         let selection = app.buttons["exporter-selection"]
