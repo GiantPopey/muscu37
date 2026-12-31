@@ -6,12 +6,12 @@ import SwiftUI
 /// Bouton enfoncé, une croix apparaît dessous : la lâcher dessus masque la bulle (Profil › Bouton d'aide pour la remettre).
 struct MemoBubble: View {
     @Environment(UIState.self) private var ui
-    @AppStorage("memoHintSeen") private var hintSeen = false
     /// Bulle affichée ; masquée en la glissant sur la croix, réactivable dans Profil › Bouton d'aide
     @AppStorage("memoVisible") private var visible = true
     /// Bord (0 gauche, 1 droite, 2 haut, 3 bas) et position le long de ce bord (0…1)
-    @AppStorage("memoEdge") private var edge = 1
-    @AppStorage("memoAlong") private var along = 0.78
+    /// Parcours du robot : dans l'en-tête, pour ne cacher aucun bouton
+    @AppStorage("memoEdge") private var edge = Store.isUITest ? 2 : 1
+    @AppStorage("memoAlong") private var along = Store.isUITest ? 0.62 : 0.78
     @State private var drag: CGSize = .zero
     @State private var dragging = false
     @State private var overX = false
@@ -31,7 +31,7 @@ struct MemoBubble: View {
                     Image(systemName: "xmark")
                         .font(.system(size: 18, weight: .heavy)).foregroundStyle(.white)
                         .frame(width: 48, height: 48)
-                        .background(Circle().fill(overX ? T.accent : T.ink.opacity(0.75)))
+                        .background(Circle().fill(T.ink))
                         .scaleEffect(overX ? 1.25 : 1)
                         .position(cross)
                         .transition(.scale.combined(with: .opacity))
@@ -74,32 +74,15 @@ struct MemoBubble: View {
                             }
                     )
             }
-            .overlay(alignment: .topLeading) {
-                if !hintSeen {
-                    Text("Mémo de la méthode · glisse sur la croix pour masquer")
-                        .font(.caption.weight(.heavy)).foregroundStyle(.white)
-                        .padding(.horizontal, 12).padding(.vertical, 8)
-                        .background(Capsule().fill(T.ink))
-                        .fixedSize()
-                        .position(x: min(max(base.x, 150), geo.size.width - 150), y: base.y - d * 0.9)
-                        .transition(.opacity)
-                        .allowsHitTesting(false)
-                }
-            }
-        }
-        .task {
-            guard !hintSeen else { return }
-            try? await Task.sleep(nanoseconds: 6_000_000_000)
-            withAnimation { hintSeen = true }
         }
     }
 
     private var bubble: some View {
-        Image(systemName: "questionmark.bubble.fill")
-            .font(.system(size: 24, weight: .bold)).foregroundStyle(.white)
+        Image(systemName: "questionmark")
+            .font(.system(size: 22, weight: .bold)).foregroundStyle(T.ink)
             .frame(width: d, height: d)
-            .background(Circle().fill(T.accent))
-            .shadow(color: T.accent.opacity(0.35), radius: 10, y: 4)
+            .background(Circle().fill(T.card))
+            .shadow(color: .black.opacity(0.2), radius: 9, y: 6)
             .scaleEffect(dragging ? (overX ? 0.8 : 1.1) : 1)
             .contentShape(Circle())
             .accessibilityAddTraits(.isButton)
@@ -107,11 +90,10 @@ struct MemoBubble: View {
             .accessibilityAction(named: Text("Masquer la bulle")) { visible = false }
             .accessibilityLabel("Mémo de la méthode")
             .accessibilityHint("Glisse-la sur la croix pour la masquer ; elle revient avec Profil, Bouton d'aide")
-            .accessibilityIdentifier("memo")
+            .accessibilityIdentifier("aide")
     }
 
     private func openMemo() {
-        hintSeen = true
         ui.showMemo = true
     }
 

@@ -41,19 +41,19 @@ class RobotTestCase: XCTestCase {
         scrollTo(e, max: 6)
         // La flèche, à droite : les noms ouvrent leurs muscles, le numéro coche l'étape
         e.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
-        XCTAssertTrue(app.staticTexts["detail-\(i)"].waitForExistence(timeout: 8), "L'étape se déplie", file: file, line: line)
+        XCTAssertTrue(app.buttons["muscles-etape-\(i)"].waitForExistence(timeout: 8), "L'étape se déplie", file: file, line: line)
         sleep(1)
     }
     var etapeDepliee: Int? {
-        let d = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'detail-'")).firstMatch
-        return d.exists ? Int(d.identifier.dropFirst(7)) : nil
+        let d = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'muscles-etape-'")).firstMatch
+        return d.exists ? Int(d.identifier.dropFirst(14)) : nil
     }
     func fermerEtape() {
         guard let i = etapeDepliee else { return XCTFail("Aucune étape dépliée") }
         let e = app.buttons["etape-\(i)"]
         scrollTo(e, max: 6)
         e.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
-        XCTAssertTrue(app.staticTexts["detail-\(i)"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["muscles-etape-\(i)"].waitForNonExistence(timeout: 5))
     }
     /// Charge d'un exercice : toucher le poids, écrire, valider
     func noterCharge(_ kg: String, _ x: String) {
@@ -63,9 +63,13 @@ class RobotTestCase: XCTestCase {
         champ.typeText(kg)
         app.alerts.buttons["OK"].tap()
     }
-    /// Lancer le coach depuis l'étape dépliée
+    /// Lancer le coach depuis l'étape dépliée (la première : « Démarrer », en haut)
     func lancerEtape(_ i: Int, file: StaticString = #filePath, line: UInt = #line) {
         ouvrirEtape(i, file: file, line: line)
+        guard app.buttons["coach-\(i)"].exists else {
+            for _ in 0..<3 where !app.buttons["demarrer"].isHittable { app.swipeDown() }
+            return app.buttons["demarrer"].tap()
+        }
         scrollTo(app.buttons["coach-\(i)"], max: 4)
         app.buttons["coach-\(i)"].tap()
     }

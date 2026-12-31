@@ -23,18 +23,17 @@ struct ReposView: View {
         let s = store.serie, jour = prochaine.formatted(.dateTime.weekday(.wide))
         VStack(spacing: 14) {
             VStack(spacing: 10) {
-                FlammeView(palier: s.palier, taille: s.taille, etat: s.flamme, anime: !CoachEngine.shared.active).frame(width: 110, height: 170)
-                Text("Ta flamme est en sécurité").font(.title3.weight(.heavy)).foregroundStyle(T.ink)
-                VStack(spacing: 2) {
+                FlammeView(palier: s.palier, taille: s.taille, etat: s.flamme, anime: !CoachEngine.shared.active).frame(width: 160, height: 190).padding(.bottom, -12)
+                Text("Ta flamme est en sécurité").font(.title.weight(.heavy)).foregroundStyle(T.ink).minimumScaleFactor(0.7)
+                VStack(spacing: 14) {
                     Text("Repose-toi : tes muscles se construisent aujourd'hui.")
-                    if let e = s.echeance { Text("Prochaine séance d'ici \(e.formatted(.dateTime.weekday(.wide).day())).") }
+                    if let e = s.echeance { Text("Prochaine séance d'ici \(e.formatted(.dateTime.weekday(.wide).day()))").fontWeight(.bold).foregroundStyle(T.ink) }
                 }
-                .font(.subheadline).foregroundStyle(T.sub).multilineTextAlignment(.center)
+                .font(.callout).foregroundStyle(T.sub).multilineTextAlignment(.center)
             }
             .frame(maxWidth: .infinity).padding(20).card()
-            Button(action: voir) { Text("Voir la séance de \(jour)") }.buttonStyle(SecondaryButton()).accessibilityIdentifier("repos-voir")
-            Button("M'entraîner quand même", action: demarrer).font(.subheadline.weight(.bold)).foregroundStyle(T.accent)
-                .frame(minHeight: 44).accessibilityIdentifier("repos-demarrer")
+            Button(action: voir) { Text("Voir la séance de \(jour)") }.buttonStyle(BoutonBlanc(hauteur: 54)).accessibilityIdentifier("repos-voir")
+            Button("M'entraîner quand même", action: demarrer).buttonStyle(SecondaryButton()).accessibilityIdentifier("repos-demarrer")
         }
     }
 }

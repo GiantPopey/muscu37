@@ -6,12 +6,10 @@
 " · toujours" = " · forever";
 "%@ : %@. Ouvre l'app pour lancer le coach." = "%@: %@. Open the app to start the coach.";
 "%@ · %@ · sem. %@" = "%@ · %@ · wk %@";
-"%@ · avant de commencer" = "%@ · before you start";
 "%@ · glisse ≡ pour changer l'ordre" = "%@ · drag ≡ to reorder";
 "%@ à %@, %@%@%@" = "%@ at %@, %@%@%@";
 "%lld / %lld débloquées" = "%lld / %lld unlocked";
 "%lld XP avant le niveau %lld" = "%lld XP to level %lld";
-"%lld charge%@ à revoir" = "%lld weight%@ to review";
 "%lld jours sans séance" = "%lld days without a workout";
 "%lld records personnels" = "%lld personal records";
 "%lld répétitions" = "%lld reps";
@@ -253,7 +251,7 @@
 "Pas encore de pesée." = "No weigh-ins yet.";
 "Passer" = "Skip";
 "Passer le repos" = "Skip rest";
-"Passer à %@" = "Switch to %@";
+"Passer à %@" = "Go to %@";
 "Pause vacances ou blessure" = "Vacation or injury break";
 "Pecs" = "Chest";
 "Bas des pectoraux" = "Lower chest";
@@ -318,7 +316,6 @@
 "Retour à %@, semaine A" = "Back to %@, week A";
 "Revenir à %@" = "Back to %@";
 "Rien ne change sans ton accord." = "Nothing changes without your OK.";
-"Rien à enregistrer : indique au moins un exercice fait ou non fait (touche son rond)." = "Nothing to save: mark at least one exercise as done or not done (tap its circle).";
 "Rouvrir le coach" = "Reopen the coach";
 "Rowing haut du dos" = "Upper-back row";
 "Récompenses" = "Rewards";
@@ -336,7 +333,6 @@
 "Santé n'est pas disponible sur cet appareil." = "Health isn't available on this device.";
 "Sauvegarde" = "Backup";
 "Semaine" = "Week";
-"Semaine %@" = "Week %@";
 "Semaine A" = "Week A";
 "Semaine A seulement" = "Week A only";
 "Semaine B" = "Week B";
@@ -448,7 +444,6 @@
 "Ouvre la liste des séries pour aller directement à l'une d'elles" = "Opens the list of sets to jump straight to one";
 "Progression de l'étape" = "Step progress";
 "Séries de l'étape" = "Sets in this step";
-"Mémo de la méthode · glisse sur la croix pour masquer" = "Method memo · drag onto the cross to hide";
 "Maintiens pour masquer la bulle jusqu'à la prochaine ouverture" = "Hold to hide the bubble until the app is reopened";
 "Étape validée trop vite : elle est enregistrée, mais sans XP." = "Step completed too fast: it is saved, but earns no XP.";
 "%lld %% fait" = "%lld%% done";
@@ -947,7 +942,6 @@
 "étape en cours" = "step in progress";
 "1 étape faite" = "1 step done";
 "%lld étapes faites" = "%lld steps done";
-"Séance abandonnée" = "Discarded workout";
 "%@ · %@ · à %@" = "%@ · %@ · at %@";
 "L'enregistrer et restaurer" = "Save it and restore";
 "Elle sera enregistrée, puis %@ reprendra là où tu l'as laissée." = "It will be saved, then %@ picks up where you left it.";
@@ -1034,7 +1028,6 @@
 "%lld étapes faites sur %lld" = "%lld of %lld steps done";
 "Terminée en %lld min" = "Done in %lld min";
 "Terminée" = "Done";
-"%lld min · %lld sur %lld" = "%lld min · %lld of %lld";
 "%lld min%@" = "%lld min%@";
 "Prochaine séance : %@" = "Next workout: %@";
 "Affiche ses muscles" = "Shows its muscles";
@@ -1042,7 +1035,6 @@
 "Les %lld étapes" = "The %lld steps";
 "Plein écran" = "Full screen";
 "Liste" = "List";
-"Étape %lld/%lld" = "Step %lld/%lld";
 "Étape %lld commencée" = "Step %lld started";
 "Passer à l'étape %lld" = "Go to step %lld";
 "Rester sur l'étape %lld" = "Stay on step %lld";
@@ -1053,14 +1045,11 @@
 "1 série sur %lld" = "1 of %lld sets";
 "%lld séries sur %lld" = "%lld of %lld sets";
 "Superset 3/7" = "3/7 superset";
-"Touche un rond pour aller à une série" = "Tap a circle to go to a set";
 "Série de %@" = "Set of %@";
 "Reprendre à la série %lld" = "Resume at set %lld";
-"Étape faite" = "Step done";
 "Démarrer l'étape %lld" = "Start step %lld";
 "Ta flamme est en sécurité" = "Your flame is safe";
 "Repose-toi : tes muscles se construisent aujourd'hui." = "Take a rest: your muscles are building today.";
-"Prochaine séance d'ici %@." = "Next workout by %@.";
 "Voir la séance de %@" = "See %@'s workout";
 "M'entraîner quand même" = "Work out anyway";
 "1 charge à revoir" = "1 weight to review";
@@ -1104,13 +1093,11 @@
 "Plus de glaçon, plus d'excuse. Ta flamme t'attend." = "No ice cube, no excuse. Your flame is waiting.";
 "Bravo" = "Well done";
 "Fin de séance" = "End of workout";
-"%lld min · %lld étapes sur %lld" = "%lld min · %lld of %lld steps";
 "Ouvre les charges à revoir" = "Opens the weights to review";
 "Ensuite" = "Next";
 "Passer à %@ kg" = "Go to %@ kg";
 "Garder %@ kg" = "Keep %@ kg";
 "Passer à %@ kg ?" = "Go to %@ kg?";
-"%lld min · 1 étape sur %lld" = "%lld min · 1 of %lld steps";
 "Il manque 2 séances : une ce soir, une demain." = "You need 2 workouts: one tonight, one tomorrow.";
 "Il manque 2 séances et une seule compte par jour. Un glaçon peut encore la garder." = "You need 2 workouts and only one counts per day. An ice cube can still keep it.";
 "Une séance aujourd'hui, une autre cette semaine, et elle se rallume." = "One workout today, another this week, and it lights up again.";
@@ -1121,7 +1108,6 @@
 "Refaire l'étape %lld" = "Redo step %lld";
 "Noter" = "Rate";
 "Tu la refaisais : son ancien résultat revient." = "You were redoing it: its previous result comes back.";
-"Change de semaine" = "Changes the week";
 "XP de cette étape déjà gagnés" = "XP already earned for this step";
 "Supprimer cette séance abandonnée ?" = "Delete this discarded workout?";
 "Ses séries sont perdues. Tu as 10 secondes pour annuler." = "Its sets will be lost. You have 10 seconds to undo.";
@@ -1230,3 +1216,17 @@
 "Continuer à explorer" = "Keep exploring";
 "Ensuite : %@" = "Next: %@";
 "Termine d'abord ta séance en cours" = "Finish your current workout first";
+
+/* auj (2.20) */
+"Étape ajoutée" = "Step added";
+"Commencer ici" = "Start from here";
+"Dernière fois %@ kg" = "Last time %@ kg";
+"Étape %lld sur %lld" = "Step %lld of %lld";
+"En premier" = "First";
+"%lld min · %lld sur %lld étapes" = "%lld min · %lld of %lld steps";
+"Rien à enregistrer pour l'instant" = "Nothing to save yet";
+"Note d'abord au moins un exercice." = "Rate at least one exercise first.";
+"Face" = "Front";
+"Prochaine séance d'ici %@" = "Next workout by %@";
+"Séance interrompue" = "Workout interrupted";
+"La reprendre" = "Resume it";

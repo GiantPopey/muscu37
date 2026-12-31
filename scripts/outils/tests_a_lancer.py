@@ -6,7 +6,7 @@ Les tests de logique passent toujours tous (24 s). Le test global du « Build »
 import glob, os, re, subprocess, sys
 ALERTE, RELECTURE, PLAFOND = 350, 400, 450  # lignes par fichier : signalé, puis découpage à proposer, puis envoi bloqué
 TABLE = {  # noms de fichiers : parcours
-    "TodayView TodaySeance AccueilCarte AccueilListe Avancement LancementCoach StoreFile Rattrapage": "SeanceUITests/testAbandonnerPuisRestaurer SeanceUITests/testSeanceEnregistreeResteAffichee SeanceUITests/testAutreSeanceEnCours",
+    "TodayView TodaySeance AccueilQuestions AccueilCarte AccueilListe Avancement LancementCoach StoreFile Rattrapage": "SeanceUITests/testAbandonnerPuisRestaurer SeanceUITests/testSeanceEnregistreeResteAffichee SeanceUITests/testAutreSeanceEnCours",
     "PleinEcran EtapePlein FinPlein": "AccueilTests",
     "Essai EssaiView": "EssaiGuideTests",
     "CatchUpSheet": "SeanceUITests/testSeanceContinueeSansLAppli SeanceUITests/testReprendreSansRienCocher",
