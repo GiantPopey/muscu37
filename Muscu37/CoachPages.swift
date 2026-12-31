@@ -181,7 +181,7 @@ extension CoachView {
     }
 
     @ViewBuilder private func decompte(_ s: Step, _ left: Int, _ h: CGFloat) -> some View {
-        let kg = engine.seCharge(s) ? engine.charge(s).map { " · " + nf($0) + " kg" } ?? "" : ""
+        let kg = chargeTexte(s)
         if engine.changement, let c = s.cote {
             Text(P.changeDe(s.ex)).font(.system(size: 34, weight: .heavy)).foregroundStyle(T.ink).padding(.top, h * 0.06)
             chiffre(left, h * 0.36, c.couleur).padding(.top, 8)
@@ -202,6 +202,10 @@ extension CoachView {
             Text("Pose ton téléphone").font(.title2.weight(.heavy)).foregroundStyle(T.ink).padding(.top, 8)
             Text("Touche l'écran pour partir tout de suite.").font(.callout).foregroundStyle(T.sub).padding(.top, 4)
         }
+    }
+    private func chargeTexte(_ s: Step) -> String {
+        guard engine.seCharge(s), let kg = engine.charge(s) else { return "" }
+        return " · " + nf(kg) + " kg"
     }
     private func chiffre(_ n: Int, _ t: CGFloat, _ c: Color) -> some View {
         Text("\(n)").font(.system(size: t, weight: .heavy).monospacedDigit()).foregroundStyle(c).frame(height: t)

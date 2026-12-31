@@ -96,31 +96,16 @@ struct SeriesSheet: View {
     /// Depuis l'accueil : le coach s'ouvre une fois la feuille fermée
     var apres: () -> Void = {}
     var body: some View {
-        let s = engine.steps.indices.contains(index) ? engine.steps[index] : nil
-        let current = engine.currentSeries
-        let faite = engine.faites.contains(index) || (index < current && s?.work != true)
-        let redo = faite || (index == current && index == engine.at)
         VStack(alignment: .leading, spacing: 4) {
-            if let s {
-                Text(index == current ? "En cours" : (faite ? "Faite" : "À faire"))
-                    .font(.subheadline.weight(.bold)).foregroundStyle(index == current ? T.accent : (faite ? T.ok : T.sub))
+            if engine.steps.indices.contains(index) {
+                let s = engine.steps[index]
+                etat(s)
                 Text(s.warm ? s.label : P.name(s.ex)).font(.title.weight(.heavy)).foregroundStyle(T.ink).lineLimit(2).minimumScaleFactor(0.6)
                 if s.work || s.isSegment {
-                    let kg = engine.seCharge(s) ? engine.charge(s) : nil
-                    Text((s.court ?? s.label) + (kg.map { " · " + nf($0) + " kg" } ?? "")).font(.headline.weight(.medium)).foregroundStyle(T.sub)
-                        .lineLimit(2).minimumScaleFactor(0.7)
+                    Text(detail(s)).font(.headline.weight(.medium)).foregroundStyle(T.sub).lineLimit(2).minimumScaleFactor(0.7)
                 }
                 Spacer(minLength: 8)
-                if redo {
-                    Button { go() } label: { Label("Recommencer cette série", systemImage: "arrow.counterclockwise") }
-                        .buttonStyle(PrimaryButton(color: T.ink))
-                        .accessibilityIdentifier("refaire-serie")
-                    Text("Elle ne compte qu'une fois").font(.subheadline).foregroundStyle(T.sub).frame(maxWidth: .infinity).padding(.top, 4)
-                } else {
-                    Button { go() } label: { Label("Aller à cette série", systemImage: "arrow.right") }
-                        .buttonStyle(PrimaryButton(color: T.ink))
-                        .accessibilityIdentifier("aller-serie")
-                }
+                bouton(refaire: faite(s) || (enCours && index == engine.at))
             }
         }
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
@@ -128,6 +113,34 @@ struct SeriesSheet: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(T.bg)
         .presentationDragIndicator(.visible)
+    }
+
+    private var enCours: Bool { index == engine.currentSeries }
+    private func faite(_ s: Step) -> Bool { engine.faites.contains(index) || (index < engine.currentSeries && !s.work) }
+
+    private func etat(_ s: Step) -> some View {
+        let fini = faite(s)
+        let titre: LocalizedStringKey = enCours ? "En cours" : fini ? "Faite" : "À faire"
+        let couleur: Color = enCours ? T.accent : fini ? T.ok : T.sub
+        return Text(titre).font(.subheadline.weight(.bold)).foregroundStyle(couleur)
+    }
+
+    /// « 5 répétitions · 7,5 kg »
+    private func detail(_ s: Step) -> String {
+        let texte = s.court ?? s.label
+        guard engine.seCharge(s), let kg = engine.charge(s) else { return texte }
+        return texte + " · " + nf(kg) + " kg"
+    }
+
+    @ViewBuilder private func bouton(refaire: Bool) -> some View {
+        if refaire {
+            Button { go() } label: { Label("Recommencer cette série", systemImage: "arrow.counterclockwise") }
+                .buttonStyle(PrimaryButton(color: T.ink)).accessibilityIdentifier("refaire-serie")
+            Text("Elle ne compte qu'une fois").font(.subheadline).foregroundStyle(T.sub).frame(maxWidth: .infinity).padding(.top, 4)
+        } else {
+            Button { go() } label: { Label("Aller à cette série", systemImage: "arrow.right") }
+                .buttonStyle(PrimaryButton(color: T.ink)).accessibilityIdentifier("aller-serie")
+        }
     }
 
     private func go() {

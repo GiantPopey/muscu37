@@ -37,19 +37,11 @@ extension CoachView {
 
     /// Un simple chrono qui monte, sans anneau ni objectif, et des idées, pas un programme imposé
     func echauffement(_ s: Step) -> some View {
-        VStack(spacing: 0) {
+        let partie: LocalizedStringKey = engine.warmRegion == "bas" ? "Bas du corps · 5 à 10 min" : "Haut du corps · 5 à 10 min"
+        return VStack(spacing: 0) {
             Text("Échauffement").font(.system(size: 36, weight: .heavy)).foregroundStyle(T.ink).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 6)
-            Text(engine.warmRegion == "bas" ? "Bas du corps · 5 à 10 min" : "Haut du corps · 5 à 10 min").font(.callout).foregroundStyle(T.sub)
-            VStack(spacing: 2) {
-                TimelineView(.animation(paused: engine.isPaused)) { tl in
-                    Text(mmss(engine.chrono(tl.date))).font(.system(size: UIScreen.main.bounds.height < 700 ? 76 : 104, weight: .light).monospacedDigit())
-                        .foregroundStyle(T.ink).lineLimit(1).minimumScaleFactor(0.6).accessibilityIdentifier("chrono")
-                }
-                etatPause
-            }
-            .allowsHitTesting(false)
-            .frame(maxWidth: .infinity).padding(.horizontal, 20).padding(.bottom, 6)
-            .background { zonePause }
+            Text(partie).font(.callout).foregroundStyle(T.sub)
+            chronoEchauffement
             ViewThatFits(in: .vertical) {
                 conseils
                 ScrollView { conseils }
@@ -57,11 +49,31 @@ extension CoachView {
             .padding(.top, 16)
             Spacer(minLength: 8)
             if let n = engine.nextWork {
-                Text(String(localized: "Ensuite : ") + P.name(n.ex) + (engine.charge(n).map { " · " + nf($0) + " kg" } ?? ""))
-                    .font(.subheadline.weight(.semibold)).foregroundStyle(T.ink).multilineTextAlignment(.center)
+                Text(apresEchauffement(n)).font(.subheadline.weight(.semibold)).foregroundStyle(T.ink).multilineTextAlignment(.center)
                     .lineLimit(2).minimumScaleFactor(0.8).padding(.horizontal, 24).padding(.bottom, 14)
             }
         }
+    }
+
+    private var chronoEchauffement: some View {
+        let taille: CGFloat = UIScreen.main.bounds.height < 700 ? 76 : 104
+        return VStack(spacing: 2) {
+            TimelineView(.animation(paused: engine.isPaused)) { tl in
+                Text(mmss(engine.chrono(tl.date))).font(.system(size: taille, weight: .light).monospacedDigit())
+                    .foregroundStyle(T.ink).lineLimit(1).minimumScaleFactor(0.6).accessibilityIdentifier("chrono")
+            }
+            etatPause
+        }
+        .allowsHitTesting(false)
+        .frame(maxWidth: .infinity).padding(.horizontal, 20).padding(.bottom, 6)
+        .background { zonePause }
+    }
+
+    /// « Ensuite : Développé incliné · 20 kg »
+    private func apresEchauffement(_ n: Step) -> String {
+        let nom = String(localized: "Ensuite : ") + P.name(n.ex)
+        guard let kg = engine.charge(n) else { return nom }
+        return nom + " · " + nf(kg) + " kg"
     }
 
     @ViewBuilder private var conseils: some View {
