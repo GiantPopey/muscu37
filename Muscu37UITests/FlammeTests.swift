@@ -32,9 +32,22 @@ final class FlammeTests: RobotTestCase {
         lancer("-flamme-allumee")
         ouvrir("31 jours", "allumee")
         XCTAssertTrue(app.staticTexts["Comment ça marche"].exists)
-        app.buttons["OK"].tap()
+        app.buttons["fermer"].tap()
+        XCTAssertTrue(app.staticTexts["serie-titre"].waitForNonExistence(timeout: 5), "la croix ferme la feuille")
+        // Glisser vers la droite, depuis le milieu : même effet ; un petit glissement ne ferme rien
+        app.buttons["serie"].firstMatch.tap()
+        let titre = app.staticTexts["serie-titre"]
+        XCTAssertTrue(titre.waitForExistence(timeout: 5))
+        glisser(de: 0.4, a: 0.5)
         sleep(1)
-        XCTAssertFalse(app.staticTexts["serie-titre"].exists, "la feuille se ferme")
+        XCTAssertTrue(titre.exists, "un petit glissement ne ferme pas")
+        glisser(de: 0.3, a: 0.85)
+        XCTAssertTrue(titre.waitForNonExistence(timeout: 5), "glisser vers la droite ferme la feuille")
+    }
+
+    private func glisser(de x: CGFloat, a x2: CGFloat) {
+        app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.5))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: x2, dy: 0.5)), withVelocity: .slow, thenHoldForDuration: 0.1)
     }
 
     /// Une seule séance (avant-hier) : pas encore de flamme, mais la date limite de la suivante ; glaçon en bleu

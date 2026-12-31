@@ -14,6 +14,8 @@ enum Geste {
     static func horizontal(_ t: CGSize) -> Bool { abs(t.width) > abs(t.height) }
     /// Glissement assez long, ou lancé assez vite, pour changer de page
     static func tourne(_ t: CGSize, prevu: CGSize) -> Bool { abs(t.width) > 110 || abs(prevu.width) > 260 }
+    /// Glisser vers la droite pour revenir à la page précédente : assez loin, ou lancé assez vite
+    static func ferme(_ t: CGFloat, vitesse v: CGFloat) -> Bool { t > 110 || (t > 30 && v > 600) }
     /// … pour réduire le coach
     static func reduit(_ drag: CGFloat, prevu: CGSize) -> Bool { drag > 140 || prevu.height > 400 }
 

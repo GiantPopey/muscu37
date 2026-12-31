@@ -47,6 +47,13 @@ final class CoachGestesTests: XCTestCase {
         XCTAssertEqual(file, [])
     }
 
+    func testRetourEnGlissant() {
+        XCTAssertFalse(Geste.ferme(40, vitesse: 100), "un petit glissement ne ferme rien")
+        XCTAssertTrue(Geste.ferme(120, vitesse: 0), "assez loin")
+        XCTAssertTrue(Geste.ferme(40, vitesse: 900), "lancé vite")
+        XCTAssertFalse(Geste.ferme(10, vitesse: 900), "un simple frôlement")
+    }
+
     /// testToutLeLongDesBandes : 56 pt de large sur toute la hauteur ; 10 pages en avant, 6 en arrière, une par toucher
     func testBandesEtPagesUneParUne() {
         for f in [true, false] {

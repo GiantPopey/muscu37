@@ -26,7 +26,7 @@ TABLE = {  # noms de fichiers : parcours
     "ProfileView EnTete DataSheets": "AuditBoutonsTests/testPhotoRecadrer AuditBoutonsTests/testReinitialiserEtExporter AuditBoutonsTests/testNiveauOuvreLesRangs",
     "SettingsView PageReglages Absences Rappels RappelsView Reglages Relances Recap": "AuditBoutonsTests/testReglagesAbsenceEtapeAide SauvegardeTests SeriesAutoTests/testReglageSeriesAuto",
     "ReglagesSauvegarde Sauvegarde StoreSauvegarde": "SauvegardeTests SeanceUITests/testImporter AuditBoutonsTests/testReinitialiserEtExporter",
-    "Store Modeles ModelesFichier RootView Muscu37App Theme Localizable": "ParcoursTests SeanceUITests/testAbandonnerPuisRestaurer SauvegardeTests",
+    "Store Modeles ModelesFichier RootView Muscu37App Theme Composants Localizable": "ParcoursTests SeanceUITests/testAbandonnerPuisRestaurer SauvegardeTests",
     # Couverts par la logique, ou pas testables dans le simulateur
     "Repos AnimData Anatomy MusclesViews ExerciseAnim Sound Sante SanteCalories SanteEcriture Renouvellement": "",
 }

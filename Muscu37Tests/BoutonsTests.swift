@@ -37,6 +37,14 @@ final class BoutonsTests: XCTestCase {
         return x
     }
 
+    /// La croix commune à toutes les fenêtres
+    func testLaCroixFerme() throws {
+        var n = 0
+        let x = try ecran(NavigationStack { Text(verbatim: "a").croix { n += 1 } })
+        x.toucher("fermer")
+        x.jusqua("la croix ferme") { n == 1 }
+    }
+
     /// Réglages : ajouter une absence, masquer la bulle d'aide
     func testAbsenceEtBulleDAide() throws {
         var x = try ecran(NavigationStack { AbsencesView() })

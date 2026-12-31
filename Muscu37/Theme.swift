@@ -30,14 +30,15 @@ enum T {
 
 struct CardBackground: ViewModifier {
     func body(content: Content) -> some View {
-        content.background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(T.card))
+        content.background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(T.card))
     }
 }
 
 extension View {
     func card() -> some View { modifier(CardBackground()) }
+    /// Petit titre d'une partie : en minuscules depuis la 2.20
     func sectionLabel(_ color: Color = T.sub) -> some View {
-        self.font(.caption.weight(.heavy)).tracking(1.2).textCase(.uppercase).foregroundStyle(color)
+        self.font(.subheadline.weight(.semibold)).textCase(nil).foregroundStyle(color)
     }
 }
 
@@ -46,7 +47,7 @@ struct PrimaryButton: ButtonStyle {
     var color: Color = T.accent
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.headline.weight(.heavy))
+            .font(.headline.weight(.bold))
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity, minHeight: 54)
             .background(Capsule().fill(color.opacity(configuration.isPressed ? 0.8 : 1)))

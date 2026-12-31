@@ -4,22 +4,11 @@ import SwiftUI
 struct NumeroEtape: View {
     let e: EtapeVue
     let prochaine: Bool
-    var body: some View {
-        ZStack {
-            if e.finie {
-                Circle().fill(e.etat == .enPartie ? T.partSoft : T.ok)
-                Image(systemName: "checkmark").font(.system(size: 12, weight: .heavy)).foregroundStyle(e.etat == .enPartie ? T.part : .white)
-            } else if e.etat == .nonFaite {
-                Circle().fill(T.skipSoft)
-                Image(systemName: "xmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(T.sub)
-            } else {
-                Circle().fill(prochaine ? T.accent : .clear)
-                if !prochaine { Circle().strokeBorder(Color(hex: 0xCFCFCA), lineWidth: 2) }
-                Text("\(e.id + 1)").font(.footnote.weight(.heavy)).foregroundStyle(prochaine ? .white : T.sub)
-            }
-        }
-        .frame(width: 26, height: 26)
-        .accessibilityHidden(true)
+    var body: some View { RondEtat(etat: etat) }
+    private var etat: RondEtat.Etat {
+        if e.finie { return e.etat == .enPartie ? .partie : .fait }
+        if e.etat == .nonFaite { return .non }
+        return prochaine ? .suivante(e.id + 1) : .aFaire(e.id + 1)
     }
 }
 

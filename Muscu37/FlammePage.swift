@@ -19,7 +19,8 @@ struct SerieSheet: View {
             .background(T.bg)
             .navigationTitle("Ta flamme")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("OK") { dismiss() } } }
+            .croix { dismiss() }
+            .retourGlisse()
         }
     }
 }
