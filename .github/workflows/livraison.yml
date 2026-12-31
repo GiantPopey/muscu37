@@ -300,6 +300,8 @@ jobs:
             case "$n" in (*--*) [ $(( $(date +%s) - $(date -j -u -f %Y-%m-%dT%H:%M:%SZ "$d" +%s) )) -gt 259200 ] && { gh api -X DELETE "repos/$REPO/releases/assets/$a" >/dev/null || true; continue; };; esac
             case "$PFX:$n" in (:*--*) continue;; (:*) ;; (*:"$PFX"*) ;; (*) continue;; esac
             gh api -X DELETE "repos/$REPO/releases/assets/$a" >/dev/null || true; done
+          # Un lot : ses images dans un seul fichier (trois lots à 400 images dépassaient la limite, le 31/12)
+          [ -n "$PFX" ] && [ -n "$(find out -name '*.png' -print -quit)" ] && ( cd out && tar -cf images.tar ./*.png && rm -f ./*.png )
           [ -n "$PFX" ] && for f in out/*; do mv "$f" "out/$PFX$(basename "$f")"; done
           # Un fichier vide fait refuser tout l'envoi (HTTP 400) : on les retire
           find out -type f -empty -delete
