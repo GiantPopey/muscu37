@@ -101,6 +101,7 @@ struct RanksView: View {
                 Spacer()
                 Text("\(p.levelEnd - p.xp) XP pour le niveau \(p.level + 1)").font(.subheadline.monospacedDigit()).foregroundStyle(T.sub)
             }
+            .lineLimit(1).minimumScaleFactor(0.7)
             Jauge(part: p.levelProgress)
         }
         .padding(.horizontal, 18).padding(.vertical, 16)

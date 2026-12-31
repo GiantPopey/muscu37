@@ -45,7 +45,7 @@ struct GrandeFlamme: View {
     var body: some View {
         FlammeView(palier: palier, taille: taille, etat: etat, anime: anime)
             .frame(width: 160, height: 250)
-            .padding(.top, [-90, -56, -18][min(max(taille, 0), 2)]).padding(.bottom, -28)
+            .padding(.top, etat == .braise ? -170 : [-90, -56, -18][min(max(taille, 0), 2)]).padding(.bottom, -28)
             .frame(maxWidth: .infinity)
     }
 }
@@ -197,10 +197,10 @@ struct GlaconCarte: View {
             HStack(spacing: 14) {
                 cube
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(titre(s, possible: possible)).font(.headline).foregroundStyle(T.ink)
-                    Text(detail(s, possible: possible)).font(.subheadline).foregroundStyle(T.sub)
+                    Text(titre(s, possible: possible)).font(.headline).foregroundStyle(T.ink).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(detail(s, possible: possible)).font(.subheadline).foregroundStyle(T.sub).fixedSize(horizontal: false, vertical: true)
                 }
-                .lineLimit(1).minimumScaleFactor(0.7)
+                .multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
                 if possible { PiluleNoire(texte: "\(Series.prixGlacon) XP") }
                 else if plein { RondEtat(etat: .fait) }
@@ -232,7 +232,8 @@ struct GlaconCarte: View {
 
     private func detail(_ s: Serie, possible: Bool) -> String {
         if s.etat == .faible, s.glacons > 0, let e = s.echeance {
-            return String(localized: "\(s.glacons) en réserve, sert après \(e.formatted(.dateTime.weekday(.wide)))")
+            let j = e.formatted(.dateTime.weekday(.wide))
+            return s.glacons > 1 ? String(localized: "Le premier sert après \(j)") : String(localized: "1 en réserve, sert après \(j)")
         }
         if s.glacons >= Series.maxGlacons { return String(localized: "5 jours chacun, \(Series.maxGlacons) au plus") }
         if s.glacons == 0 { return L("Protège 5 jours") }
@@ -324,7 +325,7 @@ struct FlammeCalendrier: View {
     }
     private func jour(_ j: Serie.Jour, _ n: Int, aujourdhui: Bool, venir: Bool) -> some View {
         let plein = j != .vide, encre: Color = j == .glace ? Color(hex: 0x1D4F9E) : .white
-        return Text("\(n)").font(.callout.weight(.semibold).monospacedDigit())
+        return Text("\(n)").font(.callout.weight(.semibold).monospacedDigit()).lineLimit(1).minimumScaleFactor(0.5)
             .foregroundStyle(plein ? encre : aujourdhui ? T.accent : venir ? Color(hex: 0xA9A9AE) : T.ink)
             .frame(width: 36, height: 36)
             .background(Circle().fill(couleur(j)))

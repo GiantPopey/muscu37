@@ -81,6 +81,27 @@ extension ImagesTests {
         x.jusqua("la proposition disparaît") { x.element("serie-decharge") == nil }
     }
 
+    /// Séance d'hier encore ouverte : la flamme attend, le bouton y ramène, et aucun glaçon à acheter
+    func testFlammeEnSursis() throws {
+        let b = P.defaultDays[0].plan[0], f = P.fmt(b, upper: true, week: "A")
+        s.data.logs = seances(Date(), avant: [7, 4])
+        var d = Draft()
+        d.started = Date(); d.touche = Date()
+        for x in b.ex { d.res[x + "|" + f] = ExRes(state: "ok") }
+        s.data.drafts[Store.today() + "lunA"] = d
+        s.maintenant = { Date().addingTimeInterval(86_400) }
+        XCTAssertTrue(s.serie.enSursis)
+        let ui = UIState()
+        ui.showSerie = true; ui.tab = 1
+        let x = try ecran(SerieSheet(), ui: ui)
+        x.jusqua("le bouton de la séance") { x.element("serie-reprendre") != nil }
+        XCTAssertNil(x.element("serie-acheter-glacon"))
+        x.toucher("serie-reprendre")
+        XCTAssertEqual(ui.jour, "lun")
+        XCTAssertEqual(ui.tab, 0)
+        XCTAssertFalse(ui.showSerie)
+    }
+
     /// Mes disques : toujours là, même vide ; avec des disques gagnés, celui de la semaine en rouge
     func testMesDisques() throws {
         depart([])

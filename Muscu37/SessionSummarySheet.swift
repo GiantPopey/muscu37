@@ -15,7 +15,7 @@ struct SessionSummarySheet: View {
                     Text(log.auto == true ? String(localized: "Séance clôturée automatiquement") : String(localized: "Séance enregistrée"))
                         .font(.callout).foregroundStyle(T.sub).accessibilityIdentifier("seance-enregistree")
                     Text(day.titleL).font(.largeTitle.weight(.heavy)).foregroundStyle(T.ink).lineLimit(1).minimumScaleFactor(0.7)
-                    Text(D.date(log.date).formatted(.dateTime.weekday(.wide).day().month(.wide))).font(.callout).foregroundStyle(T.sub)
+                    Text(date).font(.callout).foregroundStyle(T.sub)
                 }
                 .padding(.horizontal, 4)
                 chiffres
@@ -42,6 +42,12 @@ struct SessionSummarySheet: View {
         }
         .background(T.bg.ignoresSafeArea())
         .retourGlisse()
+    }
+
+    /// « Jeudi 31 décembre » : majuscule au premier mot seulement
+    private var date: String {
+        let d = D.date(log.date).formatted(.dateTime.weekday(.wide).day().month(.wide))
+        return d.prefix(1).uppercased() + d.dropFirst()
     }
 
     private var chiffres: some View {
@@ -82,7 +88,7 @@ struct SessionSummarySheet: View {
             Spacer(minLength: 0)
             if e.fast == true { Etiquette(L("Trop rapide"), encre: T.part, fond: T.partSoft) }
         }
-        .frame(minHeight: 58)
+        .padding(.vertical, 8).frame(minHeight: 58)
         .accessibilityElement(children: .combine)
         .accessibilityValue(e.result == "part" ? L("En partie") : e.result == "ok" ? L("Fait") : "")
     }

@@ -1220,7 +1220,8 @@
 "%lld glaçons prêts" = "%lld ice cubes ready";
 "Protège 5 jours" = "Protects for 5 days";
 "1 en réserve" = "1 in reserve";
-"%lld en réserve, sert après %@" = "%lld in reserve, used after %@";
+"1 en réserve, sert après %@" = "1 in reserve, used after %@";
+"Le premier sert après %@" = "The first is used after %@";
 "5 jours chacun, %lld au plus" = "5 days each, %lld at most";
 "Sert tout seul si tu t'arrêtes" = "Used by itself if you stop";
 "au total" = "total";
