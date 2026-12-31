@@ -236,7 +236,7 @@ extension CoachView {
                             .frame(width: 46, height: 46)
                             .contentShape(Circle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(Nu())   // le rond en cours ne pâlit pas
                     .disabled(r == n)
                     .accessibilityLabel(Text("\(r) répétitions"))
                     .accessibilityHint(r < n ? Text("Refaire cette série") : Text("Aller à cette série"))

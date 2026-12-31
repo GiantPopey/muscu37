@@ -19,7 +19,7 @@ extension CoachView {
         Text(engine.isPaused ? "En pause · touche pour reprendre" : "Touche pour mettre en pause")
             .font(.subheadline.weight(engine.isPaused ? .bold : .regular))
             .foregroundStyle(engine.hot ? .white : engine.isPaused ? T.accent : T.sub)
-            .lineLimit(1).minimumScaleFactor(0.7)
+            .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
     }
 
     /// Le chrono entier se touche ; un toucher et non un bouton, pour que le glissement change toujours de page
@@ -99,10 +99,18 @@ extension CoachView {
     // MARK: Repos et vélo
 
     func restView(_ s: Step, _ h: CGFloat) -> some View {
+        // La place des textes d'abord, l'anneau prend le reste ; avec de grands textes il rétrécit, puis la page défile
+        let cote = min(s.isSegment ? 306 : 290, UIScreen.main.bounds.width - 60, max(170, h - (s.isSegment ? 158 : 118)))
+        return ViewThatFits(in: .vertical) {
+            minutee(s, cote)
+            minutee(s, 200)
+            ScrollView { minutee(s, 200) }.scrollIndicators(.hidden)
+        }
+    }
+
+    private func minutee(_ s: Step, _ cote: CGFloat) -> some View {
         // Vélo tranquille : un seul minuteur. Fractionné : la minute en très gros, reconnaissable sans lire.
         let velo = s.isSegment, seul = velo && engine.steps.count == 1, encre = engine.hot ? Color.white : T.ink
-        // La place des textes d'abord, l'anneau prend le reste
-        let cote = min(velo ? 306 : 290, UIScreen.main.bounds.width - 60, max(170, h - (velo ? 158 : 118)))
         return VStack(spacing: 0) {
             Text(engine.free ? L("Minuteur") : seul ? P.name(s.ex, fmt: "cardio") : s.label)
                 .font(.system(size: velo && !seul ? 50 : 36, weight: .heavy)).foregroundStyle(encre)
@@ -111,7 +119,7 @@ extension CoachView {
                 if seul { Text(s.label + " · " + nf(Double(s.secs / 60)) + L(" min")).foregroundStyle(T.sub) }
                 else if let n = engine.nextWork { ensuite(n).foregroundStyle(encre) }
             }
-            .font(.subheadline.weight(.medium)).multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.7).padding(.horizontal, 24).padding(.top, 2)
+            .font(.subheadline.weight(.medium)).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 24).padding(.top, 2)
             anneau(s, cote).padding(.top, 12)
             if velo { etatPause.padding(.horizontal, 20).padding(.top, 12).contentShape(Rectangle()).onTapGesture { engine.togglePause() } }
         }

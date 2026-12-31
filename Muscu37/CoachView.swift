@@ -22,6 +22,8 @@ struct CoachView: View {
     @State var horizontal: Bool?
     @State var enter: CGFloat = 1
     @GestureState var tenu = false
+    /// Écran agrandi (320 pt) : l'interrupteur perd son mot, pour garder l'étape en entier
+    var etroit = UIScreen.main.bounds.width < 360
     /// Séries automatiques : même option que Réglages › Échauffement et séance
     @AppStorage("auto37") var auto37 = false
     @State var confirmStop = false
@@ -104,22 +106,19 @@ struct CoachView: View {
                         .lineLimit(1).minimumScaleFactor(0.6).accessibilityIdentifier("compte-series")
                 } else if !engine.free { SessionClock(dayId: engine.dayId, week: engine.week, tint: encre, gras: true) }
             }
-            // Entre des boutons de taille fixe
-            .dynamicTypeSize(...DynamicTypeSize.xLarge)
             .layoutPriority(1)
             Spacer(minLength: 2)
             if has37 {
                 // Interrupteur compact : l'en-tête garde la place pour l'étape et le chrono
                 HStack(spacing: 4) {
-                    Text("Auto").font(.caption.weight(.heavy)).foregroundStyle(T.ink)
+                    if !etroit { Text("Auto").font(.caption.weight(.heavy)).foregroundStyle(T.ink) }
                     Toggle("Auto", isOn: $auto37).labelsHidden().tint(T.accent)
                         .scaleEffect(0.72).frame(width: 38, height: 26)
                         .accessibilityIdentifier("auto-coach")
                 }
-                .padding(.leading, 10).padding(.trailing, 8).frame(height: 44)
+                .padding(.leading, etroit ? 5 : 10).padding(.trailing, etroit ? 5 : 8).frame(height: 44)
                 .background(Capsule().fill(T.card))
                 .fixedSize()
-                .dynamicTypeSize(...DynamicTypeSize.xLarge)
                 .onChange(of: auto37) { engine.autoChanged() }
             }
             Button { showMemo = true } label: {
@@ -136,7 +135,9 @@ struct CoachView: View {
                     .accessibilityIdentifier("terminer-coach")
             }
         }
-        .padding(.horizontal, 16)
+        // Entre des boutons de taille fixe
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .padding(.horizontal, etroit ? 10 : 16)
         .padding(.top, 8)
     }
 
@@ -197,6 +198,7 @@ struct CoachView: View {
             }
             else if engine.autoWork { boutonsAuto }
         }
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, sous)
         boutonPrincipal.padding(.horizontal, 20).padding(.bottom, 14)
     }
@@ -223,16 +225,16 @@ struct CoachView: View {
     }
 
     private var boutonsAuto: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: engine.isPaused ? 6 : 8) {
             // En pause, le bouton principal reprend la série : la finir reste possible ici
-            if engine.isPaused { Button("Série finie") { Haptics.tap(); engine.advance() }.accessibilityIdentifier("serie-finie") }
+            if engine.isPaused { Button("Série finie") { Haptics.tap(); engine.advance() }.frame(maxWidth: 112).accessibilityIdentifier("serie-finie") }
             // La série s'arrête le temps de répondre (sinon elle continue et passe au repos derrière l'alerte)
             Button("Je n'y arrive plus") {
                 if engine.paused == nil { engine.togglePause() }
                 confirmStop = true
             }
             .accessibilityIdentifier("je-n-y-arrive-plus")
-            Button("+5 s") { Haptics.tap(); engine.addTime(5) }.frame(maxWidth: engine.isPaused ? 72 : 92)
+            Button("+5 s") { Haptics.tap(); engine.addTime(5) }.frame(maxWidth: engine.isPaused ? 66 : 92)
                 .accessibilityIdentifier("plus-5")
         }
         .buttonStyle(BoutonBlanc(hauteur: 46))

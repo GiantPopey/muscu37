@@ -84,7 +84,7 @@ struct StepProgressBar: View {
         let fini = compact ? Color(hex: 0xC9C9CE) : T.ink, reste = compact ? Color.white.opacity(0.22) : Color(hex: 0xD4D5CF)
         guard s.isSegment else { return i == current ? T.accent : (faites.contains(i) || (s.warm && i < current) ? fini : reste) }
         if compact { return i == current ? T.accent : i < current ? fini : reste }
-        return (engine.hot ? .white : (s.hard ? T.accent : T.ink)).opacity(i == current ? 1 : (i < current ? 0.25 : 0.45))
+        return (engine.hot ? .white : (s.hard || engine.steps.count == 1 ? T.accent : T.ink)).opacity(i == current ? 1 : (i < current ? 0.25 : 0.45))
     }
 }
 

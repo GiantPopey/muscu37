@@ -71,12 +71,12 @@ extension ImagesTests {
         coach(2, jour: "mar", auto: true)   // un côté à la fois : le nom, le côté et la charge
         e.startAuto()
         e.leadIn = nil
-        verifier(try fige(CoachView().frame(width: 320), hauteur: 667), "coach-auto-petit")
+        verifier(try fige(CoachView(etroit: true).frame(width: 320), hauteur: 667), "coach-auto-petit")
         e.togglePause()
         verifier(try fige(CoachView().environment(\.dynamicTypeSize, .accessibility3)), "coach-auto-grand-texte")
         coach(0, at: 1)
         e.togglePause()
-        verifier(try fige(CoachView().frame(width: 320).environment(\.dynamicTypeSize, .accessibility3), hauteur: 667), "coach-repos-petit-grand-texte")
+        verifier(try fige(CoachView(etroit: true).frame(width: 320).environment(\.dynamicTypeSize, .accessibility3), hauteur: 667), "coach-repos-petit-grand-texte")
     }
 
     func testCoachDecomptes() throws {
@@ -129,7 +129,7 @@ extension ImagesTests {
     /// « Machine prise ? » : une vraie liste ; une étape touchée est choisie, l'accueil reste possible
     func testMachinePrise() throws {
         var choix: Int?, accueil = false
-        let x = try fige(MachinePrise(day: P.day("lun"), week: "A", autres: [2, 3, 4, 5], choisir: { choix = $0 }, accueil: { accueil = true }), hauteur: 470)
+        let x = try fige(MachinePrise(day: P.day("lun"), week: "A", autres: [2, 3, 4, 5], choisir: { choix = $0 }, accueil: { accueil = true }), hauteur: 565)
         verifier(x, "machine-prise")
         x.toucher("autre-etape-3")
         XCTAssertEqual(choix, 3)

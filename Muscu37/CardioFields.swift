@@ -82,7 +82,7 @@ struct CardioFields<D: CardioData>: View {
                     Text("Calories vides : environ \(Int(e)) kcal iront dans Santé.").accessibilityIdentifier("calories-estimees")
                 }
             }
-            .font(.footnote).foregroundStyle(T.sub).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4)
+            .font(.footnote).foregroundStyle(T.sub).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 18).padding(.bottom, 8)
         }
     }
 
@@ -109,7 +109,7 @@ struct CardioFields<D: CardioData>: View {
     private func field<F: ParseableFormatStyle>(_ title: String, _ v: Binding<F.FormatInput?>, _ last: F.FormatInput?, vide: String? = nil, unit: String, id: String,
                                                 format: F, pad: UIKeyboardType = .numberPad) -> some View where F.FormatOutput == String {
         HStack {
-            Text(title).font(.callout.weight(.semibold)).foregroundStyle(T.ink).lineLimit(2).minimumScaleFactor(0.8)
+            Text(title).font(.callout.weight(.semibold)).foregroundStyle(T.ink).lineLimit(2)
             Spacer()
             TextField(title, value: v, format: format, prompt: Text(vide ?? last.map { format.format($0) } ?? "–").foregroundStyle(Color(hex: 0x8E8E93)))
                 .keyboardType(pad).multilineTextAlignment(.trailing)

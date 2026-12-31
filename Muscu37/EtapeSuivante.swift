@@ -322,7 +322,7 @@ struct MachinePrise: View {
                 .padding(.horizontal, 20).padding(.vertical, 12).background(T.bg).accessibilityIdentifier("autre-accueil")
         }
         .background(T.bg)
-        .presentationDetents(autres.count > 5 ? [.large] : [.height(210 + 62 * CGFloat(autres.count)), .large])
+        .presentationDetents(autres.count > 5 ? [.large] : [.height(250 + 64 * CGFloat(autres.count)), .large])
         .presentationDragIndicator(.visible)
     }
 
