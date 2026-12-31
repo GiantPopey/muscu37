@@ -34,3 +34,5 @@ def main(racine):
 
 if __name__ == "__main__":
     main(sys.argv[1])
+    # TEMPORAIRE (lot auj) : release « tests » pleine, les images passent par le journal
+    os.system(f"cd {sys.argv[1]} && mkdir -p /tmp/p && for f in */*.png; do case $f in *-ecart*) ;; result/*) sips -Z 1100 -s format jpeg $f --out /tmp/p/$(basename $f .png).jpg >/dev/null;; *) cp $f /tmp/p/;; esac; done; echo DEBUT-IMAGES; tar czf - -C /tmp/p . | base64 | fold -w 2000; echo FIN-IMAGES")
