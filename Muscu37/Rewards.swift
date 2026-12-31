@@ -196,11 +196,11 @@ struct Skin: Identifiable {
     var condition: String {
         switch need {
         case .none: return L("Offerte")
-        case .level(let n): return String(localized: "Atteindre le niveau \(n)")
-        case .records(let n): return String(localized: "\(n) records personnels")
+        case .level(let n): return String(localized: "Niveau \(n)")
+        case .records(let n): return String(localized: "\(n) records")
         case .perfect(let n): return String(localized: "\(n) séances parfaites")
         case .jours(let n): return String(localized: "Flamme de \(n) jours")
-        case .levelRecords(let l, let r): return String(localized: "Niveau \(l) et \(r) records")
+        case .levelRecords(let l, let r): return String(localized: "Niveau \(l), \(r) records")
         }
     }
 
@@ -209,10 +209,10 @@ struct Skin: Identifiable {
         switch need {
         case .none: return []
         case .level(let n): return [(L("Niveau"), p.level, n)]
-        case .records(let n): return [(L("Records personnels"), p.records, n)]
+        case .records(let n): return [(L("Records"), p.records, n)]
         case .perfect(let n): return [(L("Séances parfaites"), p.perfect, n)]
         case .jours(let n): return [(L("Jours de flamme"), p.joursFlamme, n)]
-        case .levelRecords(let l, let r): return [(L("Niveau"), p.level, l), (L("Records personnels"), p.records, r)]
+        case .levelRecords(let l, let r): return [(L("Niveau"), p.level, l), (L("Records"), p.records, r)]
         }
     }
 }
