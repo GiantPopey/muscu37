@@ -118,6 +118,7 @@ final class SoundKit: NSObject, AVAudioPlayerDelegate {
             self.keepAlive?.play()
             // Préchargement : aucun décodage pendant le décompte
             _ = self.player("tic", { SoundKit.repeated("tic", 1) })
+            _ = self.player("serie", { SoundKit.repeated("serie", 1) })
             let c = Prefs.choice, n = Prefs.repeats
             _ = self.player("fin-\(c.file)-\(n)", { SoundKit.repeated(c.file, n) })
         }
@@ -189,6 +190,12 @@ final class SoundKit: NSObject, AVAudioPlayerDelegate {
     func tick() {
         guard Prefs.sound, Prefs.countdown else { return }
         play("tic", duck: true) { SoundKit.repeated("tic", 1) }
+    }
+
+    /// Série finie : carillon court, différent du son de fin de repos
+    func serieFinie() {
+        guard Prefs.sound else { return }
+        play("serie", duck: true) { SoundKit.repeated("serie", 1) }
     }
 
     /// Jingle de récompense (désactivable à part)

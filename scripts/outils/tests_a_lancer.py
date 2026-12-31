@@ -28,7 +28,7 @@ TABLE = {  # noms de fichiers : parcours
     "ReglagesSauvegarde Sauvegarde StoreSauvegarde": "SauvegardeTests SeanceUITests/testImporter AuditBoutonsTests/testReinitialiserEtExporter",
     "Store Modeles ModelesFichier RootView Muscu37App Theme Localizable": "ParcoursTests SeanceUITests/testAbandonnerPuisRestaurer SauvegardeTests",
     # Couverts par la logique, ou pas testables dans le simulateur
-    "Repos AnimData Anatomy MusclesViews ExerciseAnim Sound Sante SanteCalories Renouvellement": "",
+    "Repos AnimData Anatomy MusclesViews ExerciseAnim Sound Sante SanteCalories SanteEcriture Renouvellement": "",
 }
 CARTE = {f: t.split() for fs, t in TABLE.items() for f in fs.split()}
 nom = lambda p: os.path.splitext(os.path.basename(p))[0]

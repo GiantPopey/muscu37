@@ -18,6 +18,12 @@ final class AccueilTests: RobotTestCase {
         let titre = { (t: String) in self.app.buttons.matching(NSPredicate(format: "label == %@ AND selected == true", t)).firstMatch }
         app.swipeRight()
         XCTAssertTrue(titre("Haut 1").waitForExistence(timeout: 3), "Le glissement s'arrête au premier jour")
+        // Deux glissements coup sur coup : deux jours plus loin, aucun n'est perdu
+        let main = app.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.35))
+        for _ in 0..<2 { main.press(forDuration: 0.01, thenDragTo: main.withOffset(CGVector(dx: -160, dy: 0)), withVelocity: .fast, thenHoldForDuration: 0) }
+        XCTAssertTrue(titre("Haut 2").waitForExistence(timeout: 3), "Deux glissements rapides : deux jours")
+        for _ in 0..<2 { main.press(forDuration: 0.01, thenDragTo: main.withOffset(CGVector(dx: 160, dy: 0)), withVelocity: .fast, thenHoldForDuration: 0) }
+        XCTAssertTrue(titre("Haut 1").waitForExistence(timeout: 3))
         // Glissement commencé sur « + » : le jour change, pas la charge
         let plus = app.buttons["charge-plus-devInc"], charge = app.buttons["charge-devInc"], avant = charge.value as? String
         let p = plus.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))

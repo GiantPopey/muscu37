@@ -8,6 +8,9 @@
 - No secrets, tokens or personal data: this repository is public.
 
 ## RÈGLES DE LIVRAISON : À LIRE EN PREMIER (validées le 2026-12-23)
+Avant de coder (demandé par Yen le 2026-12-31)
+A. Planche ou maquette : la passer d'abord à la liste d'Unslop (heydamir/unslop, `references/signs.md`) et aux principes d'apple-design (emilkowalski/skills), puis la dessiner et la montrer.
+B. Plan de version : le faire relire par un Claude neuf (idée d'Elephant-Goldfish) AVANT que Yen demande de coder ; lui montrer ce que la relecture change ; il confirme les éléments ; il demande alors le code. Une idée reçue pendant le codage repasse par A et B.
 Pendant le codage
 1. Compilation, tests unitaires (tous) et parcours modifiés (robot) tournent en même temps, sur 1 à 4 Mac selon la taille du lot (1 ou 2 pour une petite correction). Branche `tmp/…`, jamais le test global.
 2. Un défaut trouvé se vérifie avec le seul test concerné (`inputs[seuls]`). Nommer chaque classe : « Muscu37Tests » seul ne lance rien et finit au vert avec un parcours (vu le 28/12) ; compter les « passed » de `logique.txt` avant de dire que la logique est verte. Une vue branchée (Santé, réseau) se teste elle-même avec une lecture remplacée, pas seulement son dessin ; jamais de `.task` ni `.onAppear` sur un `Group { if … }` : absent de l'écran, il ne part pas (2.18.0, « Compléter » invisible).

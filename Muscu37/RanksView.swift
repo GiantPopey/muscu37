@@ -21,7 +21,7 @@ struct RanksView: View {
                     GeometryReader { geo in
                         let w = geo.size.width
                         let pts = (0..<10).map { CGPoint(x: $0 % 2 == 0 ? w * 0.28 : w * 0.72, y: top + CGFloat($0) * gap) }
-                        let done = (Double(p.rank - 1) + (p.rank < 10 ? p.nextRankProgress : 0)) / 9
+                        let done = RankPath.avance(rang: p.rank, progres: p.nextRankProgress, points: pts, largeur: w)
                         let path = RankPath(points: pts)
                         ZStack(alignment: .topLeading) {
                             path.stroke(Color(hex: 0xE2DFD7), style: StrokeStyle(lineWidth: 18, lineCap: .round, lineJoin: .round))
@@ -110,7 +110,7 @@ struct RanksView: View {
                         .frame(width: max(22, g.size.width * min(max(p.levelProgress, 0), 1)))
                         .onAppear {
                             // Animation continue : coupée en test automatique, sinon XCTest attend indéfiniment que l'app soit au repos
-                            guard !Store.isUITest else { return }
+                            guard !Store.isUITest, !UIAccessibility.isReduceMotionEnabled else { return }
                             withAnimation(.linear(duration: 1).repeatForever(autoreverses: false)) { stripes = true }
                         }
                     Text("\(p.level + 1)").font(.caption.weight(.heavy)).foregroundStyle(T.sub)
@@ -142,6 +142,27 @@ struct RankPath: Shape {
             p.addCurve(to: b, control1: CGPoint(x: m.x + s * 40, y: m.y + 75), control2: CGPoint(x: b.x + s * 95, y: b.y - 95))
         }
         return p
+    }
+
+    /// Part du chemin parcourue : la progression se mesure entre deux médaillons, sur la route visible.
+    /// Le pion n'entre jamais dans le cercle d'un rang pas encore gagné.
+    static func avance(rang: Int, progres: Double, points: [CGPoint], largeur: CGFloat) -> Double {
+        guard rang < points.count else { return 1 }
+        // Tous les tronçons ont la même forme (un sur deux en miroir) : le premier suffit
+        let a = points[0], b = points[1]
+        let route = RankPath(points: [a, b]).path(in: CGRect(x: 0, y: 0, width: largeur, height: 0))
+        func loin(_ t: Double, _ c: CGPoint, _ d: CGFloat) -> Bool {
+            let q = route.trimmedPath(from: 0, to: t).currentPoint ?? a
+            return hypot(q.x - c.x, q.y - c.y) >= d
+        }
+        // Rayon du médaillon (75) + rayon du pion (22) + un peu de route visible
+        var (dedans, debut) = (0.001, 0.5), (fin, trop) = (0.5, 1.0)
+        for _ in 0..<10 {
+            let m = (dedans + debut) / 2, n = (fin + trop) / 2
+            if loin(m, a, 101) { debut = m } else { dedans = m }
+            if loin(n, b, 109) { fin = n } else { trop = n }
+        }
+        return (Double(rang - 1) + debut + (fin - debut) * min(max(progres, 0), 1)) / Double(points.count - 1)
     }
 }
 

@@ -28,7 +28,10 @@ struct PleinEcran: View {
     /// Glissement d'un jour à l'autre : décalage de la page, sens du geste (nil : pas encore connu)
     @State private var dx: CGFloat = 0
     @State private var lateral: Bool?
-    @State private var tourne = false
+    /// Jour qu'on voit à côté pendant le glissement, et de quel côté (1 : à droite)
+    @State private var cote: (jour: String, sens: CGFloat, etape: Int?)?
+    @State private var tours = 0
+    @Environment(\.accessibilityReduceMotion) private var reduit
     @State private var finGeste = Date.distantPast
     @GestureState private var doigt = false
 
@@ -66,13 +69,13 @@ struct PleinEcran: View {
             .disabled(dx != 0)
             .ignoresSafeArea(edges: .bottom)
             .offset(x: dx)
-            .background { if dx != 0, let j = jour(suivant: dx < 0) { apercu(voisin(j), g.size, bas).offset(x: dx + (dx < 0 ? l : -l)) } }
+            .background { if let c = cote { apercu(voisin(c.jour), c.etape, g.size, bas).offset(x: dx + c.sens * l) } }
             .simultaneousGesture(DragGesture(minimumDistance: 18, coordinateSpace: .global)
                 .updating($doigt) { _, d, _ in d = true }
                 .onChanged(suivre)
                 .onEnded { lacher($0, l) })
             // Geste interrompu par le système : la page revient en place
-            .onChange(of: doigt) { _, d in if !d, !tourne { lateral = nil; if dx != 0 { withAnimation(.snappy) { dx = 0 } } } }
+            .onChange(of: doigt) { _, d in if !d, lateral != nil { lateral = nil; revenir() } }
             }
             .clipped()
             .overlay(alignment: .trailing) { colonne }
@@ -103,35 +106,48 @@ struct PleinEcran: View {
     }
 
     private func suivre(_ v: DragGesture.Value) {
-        guard !tourne else { return }
         let t = v.translation
         if lateral == nil { lateral = abs(t.width) > abs(t.height) * 1.5 }
         // Au bout de la semaine : résistance
-        if lateral == true { dx = jour(suivant: t.width < 0) == nil ? t.width / 5 : t.width }
+        guard lateral == true else { return }
+        let j = jour(suivant: t.width < 0)
+        if let j { cote = (j, t.width < 0 ? 1 : -1, nil) } else { cote = nil }
+        tours += 1
+        // Page encore en mouvement : elle rejoint le doigt sans sauter
+        withAnimation(reduit ? nil : .interactiveSpring(response: 0.12)) { dx = j == nil ? t.width / 5 : t.width }
     }
 
     private func lacher(_ v: DragGesture.Value, _ largeur: CGFloat) {
-        guard lateral == true, !tourne else { lateral = nil; return }
+        guard lateral == true else { lateral = nil; return }
         lateral = nil
         finGeste = Date()
         let t = v.translation.width, avant = t < 0
-        guard abs(t) > 90 || abs(v.predictedEndTranslation.width) > 260, let j = jour(suivant: avant) else {
-            withAnimation(.snappy) { dx = 0 }
-            return
-        }
-        tourne = true
+        guard abs(t) > 90 || abs(v.predictedEndTranslation.width) > 260, let j = jour(suivant: avant) else { return revenir() }
         Haptics.tap()
-        let premiere = voisin(j).prochaine ?? 0
-        withAnimation(.easeOut(duration: 0.22)) { dx = avant ? -largeur : largeur } completion: {
-            var sec = Transaction(); sec.disablesAnimations = true
-            withTransaction(sec) { dayId = j; etape = premiere; dx = 0 }
-            tourne = false
+        // Le jour change tout de suite : un second glissement part de lui, même avant la fin du mouvement
+        let ancien = a.day.id, vue = visible, depart = t + (avant ? largeur : -largeur)
+        var sec = Transaction(); sec.disablesAnimations = true
+        withTransaction(sec) {
+            etape = voisin(j).prochaine ?? 0
+            dayId = j
+            cote = (ancien, avant ? -1 : 1, vue)
+            dx = depart
+        }
+        revenir(vitesse: min(max(-v.velocity.width / depart, 0), 12))
+    }
+
+    /// La page finit sa course à la vitesse du doigt
+    private func revenir(vitesse: CGFloat = 0) {
+        tours += 1
+        let tour = tours
+        withAnimation(reduit ? nil : .interpolatingSpring(duration: 0.3, bounce: 0, initialVelocity: vitesse)) { dx = 0 } completion: {
+            if tour == tours { cote = nil }
         }
     }
 
-    /// L'étape que montrera le jour voisin, immobile
-    @ViewBuilder private func apercu(_ v: Accueil, _ taille: CGSize, _ bas: CGFloat) -> some View {
-        if let e = v.etapes.first(where: { $0.id == v.prochaine ?? 0 }) {
+    /// L'étape que montrera le jour voisin, immobile ; celle qu'on regardait, sur la page qui sort
+    @ViewBuilder private func apercu(_ v: Accueil, _ etape: Int?, _ taille: CGSize, _ bas: CGFloat) -> some View {
+        if let e = v.etapes.first(where: { $0.id == etape }) ?? v.etapes.first(where: { $0.id == v.prochaine ?? 0 }) {
             EtapePlein(a: v, e: e, visible: false, mini: engine.active && engine.minimized, conseils: [], revoir: { _ in }, toucher: { _ in }, action: { _ in })
                 .frame(width: taille.width, height: taille.height)
                 .allowsHitTesting(false).accessibilityHidden(true)

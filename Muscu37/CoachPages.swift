@@ -215,6 +215,13 @@ extension CoachView {
                     }
                 }
                 .frame(width: ring, height: ring)
+                .overlay {
+                    if reposSimple {
+                        Button { Haptics.tap(); engine.togglePause() } label: { Color.clear.contentShape(Circle()) }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(engine.isPaused ? Text("Reprendre") : Text("Pause")).accessibilityIdentifier("pause")
+                    }
+                }
             }
             .padding(.top, 10)
             // Vélo : « Muscles travaillés » comme pour les autres exercices (fiche cœur et poumons)
@@ -288,34 +295,31 @@ extension CoachView {
     }
 }
 
-/// Repos après une série automatique : le rythme de la voix se corrige d'un toucher
-struct RythmeAuRepos: View {
-    let ex: String
-    /// La suite est un autre exercice : dire duquel il s'agit
-    let nomme: Bool
+/// Sous le chrono du repos : du temps en plus et, après une série automatique, le rythme de la voix
+struct BoutonsRepos: View {
+    /// Exercice dont le tempo se corrige ; nil après une série sans compte
+    let ex: String?
     @State private var secondes: Double
 
-    init(ex: String, nomme: Bool) { self.ex = ex; self.nomme = nomme; _secondes = State(initialValue: Tempo.secondes(ex)) }
+    init(ex: String?) { self.ex = ex; _secondes = State(initialValue: ex.map { Tempo.secondes($0) } ?? 0) }
 
     var body: some View {
         HStack(spacing: 8) {
-            bouton(L("Plus lent"), plusVite: false).accessibilityIdentifier("rythme-lent")
-            VStack(spacing: 1) {
-                Text("\(nf((secondes * 10).rounded() / 10)) s par rép.").font(.subheadline.weight(.bold).monospacedDigit()).accessibilityIdentifier("rythme")
-                if nomme { Text(P.name(ex)).font(.caption2) }
-            }
-            .foregroundStyle(T.sub).lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity)
-            bouton(L("Plus vite"), plusVite: true).accessibilityIdentifier("rythme-vite")
+            if let ex { rythme(ex, L("Plus lent"), plusVite: false).accessibilityIdentifier("rythme-lent") }
+            Button { Haptics.tap(); CoachEngine.shared.addTime(15) } label: { Text(verbatim: "+15 s").frame(maxWidth: ex == nil ? nil : .infinity) }
+            if let ex { rythme(ex, L("Plus vite"), plusVite: true).accessibilityIdentifier("rythme-vite") }
         }
-        .padding(.horizontal, 20).padding(.bottom, 12)
+        .buttonStyle(PillButton())
+        .padding(.horizontal, 20).padding(.bottom, 16)
     }
 
-    private func bouton(_ nom: String, plusVite: Bool) -> some View {
-        Button(nom) {
+    private func rythme(_ ex: String, _ nom: String, plusVite: Bool) -> some View {
+        Button {
             Haptics.tap()
             Tempo.corriger(ex, plusVite: plusVite)
             secondes = Tempo.secondes(ex)
-        }
-        .buttonStyle(PillButton())
+        } label: { Text(nom).frame(maxWidth: .infinity) }
+        // Le chiffre n'est plus à l'écran, VoiceOver le dit encore
+        .accessibilityValue(P.name(ex) + ", " + String(localized: "\(nf((secondes * 10).rounded() / 10)) s par rép."))
     }
 }

@@ -54,6 +54,7 @@ Claire, énergique, sportive (esprit Nike Training / App Store). Un seul accent 
 - Voix du vélo tranquille : voix ElevenLabs « Koraly » (modèle eleven_v4, ton encourageant), fichiers `Sons/voix-N.mp3` (45, 30, 20, 15, 10, 5) et `voix-N-fin.mp3` (5, 10, 15, suivis de « Dernier effort ! »), coupés au ras de la voix, à −16 LUFS, mono 96 kb/s. Anglais : même voix, fichiers `voix-en-N(-fin).mp3`.
 - Vélo (cardio) : pédalage circulaire, cuisse proche en framboise, jambe éloignée en gris et sa cuisse en framboise terne (`#9E3A4C`) pour la profondeur.
 - Rangs : personnages façon JoJo, poses de culturisme du bébé à Mr. Olympia, trophée aux 3 derniers rangs ; immobiles, un toucher joue la pose (coupes franches, jamais de fondu).
+- Route des rangs (2.19, planche 63) : le rouge et le pion « Toi » avancent sur la partie visible entre deux cercles ; le pion s'arrête 12 pt avant le prochain cercle et n'y entre que rang gagné (il en ressort de l'autre côté).
 
 ## Vocabulaire
 « Étape » (pas « bloc »), « Force » (pas « lourd »), « Superset », « 3/7 », « Classique ». Tutoiement, phrases courtes.
@@ -140,7 +141,7 @@ Marqueurs : ✚ nouveau, ✎ modifié. « Flamme » remplace « série » dans t
 - Jour de repos : seulement si des jours sont choisis dans Rappels et si la flamme ne risque rien.
 - Essai guidé (2.18, remplace le guide) : `Essai` (étapes) et `EssaiView` (écrans), jamais branchés au Store ni au coach. Bandeau rose « Essai · Rien n'est enregistré · Passer » en haut de chaque écran ; une bulle blanche courte (rayon 24) par écran, aucune sur la 2e série ; « Démarrer » éclairé sur le vrai accueil. Repos 10 s, étape suivante 15 s.
 - Fin de séance (2.18) : `BarreChargee` dessine tout selon le temps écoulé depuis le total ; les sons (`xp-1` à `xp-4`, `fin-barre`, `fin-total`) sont mélangés en un seul enregistrement calé sur l'animation ; sans flamme gagnée, pas de barre. Animations réduites ou récompenses coupées : image finale, sans son.
-- Tempo au repos (séries automatiques, tous les exercices) : « Plus lent » · « 3,4 s par rép. » · « Plus vite » au-dessus des boutons, à chaque repos ; nom de l'exercice dessous quand la suite en est un autre. Une touche : +15 % ou −13 %.
+- Repos entre deux séries (2.19, planche 59) : toucher le chrono met en pause ou reprend ; une seule rangée « Plus lent » · « +15 s » · « Plus vite » (seulement « +15 s » après une série sans compte), aucun chiffre de tempo à l'écran (VoiceOver le dit). Ni « Réduire » ni « Pause » en bouton. L'échauffement, le vélo et le minuteur libre gardent leurs boutons. Carillon `serie` à la fin de chaque série.
 
 ## Lignes glissées (2.17)
 - Rendu de Mail (`GlisserLigne.swift`) : la ligne se teinte et s'arrondit, boutons ronds de 44 pt avec leur nom dessous. Cran à 52 % de la largeur : la ligne saute de 12 pt puis résiste, l'icône rejoint le doigt.

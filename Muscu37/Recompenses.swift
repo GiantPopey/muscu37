@@ -62,7 +62,7 @@ struct SkinTile: View {
         }
         .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(equipped ? T.accent : (dark ? skin.rarity.color : .clear), lineWidth: 2))
         .clipShape(RoundedRectangle(cornerRadius: 16))
-        .onAppear { withAnimation(.easeInOut(duration: 2.8).repeatForever(autoreverses: false)) { shine = true } }
+        .onAppear { if !UIAccessibility.isReduceMotionEnabled { withAnimation(.easeInOut(duration: 2.8).repeatForever(autoreverses: false)) { shine = true } } }
     }
 }
 

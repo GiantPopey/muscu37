@@ -7,6 +7,7 @@ struct SeriePastille: View {
     @Environment(UIState.self) private var ui
     var size: CGFloat = 56
     @State private var clignote = false
+    @Environment(\.accessibilityReduceMotion) private var reduit
 
     var body: some View {
         let s = store.serie
@@ -14,7 +15,7 @@ struct SeriePastille: View {
             HStack(spacing: 1) {
                 FlammeView(palier: s.palier, taille: 2, etat: s.flamme, anime: false)
                     .frame(width: size * 0.23, height: size * 0.34)
-                    .opacity(s.etat == .faible ? (clignote ? 1 : 0.45) : 1)
+                    .opacity(s.etat == .faible ? (clignote || reduit ? 1 : 0.45) : 1)
                 Text("\(s.jours)").font(.system(size: max(10, size * 0.22), weight: .heavy).monospacedDigit())
                     .foregroundStyle(s.jours == 0 ? T.sub : T.ink)
                     .fixedSize()
@@ -28,7 +29,7 @@ struct SeriePastille: View {
         .accessibilityLabel(String(localized: "Flamme : \(s.jours) jour(s)"))
         .accessibilityIdentifier("serie")
         // Pas d'animation sans fin pendant les tests du robot
-        .onAppear { if s.etat == .faible, !Store.isUITest { withAnimation(.easeInOut(duration: 0.9).repeatForever()) { clignote = true } } }
+        .onAppear { if s.etat == .faible, !reduit, !Store.isUITest { withAnimation(.easeInOut(duration: 0.9).repeatForever()) { clignote = true } } }
     }
 }
 

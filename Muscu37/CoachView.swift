@@ -27,6 +27,9 @@ struct CoachView: View {
     /// Étape 3/7 : l'interrupteur « Auto » s'affiche
     var has37: Bool { !engine.free && engine.steps.contains { $0.reps != nil } }
 
+    /// Repos entre deux séries : toucher le chrono met en pause. L'échauffement, le vélo et le minuteur libre gardent leurs boutons.
+    var reposSimple: Bool { engine.isRest && !engine.free && !engine.inWarmup && engine.step?.isSegment != true }
+
     var body: some View {
         let s = engine.step
         ZStack {
@@ -40,8 +43,7 @@ struct CoachView: View {
 
                 pages(s)
 
-                if let x = engine.tempoAuRepos { RythmeAuRepos(ex: x, nomme: engine.nextWork?.ex != x).id(x) }
-                if engine.isRest { boutonsDuRepos }
+                if reposSimple { BoutonsRepos(ex: engine.tempoAuRepos).id(engine.tempoAuRepos) } else if engine.isRest { boutonsDuRepos }
 
                 // Série automatique : « Je n'y arrive plus » et « +5 s » au-dessus de « Série finie »
                 if s?.work == true && (engine.autoWork || (engine.leadIn != nil && !engine.calibWait && s?.reps != nil && auto37)) { boutonsAuto }

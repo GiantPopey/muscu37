@@ -6,6 +6,20 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 
 ## À venir
 
+## [2.19.0] – 2026-12-31
+### Nouveautés
+- Un carillon sonne à la fin de chaque série, différent du son de fin de repos.
+- Repos plus simple : touche le chrono pour mettre en pause ou reprendre. Il ne reste que « Plus lent », « + 15 s » et « Plus vite ».
+### Corrections
+- Rangs : ton pion s'arrête juste avant le cercle du prochain rang tant qu'il n'est pas gagné. À 97 %, il était déjà dedans.
+- Santé : les calories de la musculation ne perdent plus la part qui tombait pendant la pause du vélo, et un vélo sans horaires n'est plus compté deux fois.
+- Santé : deux vélos dans une séance gardent chacun leurs calories et leur distance.
+- Santé : si une séance n'arrive pas complète dans Santé, l'app ajoute ce qui manque. Une séance que tu effaces toi-même dans Santé reste effacée.
+- Santé : si l'app se ferme en pleine séance, l'entraînement en direct reprend.
+- Santé : une séance restée ouverte et enregistrée en lançant la suivante arrive bien dans Santé.
+- Plein écran : deux glissements rapides changent bien de deux jours, à la vitesse du doigt.
+- « Réduire les animations » s'applique aussi à la flamme en danger, à la barre de niveau et aux récompenses.
+
 ## [2.18.1] – 2026-12-29
 ### Corrections
 - Santé : dans le Profil, l'accès coupé aux calories et le bouton « Compléter » s'affichent enfin. Un seul passage à la fois, pour ne jamais compter une séance deux fois.
