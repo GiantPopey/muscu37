@@ -17,39 +17,7 @@ struct RanksView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     xpCard(p).padding(.horizontal, 16)
                     SemaineCarte { showDisques = true }.padding(.horizontal, 16).padding(.top, 12)
-                    GeometryReader { geo in
-                        let w = geo.size.width
-                        let pts = (0..<10).map { CGPoint(x: $0 % 2 == 0 ? w * 0.28 : w * 0.72, y: top + CGFloat($0) * gap) }
-                        let done = RankPath.avance(rang: p.rank, progres: p.nextRankProgress, points: pts, largeur: w)
-                        let path = RankPath(points: pts)
-                        ZStack(alignment: .topLeading) {
-                            path.stroke(Color(hex: 0xE2DFD7), style: StrokeStyle(lineWidth: 18, lineCap: .round, lineJoin: .round))
-                            // Chemin tracé en vecteurs (pas de drawingGroup : une image de 1170 × 7400 px gelait l'ouverture de l'onglet)
-                            ZStack {
-                                path.stroke(Color(hex: 0xCFCAC0), style: StrokeStyle(lineWidth: 4, lineCap: .round, dash: [6, 12]))
-                                path.trim(from: 0, to: done)
-                                    .stroke(T.accent, style: StrokeStyle(lineWidth: 18, lineCap: .round, lineJoin: .round))
-                                path.trim(from: 0, to: done)
-                                    .stroke(.white.opacity(0.75), style: StrokeStyle(lineWidth: 5, lineCap: .round, dash: [10, 14]))
-                            }
-                            ForEach(Ranks.list) { r in
-                                let i = r.id - 1
-                                let mode = revealMode(r.id, p)
-                                RankBadge(rank: r, size: 150, mode: mode, live: live)
-                                    .position(pts[i])
-                                label(r, p: p, mode: mode, left: i % 2 == 0)
-                                    .frame(width: w * 0.44, alignment: i % 2 == 0 ? .leading : .trailing)
-                                    .position(x: i % 2 == 0 ? w * 0.72 : w * 0.28, y: pts[i].y)
-                            }
-                            let me = path.path(in: CGRect(origin: .zero, size: geo.size)).trimmedPath(from: 0, to: max(done, 0.001)).currentPoint ?? pts[0]
-                            Text("Toi").font(.caption.weight(.heavy)).foregroundStyle(.white)
-                                .frame(width: 44, height: 44)
-                                .background(Circle().fill(T.ink))
-                                .overlay(Circle().strokeBorder(.white, lineWidth: 3))
-                                .shadow(radius: 6, y: 3)
-                                .position(me)
-                        }
-                    }
+                    route(p, live: live)
                     .frame(height: top + gap * 9 + 120)
                     Button("Mes barres à débloquer") { showSkins = true }
                         .buttonStyle(SecondaryButton())
@@ -65,6 +33,43 @@ struct RanksView: View {
             .navigationDestination(isPresented: $showDisques) { DisquesView() }
         }
         .profileSheet(tab: 1, ui: ui, store: store)
+    }
+
+    /// La route, les dix médaillons et le pion
+    private func route(_ p: Progression, live: Bool) -> some View {
+        GeometryReader { geo in
+            let w = geo.size.width
+            let pts = (0..<10).map { CGPoint(x: $0 % 2 == 0 ? w * 0.28 : w * 0.72, y: top + CGFloat($0) * gap) }
+            let done = RankPath.avance(rang: p.rank, progres: p.nextRankProgress, points: pts, largeur: w)
+            let path = RankPath(points: pts)
+            ZStack(alignment: .topLeading) {
+                path.stroke(Color(hex: 0xE2DFD7), style: StrokeStyle(lineWidth: 18, lineCap: .round, lineJoin: .round))
+                // Chemin tracé en vecteurs (pas de drawingGroup : une image de 1170 × 7400 px gelait l'ouverture de l'onglet)
+                ZStack {
+                    path.stroke(Color(hex: 0xCFCAC0), style: StrokeStyle(lineWidth: 4, lineCap: .round, dash: [6, 12]))
+                    path.trim(from: 0, to: done)
+                        .stroke(T.accent, style: StrokeStyle(lineWidth: 18, lineCap: .round, lineJoin: .round))
+                    path.trim(from: 0, to: done)
+                        .stroke(.white.opacity(0.75), style: StrokeStyle(lineWidth: 5, lineCap: .round, dash: [10, 14]))
+                }
+                ForEach(Ranks.list) { r in
+                    let i = r.id - 1
+                    let mode = revealMode(r.id, p)
+                    RankBadge(rank: r, size: 150, mode: mode, live: live)
+                        .position(pts[i])
+                    label(r, p: p, mode: mode, left: i % 2 == 0)
+                        .frame(width: w * 0.44, alignment: i % 2 == 0 ? .leading : .trailing)
+                        .position(x: i % 2 == 0 ? w * 0.72 : w * 0.28, y: pts[i].y)
+                }
+                let me = path.path(in: CGRect(origin: .zero, size: geo.size)).trimmedPath(from: 0, to: max(done, 0.001)).currentPoint ?? pts[0]
+                Text("Toi").font(.caption.weight(.heavy)).foregroundStyle(.white)
+                    .frame(width: 44, height: 44)
+                    .background(Circle().fill(T.ink))
+                    .overlay(Circle().strokeBorder(.white, lineWidth: 3))
+                    .shadow(radius: 6, y: 3)
+                    .position(me)
+            }
+        }
     }
 
     private func revealMode(_ k: Int, _ p: Progression) -> RevealMode {
