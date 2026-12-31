@@ -199,7 +199,7 @@ struct RootView: View {
             copie.tempo = Tempo.echantillons()
             copie.reglages = Reglages.lire()
             Sauvegarde.write(copie)
-            saveToHealth(l)
+            Sante.shared.ecrire(l, store)
             // Série avant et après cette séance : écran de série si elle garde la semaine, change de palier ou rallume la braise
             ui.serieFeteEnAttente = SerieFete.entre(store.serieAvant(l), store.serie)
             ui.disqueEnAttente = store.disqueGagne(l)
@@ -270,25 +270,9 @@ struct RootView: View {
         store.data.summary = nil
         store.save()
         guard let l = store.log(id) else { return }
-        saveToHealth(l)
+        Sante.shared.ecrire(l, store)
         ui.disqueEnAttente = store.disqueGagne(l)
         summary = l
-    }
-
-    private func saveToHealth(_ l: LogItem) {
-        guard Sante.enabled, let s = l.start, let e = l.end else { return }
-        // Vélo compté : son propre entraînement « Vélo » (aussi après un entraînement en direct)
-        for x in l.entries {
-            let m = Series.minutes(x, in: l)
-            // À son heure réelle (fin de l'étape chronométrée) ; sinon, en fin de séance
-            let end = l.timing?.first { $0.step == x.step }?.end ?? e
-            if m > 0 { Task { await Sante.shared.saveBike(end: end, minutes: m, kcal: x.kcal, estimation: store.caloriesVelo(x.fmt == "cardioF", m), km: x.km, logId: l.id) } }
-        }
-        let bikes = Sante.pauses(l)
-        // L'entraînement en direct a déjà écrit la séance
-        if l.live == true { return }
-        let d = P.day(l.day)
-        Task { _ = await Sante.shared.saveWorkout(start: s, end: e, bikes: bikes, title: "\(d.nameL) · \(d.titleL)", logId: l.id, fmts: l.entries.map(\.fmt), kg: store.latestKg) }
     }
 }
 

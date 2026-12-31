@@ -41,7 +41,7 @@ extension Sante {
     /// Calories de cet entraînement : celles notées sur le vélo, sinon l'estimation
     nonisolated static func kcalManquantes(_ l: LogItem, velo: Bool, debut: Date, fin: Date, pauses: Double, kg: Double?, rythme: (Bool) -> Double? = { _ in nil }) -> Double? {
         if velo {
-            guard let e = l.entries.first(where: { P.cardioEx.contains($0.ex) && $0.result != "skip" }) else { return nil }
+            guard let e = Sante.velo(l, debut: debut, fin: fin) else { return nil }
             let f = e.fmt == "cardioF", m = fin.timeIntervalSince(debut) / 60
             return e.kcal.map(Double.init) ?? rythme(f).map { ($0 * m).rounded() } ?? kcalVelo(fractionne: f, minutes: m, kg: kg)
         }
@@ -75,10 +75,18 @@ extension Sante {
     }
 
     private func calories(_ w: HKWorkout, _ l: LogItem, _ s: Store) -> Double? {
+        let sans = w.duree - moments(w, l).reduce(0) { $0 + $1.duration }
+        return Sante.kcalManquantes(l, velo: w.workoutActivityType == .cycling, debut: w.startDate, fin: w.endDate, pauses: sans, kg: s.poids(le: l.date), rythme: s.rythmeVelo)
+    }
+
+    /// Moments actifs d'une ligne de musculation : sans ses pauses, ni un vélo resté compté dedans (séance sans horaires d'étapes)
+    private func moments(_ w: HKWorkout, _ l: LogItem) -> [DateInterval] {
+        guard w.workoutActivityType != .cycling else { return [DateInterval(start: w.startDate, end: w.endDate)] }
         let ev = w.workoutEvents ?? []
-        let pauses = zip(ev.filter { $0.type == .pause }, ev.filter { $0.type == .resume })
-            .reduce(0.0) { $0 + max(0, $1.1.dateInterval.start.timeIntervalSince($1.0.dateInterval.start)) }
-        return Sante.kcalManquantes(l, velo: w.workoutActivityType == .cycling, debut: w.startDate, fin: w.endDate, pauses: pauses, kg: s.poids(le: l.date), rythme: s.rythmeVelo)
+        let notees = zip(ev.filter { $0.type == .pause }, ev.filter { $0.type == .resume }).map { p, r in
+            DateInterval(start: p.dateInterval.start, end: max(p.dateInterval.start, r.dateInterval.start))
+        }
+        return Sante.actives(w.startDate, w.endDate, sans: notees + Sante.pauses(l))
     }
 
     private static var enCompletion = false
@@ -94,7 +102,7 @@ extension Sante {
         for (w, l, jumeau) in await incomplets(s.data.logs) {
             if !jumeau {
                 guard let kcal = calories(w, l, s),
-                      await copier(w, kcal: kcal, km: w.workoutActivityType == .cycling ? l.entries.compactMap(\.km).first : nil, logId: l.id) else { continue }
+                      await copier(w, kcal: kcal, l) else { continue }
             }
             // Ses mesures (calories, distance) sont des objets à part : sans elles, la distance compterait deux fois
             let mesures = await mesures(w)
@@ -115,7 +123,8 @@ extension Sante {
         return r
     }
 
-    private func copier(_ w: HKWorkout, kcal: Double, km note: Double?, logId: String) async -> Bool {
+    private func copier(_ w: HKWorkout, kcal: Double, _ l: LogItem) async -> Bool {
+        let logId = l.id, velo = w.workoutActivityType == .cycling ? Sante.velo(l, debut: w.startDate, fin: w.endDate) : nil
         let c = HKWorkoutConfiguration()
         c.activityType = w.workoutActivityType
         c.locationType = .indoor
@@ -125,8 +134,8 @@ extension Sante {
             // Les clés privées d'iOS ne se recopient pas
             try await b.addMetadata((w.metadata ?? [Sante.cleSeance: logId]).filter { !$0.key.hasPrefix("_") })
             if let e = w.workoutEvents, !e.isEmpty { try await b.addWorkoutEvents(e) }
-            try await b.addSamples(kcalSample(kcal, start: w.startDate, end: w.endDate, logId: logId))
-            if let km = w.statistics(for: distance)?.sumQuantity() ?? note.map({ HKQuantity(unit: .meterUnit(with: .kilo), doubleValue: $0) }) {
+            try await b.addSamples(kcalSamples(kcal, moments(w, l), logId: logId))
+            if let km = w.statistics(for: distance)?.sumQuantity() ?? velo?.km.map({ HKQuantity(unit: .meterUnit(with: .kilo), doubleValue: $0) }) {
                 try? await b.addSamples([HKQuantitySample(type: distance, quantity: km, start: w.startDate, end: w.endDate, metadata: [Sante.cleSeance: logId])])
             }
             try await b.endCollection(at: w.endDate)
@@ -140,6 +149,10 @@ extension Sante {
     @MainActor static func ouvrirSante() {
         if let u = URL(string: "x-apple-health://") { UIApplication.shared.open(u) }
     }
+}
+
+private extension HKWorkout {
+    var duree: TimeInterval { endDate.timeIntervalSince(startDate) }
 }
 
 extension Store {

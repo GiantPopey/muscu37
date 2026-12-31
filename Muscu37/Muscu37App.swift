@@ -104,6 +104,7 @@ struct Muscu37App: App {
                 .onAppear {
                     // Tests de parcours : animations SwiftUI jouées 4 fois plus vite (elles se terminent quand même,
                     // avec leurs fins d'animation) ; pas pour la mesure de fluidité (-probe)
+                    if !Store.isUITest { Task { await Sante.shared.reprendreDirect(ouverte: store.openSession() != nil) } }
                     guard Store.isUITest, !ProcessInfo.processInfo.arguments.contains("-probe") else { return }
                     for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
                         for w in scene.windows { w.layer.speed = 4 }
@@ -121,7 +122,8 @@ struct Muscu37App: App {
                         Relances.reschedule(store)
                         Renouvellement.reschedule()
                         Task { await Sante.shared.syncWeights(into: store) }
-                        if !Store.isUITest { Sante.shared.retirerEnAttente() }
+                        Sante.shared.retirerEnAttente()
+                        Task { await Sante.shared.controler(store) }
                     } else if phase == .background {
                         Relances.reschedule(store)
                     }

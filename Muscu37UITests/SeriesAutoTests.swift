@@ -39,11 +39,13 @@ final class SeriesAutoTests: RobotTestCase {
 
         // « Série finie », puis le tempo se corrige pendant le repos
         app.buttons["serie-finie"].tap()
-        let lent = app.buttons["rythme-lent"], rythme = app.staticTexts["rythme"]
+        let lent = app.buttons["rythme-lent"]
         XCTAssertTrue(lent.waitForExistence(timeout: 8), "Tempo à corriger à chaque repos")
-        let avant = rythme.label
+        let avant = lent.value as? String
         lent.tap()
-        XCTAssertNotEqual(rythme.label, avant)
+        XCTAssertNotEqual(lent.value as? String, avant)
+        XCTAssertFalse(app.staticTexts["rythme"].exists, "Aucun détail du tempo pendant la séance")
+        XCTAssertFalse(app.buttons["annuler"].exists, "Ni « Réduire » ni « Pause » en bouton : le chrono se touche")
         shot("auto-03b-tempo-au-repos")
         app.buttons["passer"].tap()
         XCTAssertTrue(reps.waitForExistence(timeout: 8), "Série suivante automatique")

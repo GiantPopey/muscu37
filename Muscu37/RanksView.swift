@@ -110,7 +110,7 @@ struct RanksView: View {
                         .frame(width: max(22, g.size.width * min(max(p.levelProgress, 0), 1)))
                         .onAppear {
                             // Animation continue : coupée en test automatique, sinon XCTest attend indéfiniment que l'app soit au repos
-                            guard !Store.isUITest else { return }
+                            guard !Store.isUITest, !UIAccessibility.isReduceMotionEnabled else { return }
                             withAnimation(.linear(duration: 1).repeatForever(autoreverses: false)) { stripes = true }
                         }
                     Text("\(p.level + 1)").font(.caption.weight(.heavy)).foregroundStyle(T.sub)

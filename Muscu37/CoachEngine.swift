@@ -203,6 +203,7 @@ final class CoachEngine {
     func advance(timed: Bool = true, seule: Bool = false) {
         if inWarmup { warmMarkFromChrono() }
         if timed { noteTempo(seule: seule) }
+        if let s = step, s.work, !s.warm, !free { SoundKit.shared.serieFinie() }
         if let p = pauseStart { addPaused(Date().timeIntervalSince(p)) }
         pauseStart = nil
         closeMark(done: timed)
@@ -360,7 +361,11 @@ final class CoachEngine {
             if !keepEnd { end = Date().addingTimeInterval(Double(s.secs)); paused = nil; restTotal = Double(s.secs) }
             scheduleNotif()
             // Fin des deux côtés : la voix dit combien de temps on souffle
-            if !keepEnd, at > 0, steps[at - 1].cote == .droite, s.secs <= 60 { SoundKit.shared.say(String(localized: "Repos, \(s.secs) secondes")) }
+            if !keepEnd, at > 0, steps[at - 1].cote == .droite, s.secs <= 60 {
+                // Après le carillon de fin de série
+                let n = s.secs, ici = at
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { if self.at == ici, self.isRest { SoundKit.shared.say(String(localized: "Repos, \(n) secondes")) } }
+            }
         }
         needLead = false
         lastSecond = -1

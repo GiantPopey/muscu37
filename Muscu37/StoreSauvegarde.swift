@@ -79,6 +79,7 @@ extension Store {
     /// Remplace toutes les données par une copie automatique (après confirmation)
     func restore(_ f: DataFile) {
         data = f
+        Sante.garder(f.logs.map(\.id))
         if let t = f.tempo { Tempo.remplacer(t) }
         if let r = f.reglages { appliquerReglages(r) }
         data.tempo = nil
@@ -101,6 +102,7 @@ extension Store {
         }
         let logs = (e.logs ?? []).prefix(5000).compactMap { Store.clean($0) }
         let weights = (e.weights ?? []).prefix(5000).compactMap { Store.clean($0) }
+        Sante.garder(logs.map(\.id))
         for l in logs {
             data.logs.removeAll { $0.id == l.id }
             data.logs.append(l)

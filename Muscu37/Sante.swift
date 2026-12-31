@@ -10,7 +10,7 @@ final class Sante {
     static let shared = Sante()
     let store = HKHealthStore()
     /// Entraînement en direct pendant la séance (voir plus bas)
-    fileprivate var live: LiveSession?
+    var live: LiveSession?
 
     static var enabled: Bool { UserDefaults.standard.bool(forKey: "sante") && !Store.isUITest }
     var available: Bool { HKHealthStore.isHealthDataAvailable() }
@@ -135,17 +135,7 @@ final class Sante {
         bikeIntervals(l) + (l.coupures ?? []).map { DateInterval(start: $0.s, end: max($0.s, $0.e)) }
     }
     /// Plages du vélo dans une séance (son propre entraînement « Vélo » dans Santé)
-    nonisolated static func bikeIntervals(_ l: LogItem) -> [DateInterval] {
-        guard let e = l.end else { return [] }
-        var r: [DateInterval] = []
-        for x in l.entries {
-            let m = Series.minutes(x, in: l)
-            guard m > 0 else { continue }
-            let end = l.timing?.first { $0.step == x.step }?.end ?? e
-            r.append(DateInterval(start: end.addingTimeInterval(-m * 60), end: end))
-        }
-        return r
-    }
+    nonisolated static func bikeIntervals(_ l: LogItem) -> [DateInterval] { velos(l).map(\.plage) }
 
     /// Plage de la musculation sans le vélo : un vélo au début ou à la fin raccourcit la séance (à 2 min près),
     /// un vélo au milieu devient une pause. Sinon Santé comptait le vélo deux fois.
@@ -176,10 +166,16 @@ final class Sante {
     }
 
     /// Échantillon de calories actives de la séance (relié à la séance pour partir avec elle)
-    func kcalSample(_ kcal: Double?, start: Date, end: Date, logId: String) -> [HKSample] {
+    func kcalSample(_ kcal: Double?, start: Date, end: Date, logId: String, etape: Int? = nil) -> [HKSample] {
         guard let kcal, kcal > 0, end > start else { return [] }
         return [HKQuantitySample(type: brule, quantity: HKQuantity(unit: .kilocalorie(), doubleValue: kcal), start: start, end: end,
-                                 metadata: [Sante.cleSeance: logId, "MuscuEstimation": true])]
+                                 metadata: Sante.etiquette(logId, etape).merging(["MuscuEstimation": true]) { a, _ in a })]
+    }
+
+    nonisolated static func etiquette(_ logId: String, _ etape: Int?) -> [String: Any] {
+        var m: [String: Any] = [cleSeance: logId]
+        if let etape { m[cleEtape] = etape }
+        return m
     }
 
     nonisolated static func pauseEvents(_ pauses: [DateInterval]) -> [HKWorkoutEvent] {
@@ -200,12 +196,12 @@ final class Sante {
             try await b.beginCollection(at: span.start)
             try await b.addMetadata([HKMetadataKeyWorkoutBrandName: L("Muscu 3/7"), "MuscuSeance": title, Sante.cleSeance: logId])
             if !span.pauses.isEmpty { try await b.addWorkoutEvents(Sante.pauseEvents(span.pauses)) }
-            let actif = span.end.timeIntervalSince(span.start) - span.pauses.reduce(0) { $0 + $1.duration }
-            let k = kcalSample(Sante.kcalEstimees(fmts: fmts, kg: kg, secondes: actif), start: span.start, end: span.end, logId: logId)
+            let moments = Sante.actives(span.start, span.end, sans: span.pauses)
+            let k = kcalSamples(Sante.kcalEstimees(fmts: fmts, kg: kg, secondes: moments.reduce(0) { $0 + $1.duration }), moments, logId: logId)
             if !k.isEmpty { try? await b.addSamples(k) }
             try await b.endCollection(at: span.end)
-            _ = try await b.finishWorkout()
-            return true
+            // iOS peut rendre « rien » sans erreur : le contrôle relira Santé
+            return try await b.finishWorkout() != nil
         } catch {
             return false
         }
@@ -214,28 +210,28 @@ final class Sante {
     /// Vélo de la séance : entraînement « Vélo » à part (calories et distance notées), qui finit avec la séance.
     /// Le vélo finit à `end` : fin réelle de l'étape chronométrée, ou fin de séance s'il a été coché sans le coach.
     /// Calories notées, sinon `estimation`. Calories et distance partent séparément : un accès coupé n'emporte pas l'autre.
-    func saveBike(end: Date, minutes: Double, kcal: Int?, estimation: Double?, km: Double?, logId: String) async {
-        guard Sante.enabled, available, minutes > 0 else { return }
+    func saveBike(end: Date, minutes: Double, kcal: Int?, estimation: Double?, km: Double?, logId: String, etape: Int? = nil) async -> Bool {
+        guard Sante.enabled, available, minutes > 0 else { return false }
         let start = end.addingTimeInterval(-minutes * 60)
         let cfg = HKWorkoutConfiguration()
         cfg.activityType = .cycling
         cfg.locationType = .indoor
         let b = HKWorkoutBuilder(healthStore: store, configuration: cfg, device: .local())
-        let meta = [Sante.cleSeance: logId]
+        let meta = Sante.etiquette(logId, etape)
         var samples: [[HKSample]] = []
         if let kcal, kcal > 0 {
             samples.append([HKQuantitySample(type: brule, quantity: HKQuantity(unit: .kilocalorie(), doubleValue: Double(kcal)), start: start, end: end, metadata: meta)])
         } else {
-            samples.append(kcalSample(estimation, start: start, end: end, logId: logId))
+            samples.append(kcalSample(estimation, start: start, end: end, logId: logId, etape: etape))
         }
         if let km, km > 0 { samples.append([HKQuantitySample(type: distance, quantity: HKQuantity(unit: .meterUnit(with: .kilo), doubleValue: km), start: start, end: end, metadata: meta)]) }
         do {
             try await b.beginCollection(at: start)
-            try await b.addMetadata([HKMetadataKeyWorkoutBrandName: L("Muscu 3/7"), Sante.cleSeance: logId])
+            try await b.addMetadata(meta.merging([HKMetadataKeyWorkoutBrandName: L("Muscu 3/7")]) { a, _ in a })
             for x in samples where !x.isEmpty { try? await b.addSamples(x) }
             try await b.endCollection(at: end)
-            _ = try await b.finishWorkout()
-        } catch {}
+            return try await b.finishWorkout() != nil
+        } catch { return false }
     }
 
     /// Retire de Santé l'entraînement d'une séance supprimée, seulement parmi ceux écrits par l'app :
@@ -347,7 +343,9 @@ extension Sante {
         guard #available(iOS 26.0, *), let session = l.session as? HKWorkoutSession,
               let builder = l.builder as? HKLiveWorkoutBuilder else { return false }
         session.end()
+        Sante.ecritures += 1
         Task {
+            defer { Sante.ecritures -= 1 }
             do {
                 if save {
                     try await builder.addMetadata([HKMetadataKeyWorkoutBrandName: L("Muscu 3/7"), "MuscuSeance": title, Sante.cleSeance: logId])
@@ -359,8 +357,8 @@ extension Sante {
                     // Pas de calories mesurées (pas de montre) : estimation
                     if (builder.statistics(for: HKQuantityType(.activeEnergyBurned))?.sumQuantity()?.doubleValue(for: .kilocalorie()) ?? 0) <= 0 {
                         let fin = max(span.end, s)
-                        let actif = fin.timeIntervalSince(s) - pauses.reduce(0) { $0 + $1.duration }
-                        let k = self.kcalSample(Sante.kcalEstimees(fmts: fmts, kg: kg, secondes: actif), start: s, end: fin, logId: logId)
+                        let moments = Sante.actives(s, fin, sans: pauses)
+                        let k = self.kcalSamples(Sante.kcalEstimees(fmts: fmts, kg: kg, secondes: moments.reduce(0) { $0 + $1.duration }), moments, logId: logId)
                         if !k.isEmpty { try? await builder.addSamples(k) }
                     }
                     try await builder.endCollection(at: max(span.end, s))

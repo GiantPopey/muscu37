@@ -61,7 +61,8 @@ struct CoachStart: Equatable {
     if e.active && e.dayId == c.openDay {
         if save { e.finishSession() } else { e.abandonSession(day: c.openDay, week: c.openWeek) }
     } else if save {
-        store.finishSession(day: P.day(c.openDay), week: c.openWeek)
+        // Coach fermé : personne d'autre n'écrit cette séance dans Santé
+        if let l = store.finishSession(day: P.day(c.openDay), week: c.openWeek) { Sante.shared.ecrire(l, store) }
     } else {
         e.abandonSession(day: c.openDay, week: c.openWeek)
     }
