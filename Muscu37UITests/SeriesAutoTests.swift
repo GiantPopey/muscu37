@@ -37,7 +37,8 @@ final class SeriesAutoTests: RobotTestCase {
         XCTAssertTrue(app.buttons["je-n-y-arrive-plus"].exists)
         shot("auto-03-serie")
 
-        // « Série finie », puis le tempo se corrige pendant le repos
+        // « Série finie », puis le tempo se corrige pendant le repos (série assez longue pour un tempo au-dessus du minimum)
+        sleep(5)
         app.buttons["serie-finie"].tap()
         let lent = app.buttons["rythme-lent"]
         XCTAssertTrue(lent.waitForExistence(timeout: 8), "Tempo à corriger à chaque repos")

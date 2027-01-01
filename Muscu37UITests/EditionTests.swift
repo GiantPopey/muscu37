@@ -154,7 +154,7 @@ final class EditionTests: RobotTestCase {
         shot("editeur-02-supprimee")
         XCTAssertLessThan(pecs.frame.minY, tirage.frame.minY)
         let y = app.buttons["regler-0"].frame.midY, zero = app.coordinate(withNormalizedOffset: .zero), x = app.frame.width - 42
-        zero.withOffset(CGVector(dx: x, dy: y)).press(forDuration: 0.6, thenDragTo: zero.withOffset(CGVector(dx: x, dy: y + 120)), withVelocity: .slow, thenHoldForDuration: 0.4)
+        zero.withOffset(CGVector(dx: x, dy: y)).press(forDuration: 1, thenDragTo: zero.withOffset(CGVector(dx: x, dy: y + 120)), withVelocity: .slow, thenHoldForDuration: 1)
         sleep(1)
         shot("editeur-03-deplacee")
         XCTAssertGreaterThan(pecs.frame.minY, tirage.frame.minY, "Les traits changent l'ordre")

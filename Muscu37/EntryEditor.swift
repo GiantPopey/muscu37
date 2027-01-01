@@ -35,7 +35,12 @@ struct EntryEditor: View {
                         // Vélo : durée, calories, résistance, distance (pas de charge)
                         if cardio { CardioFields(data: $entry, fractionne: entry.fmt == "cardioF", last: nil, arrete: minutes).padding(.top, 10) } else { reglages.padding(.top, 10) }
                         Text("Comment c'était ?").sectionLabel().padding(.horizontal, 4).padding(.top, 12)
-                        FeelChips(feel: $entry.feel, hints: cardio ? T.cardioHints : T.feelHints, ex: entry.ex).padding(14).card()
+                        let hints = cardio ? T.cardioHints : T.feelHints
+                        VStack(spacing: 8) {
+                            FeelChips(feel: $entry.feel, hints: hints, ex: entry.ex)
+                            if let f = entry.feel, hints.indices.contains(f) { Text(hints[f]).font(.footnote).foregroundStyle(T.sub).multilineTextAlignment(.center) }
+                        }
+                        .padding(14).card()
                     }
                 }
                 .padding(.horizontal, 20).padding(.vertical, 12)
