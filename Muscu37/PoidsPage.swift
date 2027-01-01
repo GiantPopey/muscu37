@@ -39,10 +39,11 @@ struct PoidsPage: View {
     @ViewBuilder private func moyenne(_ wk: [WeekPoint]) -> some View {
         if let l = wk.last {
             VStack(alignment: .leading, spacing: 10) {
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    Text("\(nf(l.kg)) kg").font(.system(.largeTitle, weight: .heavy)).foregroundStyle(T.ink).lineLimit(1).fixedSize()
+                CoteACote(alignement: .firstTextBaseline) {
+                    Text("\(nf(l.kg)) kg").font(.system(.largeTitle, weight: .heavy)).foregroundStyle(T.ink)
+                } b: {
                     if let e = Store.ecartPoids(wk, now: store.maintenant()) {
-                        Text(e).font(.subheadline.weight(.semibold)).foregroundStyle(T.sub).accessibilityIdentifier("ecart-poids")
+                        Text(e).font(.subheadline.weight(.semibold)).foregroundStyle(T.sub).frame(maxWidth: .infinity, alignment: .leading).accessibilityIdentifier("ecart-poids")
                     }
                 }
                 CourbeView(points: wk.map { SuiviExercice.Point(id: D.string($0.date), date: $0.date, valeur: $0.kg) }, unite: "kg").frame(height: 120)
@@ -54,9 +55,9 @@ struct PoidsPage: View {
     }
 
     @ViewBuilder private func nouvelle(_ derniere: Double?) -> some View {
-        HStack(spacing: 8) {
+        CoteACote {
             VStack(alignment: .leading, spacing: 0) {
-                Text("Nouvelle pesée").font(.body.weight(.semibold)).foregroundStyle(T.ink).lineLimit(2).minimumScaleFactor(0.8)
+                Text("Nouvelle pesée").font(.body.weight(.semibold)).foregroundStyle(T.ink)
                 Button { withAnimation(.snappy) { calendrier.toggle() } } label: {
                     HStack(spacing: 4) {
                         Text(JourTexte.proche(date, store.maintenant()))
@@ -67,20 +68,22 @@ struct PoidsPage: View {
                 .buttonStyle(Nu())
                 .accessibilityHint(Text("Changer la date")).accessibilityIdentifier("pesee-date")
             }
-            Spacer(minLength: 0)
-            TextField(value: $kg, format: .number.precision(.fractionLength(0...1)), prompt: Text(verbatim: (derniere.map(nf) ?? "–") + " kg")) { Text("Poids en kg") }
-                .keyboardType(.decimalPad).multilineTextAlignment(.center).monospacedDigit()
-                .frame(width: 92, height: 44).background(Capsule().fill(Color(hex: 0xF1F1EE)))
-                .accessibilityLabel(Text("Poids en kg"))
-            Button("Ajouter") {
-                guard let v = kg, v > 20, v < 300 else { return Haptics.missing() }
-                store.addWeight(v, on: date)
-                kg = nil
-                hideKeyboard()
-                Haptics.tap()
+        } b: {
+            HStack(spacing: 8) {
+                TextField(value: $kg, format: .number.precision(.fractionLength(0...1)), prompt: Text(verbatim: (derniere.map(nf) ?? "–") + " kg")) { Text("Poids en kg") }
+                    .keyboardType(.decimalPad).multilineTextAlignment(.center).monospacedDigit()
+                    .frame(width: 92, height: 44).background(Capsule().fill(Color(hex: 0xF1F1EE)))
+                    .accessibilityLabel(Text("Poids en kg"))
+                Button("Ajouter") {
+                    guard let v = kg, v > 20, v < 300 else { return Haptics.missing() }
+                    store.addWeight(v, on: date)
+                    kg = nil
+                    hideKeyboard()
+                    Haptics.tap()
+                }
+                .buttonStyle(PillButton(fill: T.ink, ink: .white)).fixedSize()
+                .disabled(kg == nil).opacity(kg == nil ? 0.35 : 1)
             }
-            .buttonStyle(PillButton(fill: T.ink, ink: .white)).fixedSize()
-            .disabled(kg == nil).opacity(kg == nil ? 0.35 : 1)
         }
         .frame(minHeight: 56)
         if calendrier {

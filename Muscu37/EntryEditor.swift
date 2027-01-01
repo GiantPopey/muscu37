@@ -101,9 +101,9 @@ struct EntryEditor: View {
 
     /// Nom à gauche, « − valeur + » à droite ; sans action, le bouton est pâle
     private func ligne(_ nom: String, moins: (() -> Void)?, plus: (() -> Void)?, @ViewBuilder valeur: () -> some View) -> some View {
-        HStack(spacing: 8) {
-            Text(nom).font(.body.weight(.semibold)).foregroundStyle(T.ink).fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
+        CoteACote {
+            Text(nom).font(.body.weight(.semibold)).foregroundStyle(T.ink)
+        } b: {
             HStack(spacing: 0) {
                 bouton("minus", L("Diminuer") + ", " + nom, moins)
                 valeur().font(.body.weight(.bold).monospacedDigit()).foregroundStyle(T.ink)
@@ -111,7 +111,7 @@ struct EntryEditor: View {
             }
             .background(Capsule().fill(Color(hex: 0xF1F1EE)))
         }
-        .frame(minHeight: 62)
+        .padding(.vertical, 8).frame(minHeight: 62)
     }
 
     private func bouton(_ icone: String, _ nom: String, _ action: (() -> Void)?) -> some View {

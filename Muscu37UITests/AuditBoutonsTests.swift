@@ -179,7 +179,8 @@ final class AuditBoutonsTests: RobotTestCase {
         ligne.tap()
         XCTAssertTrue(app.buttons["exercice-0"].waitForExistence(timeout: 8))
         app.buttons["exercice-0"].tap()
-        app.buttons["Augmenter, Charge"].tap()
+        // Un ressenti : les charges de cet historique d'essai dépassent 500 kg, « + » n'y fait rien
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'ressenti-'")).element(boundBy: 1).tap()
         app.buttons["enregistrer-exercice"].tap()
         XCTAssertTrue(app.buttons["enregistrer-exercice"].waitForNonExistence(timeout: 8))
         let question = app.alerts["Quitter sans enregistrer ?"]

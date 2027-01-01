@@ -167,6 +167,19 @@ struct RepasPage: View {
     }
 }
 
+/// Côte à côte, ou l'un sous l'autre sur un petit iPhone ou avec de grands textes
+struct CoteACote<A: View, B: View>: View {
+    var alignement = VerticalAlignment.center
+    @ViewBuilder let a: () -> A
+    @ViewBuilder let b: () -> B
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: alignement, spacing: 10) { a().lineLimit(1).fixedSize(); Spacer(minLength: 0); b() }
+            VStack(alignment: .leading, spacing: 6) { a(); b() }.frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
 /// Barre pleine à `part` (0 à 1) ; `trait` : l'objectif au milieu
 struct BarreFine: View {
     let part: Double
