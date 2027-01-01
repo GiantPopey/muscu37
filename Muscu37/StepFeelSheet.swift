@@ -22,6 +22,8 @@ struct StepFeelSheet: View {
     @State private var cardio = ExRes(state: "ok")
     /// Résultat à corriger : les boutons « Tout réussi / En partie » s'ouvrent
     @State private var corriger: Set<String> = []
+    /// Ce que veut dire le dernier ressenti touché, à la place de la consigne
+    @State private var sens: String?
 
     private var day: Day { P.day(target.day) }
     private var block: Block? {
@@ -50,27 +52,28 @@ struct StepFeelSheet: View {
         let d = store.draft(target.day, target.week)
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 14) {
                     let arretee = (block?.ex ?? []).contains { propose($0, d).state != "ok" }
-                    Text(arretee ? String(localized: "Étape \(target.block + 1) arrêtée") : String(localized: "Étape \(target.block + 1) terminée")).sectionLabel()
-                        .accessibilityIdentifier("etape-finie")
-                    Text("Comment c'était ?").font(.largeTitle.weight(.heavy))
-                    Text(block?.kind == .cardio ? L("Pense à ton souffle sur l'ensemble du vélo.") : L("Pense à la dernière série, la plus dure."))
-                        .font(.subheadline).foregroundStyle(T.sub)
-                    if let b = block, Store.tooFast(d.times, block: target.block, b: b, fmt: fmt) {
-                        Label(aLaMain ? L("Étape cochée sans le coach : elle est enregistrée, mais sans XP.") : L("Étape validée trop vite : elle est enregistrée, mais sans XP."),
-                              systemImage: aLaMain ? "checkmark.circle" : "hourglass")
-                            .font(.footnote.weight(.semibold)).foregroundStyle(T.accent)
-                            .padding(12).frame(maxWidth: .infinity, alignment: .leading)
-                            .background(RoundedRectangle(cornerRadius: 12).fill(T.accentSoft))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(arretee ? String(localized: "Étape \(target.block + 1) arrêtée") : String(localized: "Étape \(target.block + 1) terminée"))
+                            .font(.callout.weight(.medium)).foregroundStyle(T.sub).accessibilityIdentifier("etape-finie")
+                        Text("Comment c'était ?").font(.largeTitle.weight(.heavy)).foregroundStyle(T.ink)
+                        Text(sens ?? (block?.kind == .cardio ? L("Pense à ton souffle sur l'ensemble du vélo.") : L("Pense à la dernière série, la plus dure.")))
+                            .font(.callout).foregroundStyle(T.sub).fixedSize(horizontal: false, vertical: true)
                     }
-                    ForEach(block?.ex ?? [], id: \.self) { x in carte(x, d, fmt) }
+                    .padding(.horizontal, 4)
+                    if let b = block, Store.tooFast(d.times, block: target.block, b: b, fmt: fmt) { sansXP }
+                    ForEach(block?.ex ?? [], id: \.self) { x in
+                        carte(x, d, fmt)
+                        if let b = block, b.kind == .cardio, etat(x, d) != "skip" { chiffres(x, b, d, fmt) }
+                    }
                 }
-                .padding(16)
+                .padding(.horizontal, 20).padding(.top, aLaMain ? 0 : 16).padding(.bottom, 16)
             }
             .background(T.bg)
-            .toolbar { if aLaMain { ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } } } }
-            .safeAreaInset(edge: .bottom) { bas(d, fmt).padding(.horizontal, 16).padding(.bottom, 8) }
+            .toolbar(aLaMain ? .visible : .hidden, for: .navigationBar)
+            .modifier(CroixSi(oui: aLaMain) { dismiss() })
+            .safeAreaInset(edge: .bottom) { bas(d, fmt).padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 14) }
         }
         // Une touche par exercice, puis la suite s'ouvre toute seule (un court délai pour changer d'avis)
         .task(id: Choix(feels: feels, states: states, corriger: corriger)) {
@@ -95,11 +98,24 @@ struct StepFeelSheet: View {
         if block?.kind == .cardio || !corriger.isEmpty || attendus(d).isEmpty {
             Button("Continuer") { save(fmt: fmt) }.buttonStyle(PrimaryButton()).accessibilityIdentifier("continuer-ressenti")
         } else if complet(d) {
-            Label("C'est noté", systemImage: "checkmark").font(.headline).foregroundStyle(T.ok).frame(minHeight: 54)
+            Label("C'est noté", systemImage: "checkmark").font(.headline).foregroundStyle(T.ok).frame(maxWidth: .infinity, minHeight: 54)
         } else {
-            Button("Passer") { save(fmt: fmt) }.font(.headline).foregroundStyle(T.sub)
-                .frame(minWidth: 120, minHeight: 54).accessibilityIdentifier("continuer-ressenti")
+            Button("Passer") { save(fmt: fmt) }.buttonStyle(SecondaryButton()).accessibilityIdentifier("continuer-ressenti")
         }
+    }
+
+    /// Neutre : l'étape est bien enregistrée, et voici pourquoi elle ne rapporte rien
+    private var sansXP: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "info.circle").font(.title3).foregroundStyle(T.ink).frame(width: 36, height: 36).background(Circle().fill(T.line))
+            VStack(alignment: .leading, spacing: 1) {
+                Text("Enregistrée, sans XP").font(.subheadline.weight(.bold)).foregroundStyle(T.ink)
+                Text(aLaMain ? "Cochée sans le coach" : "Finie trop vite pour compter").font(.subheadline).foregroundStyle(T.sub)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 16).padding(.vertical, 12).card()
+        .accessibilityElement(children: .combine)
     }
 
     private func carte(_ x: String, _ d: Draft, _ fmt: String) -> some View {
@@ -107,11 +123,12 @@ struct StepFeelSheet: View {
         let prevu = propose(x, d).state, etat = self.etat(x, d)
         return VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
-                Text(P.name(real)).font(.headline)
+                Text(P.name(real, fmt: fmt)).font(.headline).foregroundStyle(T.ink)
                 Spacer()
-                if !velo { Text("\(nf(d.kg[x + "|" + fmt] ?? store.startKg(real, fmt) ?? 0)) kg").font(.subheadline.monospacedDigit()).foregroundStyle(T.sub) }
+                Text(velo ? nf(block.map(P.minutes) ?? 0) + L(" min") : nf(d.kg[x + "|" + fmt] ?? store.startKg(real, fmt) ?? 0) + " kg")
+                    .font(.callout.monospacedDigit()).foregroundStyle(T.sub)
             }
-            if velo || corriger.contains(x) {
+            if corriger.contains(x) {
                 Picker("Résultat", selection: Binding(get: { etat }, set: { states[x] = $0 })) {
                     Text("Tout réussi").tag("ok")
                     Text("En partie").tag("part")
@@ -120,27 +137,40 @@ struct StepFeelSheet: View {
                 .pickerStyle(.segmented)
             } else {
                 HStack {
-                    Label(etat == "ok" ? L("Toutes les séries faites") : etat == "part" ? L("En partie") : L("Non fait"),
-                          systemImage: etat == "ok" ? "checkmark.circle.fill" : etat == "part" ? "minus.circle.fill" : "xmark.circle.fill")
-                        .font(.footnote.weight(.bold)).foregroundStyle(etat == "ok" ? T.ok : etat == "part" ? T.part : T.sub)
+                    Text(resultat(etat)).font(.subheadline.weight(.semibold)).foregroundStyle(etat == "ok" ? T.ok : etat == "part" ? T.part : T.sub)
                         .accessibilityIdentifier("resultat-etape-\(x)")
                     Spacer()
                     Button { corriger.insert(x) } label: {
                         // Zone tactile de 44 points sans écarter les lignes
-                        Text("Corriger").font(.footnote.weight(.bold)).foregroundStyle(T.accent).frame(minHeight: 32).contentShape(Rectangle().inset(by: -6))
+                        Text("Corriger").font(.subheadline.weight(.semibold)).foregroundStyle(T.sub).frame(minHeight: 28).contentShape(Rectangle().inset(by: -8))
                     }
                     .accessibilityIdentifier("corriger-\(x)")
                 }
             }
-            if etat != "skip" { FeelChips(feel: Binding(get: { feels[x] }, set: { feels[x] = $0 }), hints: velo ? T.cardioHints : T.feelHints, ex: x) }
-            if let b = block, velo, etat != "skip" {
-                CardioFields(data: $cardio, fractionne: b.fractionne, last: store.last(real, fmt)?.entry, foldable: true,
-                             arrete: etat == "part" ? Int(P.minutes(b)) : nil,
-                             estimation: Sante.enabled ? store.caloriesVelo(b.fractionne, cardio.mins.map(Double.init) ?? P.minutes(b)) : nil)
-                    .onAppear { if cardio.mins == nil { cardio.mins = propose(x, d).mins } }
+            if etat != "skip" {
+                let hints = velo ? T.cardioHints : T.feelHints
+                FeelChips(feel: Binding(get: { feels[x] }, set: { v in feels[x] = v; sens = v.map { T.feelLabels[$0] + " · " + hints[$0] } }), hints: hints, ex: x)
             }
         }
-        .padding(14).card()
+        .padding(.horizontal, 14).padding(.vertical, 16).card()
+    }
+
+    private func resultat(_ etat: String) -> String {
+        if etat != "ok" { return etat == "part" ? L("En partie") : L("Non fait") }
+        guard let b = block, b.kind == .cardio else { return L("Toutes les séries faites") }
+        return b.fractionne ? String(localized: "\(b.intervals) minutes fortes sur \(b.intervals)") : L("Vélo terminé")
+    }
+
+    /// Vélo : ce qu'affiche l'appareil, sous le ressenti
+    private func chiffres(_ x: String, _ b: Block, _ d: Draft, _ fmt: String) -> some View {
+        let partie = etat(x, d) == "part", prevues = Int(P.minutes(b))
+        return VStack(alignment: .leading, spacing: 10) {
+            Text("Tes chiffres, facultatif").font(.headline).foregroundStyle(T.ink).padding(.horizontal, 4).padding(.top, 4)
+            CardioFields(data: $cardio, fractionne: b.fractionne, last: store.last(store.actual(x, d), fmt)?.entry,
+                         arrete: partie ? prevues : nil, faite: partie ? nil : prevues,
+                         estimation: Sante.enabled ? store.caloriesVelo(b.fractionne, cardio.mins.map(Double.init) ?? P.minutes(b)) : nil)
+                .onAppear { if cardio.mins == nil { cardio.mins = propose(x, d).mins } }
+        }
     }
 
     private func save(fmt: String) {
@@ -180,33 +210,39 @@ struct StepFeelSheet: View {
     }
 }
 
-/// Les cinq ressentis sur une ligne ; ce que veut dire le choix s'affiche dessous
+/// La croix commune, seulement quand la fenêtre peut se fermer sans répondre
+private struct CroixSi: ViewModifier {
+    let oui: Bool
+    let fermer: () -> Void
+    func body(content: Content) -> some View { if oui { content.croix(fermer) } else { content } }
+}
+
+/// Les cinq ressentis sur une ligne ; le choix se remplit de sa couleur
 struct FeelChips: View {
     @Binding var feel: Int?
     var hints = T.feelHints
     var ex = ""
     var body: some View {
-        VStack(spacing: 8) {
-            HStack(spacing: 6) {
-                ForEach(0..<5, id: \.self) { i in
-                    let on = feel == i
-                    Button { Haptics.tap(); feel = i } label: {
-                        VStack(spacing: 6) {
-                            Circle().fill(on ? .white : T.feelColors[i]).frame(width: 16, height: 16)
-                            Text(T.feelLabels[i]).font(.caption.weight(on ? .heavy : .semibold)).foregroundStyle(on ? .white : T.ink)
-                                .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7).frame(height: 32)
-                        }
-                        .frame(maxWidth: .infinity).padding(.vertical, 9)
-                        .background(RoundedRectangle(cornerRadius: 14).fill(on ? T.feelColors[i] : T.bg))
+        HStack(spacing: 6) {
+            ForEach(0..<5, id: \.self) { i in
+                let on = feel == i
+                Button { Haptics.tap(); feel = i } label: {
+                    VStack(spacing: 6) {
+                        if !on { Circle().fill(T.feelColors[i]).frame(width: 16, height: 16) }
+                        Text(T.feelLabels[i]).font(.footnote.weight(.bold)).foregroundStyle(on ? .white : T.ink)
+                            .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.6)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityHint(hints[i])
-                    .accessibilityAddTraits(on ? .isSelected : [])
-                    .accessibilityIdentifier("ressenti-\(ex)-\(i)")
+                    .padding(.horizontal, 3)
+                    .frame(maxWidth: .infinity, minHeight: 88)
+                    .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(on ? T.feelColors[i] : Color(hex: 0xF1F1EE)))
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+                .accessibilityHint(hints[i])
+                .accessibilityAddTraits(on ? .isSelected : [])
+                .accessibilityIdentifier(ex.isEmpty ? "ressenti-\(i)" : "ressenti-\(ex)-\(i)")
             }
-            Text(feel.map { hints[$0] } ?? L("Touche ton ressenti")).font(.caption).foregroundStyle(T.sub)
         }
-        .frame(maxWidth: .infinity)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 }

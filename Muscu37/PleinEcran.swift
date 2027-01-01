@@ -93,7 +93,7 @@ struct PleinEcran: View {
             versCoach = false
             engine.minimized = false
         }) { s in
-            SeriesSheet(index: s.id, apres: { versCoach = true }).presentationDetents([.height(250)])
+            SeriesSheet(index: s.id, apres: { versCoach = true }).presentationDetents([.height(300)])
         }
     }
 

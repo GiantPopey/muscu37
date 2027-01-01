@@ -164,7 +164,18 @@ final class ImagesTests: XCTestCase {
         verifier(try ecran(RanksView()), "rangs")
     }
 
-    func testMemo() throws { verifier(try ecran(MemoView(), hauteur: 2000), "memo") }
+    /// Fermé, l'essentiel tient sur un écran ; chaque règle s'ouvre au toucher
+    func testMemo() throws {
+        let x = try ecran(MemoView())
+        verifier(x, "memo")
+        XCTAssertFalse(x.contient(L("Le coach les chronomètre pour toi.")))
+        x.toucher("memo-repos")
+        x.jusqua("la règle s'ouvre") { x.contient(L("Le coach les chronomètre pour toi.")) }
+        x.toucher("memo-repos")
+        x.jusqua("et se referme") { !x.contient(L("Le coach les chronomètre pour toi.")) }
+        x.fermer()
+        verifier(try ecran(MemoView(ouvertes: Set(MemoView.Regle.allCases)), hauteur: 1500), "memo-ouvert")
+    }
 
     /// Toucher la photo ouvre le recadrage ; « Annuler » ne change rien, « Choisir » enregistre la photo recadrée
     func testPhotoRecadrer() throws {
@@ -318,10 +329,9 @@ final class ImagesTests: XCTestCase {
         e.start(day: "lun", week: "A", block: 0, warm: true)
         e.minimized = true
         let x = try ecran(CoachView())
-        x.jusqua("échauffement du haut du corps") { x.contient(String(localized: "Échauffement · haut du corps")) }
+        x.jusqua("échauffement du haut du corps") { x.contient(L("Haut du corps · 5 à 10 min")) }
         XCTAssertFalse(e.warmTips.isEmpty)
         for t in e.warmTips { XCTAssertTrue(x.contient(t), "conseil affiché : \(t)") }
-        XCTAssertTrue(x.contient(L("conseillé : 5 à 10 min")))
         XCTAssertFalse(x.contient("+15 s"), "pas de « +15 s » sur un chrono qui monte")
         let fin = try XCTUnwrap(e.end)
         XCTAssertEqual(e.chrono(fin.addingTimeInterval(-e.restTotal)), 0)
@@ -329,13 +339,13 @@ final class ImagesTests: XCTestCase {
         x.toucher("pause")
         XCTAssertTrue(e.isPaused)
         e.paused = e.restTotal   // 0:00
-        x.jusqua("en pause") { x.contient(L("En pause")) }
+        x.jusqua("en pause") { x.contient(L("En pause · touche pour reprendre")) }
         verifier(x, "echauffement-pause")
         x.toucher("pause")
         x.toucher("echauffement-fait")
         x.jusqua("première vraie série") { x.element("fait") != nil }
         XCTAssertFalse(e.inWarmup)
-        XCTAssertFalse(x.contient(String(localized: "Échauffement · haut du corps")), "l'échauffement est terminé")
+        XCTAssertFalse(x.contient(L("Haut du corps · 5 à 10 min")), "l'échauffement est terminé")
         XCTAssertTrue(x.contient(P.name("devInc")))
     }
 
@@ -381,7 +391,7 @@ final class ImagesTests: XCTestCase {
         x.attendre(0.4)
         lire("coach, repos", x)
         e.togglePause()
-        x.jusqua("en pause") { x.contient(L("En pause")) }
+        x.jusqua("en pause") { x.contient(L("En pause · touche pour reprendre")) }
         lire("coach, pause", x)
         lire("mini-barre", try ecran(MiniCoachBar(), hauteur: 200), au: 2)
         XCTAssertTrue(trouves.isEmpty, "Texte resté en français :\n" + trouves.joined(separator: "\n"))

@@ -80,7 +80,7 @@ extension ImagesTests {
         s.setDraft(d, "lun", "A")
         var fini = false
         let x = try ecran(StepFeelSheet(target: cible) { _ in fini = true })
-        XCTAssertTrue(x.contient(L("Étape validée trop vite : elle est enregistrée, mais sans XP.")))
+        XCTAssertTrue(x.contient(L("Finie trop vite pour compter")))
         XCTAssertEqual(x.element("resultat-etape-\(ex[0])")?.accessibilityLabel, L("En partie"))
         XCTAssertEqual(x.element("resultat-etape-\(ex[1])")?.accessibilityLabel, L("Non fait"))
         x.toucher("continuer-ressenti")
@@ -110,7 +110,9 @@ extension ImagesTests {
         y.attendre(1)   // le doigt du ressenti est ignoré à l'ouverture
         y.toucher("demarrer-suivante")
         XCTAssertNil(lance)
-        XCTAssertTrue(y.contient(L("Indique la charge pour lancer le coach")))
+        XCTAssertTrue(y.contient(String(localized: "Indique la charge pour \(P.name("facePull"))")))
+        y.jusqua("le clavier s'ouvre") { y.alerte?.textFields?.count == 1 }
+        y.choisir(L("Annuler"))
         y.toucher("charge-plus-facePull")
         y.toucher("demarrer-suivante")
         XCTAssertEqual(lance, 4)

@@ -16,11 +16,11 @@ final class SeriesAutoTests: RobotTestCase {
 
     func testSeriesAutomatiques() {
         ouvrirEtape37()
-        // Exercice jamais chronométré : étalonnage proposé, rien ne tourne, « Fait » inactif
+        // Exercice jamais chronométré : étalonnage proposé, rien ne tourne, pas encore de « Fait »
         let passer = app.buttons["etalonnage-passer"]
         XCTAssertTrue(passer.waitForExistence(timeout: 8), "Série d'étalonnage proposée")
         XCTAssertTrue(app.buttons["etalonnage-demarrer"].exists)
-        XCTAssertFalse(app.buttons["fait"].isEnabled, "Rien ne tourne avant « Démarrer » ou « Passer »")
+        XCTAssertFalse(app.buttons["fait"].exists, "Rien ne tourne avant « Démarrer » ou « Passer »")
         XCTAssertTrue(app.switches["auto-coach"].exists)
         shot("auto-01-etalonnage")
 
@@ -50,11 +50,11 @@ final class SeriesAutoTests: RobotTestCase {
         app.buttons["passer"].tap()
         XCTAssertTrue(reps.waitForExistence(timeout: 8), "Série suivante automatique")
 
-        // Toucher l'animation : pause, grande icône ; la toucher relance (après le décompte)
+        // Toucher l'animation : pause ; « Reprendre la série » relance (après le décompte), « Série finie » reste possible
         app.descendants(matching: .any)["animation-serie"].firstMatch.tap()
         let reprendre = app.buttons["reprendre-serie"]
-        XCTAssertTrue(reprendre.waitForExistence(timeout: 8), "Pause avec la grande icône")
-        XCTAssertTrue(reps.label.hasPrefix("En pause"))
+        XCTAssertTrue(reprendre.waitForExistence(timeout: 8), "Pause : le bouton rouge reprend la série")
+        XCTAssertTrue(app.buttons["serie-finie"].exists, "Finir la série reste possible en pause")
         shot("auto-04-pause")
         reprendre.tap()
         XCTAssertTrue(decompte.waitForExistence(timeout: 8), "Reprise : décompte de 3 s")

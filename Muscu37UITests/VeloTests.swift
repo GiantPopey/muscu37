@@ -66,26 +66,23 @@ final class VeloTests: RobotTestCase {
         XCTAssertTrue(app.buttons["Terminer le vélo"].exists)
         shot("velo-05-retour-au-calme")
 
-        // Fin du dernier minuteur : ressenti d'abord, chiffres du vélo repliés derrière une ligne, sans kg
+        // Fin du dernier minuteur : ressenti d'abord, puis les chiffres du vélo, sans kg
         passer.tap()
-        let chiffres = app.buttons["ajouter-chiffres"]
-        XCTAssertTrue(chiffres.waitForExistence(timeout: 6))
-        XCTAssertFalse(app.textFields["kcal"].exists, "Champs repliés par défaut")
+        XCTAssertTrue(app.staticTexts["etape-finie"].waitForExistence(timeout: 8))
         XCTAssertEqual(app.staticTexts["etape-finie"].label.uppercased(), "ÉTAPE 1 ARRÊTÉE")
-        XCTAssertTrue(app.buttons["En partie"].firstMatch.isSelected, "Vélo écourté : « En partie », avec les minutes pédalées")
+        XCTAssertEqual(app.staticTexts["resultat-etape-velo"].label, "En partie", "Vélo écourté : « En partie », avec les minutes pédalées")
         XCTAssertEqual(app.textFields["minutes"].value as? String, "1")
-        shot("velo-06a-fin-etape-repliee")
+        shot("velo-06a-fin-etape")
+        app.buttons["corriger-velo"].tap()
         app.buttons["Tout réussi"].firstMatch.tap()
         XCTAssertTrue(app.textFields["minutes"].waitForNonExistence(timeout: 8))
-        // Collée au bouton « Continuer », la ligne peut perdre le toucher du robot : on la remonte d'abord
-        app.swipeUp()
-        chiffres.tap()
         let kcal = app.textFields["kcal"]
         XCTAssertTrue(kcal.waitForExistence(timeout: 8))
         XCTAssertTrue(app.textFields["resistance-facile"].exists)
         XCTAssertTrue(app.textFields["km"].exists)
         XCTAssertFalse(texte(" kg").exists)
         shot("velo-06-fin-etape")
+        scrollTo(kcal, max: 3)
         ecrire("250", dans: kcal)
         app.buttons["continuer-ressenti"].tap()
         sleep(2)

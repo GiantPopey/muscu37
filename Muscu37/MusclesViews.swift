@@ -203,16 +203,15 @@ struct CardioCard: View {
     }
 }
 
-/// Fiche d'un exercice (ouverte depuis le coach) : animation, puis muscles de face et de dos
+/// Fiche d'un exercice (ouverte depuis le coach) : animation, muscles de face et de dos, puis leurs noms
 struct MuscleSheet: View {
-    @Environment(Store.self) private var store
     @Environment(\.dismiss) private var dismiss
     let ex: String
     var body: some View {
         let m = Anatomy.muscles([ex])
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(spacing: 14) {
                     if ExerciseAnimation.available(ex) {
                         ExerciseAnimation(ex: ex).frame(height: 168).frame(maxWidth: .infinity).padding(14).card()
                     }
