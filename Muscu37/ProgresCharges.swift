@@ -2,7 +2,7 @@ import Charts
 import SwiftUI
 
 /// Un exercice suivi (« exercice|format ») : sa charge à chaque séance ou, pour le vélo, la mesure choisie
-struct Courbe {
+struct SuiviExercice {
     struct Point: Identifiable {
         var id: String
         var date: Date
@@ -51,7 +51,7 @@ struct ChargesPage: View {
     @Binding var mesure: String
 
     var body: some View {
-        let c = Courbe(store, exKey, mesure)
+        let c = SuiviExercice(store, exKey, mesure)
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 10) {
                 if store.exerciseKeys.isEmpty {
@@ -67,7 +67,7 @@ struct ChargesPage: View {
         .pageProgres(L("Charges"))
     }
 
-    private func carte(_ c: Courbe) -> some View {
+    private func carte(_ c: SuiviExercice) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Menu {
                 Picker("Exercice", selection: $exKey) {
@@ -110,7 +110,7 @@ struct ChargesPage: View {
     }
 
     /// Toutes les séances de la courbe, la plus récente d'abord
-    @ViewBuilder private func dernieres(_ c: Courbe) -> some View {
+    @ViewBuilder private func dernieres(_ c: SuiviExercice) -> some View {
         let p = Array(c.points.reversed())
         Text("Dernières séances").sectionLabel().padding(.horizontal, 4).padding(.top, 8)
         LazyVStack(spacing: 0) {
@@ -134,9 +134,9 @@ struct ChargesPage: View {
     }
 }
 
-/// Courbe framboise des charges et du poids : peu de repères, les valeurs exactes sont dessous
+/// SuiviExercice framboise des charges et du poids : peu de repères, les valeurs exactes sont dessous
 struct CourbeView: View {
-    let points: [Courbe.Point]
+    let points: [SuiviExercice.Point]
     let unite: String
     var body: some View {
         Chart(points) { p in

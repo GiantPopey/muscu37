@@ -53,7 +53,7 @@ struct ProgressScreen: View {
     }
 
     private var ligneCharges: some View {
-        let c = Courbe(store, exKey, mesure)
+        let c = SuiviExercice(store, exKey, mesure)
         return LigneProgres(titre: L("Charges"), icone: "dumbbell", id: "progres-charges", detail: c.nom, valeur: c.dernier,
                             note: c.points.count > 1 ? c.ecart : nil, monte: c.delta > 0) { ChargesPage(exKey: $exKey, mesure: $mesure) }
     }

@@ -45,7 +45,7 @@ struct PoidsPage: View {
                         Text(e).font(.subheadline.weight(.semibold)).foregroundStyle(T.sub).accessibilityIdentifier("ecart-poids")
                     }
                 }
-                CourbeView(points: wk.map { Courbe.Point(id: D.string($0.date), date: $0.date, valeur: $0.kg) }, unite: "kg").frame(height: 120)
+                CourbeView(points: wk.map { SuiviExercice.Point(id: D.string($0.date), date: $0.date, valeur: $0.kg) }, unite: "kg").frame(height: 120)
             }
             .padding(.vertical, 4)
         } else {
