@@ -133,9 +133,9 @@ final class ParcoursTests: RobotTestCase {
         ligne.tap()
         let poids = app.textFields["Poids en kg"]
         XCTAssertTrue(poids.waitForExistence(timeout: 8))
-        ecrire("95", dans: poids)
+        ecrire("72", dans: poids)
         app.buttons["Ajouter"].tap()
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH '95 kg'")).firstMatch.waitForExistence(timeout: 8), "La pesée est ajoutée")
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH '72 kg'")).firstMatch.waitForExistence(timeout: 8), "La pesée est ajoutée")
         shot("11-progres")
     }
 }

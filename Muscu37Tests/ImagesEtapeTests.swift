@@ -80,11 +80,12 @@ extension ImagesTests {
         s.setDraft(d, "lun", "A")
         var fini = false
         let x = try ecran(StepFeelSheet(target: cible) { _ in fini = true })
-        XCTAssertTrue(x.contient(L("Finie trop vite pour compter")))
+        // Un Mac lent construit la page plus tard (raté puis réussi quatre fois)
+        x.jusqua("la feuille de ressenti") { x.contient(L("Finie trop vite pour compter")) && x.element("resultat-etape-\(ex[1])") != nil }
         XCTAssertEqual(x.element("resultat-etape-\(ex[0])")?.accessibilityLabel, L("En partie"))
         XCTAssertEqual(x.element("resultat-etape-\(ex[1])")?.accessibilityLabel, L("Non fait"))
         x.toucher("continuer-ressenti")
-        XCTAssertTrue(fini)
+        x.jusqua("« Passer » enregistre") { fini }
         XCTAssertNil(s.draft("lun", "A").res[ex[0] + "|37"]?.feel)
     }
 
