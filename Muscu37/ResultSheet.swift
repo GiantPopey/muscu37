@@ -85,7 +85,7 @@ struct ResultSheet: View {
                     }
                 }
             }
-            .formulaire(modifie: depart.map { $0 != choix } ?? false, annuler: true)
+            .formulaire(modifie: depart.map { $0 != choix } ?? false)
             .alert(String(localized: "Réinitialiser le tempo de \(P.name(real)) ?"), isPresented: $tempoReset) {
                 Button("Réinitialiser", role: .destructive) { Tempo.reinitialiser(real) }
                 Button("Annuler", role: .cancel) {}

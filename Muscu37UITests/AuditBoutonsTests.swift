@@ -174,9 +174,16 @@ final class AuditBoutonsTests: RobotTestCase {
         app.buttons["exercice-0"].tap()
         // Un ressenti : les charges de cet historique d'essai dépassent 500 kg, « + » n'y fait rien
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'ressenti-'")).element(boundBy: 1).tap()
-        app.buttons["enregistrer-exercice"].tap()
-        XCTAssertTrue(app.buttons["enregistrer-exercice"].waitForNonExistence(timeout: 8))
         let question = app.alerts["Quitter sans enregistrer ?"]
+        let garder = app.buttons["enregistrer-exercice"]
+        // Un glissement parti d'un bouton pose la question, sans toucher ce bouton
+        let bord = garder.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5))
+        bord.press(forDuration: 0.05, thenDragTo: bord.withOffset(CGVector(dx: 190, dy: 0)))
+        XCTAssertTrue(question.waitForExistence(timeout: 8), "Glisser depuis « Enregistrer » n'enregistre pas")
+        question.buttons["Continuer"].tap()
+        XCTAssertTrue(question.waitForNonExistence(timeout: 8))
+        garder.tap()
+        XCTAssertTrue(garder.waitForNonExistence(timeout: 8))
         let rangee = app.buttons["exercice-1"].coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5))
         rangee.press(forDuration: 0.05, thenDragTo: rangee.withOffset(CGVector(dx: 220, dy: 0)))
         XCTAssertTrue(question.waitForExistence(timeout: 8), "Glisser demande avant de perdre le changement")

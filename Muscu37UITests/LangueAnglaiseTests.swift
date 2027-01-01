@@ -77,8 +77,8 @@ final class LangueAnglaiseTests: RobotTestCase {
         if rond.waitForExistence(timeout: 8) {
             rond.tap(); sleep(1); releve("resultat")
             if app.buttons["option-part"].exists { app.buttons["option-part"].tap(); releve("resultat-partiel") }
-            // Formulaire modifié : « Annuler » demande d'abord
-            app.buttons["Cancel"].firstMatch.tap()
+            // Formulaire modifié : la croix demande d'abord
+            app.buttons["fermer"].tap()
             if app.alerts.buttons["Leave"].waitForExistence(timeout: 5) { releve("quitter"); app.alerts.buttons["Leave"].tap() }
         }
         if etapeDepliee != nil { fermerEtape() }

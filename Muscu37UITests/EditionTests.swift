@@ -275,7 +275,7 @@ final class EditionTests: RobotTestCase {
         lien.tap()
         app.alerts.buttons["Réinitialiser"].tap()
         XCTAssertFalse(lien.waitForExistence(timeout: 2), "Remis à zéro : la ligne disparaît")
-        app.buttons["Annuler"].firstMatch.tap()
+        app.buttons["fermer"].tap()
         fermerEtape()
 
         ouvrirProfil("reglages-donnees")

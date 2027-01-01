@@ -15,7 +15,6 @@ struct LogEditor: View {
     @State private var addTo: Int?
     @State private var choisi: Correction?
     @State private var confirmDelete = false
-    @State private var demande = false
 
     /// Exercice à corriger ; sans place : pas encore dans la séance
     struct Correction: Identifiable { let id = UUID(); var place: Int?; var entry: Entry }
@@ -62,7 +61,6 @@ struct LogEditor: View {
                         Text(JourTexte.long(D.date(log.date))).font(.caption).foregroundStyle(T.sub)
                     }
                 }
-                ToolbarItem(placement: .cancellationAction) { Button("Annuler") { quitter() }.tint(T.ink) }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Enregistrer") {
                         if log.entries.isEmpty { confirmDelete = true } else { store.updateLog(log); Haptics.success(); dismiss() }
@@ -71,7 +69,7 @@ struct LogEditor: View {
                     .accessibilityIdentifier("enregistrer-seance")
                 }
             }
-            .sansPerdre(log != depart, demande: $demande)
+            .formulaire(modifie: log != depart, annuler: true)
             .sheet(item: $editing) { c in correction(c) }
             .sheet(isPresented: Binding(get: { addTo != nil }, set: { if !$0 { addTo = nil } }), onDismiss: { editing = choisi; choisi = nil }) {
                 ExerciseLibrary(title: L("Ajouter à cette étape")) { x in
@@ -98,7 +96,6 @@ struct LogEditor: View {
         }
     }
 
-    private func quitter() { if log != depart { demande = true } else { dismiss() } }
 
     private func nouveau(_ x: String, _ i: Int) -> Entry {
         let f = P.fmt(blocks[i], upper: day.upper, week: log.week)
@@ -159,7 +156,7 @@ struct LogEditor: View {
         else if P.cardioEx.contains(e.ex) { t.append(ExerciseLine.cardioNote(e)) }
         else if e.kg > 0 { t.append(nf(e.kg) + " kg") }
         if e.result == "part", let l = e.last, !P.cardioEx.contains(e.ex) {
-            t.append(e.fmt == "37" ? String(localized: "arrêté à \(l.map(String.init).joined(separator: " / "))") : String(localized: "Séries réussies : \(l.first ?? 0) sur \(series(e))"))
+            t.append(e.fmt == "37" ? String(localized: "arrêté à \(l.map(String.init).joined(separator: " / "))") : String(localized: "Séries réussies : \(min(l.first ?? 0, series(e))) sur \(series(e))"))
         }
         if let f = e.feel, T.feelLabels.indices.contains(f) { t.append(T.feelLabels[f]) }
         if e.extra == true { t.append(L("En plus · sans XP")) }
@@ -190,26 +187,5 @@ struct LogEditor: View {
         } retirer: {
             if let k = c.place, log.entries.indices.contains(k) { log.entries.remove(at: k) }
         }
-    }
-}
-
-extension View {
-    /// Fenêtre à enregistrer : la fermer, en touchant ou en glissant vers la droite, demande d'abord s'il y a un changement à perdre
-    func sansPerdre(_ modifie: Bool, demande: Binding<Bool>) -> some View { modifier(SansPerdre(modifie: modifie, demande: demande)) }
-}
-
-private struct SansPerdre: ViewModifier {
-    let modifie: Bool
-    @Binding var demande: Bool
-    @Environment(\.dismiss) private var fermer
-
-    func body(content: Content) -> some View {
-        content
-            .retourGlisse(demander: modifie ? { demande = true } : nil)
-            .interactiveDismissDisabled(modifie)
-            .alert("Quitter sans enregistrer ?", isPresented: $demande) {
-                Button("Quitter", role: .destructive) { fermer() }
-                Button("Continuer", role: .cancel) {}
-            } message: { Text("Tes changements seront perdus.") }
     }
 }

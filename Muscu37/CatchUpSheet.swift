@@ -108,7 +108,7 @@ struct CatchUpSheet: View {
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
                 .font(.callout.monospacedDigit().weight(.semibold))
-                .frame(width: 38)
+                .frame(minWidth: 38).fixedSize()
                 .accessibilityLabel(Text("Charge de \(nom)"))
                 .accessibilityIdentifier("rattrapage-kg-\(x)")
             Text("kg").font(.subheadline).foregroundStyle(T.sub)

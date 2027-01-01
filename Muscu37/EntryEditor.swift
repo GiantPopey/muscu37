@@ -4,7 +4,6 @@ import SwiftUI
 struct EntryEditor: View {
     @Environment(\.dismiss) private var dismiss
     @State private var entry: Entry
-    @State private var demande = false
     private let depart: Entry
     /// Séries prévues (Force et classique), durée prévue (vélo)
     private let series: Int, minutes: Int
@@ -50,8 +49,7 @@ struct EntryEditor: View {
                     Button("OK") { hideKeyboard() }
                 }
             }
-            .croix { if entry != depart { demande = true } else { dismiss() } }
-            .sansPerdre(entry != depart, demande: $demande)
+            .formulaire(modifie: entry != depart)
         }
     }
 
@@ -68,7 +66,7 @@ struct EntryEditor: View {
             ligne(L("Charge"), moins: entry.kg > cran ? { entry.kg -= cran } : nil, plus: { entry.kg = Store.clampKg(entry.kg + cran) ?? entry.kg }) {
                 HStack(spacing: 3) {
                     TextField("kg", value: Binding(get: { entry.kg }, set: { entry.kg = Store.clampKg($0) ?? entry.kg }), format: .number.precision(.fractionLength(0...1)))
-                        .keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(width: 48)
+                        .keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(minWidth: 48).fixedSize()
                         .accessibilityLabel(Text("Charge")).accessibilityIdentifier("corriger-charge")
                     Text("kg").fixedSize()
                 }

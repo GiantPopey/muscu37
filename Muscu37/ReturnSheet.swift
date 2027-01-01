@@ -33,7 +33,7 @@ struct ReturnSheet: View {
                         }
                     }
                     .padding(.horizontal, 16).card()
-                    if let pct = Store.detrainPct(days: days) { charges(pct).padding(.horizontal, 16).card() }
+                    if let pct = Store.detrainPct(days: days), !store.detrainAdvices(day: P.day(store.nextDayId()), week: store.week, pct: pct).isEmpty { charges(pct).padding(.horizontal, 16).card() }
                 }
                 .padding(.horizontal, 20).padding(.bottom, 20)
             }

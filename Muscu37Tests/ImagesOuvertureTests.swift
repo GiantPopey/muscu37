@@ -130,7 +130,7 @@ extension ImagesTests {
         x.toucher("resultat-cycle-1-moins")
         for _ in 0..<4 { x.toucher("resultat-cycle-2-moins") }
         verifier(x, "resultat-37-petit")
-        x.toucher("annuler-formulaire")
+        x.toucher("fermer")
         x.choisir(L("Continuer"))
         x.toucher("enregistrer-resultat")
         XCTAssertEqual(s.draft("lun", "A").res["poulPecs|37"]?.last, [6], "2e cycle pas commencé")

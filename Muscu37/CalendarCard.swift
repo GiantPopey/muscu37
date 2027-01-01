@@ -19,8 +19,8 @@ struct CalendarCard: View {
     }
 
     var body: some View {
-        // Deux séances le même jour : les deux, dans l'ordre
-        let parJour = Dictionary(grouping: store.data.logs.sorted { $0.id < $1.id }, by: \.date)
+        // Deux séances le même jour : les deux, dans l'ordre où elles ont été faites
+        let parJour = Dictionary(grouping: store.data.logs.sorted { ($0.start ?? .distantPast, $0.id) < ($1.start ?? .distantPast, $1.id) }, by: \.date)
         VStack(spacing: 12) {
             Picker("Vue", selection: $view) {
                 Text("Jour").tag(0)

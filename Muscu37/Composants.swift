@@ -149,7 +149,8 @@ private struct RetourGlisse: ViewModifier {
 
     func body(content: Content) -> some View {
         if #available(iOS 18, *) {
-            content.offset(x: dx).gesture(GesteRetour(actif: actif) { t in
+            // Un glissement parti d'un bouton ne le touche pas
+            content.disabled(dx > 0).offset(x: dx).gesture(GesteRetour(actif: actif) { t in
                 // La page résiste sous le doigt : elle suit d'un tiers, puis se ferme
                 dx = min(60, t / 3)
             } lacher: { t, v in

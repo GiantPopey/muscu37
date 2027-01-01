@@ -42,7 +42,7 @@ extension CalendarCard {
         } else if let p = store.plannedDay(on: D.string(d)) {
             LigneJour(date: d, titre: p.titleL, detail: String(localized: "Prévue · ≈ \(P.dayMinutes(p, week: store.week)) min"), encre: T.ink, fond: .clear, contour: Self.gris) {
                 if let lancer {
-                    Button(store.openSession()?.day == p.id ? L("Reprendre") : L("Démarrer")) { lancer(p) }
+                    Button(store.openSession()?.day == p.id && cal.isDate(d, inSameDayAs: store.maintenant()) ? L("Reprendre") : L("Démarrer")) { lancer(p) }
                         .buttonStyle(PillButton(fill: T.ink, ink: .white)).fixedSize().accessibilityIdentifier("demarrer-prevue")
                 } else { Chevron() }
             }
@@ -109,11 +109,11 @@ extension CalendarCard {
         let y = cal.component(.year, from: anchor)
         let counts = (1...12).map { m in store.data.logs.filter { $0.date.hasPrefix(String(format: "%04d-%02d", y, m)) }.count }
         let pas = min(13, 130 / CGFloat(max(counts.max() ?? 1, 1)))
-        return HStack(alignment: .bottom, spacing: 7) {
+        return HStack(alignment: .bottom, spacing: 0) {
             ForEach(0..<12, id: \.self) { i in
                 VStack(spacing: 4) {
                     if counts[i] > 0 { Text("\(counts[i])").font(.footnote.weight(.bold)).foregroundStyle(T.ink) }
-                    RoundedRectangle(cornerRadius: 6).fill(counts[i] > 0 ? T.accent : Color(hex: 0xE4E4E0)).frame(height: CGFloat(counts[i]) * pas + 3)
+                    RoundedRectangle(cornerRadius: 6).fill(counts[i] > 0 ? T.accent : Color(hex: 0xE4E4E0)).frame(height: CGFloat(counts[i]) * pas + 3).padding(.horizontal, 3.5)
                     Text(cal.veryShortMonthSymbols[i]).font(.caption).foregroundStyle(T.sub)
                 }
                 .lineLimit(1).minimumScaleFactor(0.5)
@@ -135,13 +135,24 @@ extension CalendarCard {
 extension View {
     /// Balayage horizontal, son trajet donné au lâcher
     @ViewBuilder func balayage(_ faire: @escaping (CGFloat) -> Void) -> some View {
-        if #available(iOS 18, *) { gesture(Balayage(faire: faire)) } else { self }
+        if #available(iOS 18, *) { modifier(Balayable(faire: faire)) } else { self }
+    }
+}
+
+@available(iOS 18, *)
+private struct Balayable: ViewModifier {
+    let faire: (CGFloat) -> Void
+    @State private var enCours = false
+    func body(content: Content) -> some View {
+        // Un balayage parti d'un bouton ne le touche pas
+        content.disabled(enCours).gesture(Balayage(bouge: { enCours = $0 }, faire: faire))
     }
 }
 
 /// Geste d'UIKit : celui de SwiftUI fige une page qui défile, et une liste l'annule
 @available(iOS 18, *)
 private struct Balayage: UIGestureRecognizerRepresentable {
+    let bouge: (Bool) -> Void
     let faire: (CGFloat) -> Void
 
     final class Arbitre: NSObject, UIGestureRecognizerDelegate {
@@ -165,7 +176,12 @@ private struct Balayage: UIGestureRecognizerRepresentable {
         return p
     }
     func handleUIGestureRecognizerAction(_ p: UIPanGestureRecognizer, context: Context) {
-        if p.state == .ended { faire(p.translation(in: nil).x) }
+        switch p.state {
+        case .began: bouge(true)
+        case .ended: bouge(false); faire(p.translation(in: nil).x)
+        case .cancelled, .failed: bouge(false)
+        default: break
+        }
     }
 }
 
@@ -189,7 +205,7 @@ struct GrilleMois<Case: View>: View {
         let cal = Series.calendrier
         let n = cal.range(of: .day, in: .month, for: mois)?.count ?? 30, vides = (cal.component(.weekday, from: mois) + 5) % 7
         let cases: [Date?] = Array(repeating: nil, count: vides) + (0..<n).map { cal.date(byAdding: .day, value: $0, to: mois) }
-        VStack(spacing: 4) {
+        VStack(spacing: 0) {
             if lettres { LettresDesJours() }
             ForEach(Array(stride(from: 0, to: cases.count, by: 7)), id: \.self) { r in
                 HStack(spacing: 0) {
@@ -228,7 +244,7 @@ struct CaseJour: View {
             .frame(width: 36, height: 36)
             .background(Circle().fill(haut.map { $0 ? T.accent : T.ink } ?? (absent ? T.line : .clear)))
             .overlay(Circle().strokeBorder(log != nil ? .clear : aujourdhui ? T.accent : prevu ? Color(hex: 0xBDBDB8) : .clear, lineWidth: aujourdhui ? 2 : 1.5))
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, minHeight: 44)
             .accessibilityLabel(JourTexte.long(date))
             .accessibilityValue(log.map { P.day($0.day).titleL } ?? (absent ? L("Absence") : prevu ? L("Prévue") : ""))
     }

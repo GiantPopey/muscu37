@@ -189,7 +189,7 @@ struct ExerciseLine: View {
         switch r?.state {
         case "ok": s = cardio ? r.map { Self.cardioNote($0) } ?? L("Fait") : L("Toutes les séries réussies")
         case "part" where cardio && r?.mins != nil: s = L("En partie") + " · " + (r.map { Self.cardioNote($0) } ?? "")
-        case "part": s = L("En partie") + (r?.last.map { " · " + $0.map(String.init).joined(separator: " / ") } ?? "")
+        case "part": s = L("En partie") + (r?.last.map { " · " + $0.map(String.init).joined(separator: " / ") } ?? "") + (r?.why.map { " · " + L($0).lowercased() } ?? "")
         case "skip": s = L("Non fait") + (r?.why.map { " · " + L($0).lowercased() } ?? "")
         default:
             if let last, !cardio { s = Store.bodyweight.contains(last.entry.ex) ? "" : String(localized: "Dernière fois \(nf(last.entry.kg)) kg") }

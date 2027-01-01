@@ -29,7 +29,7 @@ struct MonthScroller: View {
     private func key(_ d: Date) -> String { String(D.string(cal.dateInterval(of: .month, for: d)?.start ?? d).prefix(7)) }
 
     var body: some View {
-        let parJour = Dictionary(store.sortedLogs.map { ($0.date, $0) }, uniquingKeysWith: { a, _ in a })
+        let parJour = Dictionary(store.data.logs.map { ($0.date, $0) }, uniquingKeysWith: { ($0.start ?? .distantPast, $0.id) > ($1.start ?? .distantPast, $1.id) ? $0 : $1 })
         NavigationStack {
             ScrollViewReader { proxy in
                 ScrollView {

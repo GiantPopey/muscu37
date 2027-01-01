@@ -218,5 +218,3 @@ struct TodayView: View {
     }
 }
 
-/// « 1 exercice fait », « 6 exercices faits »
-func exercicesFaits(_ n: Int) -> String { n == 1 ? L("1 exercice fait") : String(localized: "\(n) exercices faits") }
