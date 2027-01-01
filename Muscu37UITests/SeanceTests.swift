@@ -177,7 +177,7 @@ final class SeanceUITests: RobotTestCase {
         XCTAssertFalse(menu.exists)
         shot("abandon-04-restaurer")
         // Glissée vers la gauche : « Supprimer » demande confirmation, « Annuler » ne perd rien
-        let ligne = texte("Séance abandonnée").coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
+        let ligne = texte("Séance interrompue").coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
         ligne.press(forDuration: 0.05, thenDragTo: ligne.withOffset(CGVector(dx: -160, dy: 0)))
         let supprimer = app.buttons["glisser-retirer"].firstMatch
         XCTAssertTrue(supprimer.waitForExistence(timeout: 5))

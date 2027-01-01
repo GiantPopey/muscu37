@@ -44,14 +44,14 @@ final class AccueilTests: RobotTestCase {
         sleep(1)
         // La semaine, avec sa question : aller, puis retour
         for n in 0..<2 {
-            let avant = app.buttons["semaine-plein"].label, apres = avant.hasSuffix("A") ? "B" : "A"
-            app.buttons["semaine-plein"].tap()
+            let avant = app.buttons["semaine"].label, apres = avant.hasSuffix("A") ? "B" : "A"
+            app.buttons["semaine"].tap()
             let oui = app.alerts.buttons["Passer en semaine \(apres)"]
             XCTAssertTrue(oui.waitForExistence(timeout: 5))
             if n == 0 { shot("accueil-02c-semaine") }
             oui.tap()
             sleep(1)
-            XCTAssertEqual(app.buttons["semaine-plein"].label, "Semaine \(apres)")
+            XCTAssertTrue(app.buttons["semaine"].label.hasSuffix("Semaine \(apres)"))
         }
         app.swipeUp()
         XCTAssertTrue(deuxieme.waitForExistence(timeout: 5))

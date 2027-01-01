@@ -42,6 +42,24 @@ final class EditionTests: RobotTestCase {
         shot("glisser-03-annuler")
         app.buttons["annuler-geste"].tap()
         XCTAssertTrue(titre.waitForExistence(timeout: 5), "« Annuler » remet l'étape")
+        // « Ajouter » : l'exercice choisi devient l'étape d'après
+        p.press(forDuration: 0.05, thenDragTo: p.withOffset(CGVector(dx: -110, dy: 0)))
+        let ajouter = app.buttons["glisser-ajouter"].firstMatch
+        XCTAssertTrue(ajouter.waitForExistence(timeout: 5))
+        sleep(1)
+        ajouter.tap()
+        let tuile = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Shrugs'")).firstMatch
+        XCTAssertTrue(tuile.waitForExistence(timeout: 8), "La bibliothèque s'ouvre")
+        var n = 0
+        while !tuile.isHittable && n < 8 { app.swipeUp(); n += 1 }
+        tuile.tap()
+        XCTAssertTrue(aujourdhui.waitForExistence(timeout: 8), "Aujourd'hui seulement, ou dans le programme")
+        shot("glisser-04-ajouter")
+        aujourdhui.tap()
+        XCTAssertTrue(app.staticTexts["Les 7 étapes"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["nom-shrugs"].exists)
+        app.buttons["annuler-geste"].tap()
+        XCTAssertTrue(titre.waitForExistence(timeout: 5))
     }
 
     /// Un exercice se tire de partout : son dessin, l'espace vide, sa charge (qui ne s'ouvre pas)

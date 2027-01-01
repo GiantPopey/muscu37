@@ -23,18 +23,17 @@ struct ReposView: View {
         let s = store.serie, jour = prochaine.formatted(.dateTime.weekday(.wide))
         VStack(spacing: 14) {
             VStack(spacing: 10) {
-                FlammeView(palier: s.palier, taille: s.taille, etat: s.flamme, anime: !CoachEngine.shared.active).frame(width: 110, height: 170)
-                Text("Ta flamme est en sécurité").font(.title3.weight(.heavy)).foregroundStyle(T.ink)
-                VStack(spacing: 2) {
-                    Text("Repose-toi : tes muscles se construisent aujourd'hui.")
-                    if let e = s.echeance { Text("Prochaine séance d'ici \(e.formatted(.dateTime.weekday(.wide).day())).") }
+                FlammeView(palier: s.palier, taille: s.taille, etat: s.flamme, anime: !CoachEngine.shared.active).frame(width: 160, height: 190).padding(.top, -24).padding(.bottom, -8)
+                Text("Ta flamme est en sécurité").font(.title.weight(.heavy)).foregroundStyle(T.ink).lineLimit(1).minimumScaleFactor(0.6)
+                VStack(spacing: 14) {
+                    Text("Repose-toi : tes muscles se construisent aujourd'hui.").fixedSize(horizontal: false, vertical: true)
+                    if let e = s.echeance { Text("Prochaine séance d'ici \(e.formatted(.dateTime.weekday(.wide).day()))").fontWeight(.bold).foregroundStyle(T.ink) }
                 }
-                .font(.subheadline).foregroundStyle(T.sub).multilineTextAlignment(.center)
+                .font(.callout).foregroundStyle(T.sub).multilineTextAlignment(.center)
             }
             .frame(maxWidth: .infinity).padding(20).card()
-            Button(action: voir) { Text("Voir la séance de \(jour)") }.buttonStyle(SecondaryButton()).accessibilityIdentifier("repos-voir")
-            Button("M'entraîner quand même", action: demarrer).font(.subheadline.weight(.bold)).foregroundStyle(T.accent)
-                .frame(minHeight: 44).accessibilityIdentifier("repos-demarrer")
+            Button(action: voir) { Text("Voir la séance de \(jour)") }.buttonStyle(BoutonBlanc(hauteur: 54)).accessibilityIdentifier("repos-voir")
+            Button("M'entraîner quand même", action: demarrer).buttonStyle(SecondaryButton()).accessibilityIdentifier("repos-demarrer")
         }
     }
 }

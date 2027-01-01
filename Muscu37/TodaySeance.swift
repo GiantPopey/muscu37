@@ -10,18 +10,16 @@ extension TodayView {
         // Glisser vers la gauche : « Supprimer », pour de bon
         return Glissable(ouvert: $ligneGlissee, tempo: nil, nom: L("Supprimer"), marge: 0, teinte: false, retirer: { confirmSupprimer = true }) {
         HStack(spacing: 8) {
-            Image(systemName: "clock.arrow.circlepath").font(.title3.bold()).foregroundStyle(T.accent)
-                .frame(width: 44, height: 44).background(Circle().fill(T.accentSoft))
             VStack(alignment: .leading, spacing: 2) {
-                Text("Séance abandonnée").font(.headline).lineLimit(1).minimumScaleFactor(0.8)
-                Text("\(P.day(a.day).titleL) · \(etapes) · à \(heure)").font(.caption).foregroundStyle(T.sub).lineLimit(1).minimumScaleFactor(0.8)
+                Text("Séance interrompue").font(.subheadline.weight(.bold)).foregroundStyle(T.ink).lineLimit(1).minimumScaleFactor(0.8)
+                Text("\(P.day(a.day).titleL) · \(etapes) · à \(heure)").font(.footnote).foregroundStyle(T.sub).lineLimit(1).minimumScaleFactor(0.8)
             }
             Spacer(minLength: 4)
-            Button("Restaurer") { if store.openSession() == nil { restaurer() } else { confirmRestaurer = true } }
-                .buttonStyle(CapsuleRouge(doux: true))
+            Button("La reprendre") { if store.openSession() == nil { restaurer() } else { confirmRestaurer = true } }
+                .buttonStyle(PillButton(fill: Color(hex: 0xE4E4E0))).fixedSize()
                 .accessibilityIdentifier("restaurer-seance")
         }
-        .padding(12).card()
+        .padding(.leading, 4).padding(.vertical, 4)
         }
         .onChange(of: confirmSupprimer) { if !confirmSupprimer { ligneGlissee = false } }
         .alert("Supprimer cette séance abandonnée ?", isPresented: $confirmSupprimer) {
@@ -76,14 +74,14 @@ extension TodayView {
                 Button("Terminer et enregistrer") { demanderFin(a.day.id, a.week) }
                     .buttonStyle(PrimaryButton(color: T.ink))
                     .accessibilityIdentifier("terminer")
+                    .messageRien(rien)
             }
             if a.ouverte {
                 Button("Abandonner la séance") { confirmAbandon = true }
-                    .font(.subheadline.weight(.semibold)).foregroundStyle(T.sub).frame(maxWidth: .infinity, minHeight: 44)
+                    .font(.callout.weight(.semibold)).foregroundStyle(T.sub).frame(maxWidth: .infinity, minHeight: 44)
                     .accessibilityIdentifier("abandonner-seance")
             }
         }
-        .padding(.top, 4)
     }
 
     func questionAbandon(_ page: some View) -> some View {
@@ -139,7 +137,9 @@ extension TodayView {
 
     /// Il reste des étapes : on confirme avant d'enregistrer
     func demanderFin(_ day: String, _ week: String) {
-        let d = store.draft(day, week).rendue
+        let d = store.draft(day, week).rendue, coach = CoachEngine.shared
+        // Coach réduit, rien de fait : il continue, rien n'est perdu
+        if coach.active, coach.dayId == day, d.res.isEmpty, d.doneSets == 0, coach.minutesVelo == 0 { direRien(); return }
         if store.etapesFaites(day: day, week: week, d) < P.day(day).blocks(week).count, !d.res.isEmpty || d.doneSets > 0 { aFinir = (day, week) }
         else { finish(day: P.day(day), week: week) }
     }
@@ -147,11 +147,20 @@ extension TodayView {
     func finish(day: Day, week: String) {
         if CoachEngine.shared.active && CoachEngine.shared.dayId == day.id { CoachEngine.shared.quit() }
         guard let log = store.finishSession(day: day, week: week) else {
-            msg = String(localized: "Rien à enregistrer : indique au moins un exercice fait ou non fait (touche son rond).")
+            direRien()
             return
         }
-        msg = ""
         Haptics.success()
         CoachEngine.shared.ended = log
+    }
+
+    private func direRien() {
+        Haptics.missing()
+        withAnimation(.snappy) { rien = true }
+        UIAccessibility.post(notification: .announcement, argument: L("Rien à enregistrer pour l'instant"))
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(6))
+            withAnimation(.snappy) { rien = false }
+        }
     }
 }
