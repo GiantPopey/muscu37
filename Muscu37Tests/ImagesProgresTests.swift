@@ -138,6 +138,16 @@ extension ImagesTests {
         XCTAssertEqual(Store.advise(ex: e.ex, fmt: e.fmt, history: s.history(e.ex, e.fmt)), avant.2)
     }
 
+    /// Petit iPhone et grands textes : rien de coupé
+    func testPetitEcranGrandsTextes() throws {
+        historique()
+        let l = seancePassee(), e = try XCTUnwrap(l.entries.first { $0.result == "part" })
+        func petit(_ v: some View) -> some View { v.environment(\.dynamicTypeSize, .xxxLarge).frame(width: 320) }
+        verifier(try fige(petit(ProgressScreen())), "progres-petit")
+        verifier(try fige(petit(NavigationStack { PoidsPage() })), "progres-poids-petit")
+        verifier(try fige(petit(EntryEditor(entry: e, series: 4, minutes: 20, nouveau: false) { _ in } retirer: {})), "corriger-petit")
+    }
+
     /// Jour prévu : « Démarrer » passe sur Aujourd'hui et lance le coach
     func testDemarrerUneSeancePrevue() throws {
         let jour = try XCTUnwrap((0..<8).map { Date().addingTimeInterval(Double($0) * 86_400) }.first { s.plannedDay(on: D.string($0)) != nil })

@@ -97,6 +97,7 @@ struct SeancesPage: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("toutes-" + l.id)
             .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+            .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
             .swipeActions { Button("Supprimer", role: .destructive) { aSupprimer = l } }
     }
 }

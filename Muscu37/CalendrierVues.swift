@@ -132,6 +132,46 @@ extension CalendarCard {
     }
 }
 
+extension View {
+    /// Balayage horizontal, son trajet donné au lâcher ; `droite` : seulement de gauche à droite (les lignes gardent leur glissement à gauche)
+    @ViewBuilder func balayage(_ actif: Bool = true, droite: Bool = false, _ faire: @escaping (CGFloat) -> Void) -> some View {
+        if #available(iOS 18, *) { gesture(Balayage(actif: actif, droite: droite, faire: faire)) } else { self }
+    }
+}
+
+/// Geste d'UIKit : celui de SwiftUI fige une page qui défile, et une liste l'annule
+@available(iOS 18, *)
+private struct Balayage: UIGestureRecognizerRepresentable {
+    let actif: Bool, droite: Bool
+    let faire: (CGFloat) -> Void
+
+    final class Arbitre: NSObject, UIGestureRecognizerDelegate {
+        var droite = false
+        func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
+            guard let v = (g as? UIPanGestureRecognizer)?.velocity(in: nil) else { return false }
+            return abs(v.x) > abs(v.y) * 1.3 && (v.x > 0 || !droite)
+        }
+        func gestureRecognizer(_ g: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            var v = touch.view
+            while let u = v { if u is UISegmentedControl || u is UITextField { return false }; v = u.superview }
+            return true
+        }
+        func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith autre: UIGestureRecognizer) -> Bool { !(autre is UIPanGestureRecognizer) }
+    }
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Arbitre { Arbitre() }
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+        let p = UIPanGestureRecognizer()
+        p.maximumNumberOfTouches = 1
+        p.delegate = context.coordinator
+        return p
+    }
+    func updateUIGestureRecognizer(_ p: UIPanGestureRecognizer, context: Context) { p.isEnabled = actif; context.coordinator.droite = droite }
+    func handleUIGestureRecognizerAction(_ p: UIPanGestureRecognizer, context: Context) {
+        if p.state == .ended { faire(p.translation(in: nil).x) }
+    }
+}
+
 /// Zone à toucher qui laisse passer le balayage du calendrier (un `Button` l'avale)
 struct Touche: ViewModifier {
     let id: String

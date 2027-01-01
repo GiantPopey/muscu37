@@ -62,7 +62,7 @@ struct LogEditor: View {
                         Text(JourTexte.long(D.date(log.date))).font(.caption).foregroundStyle(T.sub)
                     }
                 }
-                ToolbarItem(placement: .cancellationAction) { Button("Annuler") { quitter() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Annuler") { quitter() }.tint(T.ink) }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Enregistrer") {
                         if log.entries.isEmpty { confirmDelete = true } else { store.updateLog(log); Haptics.success(); dismiss() }
@@ -207,10 +207,7 @@ private struct SansPerdre: ViewModifier {
         content
             .retourGlisse(!modifie)
             .interactiveDismissDisabled(modifie)
-            .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded { g in
-                let t = g.translation
-                if t.width > 1.3 * abs(t.height), Geste.ferme(t.width, vitesse: g.velocity.width) { demande = true }
-            }, including: modifie ? .all : .subviews)
+            .balayage(modifie, droite: true) { x in if x > 60 { demande = true } }
             .alert("Quitter sans enregistrer ?", isPresented: $demande) {
                 Button("Quitter", role: .destructive) { fermer() }
                 Button("Continuer", role: .cancel) {}

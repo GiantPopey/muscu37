@@ -48,7 +48,8 @@ struct MonthScroller: View {
             }
             .safeAreaInset(edge: .top, spacing: 0) { LettresDesJours().padding(.horizontal, 20).padding(.vertical, 6).background(T.bg) }
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                Button("Revenir à aujourd'hui") { aujourdhui(); dismiss() }.buttonStyle(PrimaryButton(color: T.ink)).fixedSize(horizontal: true, vertical: false)
+                Button { aujourdhui(); dismiss() } label: { Text("Revenir à aujourd'hui").padding(.horizontal, 30) }
+                    .buttonStyle(PrimaryButton(color: T.ink)).fixedSize(horizontal: true, vertical: false)
                     .padding(.top, 24).padding(.bottom, 12).frame(maxWidth: .infinity)
                     .background(LinearGradient(colors: [T.bg.opacity(0), T.bg], startPoint: .top, endPoint: .center).ignoresSafeArea())
                     .accessibilityIdentifier("mois-aujourdhui")

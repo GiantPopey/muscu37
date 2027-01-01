@@ -107,6 +107,6 @@ struct CardioPage: View {
             Spacer(minLength: 0)
             fin()
         }
-        .frame(minHeight: 54).accessibilityElement(children: .combine)
+        .padding(.vertical, 6).frame(minHeight: 54).accessibilityElement(children: .combine)
     }
 }

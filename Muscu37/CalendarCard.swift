@@ -43,10 +43,7 @@ struct CalendarCard: View {
             .card()
             .contentShape(Rectangle())
             // Balayer : période suivante ou précédente ; le défilement de la page garde la main en hauteur
-            .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded { g in
-                let t = g.translation
-                if abs(t.width) > 60, abs(t.width) > 2 * abs(t.height) { move(t.width < 0 ? 1 : -1) }
-            })
+            .balayage { x in if abs(x) > 60 { move(x < 0 ? 1 : -1) } }
         }
         .deleteLogConfirmation($toDelete, store: store)
         .sheet(item: $editLog) { l in LogEditor(log: l).environment(store) }

@@ -141,12 +141,21 @@ struct CourbeView: View {
     var body: some View {
         Chart(points) { p in
             LineMark(x: .value(L("Date"), p.date), y: .value(unite, p.valeur))
-                .interpolationMethod(.monotone).lineStyle(StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round)).foregroundStyle(T.accent)
+                .lineStyle(StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round)).foregroundStyle(T.accent)
             if points.count < 40 { PointMark(x: .value(L("Date"), p.date), y: .value(unite, p.valeur)).symbolSize(90).foregroundStyle(T.accent) }
         }
         .chartYScale(domain: echelle)
         .chartYAxis { AxisMarks(position: .trailing, values: .automatic(desiredCount: 3)) { _ in AxisValueLabel().foregroundStyle(T.sub) } }
-        .chartXAxis { AxisMarks(values: .automatic(desiredCount: 3)) { _ in AxisValueLabel(format: .dateTime.day().month(.abbreviated)).foregroundStyle(T.sub) } }
+        .chartXScale(range: .plotDimension(padding: 10))
+        // La première et la dernière date, sans les couper
+        .chartXAxis {
+            AxisMarks(values: bornes) { v in AxisValueLabel(format: .dateTime.day().month(.abbreviated), anchor: v.index == 0 ? .topLeading : .topTrailing).foregroundStyle(T.sub) }
+        }
+    }
+
+    private var bornes: [Date] {
+        guard let a = points.first?.date, let b = points.last?.date else { return [] }
+        return a == b ? [a] : [a, b]
     }
 
     /// Échelle lisible même avec un seul point : au moins 2 kg d'amplitude, marge de 10 %.

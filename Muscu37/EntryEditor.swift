@@ -70,7 +70,7 @@ struct EntryEditor: View {
                     TextField("kg", value: Binding(get: { entry.kg }, set: { entry.kg = Store.clampKg($0) ?? entry.kg }), format: .number.precision(.fractionLength(0...1)))
                         .keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(width: 48)
                         .accessibilityLabel(Text("Charge")).accessibilityIdentifier("corriger-charge")
-                    Text("kg")
+                    Text("kg").fixedSize()
                 }
             }
             if entry.result == "part" {
