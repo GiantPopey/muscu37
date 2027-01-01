@@ -159,6 +159,10 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
   - Ligne « 3 × 12-15 · charge de départ · un côté à la fois » encore sous l'exercice déplié.
   - Résumé : « Trop rapide » avec un rond vert ; maquette : jaune (`SessionSummarySheet.swift`).
   - Français : « 1 étapes faites sur 6 » (même fichier), « 1 sur 1 étapes » (Aujourd'hui, `FinPlein.swift`).
+  - Cause trouvée : les points écrits des « 12 premiers écrans » (34 points) n'étaient pas dans la liste donnée au codage ; seules les images l'étaient. Do instead : tirer la liste de TOUTES les versions de la page, et la cocher point par point avant le « Build ».
+  - Barre du bas illisible au-dessus d'un bouton (« Terminer et enregistrer » se lit à travers) ; validé : toujours lisible.
+  - Rangs : deux cartes courtes et la semaine dans un anneau 1/3 ; en 2.20, le texte « Ton défi » allonge encore la carte.
+  - Les trois versions de la page avant et après sont restaurées (01/01, 15:33) ; il compare et dit ce qui manque (Q133).
   - À trancher (Q132) : Séries par muscle, muscles précis ou grands groupes.
   - Jamais photographiés par les tests : bord doré, flamme en sursis, cas du glaçon, explication ouverte, échauffement en marche.
 - [ ] **Plan de la 2.21 (Q121 à Q123 oui, 01/01/2027, 14:43)** : le compte se dit 7, 6, 5, 4, 3, 2, « dernière », jamais « un ». Il manque le compte de James, puis côtés et « Repos » pour les deux voix : enregistrés le 01/01 (551 crédits, Q124). Une phrase au début et à la fin de chaque étape, une de temps en temps entre les séries. Code seulement après sa première séance avec la 2.20. Planche 69 validée (Q125). Choisir une voix propose d'allumer « Auto » (Q126) ; annonces du vélo avec Chloé même si James est choisi, muettes avec « Aucune voix », James après le 30/01 (Q127) ; une phrase trop longue pour le temps restant ne se dit pas (Q128). Plan relu par un second Claude (242 000 tokens), corrigé. Planche 70 (fin du guide) et sons de James validés (Q129, Q130).
