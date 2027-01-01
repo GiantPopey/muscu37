@@ -72,7 +72,7 @@ final class ImportSecurityTests: XCTestCase {
 
     func testValidBackupIsImported() {
         let s = freshStore()
-        let json = #"{"v":1,"logs":[{"id":"x","date":"2026-12-07","day":"lun","week":"A","entries":[{"ex":"squat","fmt":"4×5","kg":80,"ok":true}]}],"weights":[{"id":"2026-12-07","date":"2026-12-07","kg":95.2}]}"#
+        let json = #"{"v":1,"logs":[{"id":"x","date":"2026-12-07","day":"lun","week":"A","entries":[{"ex":"squat","fmt":"4×5","kg":80,"ok":true}]}],"weights":[{"id":"2026-12-07","date":"2026-12-07","kg":72.2}]}"#
         XCTAssertEqual(s.importJSON(json), 1)
         XCTAssertEqual(s.data.logs.first?.id, "2026-12-07-lun")   // identifiant recalculé, pas repris tel quel
         XCTAssertEqual(s.data.weights.count, 1)

@@ -90,11 +90,11 @@ test('séance faite sur le coach (chronos) : pas « trop vite »', () => {
 test('import d’un export de l’app iPhone (dates en secondes depuis 2001)', () => {
   const exp = JSON.stringify({ v: 2, logs: [{ id: '2026-12-10-mar', date: '2026-12-10', day: 'mar', week: 'B', start: 787000000.5, end: 787003600,
     entries: [{ ex: 'squat', fmt: '4×5', kg: 70, ok: true, res: 'ok', step: 0, feel: 2 }, { ex: 'inconnu', fmt: '37', kg: 1, ok: true }] }],
-    weights: [{ id: '2026-12-10', date: '2026-12-10', kg: 95.42 }, { id: 'x', date: 'nope', kg: 3 }],
+    weights: [{ id: '2026-12-10', date: '2026-12-10', kg: 72.42 }, { id: 'x', date: 'nope', kg: 3 }],
     absences: [{ id: 'A1', start: '2026-12-20', end: '2026-12-27', kind: 'vacances' }] });
   assert.equal(S.importJSON(exp), 1);
   assert.equal(S.data.logs[0].entries.length, 1);
-  assert.equal(S.data.weights[0].kg, 95.4);
+  assert.equal(S.data.weights[0].kg, 72.4);
   assert.equal(S.data.weights.length, 1);
   assert.equal(S.absence('2026-12-24').kind, 'vacances');
   assert.equal(S.importJSON('{pas du json'), null);
