@@ -24,9 +24,9 @@ struct ReposView: View {
         VStack(spacing: 14) {
             VStack(spacing: 10) {
                 FlammeView(palier: s.palier, taille: s.taille, etat: s.flamme, anime: !CoachEngine.shared.active).frame(width: 160, height: 190).padding(.top, -24).padding(.bottom, -8)
-                Text("Ta flamme est en sécurité").font(.title.weight(.heavy)).foregroundStyle(T.ink).minimumScaleFactor(0.7)
+                Text("Ta flamme est en sécurité").font(.title.weight(.heavy)).foregroundStyle(T.ink).lineLimit(1).minimumScaleFactor(0.6)
                 VStack(spacing: 14) {
-                    Text("Repose-toi : tes muscles se construisent aujourd'hui.")
+                    Text("Repose-toi : tes muscles se construisent aujourd'hui.").fixedSize(horizontal: false, vertical: true)
                     if let e = s.echeance { Text("Prochaine séance d'ici \(e.formatted(.dateTime.weekday(.wide).day()))").fontWeight(.bold).foregroundStyle(T.ink) }
                 }
                 .font(.callout).foregroundStyle(T.sub).multilineTextAlignment(.center)

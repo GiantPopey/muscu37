@@ -151,7 +151,7 @@ struct ExerciseLine: View {
             .frame(width: 52, height: 62).contentShape(Rectangle()).onTapGesture(perform: onMuscles)
             // Un seul bouton par étape pour VoiceOver : la planche est la même
             .accessibilityElement(children: .ignore).accessibilityLabel(familles).accessibilityHint(Text("Affiche ses muscles"))
-            .accessibilityAddTraits(.isButton).accessibilityIdentifier("muscles-etape-\(etape)").accessibilityHidden(tour.n > 0)
+            .accessibilityAddTraits(.isButton).accessibilityAction { onMuscles() }.accessibilityIdentifier("muscles-etape-\(etape)").accessibilityHidden(tour.n > 0)
             VStack(alignment: .leading, spacing: 3) {
                 let n = note(r, last: store.last(real, fmt), swapped: real != x)
                 if missing { Text("Indique la charge pour lancer le coach").font(.footnote.weight(.bold)).foregroundStyle(T.accent) }
