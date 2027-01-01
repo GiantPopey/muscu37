@@ -200,7 +200,7 @@ final class ImagesTests: XCTestCase {
     // MARK: Aujourd'hui (testLigneDerniereSeance, SeanceFeuillesTests)
 
     func testSeancePassee() throws {
-        verifier(try ecran(LogEditor(log: seances(jeudi, avant: [2])[0])), "seance-passee")
+        verifier(try fige(LogEditor(log: seancePassee())), "seance-passee")
     }
 
     func testChargesARevoir() throws {
@@ -356,7 +356,7 @@ final class ImagesTests: XCTestCase {
         }
         let ecransFixes: [(String, AnyView)] = [
             ("aujourd'hui", AnyView(TodayView())), ("mémo", AnyView(MemoView())), ("rangs", AnyView(RanksView())),
-            ("progrès", AnyView(ProgressScreen())), ("profil", AnyView(ProfileView())), ("flamme", AnyView(SerieSheet())),
+            ("progrès", AnyView(ProgressScreen())), ("séries", AnyView(NavigationStack { VolumePage() })), ("poids", AnyView(NavigationStack { PoidsPage() })), ("profil", AnyView(ProfileView())), ("flamme", AnyView(SerieSheet())),
             ("réglages", AnyView(NavigationStack { SettingsPage() })), ("séance", AnyView(NavigationStack { SessionSettingsView() })),
             ("muscles", AnyView(MusclesDetailSheet(title: L("Muscles du jour"), primary: ["dorsaux"], support: ["biceps"]))),
             ("résultat", AnyView(ResultSheet(target: ResultTarget(day: "lun", week: "A", block: 0, ex: "devInc")))),

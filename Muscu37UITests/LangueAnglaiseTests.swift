@@ -99,8 +99,15 @@ final class LangueAnglaiseTests: RobotTestCase {
         defile("rangs", fois: 2)
         app.tabBars.buttons.element(boundBy: 2).tap(); sleep(1)
         defile("progres", fois: 4)
-        for vue in ["Day", "Week", "Month", "Year"] where app.buttons[vue].exists {
+        for vue in ["Day", "Week", "Month", "Year"] {
+            XCTAssertTrue(app.buttons[vue].exists, vue)
             app.buttons[vue].tap(); releve("calendrier-" + vue)
+        }
+        for page in ["charges", "series", "cardio", "poids", "repas", "seances"] {
+            scrollTo(app.buttons["progres-" + page])
+            app.buttons["progres-" + page].tap(); sleep(1)
+            releve("progres-" + page)
+            app.navigationBars.buttons.element(boundBy: 0).tap(); sleep(1)
         }
 
         let rapport = trouves.keys.sorted().map { "\($0) : " + trouves[$0]!.sorted().joined(separator: " | ") }

@@ -150,8 +150,12 @@ final class AuditBoutonsTests: RobotTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["demarrer"].waitForExistence(timeout: 8))
         app.tabBars.buttons["Progrès"].tap()
-        let ligne = app.staticTexts.matching(NSPredicate(format: "label CONTAINS ' · sem. '")).firstMatch
-        scrollTo(ligne, max: 20)
+        let toutes = app.buttons["progres-seances"]
+        XCTAssertTrue(toutes.waitForExistence(timeout: 8))
+        scrollTo(toutes)
+        toutes.tap()
+        let ligne = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'toutes-'")).firstMatch
+        XCTAssertTrue(ligne.waitForExistence(timeout: 8), "« Toutes les séances » liste les séances")
         let avant = ligne.label
         ligne.tap()
         let enregistrer = app.buttons["enregistrer-seance"]
@@ -170,6 +174,33 @@ final class AuditBoutonsTests: RobotTestCase {
         enregistrer.tap()
         XCTAssertTrue(ligne.waitForExistence(timeout: 5), "Enregistrer ferme la séance")
         XCTAssertEqual(ligne.label, avant, "Rien n'est perdu")
+
+        // Un changement : glisser vers la droite ou « Annuler » demande avant de le perdre
+        ligne.tap()
+        XCTAssertTrue(app.buttons["exercice-0"].waitForExistence(timeout: 8))
+        app.buttons["exercice-0"].tap()
+        app.buttons["Augmenter, Charge"].tap()
+        app.buttons["enregistrer-exercice"].tap()
+        XCTAssertTrue(app.buttons["enregistrer-exercice"].waitForNonExistence(timeout: 8))
+        let question = app.alerts["Quitter sans enregistrer ?"]
+        let rangee = app.buttons["exercice-1"].coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5))
+        rangee.press(forDuration: 0.05, thenDragTo: rangee.withOffset(CGVector(dx: 220, dy: 0)))
+        XCTAssertTrue(question.waitForExistence(timeout: 8), "Glisser demande avant de perdre le changement")
+        shot("audit2-02-quitter")
+        question.buttons["Continuer"].tap()
+        XCTAssertTrue(question.waitForNonExistence(timeout: 8))
+        app.navigationBars.buttons["Annuler"].firstMatch.tap()
+        XCTAssertTrue(question.waitForExistence(timeout: 8))
+        question.buttons["Quitter"].tap()
+        XCTAssertTrue(enregistrer.waitForNonExistence(timeout: 8))
+        XCTAssertEqual(ligne.label, avant)
+
+        // Sans changement, glisser vers la droite ferme la séance
+        ligne.tap()
+        XCTAssertTrue(app.buttons["exercice-1"].waitForExistence(timeout: 8))
+        sleep(1)
+        rangee.press(forDuration: 0.05, thenDragTo: rangee.withOffset(CGVector(dx: 220, dy: 0)))
+        XCTAssertTrue(enregistrer.waitForNonExistence(timeout: 8), "Glisser ferme la séance")
         shot("audit2-02-enregistree")
     }
 

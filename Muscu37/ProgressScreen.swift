@@ -1,62 +1,38 @@
 import SwiftUI
-import Charts
 
-struct ChartPoint: Identifiable {
-    let id = UUID()
-    let date: Date
-    let kg: Double
-}
-
+/// Progrès : le calendrier, puis six lignes avec leur chiffre ; chacune ouvre sa page
 struct ProgressScreen: View {
     @Environment(UIState.self) private var ui
     @Environment(Store.self) private var store
-    @State private var wDate = Date()
-    @State private var wKg: Double?
+    /// Exercice suivi dans « Charges », et pour le vélo ce que montre la courbe (calories, résistance, durée ou distance)
     @State private var exKey = ""
-    /// Vélo : ce que montre la courbe (calories, résistance, durée ou distance)
-    @State private var cardioMetric = "kcal"
-    @State private var nutrition: Sante.Nutrition?
-    /// Calendrier : vue (0 jour … 3 année) et date affichée ; les apports de Santé suivent le jour affiché en vue Jour
+    @State private var mesure = "kcal"
+    @State private var repas: Sante.Nutrition?
+    @State private var cardio: CardioSante?
+    /// Calendrier : vue (0 jour … 3 année) et date affichée ; les repas de Santé suivent le jour affiché en vue Jour
     @State private var calView = 2
-    @State private var calAnchor = Date()
-    private var jourApports: Date { calView == 0 ? calAnchor : Date() }
-    private var apportsDuJour: Bool { Calendar.current.isDateInToday(jourApports) }
-    @State private var toDelete: LogItem?
-    @State private var editLog: LogItem?
+    @State private var calAnchor = Store.shared.maintenant()
+    private var jourRepas: Date { calView == 0 ? calAnchor : store.maintenant() }
 
     var body: some View {
         NavigationStack {
-            List {
-                Section { CalendarCard(view: $calView, anchor: $calAnchor) }
-                    .listRowInsets(EdgeInsets())
-                    .listRowBackground(Color.clear)
-                loadSection
-                VolumeSection()
-                CardioSection()
-                weightSection
-                weighInSection
-                recentWeightsSection
-                if Sante.enabled { nutritionSection }
-                historySection
-            }
-            .pageHeader(title: "Progrès")
-            .scrollDismissesKeyboard(.interactively)
-            .toolbar {
-                ToolbarItemGroup(placement: .keyboard) {
-                    Spacer()
-                    Button("OK") { hideKeyboard() }
+            ScrollView {
+                VStack(spacing: 12) {
+                    CalendarCard(view: $calView, anchor: $calAnchor)
+                    lignes
                 }
+                .padding(.horizontal, 20).padding(.top, 2).padding(.bottom, 110)
             }
+            .background(T.bg)
+            .pageHeader(title: "Progrès")
             .task {
-                guard Sante.enabled else { return }
-                await Sante.shared.syncWeights(into: store)
+                if Sante.enabled { await Sante.shared.syncWeights(into: store) }
+                cardio = await CardioSante.lire()
             }
-            .task(id: D.string(jourApports)) {
+            .task(id: D.string(jourRepas)) {
                 guard Sante.enabled else { return }
-                nutrition = await Sante.shared.nutrition(on: jourApports)
+                repas = await Sante.shared.nutrition(on: jourRepas)
             }
-            .deleteLogConfirmation($toDelete, store: store)
-            .sheet(item: $editLog) { l in LogEditor(log: l).environment(store) }
             .profileSheet(tab: 2, ui: ui, store: store)
             .onAppear {
                 if exKey.isEmpty || !store.exerciseKeys.contains(exKey) { exKey = store.exerciseKeys.first ?? "" }
@@ -64,204 +40,85 @@ struct ProgressScreen: View {
         }
     }
 
-    private var weightSection: some View {
-        let wk = store.weekly()
-        return Section {
-            if let l = wk.last {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("\(nf(l.kg)) kg").font(.largeTitle.bold())
-                    if let e = Store.ecartPoids(wk) { Text(e).font(.subheadline).foregroundStyle(T.sub).accessibilityIdentifier("ecart-poids") }
-                }
-                Chart(wk) { p in
-                    LineMark(x: .value(L("Semaine"), p.date), y: .value("kg", p.kg))
-                        .interpolationMethod(.monotone)
-                    PointMark(x: .value(L("Semaine"), p.date), y: .value("kg", p.kg))
-                }
-                .chartYScale(domain: yDomain(wk.map(\.kg)))
-                .frame(height: 200)
-            } else {
-                Text("Pas encore de pesée.").foregroundColor(.secondary)
-            }
-        } header: {
-            Text("Poids de corps · moyenne par semaine")
+    private var lignes: some View {
+        VStack(spacing: 0) {
+            ligneCharges
+            ligneSeries
+            lignePoidsEtCardio
+            LigneProgres(titre: RepasPage.titre(jourRepas, store.maintenant()), icone: "fork.knife", id: "progres-repas",
+                         valeur: repas.flatMap { $0.isEmpty ? nil : "\(Int($0.kcal.rounded()).formatted()) kcal" }) { RepasPage(jour: jourRepas, repas: repas) }
+            LigneProgres(titre: L("Toutes les séances"), icone: "list.bullet", id: "progres-seances", valeur: "\(store.data.logs.count)", trait: false) { SeancesPage() }
         }
+        .padding(.horizontal, 16).card()
     }
 
-    private var nutritionSection: some View {
-        Section {
-            if let n = nutrition, !n.isEmpty {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text("\(Int(n.kcal.rounded())) kcal").font(.largeTitle.bold()).monospacedDigit()
+    private var ligneCharges: some View {
+        let c = Courbe(store, exKey, mesure)
+        return LigneProgres(titre: L("Charges"), icone: "dumbbell", id: "progres-charges", detail: c.nom, valeur: c.dernier,
+                            note: c.points.count > 1 ? c.ecart : nil, monte: c.delta > 0) { ChargesPage(exKey: $exKey, mesure: $mesure) }
+    }
+
+    private var ligneSeries: some View {
+        let l = Volume.weekly(store.program, week: store.week)
+        return LigneProgres(titre: L("Séries par muscle"), icone: "bras", id: "progres-series",
+                            valeur: String(localized: "\(l.filter { $0.sets >= Volume.low }.count) sur \(l.count)"), note: L("objectifs")) { VolumePage() }
+    }
+
+    @ViewBuilder private var lignePoidsEtCardio: some View {
+        let app = Series.cardioApp(store.data.logs, now: store.maintenant()), m = (cardio?.total ?? 0) + app.tranquille + 2 * app.fractionne
+        LigneProgres(titre: L("Cardio"), icone: "bicycle", id: "progres-cardio", valeur: "\(Int(m.rounded())) min", note: L("sur 150")) { CardioPage(sante: cardio) }
+        let w = store.weekly()
+        LigneProgres(titre: L("Poids de corps"), icone: "scalemass", id: "progres-poids", valeur: w.last.map { nf($0.kg) + " kg" },
+                     note: w.count > 1 ? signe(w[w.count - 1].kg - w[w.count - 2].kg) + " kg" : nil) { PoidsPage() }
+    }
+}
+
+/// « +3 », « -0,6 »
+func signe(_ v: Double) -> String {
+    let r = (v * 10).rounded() / 10
+    return (r > 0 ? "+" : "") + nf(r)
+}
+
+/// Une ligne de Progrès : pastille rose, nom, chiffre ; la toucher ouvre sa page
+struct LigneProgres<Page: View>: View {
+    let titre: String, icone: String, id: String
+    var detail: String?
+    var valeur: String?
+    var note: String?
+    /// En progrès : l'écart en vert
+    var monte = false
+    var trait = true
+    @ViewBuilder let page: () -> Page
+
+    var body: some View {
+        NavigationLink { page() } label: {
+            HStack(spacing: 13) {
+                // « bras » est un dessin de l'appli, les autres sont des symboles d'iOS
+                Group { if icone == "bras" { Image("bras").resizable().scaledToFit().padding(8) } else { Image(systemName: icone).font(.callout.weight(.medium)) } }
+                    .foregroundStyle(T.accent).frame(width: 36, height: 36).background(Circle().fill(T.accentSoft)).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(titre).font(.body.weight(.semibold)).foregroundStyle(T.ink)
+                    if let detail { Text(detail).font(.footnote).foregroundStyle(T.sub) }
                 }
-                HStack {
-                    macro(L("Protéines"), n.protein)
-                    macro(L("Glucides"), n.carbs)
-                    macro(L("Lipides"), n.fat)
+                .lineLimit(1).minimumScaleFactor(0.75)
+                Spacer(minLength: 0)
+                VStack(alignment: .trailing, spacing: 0) {
+                    Text(valeur ?? "–").font(.callout.weight(.bold)).foregroundStyle(valeur == nil ? T.sub : T.ink)
+                    if let note { Text(note).font(monte ? .footnote.weight(.semibold) : .footnote).foregroundStyle(monte ? T.ok : T.sub) }
                 }
-            } else {
-                Text(apportsDuJour ? L("Aucun repas enregistré dans Santé aujourd'hui.") : L("Aucun repas enregistré dans Santé ce jour-là."))
-                    .foregroundColor(.secondary)
+                .monospacedDigit().lineLimit(1).fixedSize()
+                Chevron()
             }
-        } header: {
-            Text("Apports du jour · Santé")
-        } footer: {
-            Text("Repris de Santé (ex. CalAI, si son partage vers Santé est activé).")
+            .frame(minHeight: 46).padding(.vertical, 1).contentShape(Rectangle())
+            .overlay(alignment: .bottom) { if trait { T.line.frame(height: 1) } }
         }
+        .buttonStyle(Nu())
+        .accessibilityIdentifier(id)
     }
+}
 
-    private func macro(_ label: String, _ g: Double) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text("\(Int(g.rounded())) g").font(.headline).monospacedDigit()
-            Text(label).font(.caption).foregroundColor(.secondary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var weighInSection: some View {
-        Section {
-            DatePicker("Date", selection: $wDate, in: ...Date(), displayedComponents: .date)
-            HStack {
-                TextField("Poids en kg", value: $wKg, format: .number.precision(.fractionLength(0...1)))
-                    .keyboardType(.decimalPad)
-                    .monospacedDigit()
-                Button("Ajouter") {
-                    if let v = wKg, v > 20, v < 300 {
-                        store.addWeight(v, on: wDate)
-                        wKg = nil
-                        hideKeyboard()
-                        Haptics.tap()
-                    }
-                }
-                .buttonStyle(.borderedProminent)
-                .disabled(wKg == nil)
-            }
-        } header: {
-            Text("Nouvelle pesée")
-        } footer: {
-            Text("Pèse-toi 3 à 4 matins par semaine, à jeun.")
-        }
-    }
-
-    private var recentWeightsSection: some View {
-        let recent = store.data.weights.sorted { $0.date > $1.date }.prefix(8)
-        return Section {
-            ForEach(Array(recent)) { w in
-                HStack {
-                    Text(D.label(w.date))
-                    Spacer()
-                    if w.source == "sante" {
-                        Image(systemName: "heart.fill").font(.caption).foregroundColor(.pink)
-                            .accessibilityLabel("Importée de Santé")
-                    }
-                    Text("\(nf(w.kg)) kg").monospacedDigit().foregroundColor(.secondary)
-                }
-                .swipeActions {
-                    Button("Supprimer", role: .destructive) { store.deleteWeight(w.id) }
-                }
-            }
-        } header: {
-            Text("Dernières pesées")
-        } footer: {
-            Text("Glisse une pesée vers la gauche pour la supprimer.")
-        }
-    }
-
-    private var loadSection: some View {
-        let keys = store.exerciseKeys
-        let parts = exKey.split(separator: "|").map(String.init)
-        let cardio = parts.count == 2 && parts[1].hasPrefix("cardio")
-        // Vélo : pas de charge, on suit la valeur choisie (séances sans cette valeur notée : absentes de la courbe)
-        let value = { (e: Entry, l: LogItem) -> Double? in
-            guard cardio else { return e.kg }
-            switch cardioMetric {
-            case "resist": return e.resist?.first.flatMap { $0 > 0 ? Double($0) : nil }
-            case "mins": return Double(e.mins ?? Int(Series.planned(e, in: l)))
-            case "km": return e.km
-            default: return e.kcal.map(Double.init)
-            }
-        }
-        let unit = cardio ? ["resist": L("niv."), "mins": "min", "km": "km"][cardioMetric] ?? "kcal" : "kg"
-        let pts: [ChartPoint] = parts.count == 2
-            ? store.data.logs.flatMap { l in
-                l.entries.filter { $0.ex == parts[0] && $0.fmt == parts[1] && $0.result != "skip" }.compactMap { e in value(e, l).map { ChartPoint(date: D.date(l.date), kg: $0) } }
-            }.sorted { $0.date < $1.date }
-            : []
-        return Section("Charges") {
-            if keys.isEmpty {
-                Text("Enregistre une séance pour voir tes courbes.").foregroundColor(.secondary)
-            } else {
-                Picker("Exercice", selection: $exKey) {
-                    ForEach(keys, id: \.self) { k in Text(keyLabel(k)).tag(k) }
-                }
-                if cardio {
-                    Picker("Suivre", selection: $cardioMetric) {
-                        Text("Calories").tag("kcal"); Text("Résistance").tag("resist"); Text("Durée").tag("mins"); Text("Distance").tag("km")
-                    }
-                    .pickerStyle(.segmented)
-                }
-                if pts.isEmpty && cardio {
-                    Text("Note cette valeur en fin de vélo pour voir ta progression.").foregroundColor(.secondary)
-                }
-                if let f = pts.first, let l = pts.last {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text("\(nf(l.kg)) \(unit)").font(.largeTitle.bold())
-                        Text(String(localized: "départ \(nf(f.kg)) \(unit)") + (pts.count > 1 ? ", " + delta(l.kg - f.kg) + " " + unit : ""))
-                            .font(.subheadline).foregroundColor(.secondary)
-                    }
-                    Chart(pts) { p in
-                        LineMark(x: .value(L("Date"), p.date), y: .value("kg", p.kg))
-                        PointMark(x: .value(L("Date"), p.date), y: .value("kg", p.kg))
-                    }
-                    .chartYScale(domain: yDomain(pts.map(\.kg)))
-                    .frame(height: 200)
-                }
-            }
-        }
-    }
-
-    private var historySection: some View {
-        Section {
-            if store.data.logs.isEmpty {
-                Text("Aucune séance pour l'instant.").foregroundColor(.secondary)
-            }
-            ForEach(store.sortedLogs) { l in
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("\(D.label(l.date)) · \(P.day(l.day).titleL) · sem. \(l.week)")
-                    let ok = l.entries.filter { $0.result == "ok" }.count
-                    Text(exercicesFaits(l.entries.filter { $0.result != "skip" }.count) + " · " + (ok == 1 ? L("1 réussi") : String(localized: "\(ok) réussis")))
-                        .font(.caption).foregroundColor(.secondary)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-                // Toucher une séance : la modifier
-                .onTapGesture { editLog = l }
-                // Glisser à gauche, puis confirmer (séance enregistrée par erreur)
-                .swipeActions {
-                    Button("Supprimer", role: .destructive) { toDelete = l }
-                }
-            }
-        } header: {
-            Text("Séances enregistrées")
-        }
-    }
-
-    private func keyLabel(_ k: String) -> String {
-        let p = k.split(separator: "|").map(String.init)
-        guard p.count == 2 else { return k }
-        return P.name(p[0]) + " · " + P.fmtLabel(p[1])
-    }
-
-    /// Échelle lisible même avec un seul point : au moins 2 kg d'amplitude, marge de 10 %.
-    private func yDomain(_ v: [Double]) -> ClosedRange<Double> {
-        guard let lo = v.min(), let hi = v.max() else { return 0...1 }
-        let pad = max(1, (hi - lo) * 0.1)
-        return max(0, lo - pad)...(hi + pad)
-    }
-
-    private func delta(_ v: Double) -> String {
-        let r = (v * 10).rounded() / 10
-        return (r >= 0 ? "+" : "") + nf(r)
-    }
+struct Chevron: View {
+    var body: some View { Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color(hex: 0xB4B4B9)).accessibilityHidden(true) }
 }
 
 extension View {
@@ -274,5 +131,10 @@ extension View {
         } message: { l in
             Text("\(D.label(l.date)) · \(P.day(l.day).titleL). L'XP gagnée avec cette séance sera retirée.")
         }
+    }
+
+    /// Page ouverte depuis Progrès
+    func pageProgres(_ titre: String) -> some View {
+        scrollContentBackground(.hidden).background(T.bg).navigationTitle(titre).navigationBarTitleDisplayMode(.inline)
     }
 }
