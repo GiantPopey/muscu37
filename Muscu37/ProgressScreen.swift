@@ -97,7 +97,7 @@ struct LigneProgres<Page: View>: View {
                 Group { if icone == "bras" { Image("bras").resizable().scaledToFit().padding(8) } else { Image(systemName: icone).font(.callout.weight(.medium)) } }
                     .foregroundStyle(T.accent).frame(width: 36, height: 36).background(Circle().fill(T.accentSoft)).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(titre).font(.body.weight(.semibold)).foregroundStyle(T.ink).fixedSize(horizontal: false, vertical: true)
+                    Text(titre).font(.body.weight(.semibold)).foregroundStyle(T.ink).lineLimit(3)
                     if let detail { Text(detail).font(.footnote).foregroundStyle(T.sub).lineLimit(1) }
                 }
                 .minimumScaleFactor(0.75)
