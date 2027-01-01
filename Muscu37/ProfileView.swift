@@ -200,7 +200,7 @@ struct ProfileView: View {
     private func stat(_ v: Int, _ l: String) -> some View {
         VStack(spacing: 1) {
             Text(verbatim: "\(v)").font(.title3.weight(.heavy)).foregroundStyle(T.ink)
-            Text(l).font(.subheadline).foregroundStyle(T.sub).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
+            Text(l).font(.subheadline).foregroundStyle(T.sub).multilineTextAlignment(.center).lineLimit(1).minimumScaleFactor(0.5)
         }
         .frame(maxWidth: .infinity).accessibilityElement(children: .combine)
     }
