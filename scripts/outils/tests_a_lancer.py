@@ -19,7 +19,7 @@ TABLE = {  # noms de fichiers : parcours
     "MiniCoachBar": "SeanceUITests/testAbandonnerPuisRestaurer",
     "CardioFields": "VeloTests AuditBoutonsTests/testAjouterLesDeuxVelos",
     "Program ProgrammeModele": "SeanceUITests/testCotesPuisFinDEtape VeloTests EchauffementTests/testChargesDApprocheSuiventLaCharge",
-    "ProgramViews Bibliotheque": "EditionTests SeanceUITests/testCreerExerciceUnCote AuditBoutonsTests/testAjouterLesDeuxVelos",
+    "ProgramViews EditeurEtape Bibliotheque": "EditionTests SeanceUITests/testCreerExerciceUnCote AuditBoutonsTests/testAjouterLesDeuxVelos",
     "ProgressScreen CalendarCard MonthScroller LogEditor StoreJournal SessionSummarySheet": "AuditBoutonsTests/testCalendrierPrecedentSuivant AuditBoutonsTests/testSeancePasseeAnnulerEnregistrerSupprimer ParcoursTests",
     "Serie SerieView FlammePage RappelSerie": "FlammeTests SeanceUITests/testAcheterUnGlacon",
     "RanksView RangBadge Recompenses Rewards Celebration FinSeance NouveauNiveau Tourbillon Demolition Chiffres Semaine BarreChargee": "AuditBoutonsTests/testNiveauOuvreLesRangs ParcoursTests",

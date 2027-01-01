@@ -19,12 +19,9 @@ struct SessionSummarySheet: View {
                 }
                 .padding(.horizontal, 4)
                 chiffres
+                if log.auto == true { cloturee }
                 FlammeNote(log: log)
                 muscles(blocs)
-                if log.auto == true {
-                    Text("Tu n'avais pas terminé cette séance : ce qui était fait a été enregistré en partie. Tu peux corriger dans l'historique.")
-                        .font(.subheadline).foregroundStyle(T.sub).padding(.horizontal, 4)
-                }
                 VStack(spacing: 0) {
                     ForEach(Array(log.entries.enumerated()), id: \.offset) { i, e in
                         if i > 0 { Divider() }
@@ -48,6 +45,18 @@ struct SessionSummarySheet: View {
     private var date: String {
         let d = D.date(log.date).formatted(.dateTime.weekday(.wide).day().month(.wide))
         return d.prefix(1).uppercased() + d.dropFirst()
+    }
+
+    /// Séance fermée toute seule : ce qui s'est passé, en une phrase
+    private var cloturee: some View {
+        let duree = Duration.seconds(Store.openWindow).formatted(.units(allowed: [.hours], width: .wide))
+        return VStack(alignment: .leading, spacing: 2) {
+            Text("Tu l'as laissée ouverte \(duree).").font(.callout.weight(.bold)).foregroundStyle(T.ink)
+            Text("Enregistrée telle quelle. Tu peux encore la corriger.").font(.callout).foregroundStyle(T.sub)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, 18).padding(.vertical, 15).frame(maxWidth: .infinity, alignment: .leading).card()
+        .accessibilityElement(children: .combine)
     }
 
     private var chiffres: some View {

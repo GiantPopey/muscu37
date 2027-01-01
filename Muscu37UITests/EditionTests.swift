@@ -118,12 +118,64 @@ final class EditionTests: RobotTestCase {
         app.alerts.buttons["Annuler"].tap()
     }
 
+    /// La roue de la 2e étape ouvre ses réglages, sous la liste
+    private func regler() {
+        let roue = app.buttons["regler-1"]
+        XCTAssertTrue(roue.waitForExistence(timeout: 5))
+        roue.tap()
+        sleep(1)
+    }
+    /// « Annuler » avec des changements : la question, puis « Quitter »
+    private func quitter() {
+        app.navigationBars.buttons["Annuler"].firstMatch.tap()
+        let oui = app.alerts.buttons["Quitter"]
+        XCTAssertTrue(oui.waitForExistence(timeout: 5), "Des changements : on demande avant de les perdre")
+        oui.tap()
+        XCTAssertTrue(app.navigationBars["Programme"].waitForNonExistence(timeout: 5))
+    }
+
+    /// Éditeur : glisser une ligne la supprime, les traits la déplacent, glisser la page vers la droite demande d'abord
+    func testEditeurGlisserEtDeplacer() {
+        let modifier = app.buttons["Modifier"].firstMatch
+        scrollTo(modifier, max: 6)
+        modifier.tap()
+        let premiere = app.staticTexts["Développé incliné haltères"].firstMatch, derniere = app.buttons["regler-4"], face = app.staticTexts["Face pull"].firstMatch
+        XCTAssertTrue(derniere.waitForExistence(timeout: 5))
+        let p = premiere.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
+        p.press(forDuration: 0.05, thenDragTo: p.withOffset(CGVector(dx: -110, dy: 0)))
+        let supprimer = app.buttons["glisser-retirer"].firstMatch
+        XCTAssertTrue(supprimer.waitForExistence(timeout: 5), "La ligne glissée montre « Supprimer »")
+        sleep(1)
+        shot("editeur-01-glisse")
+        supprimer.tap()
+        XCTAssertTrue(premiere.waitForNonExistence(timeout: 5), "L'étape est partie")
+        sleep(1)
+        // La nouvelle première étape descend sous la suivante, par ses traits
+        let pecs = app.staticTexts["Écarté à la poulie haute"].firstMatch, tirage = app.staticTexts["Curl marteau aux haltères"].firstMatch
+        shot("editeur-02-supprimee")
+        XCTAssertLessThan(pecs.frame.minY, tirage.frame.minY)
+        let y = app.buttons["regler-0"].frame.midY, zero = app.coordinate(withNormalizedOffset: .zero), x = app.frame.width - 42
+        zero.withOffset(CGVector(dx: x, dy: y)).press(forDuration: 0.6, thenDragTo: zero.withOffset(CGVector(dx: x, dy: y + 120)), withVelocity: .slow, thenHoldForDuration: 0.4)
+        sleep(1)
+        shot("editeur-03-deplacee")
+        XCTAssertGreaterThan(pecs.frame.minY, tirage.frame.minY, "Les traits changent l'ordre")
+        XCTAssertTrue(face.exists)
+        // Vers la droite : la question, comme « Annuler »
+        let bas = app.buttons["enregistrer-programme"].coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: -0.6))
+        bas.press(forDuration: 0.05, thenDragTo: bas.withOffset(CGVector(dx: 230, dy: 0)))
+        let rester = app.alerts.buttons["Continuer"]
+        XCTAssertTrue(rester.waitForExistence(timeout: 5), "Glisser vers la droite demande avant de perdre les changements")
+        rester.tap()
+        quitter()
+    }
+
     /// Modifier : « − » pose la question ; aujourd'hui seulement = barré + ↺ ; dans le programme = parti ; ajout d'un 2e exercice = même question
     func testEditeurRetirerAjouter() {
         let modifier = app.buttons["Modifier"].firstMatch
         scrollTo(modifier, max: 6)
         modifier.tap()
         let moins = app.buttons["retirer-poulPecs"]
+        regler()
         XCTAssertTrue(moins.waitForExistence(timeout: 5))
         moins.tap()
         let aujourdhui = app.buttons["Pour la séance d'aujourd'hui seulement"].firstMatch
@@ -167,7 +219,7 @@ final class EditionTests: RobotTestCase {
         shot("edition-06-retrait-du-jour")
         aujourdhui.tap()
         XCTAssertFalse(app.buttons["retirer-shrugs"].waitForExistence(timeout: 2), "Shrugs retiré pour aujourd'hui")
-        app.navigationBars.buttons["Annuler"].firstMatch.tap()
+        quitter()
     }
 
     /// « Revenir au programme d'usine » : « Annuler » garde le programme modifié, « Enregistrer » l'applique
@@ -185,18 +237,21 @@ final class EditionTests: RobotTestCase {
             (popover.exists ? popover : oui).tap()
         }
         ouvrir()
+        regler()
         XCTAssertTrue(moins.waitForExistence(timeout: 5))
         moins.tap()
         app.buttons["Retirer du programme"].firstMatch.tap()
-        app.navigationBars.buttons["Enregistrer"].firstMatch.tap()
+        app.buttons["enregistrer-programme"].tap()
         ouvrir()
         demanderUsine()
-        app.navigationBars.buttons["Annuler"].firstMatch.tap()
+        quitter()
         ouvrir()
+        regler()
         XCTAssertFalse(moins.waitForExistence(timeout: 2), "« Annuler » : le programme modifié est intact")
         demanderUsine()
-        app.navigationBars.buttons["Enregistrer"].firstMatch.tap()
+        app.buttons["enregistrer-programme"].tap()
         ouvrir()
+        regler()
         XCTAssertTrue(moins.waitForExistence(timeout: 5), "« Enregistrer » : le programme d'usine est revenu")
         shot("usine-02-revenu")
     }
@@ -223,7 +278,7 @@ final class EditionTests: RobotTestCase {
         lien.tap()
         app.alerts.buttons["Réinitialiser"].tap()
         XCTAssertFalse(lien.waitForExistence(timeout: 2), "Remis à zéro : la ligne disparaît")
-        app.buttons["Fermer"].firstMatch.tap()
+        app.buttons["Annuler"].firstMatch.tap()
         fermerEtape()
 
         app.buttons["Profil"].tap()

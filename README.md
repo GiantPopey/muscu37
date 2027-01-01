@@ -55,7 +55,7 @@ Sans Mac, avec un identifiant Apple gratuit : voir **[INSTALL.md](INSTALL.md)**.
 | `Muscu37/CoachEngine.swift`, `CoachAuto.swift`, `CoachChronos.swift`, `CoachFin.swift`, `CoachActivite.swift` | Moteur du coach (indépendant de l'écran) : pages, séries automatiques, chronos, fin, écran verrouillé |
 | `Muscu37/CoachView.swift`, `CoachPages.swift`, `CoachGestes.swift`, `CoachFeuilles.swift`, `MiniCoachBar.swift`, `MemoBubble.swift` | Écran du coach, ses pages, ses gestes, mémo, mini-barre |
 | `Shared/CoachActivity.swift`, `MuscuWidgets/` | Live Activity, Dynamic Island et leurs boutons |
-| `Muscu37/ProgramViews.swift`, `Bibliotheque.swift` | Modification du programme et bibliothèque d'exercices |
+| `Muscu37/ProgramViews.swift`, `EditeurEtape.swift`, `Bibliotheque.swift` | Modification du programme et bibliothèque d'exercices |
 | `Muscu37/RanksView.swift`, `RangBadge.swift`, `Recompenses.swift` | Parcours des rangs, badges animés, récompenses, barres |
 | `Muscu37/ProgressScreen.swift`, `CalendarCard.swift`, `SessionSummarySheet.swift` | Courbes, pesées, historique ; calendrier ; résumé d'une séance |
 | `Muscu37/SettingsView.swift`, `ProfileView.swift`, `ReglagesSauvegarde.swift` | Santé, son du minuteur, motivation ; profil ; sauvegarde |

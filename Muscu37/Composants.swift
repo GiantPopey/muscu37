@@ -67,11 +67,83 @@ extension View {
 
     /// Glisser vers la droite, n'importe où dans la page : comme la croix. À poser sur la première page d'une fenêtre, dans sa pile de navigation :
     /// les pages poussées ont déjà le retour d'iOS. Jamais dans le coach ni le guide.
-    func retourGlisse(_ actif: Bool = true) -> some View { modifier(RetourGlisse(actif: actif)) }
+    /// `demander` : la page a des changements, on pose la question au lieu de fermer.
+    func retourGlisse(_ actif: Bool = true, demander: (() -> Void)? = nil) -> some View { modifier(RetourGlisse(actif: actif, demander: demander)) }
+
+    /// Fenêtre à enregistrer : la fermer (bouton, ou glisser vers la droite) demande d'abord s'il y a des changements à perdre.
+    /// `annuler` : « Annuler » à gauche au lieu de la croix
+    func formulaire(modifie: Bool, annuler: Bool = false) -> some View { modifier(Formulaire(modifie: modifie, annuler: annuler)) }
+}
+
+private struct Formulaire: ViewModifier {
+    let modifie: Bool, annuler: Bool
+    @Environment(\.dismiss) private var fermer
+    @State private var demande = false
+
+    func body(content: Content) -> some View {
+        bouton(content)
+            .retourGlisse(demander: modifie ? { demande = true } : nil)
+            .interactiveDismissDisabled(modifie)
+            .alert("Quitter sans enregistrer ?", isPresented: $demande) {
+                Button("Quitter", role: .destructive) { fermer() }
+                Button("Continuer", role: .cancel) {}
+            } message: { Text("Tes changements seront perdus.") }
+    }
+    private func quitter() { if modifie { demande = true } else { fermer() } }
+    @ViewBuilder private func bouton(_ c: Content) -> some View {
+        if annuler { c.toolbar { ToolbarItem(placement: .cancellationAction) { Button("Annuler", action: quitter).tint(T.ink) } } } else { c.croix(quitter) }
+    }
+}
+
+/// « − 4,5 s + » dans une capsule grise
+struct Pas<V: Strideable>: View {
+    let nom: LocalizedStringKey
+    @Binding var valeur: V
+    let bornes: ClosedRange<V>
+    let cran: V.Stride
+    let texte: String
+    /// La valeur porte l'identifiant, les boutons ajoutent « -moins » et « -plus »
+    let id: String
+
+    var body: some View {
+        HStack(spacing: 0) {
+            bouton("minus", "Diminuer", valeur.advanced(by: -cran)).accessibilityIdentifier(id + "-moins")
+            Text(texte).font(.callout.weight(.bold)).monospacedDigit().foregroundStyle(T.ink).lineLimit(1).fixedSize().frame(minWidth: 40)
+                .accessibilityIdentifier(id)
+            bouton("plus", "Augmenter", valeur.advanced(by: cran)).accessibilityIdentifier(id + "-plus")
+        }
+        .background(Capsule().fill(Color(hex: 0xF1F1EE)))
+    }
+    private func bouton(_ icone: String, _ action: LocalizedStringKey, _ v: V) -> some View {
+        Button { Haptics.tap(); valeur = v } label: {
+            Image(systemName: icone).font(.footnote.weight(.heavy)).foregroundStyle(T.ink).opacity(bornes.contains(v) ? 1 : 0.3)
+                .frame(width: 40, height: 38).contentShape(Rectangle().inset(by: -4))
+        }
+        .buttonStyle(.borderless).disabled(!bornes.contains(v))
+        .accessibilityLabel(Text(action) + Text(verbatim: ", ") + Text(nom))
+    }
+}
+
+/// Grand titre d'une fenêtre : une ligne grise, le titre, une phrase. À la hauteur de la croix, quand il y en a une
+struct TitreFenetre: View {
+    let avant: String, titre: String, texte: String
+    var croix = true
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(avant).font(.callout.weight(.medium)).foregroundStyle(T.sub)
+            Text(titre).font(.largeTitle.weight(.heavy)).foregroundStyle(T.ink).accessibilityAddTraits(.isHeader)
+                .padding(.trailing, croix ? 56 : 0)
+            Text(texte).font(.callout).foregroundStyle(T.sub).padding(.top, 4)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 4).padding(.top, croix ? -40 : 16)
+    }
 }
 
 private struct RetourGlisse: ViewModifier {
     let actif: Bool
+    let demander: (() -> Void)?
     @Environment(\.dismiss) private var fermer
     @State private var dx: CGFloat = 0
 
@@ -81,7 +153,7 @@ private struct RetourGlisse: ViewModifier {
                 // La page résiste sous le doigt : elle suit d'un tiers, puis se ferme
                 dx = min(60, t / 3)
             } lacher: { t, v in
-                if Geste.ferme(t, vitesse: v) { Haptics.tap(); fermer() }
+                if Geste.ferme(t, vitesse: v) { Haptics.tap(); if let demander { demander() } else { fermer() } }
                 withAnimation(.snappy) { dx = 0 }
             })
         } else {

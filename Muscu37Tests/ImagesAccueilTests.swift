@@ -208,7 +208,7 @@ extension ImagesTests {
         XCTAssertNotNil(y.element("revoir-\(f.ex[0])"))
         verifier(y, "plein-charges", masques: [masque])
         // Rien ne change sans réponse ; la réponse fait disparaître le conseil
-        let c = try XCTUnwrap(s.advices(day: P.day("lun"), week: "A").first), z = try fige(ConseilSheet(conseil: c, dayId: "lun", week: "A"), hauteur: 330)
+        let c = try XCTUnwrap(s.advices(day: P.day("lun"), week: "A").first), z = try fige(ConseilSheet(conseil: c, dayId: "lun", week: "A"), hauteur: 410)
         verifier(z, "conseil")
         XCTAssertNil(s.draft("lun", "A").kg[c.key])
         z.toucher("conseil-passer")

@@ -139,6 +139,8 @@ final class AuditBoutonsTests: RobotTestCase {
             shot("velo-b-etape-" + (nom == "Vélo tranquille" ? "tranquille" : "fractionne"))
         }
         app.navigationBars.buttons["Annuler"].firstMatch.tap()
+        app.alerts.buttons["Quitter"].tap()
+        XCTAssertTrue(modifier.waitForExistence(timeout: 5))
     }
 
     // MARK: 2e passe (21/12)
