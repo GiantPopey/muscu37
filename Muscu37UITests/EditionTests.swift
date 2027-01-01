@@ -42,6 +42,23 @@ final class EditionTests: RobotTestCase {
         shot("glisser-03-annuler")
         app.buttons["annuler-geste"].tap()
         XCTAssertTrue(titre.waitForExistence(timeout: 5), "« Annuler » remet l'étape")
+        // « Ajouter » : l'exercice choisi devient l'étape d'après
+        p.press(forDuration: 0.05, thenDragTo: p.withOffset(CGVector(dx: -110, dy: 0)))
+        let ajouter = app.buttons["glisser-ajouter"].firstMatch
+        XCTAssertTrue(ajouter.waitForExistence(timeout: 5))
+        sleep(1)
+        ajouter.tap()
+        let tuile = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Shrugs'")).firstMatch
+        XCTAssertTrue(tuile.waitForExistence(timeout: 8), "La bibliothèque s'ouvre")
+        scrollTo(tuile)
+        tuile.tap()
+        XCTAssertTrue(aujourdhui.waitForExistence(timeout: 8), "Aujourd'hui seulement, ou dans le programme")
+        shot("glisser-04-ajouter")
+        aujourdhui.tap()
+        XCTAssertTrue(app.staticTexts["Les 7 étapes"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["nom-shrugs"].exists)
+        app.buttons["annuler-geste"].tap()
+        XCTAssertTrue(titre.waitForExistence(timeout: 5))
     }
 
     /// Un exercice se tire de partout : son dessin, l'espace vide, sa charge (qui ne s'ouvre pas)
@@ -100,12 +117,64 @@ final class EditionTests: RobotTestCase {
         app.alerts.buttons["Annuler"].tap()
     }
 
+    /// La roue de la 2e étape ouvre ses réglages, sous la liste
+    private func regler() {
+        let roue = app.buttons["regler-1"]
+        XCTAssertTrue(roue.waitForExistence(timeout: 5))
+        roue.tap()
+        sleep(1)
+    }
+    /// « Annuler » avec des changements : la question, puis « Quitter »
+    private func quitter() {
+        app.navigationBars.buttons["Annuler"].firstMatch.tap()
+        let oui = app.alerts.buttons["Quitter"]
+        XCTAssertTrue(oui.waitForExistence(timeout: 5), "Des changements : on demande avant de les perdre")
+        oui.tap()
+        XCTAssertTrue(app.navigationBars["Programme"].waitForNonExistence(timeout: 5))
+    }
+
+    /// Éditeur : glisser une ligne la supprime, les traits la déplacent, glisser la page vers la droite demande d'abord
+    func testEditeurGlisserEtDeplacer() {
+        let modifier = app.buttons["Modifier"].firstMatch
+        scrollTo(modifier, max: 6)
+        modifier.tap()
+        let premiere = app.staticTexts["Développé incliné haltères"].firstMatch, derniere = app.buttons["regler-4"], face = app.staticTexts["Face pull"].firstMatch
+        XCTAssertTrue(derniere.waitForExistence(timeout: 5))
+        let p = premiere.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
+        p.press(forDuration: 0.05, thenDragTo: p.withOffset(CGVector(dx: -110, dy: 0)))
+        let supprimer = app.buttons["glisser-retirer"].firstMatch
+        XCTAssertTrue(supprimer.waitForExistence(timeout: 5), "La ligne glissée montre « Supprimer »")
+        sleep(1)
+        shot("editeur-01-glisse")
+        supprimer.tap()
+        XCTAssertTrue(premiere.waitForNonExistence(timeout: 5), "L'étape est partie")
+        sleep(1)
+        // La nouvelle première étape descend sous la suivante, par ses traits
+        let pecs = app.staticTexts["Écarté à la poulie haute"].firstMatch, tirage = app.staticTexts["Curl marteau aux haltères"].firstMatch
+        shot("editeur-02-supprimee")
+        XCTAssertLessThan(pecs.frame.minY, tirage.frame.minY)
+        let y = app.buttons["regler-0"].frame.midY, zero = app.coordinate(withNormalizedOffset: .zero), x = app.frame.width - 42
+        zero.withOffset(CGVector(dx: x, dy: y)).press(forDuration: 1, thenDragTo: zero.withOffset(CGVector(dx: x, dy: y + 120)), withVelocity: .slow, thenHoldForDuration: 1)
+        sleep(1)
+        shot("editeur-03-deplacee")
+        XCTAssertGreaterThan(pecs.frame.minY, tirage.frame.minY, "Les traits changent l'ordre")
+        XCTAssertTrue(face.exists)
+        // Vers la droite : la question, comme « Annuler »
+        let bas = app.buttons["enregistrer-programme"].coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: -0.6))
+        bas.press(forDuration: 0.05, thenDragTo: bas.withOffset(CGVector(dx: 230, dy: 0)))
+        let rester = app.alerts.buttons["Continuer"]
+        XCTAssertTrue(rester.waitForExistence(timeout: 5), "Glisser vers la droite demande avant de perdre les changements")
+        rester.tap()
+        quitter()
+    }
+
     /// Modifier : « − » pose la question ; aujourd'hui seulement = barré + ↺ ; dans le programme = parti ; ajout d'un 2e exercice = même question
     func testEditeurRetirerAjouter() {
         let modifier = app.buttons["Modifier"].firstMatch
         scrollTo(modifier, max: 6)
         modifier.tap()
         let moins = app.buttons["retirer-poulPecs"]
+        regler()
         XCTAssertTrue(moins.waitForExistence(timeout: 5))
         moins.tap()
         let aujourdhui = app.buttons["Pour la séance d'aujourd'hui seulement"].firstMatch
@@ -124,8 +193,7 @@ final class EditionTests: RobotTestCase {
         XCTAssertTrue(ajouter.waitForExistence(timeout: 5))
         ajouter.tap()
         let tuile = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Shrugs'")).firstMatch
-        var n = 0
-        while !(tuile.exists && tuile.isHittable) && n < 10 { app.swipeUp(); n += 1 }
+        scrollTo(tuile)
         tuile.tap()
         let programme = app.buttons["Dans le programme"].firstMatch
         XCTAssertTrue(programme.waitForExistence(timeout: 5), "L'ajout d'un 2e exercice pose la même question")
@@ -137,8 +205,7 @@ final class EditionTests: RobotTestCase {
         app.buttons["Retirer du programme"].firstMatch.tap()
         XCTAssertFalse(app.buttons["retirer-shrugs"].waitForExistence(timeout: 2), "Shrugs retiré du programme")
         ajouter.tap()
-        n = 0
-        while !(tuile.exists && tuile.isHittable) && n < 10 { app.swipeUp(); n += 1 }
+        scrollTo(tuile)
         tuile.tap()
         XCTAssertTrue(aujourdhui.waitForExistence(timeout: 5))
         aujourdhui.tap()
@@ -149,7 +216,7 @@ final class EditionTests: RobotTestCase {
         shot("edition-06-retrait-du-jour")
         aujourdhui.tap()
         XCTAssertFalse(app.buttons["retirer-shrugs"].waitForExistence(timeout: 2), "Shrugs retiré pour aujourd'hui")
-        app.navigationBars.buttons["Annuler"].firstMatch.tap()
+        quitter()
     }
 
     /// « Revenir au programme d'usine » : « Annuler » garde le programme modifié, « Enregistrer » l'applique
@@ -167,23 +234,26 @@ final class EditionTests: RobotTestCase {
             (popover.exists ? popover : oui).tap()
         }
         ouvrir()
+        regler()
         XCTAssertTrue(moins.waitForExistence(timeout: 5))
         moins.tap()
         app.buttons["Retirer du programme"].firstMatch.tap()
-        app.navigationBars.buttons["Enregistrer"].firstMatch.tap()
+        app.buttons["enregistrer-programme"].tap()
         ouvrir()
         demanderUsine()
-        app.navigationBars.buttons["Annuler"].firstMatch.tap()
+        quitter()
         ouvrir()
+        regler()
         XCTAssertFalse(moins.waitForExistence(timeout: 2), "« Annuler » : le programme modifié est intact")
         demanderUsine()
-        app.navigationBars.buttons["Enregistrer"].firstMatch.tap()
+        app.buttons["enregistrer-programme"].tap()
         ouvrir()
+        regler()
         XCTAssertTrue(moins.waitForExistence(timeout: 5), "« Enregistrer » : le programme d'usine est revenu")
         shot("usine-02-revenu")
     }
 
-    /// Tempo d'un exercice : par glissement (C), dans « Résultat » (B), et depuis Réglages › Pendant la séance (A)
+    /// Tempo d'un exercice : par glissement (C), dans « Résultat » (B), et depuis Profil › Pendant la séance (A)
     func testTempoDUnExercice() {
         ouvrirLigne("poulPecs")
         let tempo = app.buttons["glisser-tempo"].firstMatch
@@ -205,20 +275,18 @@ final class EditionTests: RobotTestCase {
         lien.tap()
         app.alerts.buttons["Réinitialiser"].tap()
         XCTAssertFalse(lien.waitForExistence(timeout: 2), "Remis à zéro : la ligne disparaît")
-        app.buttons["Fermer"].firstMatch.tap()
+        app.buttons["fermer"].tap()
         fermerEtape()
 
-        app.buttons["Profil"].tap()
+        ouvrirProfil("reglages-donnees")
         let reset = app.buttons["reinitialiser"]
         scrollTo(reset, max: 15)
         reset.tap()
         XCTAssertTrue(app.switches["donnees-reglages"].waitForExistence(timeout: 5), "Ligne « Réglages »")
-        app.navigationBars.buttons["Annuler"].firstMatch.tap()
+        app.navigationBars["Réinitialiser"].buttons["fermer"].tap()
         // Le tempo d'un exercice est rangé avec les autres réglages de la séance
-        let reglages = app.buttons["reglages"]
-        var n = 0
-        while !(reglages.exists && reglages.isHittable) && n < 12 { app.swipeDown(); n += 1 }
-        reglages.tap()
+        XCTAssertTrue(app.navigationBars["Mes données"].waitForExistence(timeout: 8))
+        retour()
         let seance = app.buttons["reglages-pendant"]
         XCTAssertTrue(seance.waitForExistence(timeout: 5))
         seance.tap()

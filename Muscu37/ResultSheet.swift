@@ -19,10 +19,12 @@ struct ResultSheet: View {
     @State private var why: String?
     @State private var feel: Int?
     @State private var pickSwap = false
-    @State private var loaded = false
     @State private var tempoReset = false
     /// Vélo coché sans le coach : durée (prévue par défaut), calories, résistance, distance
     @State private var cardio = ExRes(state: "ok")
+    /// Réponses à l'ouverture (nil : pas encore lues) ; différentes, on demande avant de fermer
+    @State private var depart: [ExRes]?
+    private var choix: [ExRes] { [ExRes(state: state, last: last, why: why, feel: feel), cardio] }
 
     private var day: Day { P.day(target.day) }
     private var block: Block? {
@@ -41,59 +43,37 @@ struct ResultSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(P.name(real)).font(.title2.weight(.heavy))
-                        Text(isCardio ? "Étape \(target.block + 1) · \(P.subtitle(block!, fmt: fmt))"
-                             : "Étape \(target.block + 1) · \(P.fmtLabel(fmt)) · \(nf(d.kg[key] ?? store.startKg(real, fmt) ?? 0)) kg")
-                            .font(.subheadline).foregroundStyle(T.sub)
-                        // Séries automatiques : le tempo appris de l'exercice, et de quoi le remettre à zéro
-                        if fmt == "37" && Tempo.connu(real) {
-                            HStack(spacing: 4) {
-                                Text("Tempo appris : \(nf(Tempo.secondes(real, ajuste: 0))) s/rép. ·").foregroundStyle(T.sub)
-                                Button("Réinitialiser") { tempoReset = true }.fontWeight(.semibold).foregroundStyle(T.accent)
-                                    .accessibilityIdentifier("resultat-tempo")
-                            }
-                            .font(.subheadline).padding(.top, 4)
-                        }
-                    }
-                    option("ok", isCardio ? L("Fait") : L("Toutes les séries réussies"), isCardio ? L("Jusqu'au bout") : fmt == "37" ? L("3-4-5-6-7 sur les 2 cycles") : L("Toutes les séries prévues"))
-                    option("part", L("En partie"), isCardio ? L("Arrêté avant la fin : note tes minutes") : L("Tu indiques où tu t'es arrêté"))
-                    option("skip", L("Non fait"), L("L'étape reste enregistrable, la charge ne change pas"))
-
+                    enTete(real, d)
+                    resultat
                     if state == "part" && !isCardio { partial }
-                    if state == "skip" { reasons }
                     if state != "skip", let b = block, isCardio {
                         CardioFields(data: $cardio, fractionne: b.fractionne, last: store.last(real, fmt)?.entry, planned: plannedMinutes, foldable: state != "part")
                     }
                     if state != "skip" { feelPicker(real: real) }
-
-                    Button { pickSwap = true } label: {
-                        Label("Remplacer par un autre exercice", systemImage: "arrow.left.arrow.right")
-                            .font(.subheadline.bold()).frame(maxWidth: .infinity, minHeight: 44)
-                    }
-                    .foregroundStyle(T.accent)
+                    if state != "ok" { reasons }
                     if real != target.ex {
                         Button("Revenir à \(P.name(target.ex))") {
                             var dd = store.draft(target.day, target.week)
                             dd.swap[target.ex] = nil
                             store.setDraft(dd, target.day, target.week)
                         }
-                        .font(.subheadline).frame(maxWidth: .infinity)
+                        .font(.callout.weight(.semibold)).foregroundStyle(T.sub).frame(maxWidth: .infinity, minHeight: 44)
                     }
                 }
-                .padding(16)
+                .padding(.horizontal, 20).padding(.bottom, 16)
             }
+            .scrollDismissesKeyboard(.interactively)
             .background(T.bg)
-            .safeAreaInset(edge: .bottom) {
-                Button("Enregistrer") { save() }
-                    .buttonStyle(PrimaryButton())
-                    .padding(.horizontal, 16).padding(.bottom, 8)
-                    .accessibilityIdentifier("enregistrer-resultat")
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                VStack(spacing: 10) {
+                    Button("Remplacer par un autre exercice") { pickSwap = true }.multilineTextAlignment(.center).buttonStyle(SecondaryButton())
+                    Button("Enregistrer") { save() }.buttonStyle(PrimaryButton()).accessibilityIdentifier("enregistrer-resultat")
+                }
+                .padding(.horizontal, 20).padding(.vertical, 12).background(T.bg)
             }
-            .navigationTitle("Résultat")
+            .navigationTitle(P.name(real, fmt: fmt))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } }
                 if d.res[key] != nil {
                     ToolbarItem(placement: .destructiveAction) {
                         Button("Effacer") {
@@ -101,9 +81,11 @@ struct ResultSheet: View {
                             store.clearResult(day: target.day, week: target.week, block: target.block, ex: target.ex, key: key)
                             dismiss()
                         }
+                        .tint(T.ink)
                     }
                 }
             }
+            .formulaire(modifie: depart.map { $0 != choix } ?? false)
             .alert(String(localized: "Réinitialiser le tempo de \(P.name(real)) ?"), isPresented: $tempoReset) {
                 Button("Réinitialiser", role: .destructive) { Tempo.reinitialiser(real) }
                 Button("Annuler", role: .cancel) {}
@@ -119,14 +101,14 @@ struct ResultSheet: View {
                 .environment(store)
             }
             .onAppear {
-                guard !loaded else { return }
-                loaded = true
+                guard depart == nil else { return }
                 let r = d.res[key]
                 state = r?.state ?? "ok"
                 feel = r?.feel
                 why = r?.why
                 last = r?.last ?? defaultLast()
                 if let r { cardio = r }
+                depart = choix
             }
         }
     }
@@ -137,77 +119,102 @@ struct ResultSheet: View {
         return [b.kind == .heavy ? 3 : max(b.sets - 1, 0)]
     }
 
-    private func option(_ s: String, _ t: String, _ sub: String) -> some View {
-        Button { withAnimation(.snappy) { state = s } } label: {
-            HStack(spacing: 12) {
-                ZStack {
-                    Circle().strokeBorder(state == s ? T.accent : Color(hex: 0xCFCFCA), lineWidth: 2)
-                    if state == s { Circle().fill(T.accent).padding(6) }
+    /// Étape, format et charge ; séries automatiques : le tempo appris, et de quoi le remettre à zéro
+    private func enTete(_ real: String, _ d: Draft) -> some View {
+        VStack(spacing: 2) {
+            Text(isCardio ? "Étape \(target.block + 1) · \(P.subtitle(block!, fmt: fmt))"
+                 : "Étape \(target.block + 1) · \(P.fmtLabel(fmt)) · \(nf(d.kg[key] ?? store.startKg(real, fmt) ?? 0)) kg")
+            if fmt == "37" && Tempo.connu(real) {
+                HStack(spacing: 4) {
+                    Text("Tempo appris : \(nf(Tempo.secondes(real, ajuste: 0))) s/rép. ·")
+                    Button { tempoReset = true } label: { Text("Réinitialiser").fontWeight(.semibold).foregroundStyle(T.ink).contentShape(Rectangle().inset(by: -10)) }
+                        .accessibilityIdentifier("resultat-tempo")
                 }
-                .frame(width: 24, height: 24)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(t).font(.headline).foregroundStyle(T.ink)
-                    Text(sub).font(.caption).foregroundStyle(T.sub)
-                }
-                Spacer()
             }
-            .padding(14)
-            .background(RoundedRectangle(cornerRadius: 14).fill(T.card))
-            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(state == s ? T.accent : .clear, lineWidth: 2))
         }
-        .buttonStyle(.plain)
+        .font(.subheadline).foregroundStyle(T.sub).multilineTextAlignment(.center).frame(maxWidth: .infinity)
+    }
+
+    /// Tout fait, en partie, non fait ; ce que ça veut dire, dessous
+    private var resultat: some View {
+        let sens: String? = state == "skip" ? L("L'étape reste enregistrable, la charge ne change pas")
+            : state == "part" ? (isCardio ? L("Arrêté avant la fin : note tes minutes") : nil)
+            : isCardio ? L("Jusqu'au bout") : fmt == "37" ? L("3-4-5-6-7 sur les 2 cycles") : L("Toutes les séries prévues")
+        return VStack(spacing: 8) {
+            HStack(spacing: 0) {
+                option("ok", isCardio ? L("Fait") : L("Tout fait"))
+                option("part", L("En partie"))
+                option("skip", L("Non fait"))
+            }
+            .padding(3).background(Capsule().fill(Color(hex: 0xE4E4E0)))
+            if let sens { Text(sens).font(.footnote).foregroundStyle(T.sub).multilineTextAlignment(.center) }
+        }
+    }
+
+    private func option(_ s: String, _ t: String) -> some View {
+        Button { Haptics.tap(); withAnimation(.snappy) { state = s } } label: {
+            Text(t).font(.subheadline.weight(.semibold)).foregroundStyle(T.ink).lineLimit(1).minimumScaleFactor(0.7)
+                .padding(.horizontal, 6).frame(maxWidth: .infinity, minHeight: 38).background { if state == s { Capsule().fill(T.card) } }.contentShape(Rectangle())
+        }
+        .buttonStyle(Nu())
+        .accessibilityAddTraits(state == s ? .isSelected : [])
         .accessibilityIdentifier("option-\(s)")
     }
 
     @ViewBuilder
     private var partial: some View {
         if let b = block, b.kind == .k37 {
-            Text("Dernière série réussie, par cycle").font(.subheadline.bold()).padding(.top, 4)
-            ForEach(0..<2, id: \.self) { c in
-                HStack(spacing: 8) {
-                    Text("Cycle \(c + 1)").font(.subheadline).foregroundStyle(T.sub).frame(width: 64, alignment: .leading)
-                    ForEach([3, 4, 5, 6, 7], id: \.self) { n in
-                        let on = c < last.count && n <= last[c]
-                        Button {
-                            while last.count < 2 { last.append(7) }
-                            last[c] = (last[c] == n) ? n - 1 : n
-                        } label: {
-                            Text("\(n)").font(T.display(20))
-                                .frame(width: 44, height: 40)
-                                .background(RoundedRectangle(cornerRadius: 10).fill(on ? T.ink : Color(hex: 0xE4E4E0)))
-                                .foregroundStyle(on ? .white : T.sub)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
+            VStack(spacing: 0) {
+                cycle(0)
+                Divider()
+                cycle(1)
             }
+            .padding(.horizontal, 18).card()
         } else if let b = block {
-            let n = b.kind == .heavy ? 4 : b.sets
-            Stepper("Séries réussies : \(last.first ?? 0) sur \(n)", value: Binding(
-                get: { last.first ?? 0 }, set: { last = [min(max($0, 0), n)] }), in: 0...n)
-                .padding(14).card()
+            let n = b.kind == .heavy ? 4 : b.sets, faites = min(last.first ?? 0, n)
+            pas(L("Séries faites, sur") + " \(n)", "Séries réussies", Binding(get: { faites }, set: { last = [$0] }), 0...n, "\(faites)", "resultat-series")
+                .padding(.horizontal, 18).card()
         }
+    }
+
+    /// Dernière série réussie d'un cycle 3-4-5-6-7 ; 2 (affiché « – ») : aucune
+    private func cycle(_ c: Int) -> some View {
+        let n = c < last.count ? last[c] : 2
+        return pas(String(localized: "Dernière série, cycle \(c + 1)"), "Dernière série réussie, par cycle", Binding(get: { n }, set: { v in
+            let autre = last.count > 1 ? last[1] : 2, x = c == 0 ? [v, autre] : [last.first ?? 7, v]
+            // 2e cycle pas commencé : noté comme le fait le coach, sans lui
+            last = x[1] > 2 ? x : [x[0]]
+        }), 2...7, n > 2 ? "\(n)" : "–", "resultat-cycle-\(c + 1)")
+    }
+
+    private func pas(_ nom: String, _ voix: LocalizedStringKey, _ v: Binding<Int>, _ bornes: ClosedRange<Int>, _ texte: String, _ id: String) -> some View {
+        HStack {
+            Text(nom).font(.body.weight(.medium)).foregroundStyle(T.ink).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 8)
+            Pas(nom: voix, valeur: v, bornes: bornes, cran: 1, texte: texte, id: id)
+        }
+        .frame(minHeight: 62)
     }
 
     private var reasons: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Pourquoi ? (facultatif)").font(.subheadline.bold())
-            FlowRow(items: ["Machine prise", "Douleur", "Manque de temps", "Autre"]) { r in
-                Button { why = (why == r ? nil : r) } label: {
-                    Text(L(r)).font(.subheadline.weight(.semibold))
-                        .padding(.horizontal, 14).frame(height: 38)
-                        .background(Capsule().fill(why == r ? T.ink : Color(hex: 0xE4E4E0)))
+            Text("Pourquoi ? Facultatif").sectionLabel().padding(.horizontal, 4)
+            FlowRow(items: ["Douleur", "Manque de temps", "Machine prise", "Autre"]) { r in
+                Button { Haptics.tap(); why = (why == r ? nil : r) } label: {
+                    Text(L(r)).font(.callout.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.6)
+                        .padding(.horizontal, 17).frame(minHeight: 44)
+                        .background(Capsule().fill(why == r ? T.ink : T.card))
                         .foregroundStyle(why == r ? .white : T.ink)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(Nu()).accessibilityAddTraits(why == r ? .isSelected : [])
             }
         }
     }
 
     private func feelPicker(real: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Comment c'était ?").font(.subheadline.bold()).padding(.top, 4)
-            FeelChooser(feel: $feel, hints: isCardio ? T.cardioHints : T.feelHints)
+            Text("Comment c'était ?").sectionLabel().padding(.horizontal, 4).padding(.top, 4)
+            FeelChooser(feel: $feel, hints: isCardio ? T.cardioHints : T.feelHints).padding(14).card()
             if let f = feel, !isCardio {
                 AdvicePreview(ex: real, fmt: fmt, kg: store.draft(target.day, target.week).kg[key] ?? store.startKg(real, fmt) ?? 0,
                               result: state, feel: f)
@@ -218,7 +225,7 @@ struct ResultSheet: View {
     private func save() {
         var dd = store.draft(target.day, target.week)
         if dd.started == nil { dd.started = Date() }
-        dd.res[key] = ExRes(state: state, last: state == "part" && !isCardio ? last : nil, why: state == "skip" ? why : nil,
+        dd.res[key] = ExRes(state: state, last: state == "part" && !isCardio ? last : nil, why: state == "ok" ? nil : why,
                             feel: state == "skip" ? nil : feel)
         if isCardio && state != "skip" {
             var c = cardio
@@ -246,31 +253,16 @@ struct ResultSheet: View {
     }
 }
 
-/// Les 5 niveaux de ressenti
+/// Les 5 niveaux de ressenti, et ce que veut dire le choix
 struct FeelChooser: View {
     @Binding var feel: Int?
     var hints = T.feelHints
     var body: some View {
-        VStack(spacing: 6) {
-            ForEach(0..<5, id: \.self) { i in
-                Button { feel = i } label: {
-                    HStack(spacing: 12) {
-                        RoundedRectangle(cornerRadius: 5).fill(T.feelColors[i]).frame(width: 10, height: 28)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(T.feelLabels[i]).font(.subheadline.bold()).foregroundStyle(T.ink)
-                            Text(hints[i]).font(.caption).foregroundStyle(T.sub)
-                        }
-                        Spacer()
-                        if feel == i { Image(systemName: "checkmark").font(.subheadline.bold()).foregroundStyle(T.accent) }
-                    }
-                    .padding(.horizontal, 12).padding(.vertical, 8)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(T.card))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(feel == i ? T.accent : .clear, lineWidth: 2))
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("ressenti-\(i)")
-            }
+        VStack(spacing: 8) {
+            FeelChips(feel: $feel, hints: hints)
+            if let feel { Text(hints[feel]).font(.footnote).foregroundStyle(T.sub).multilineTextAlignment(.center) }
         }
+        .frame(maxWidth: .infinity)
     }
 }
 
@@ -299,7 +291,7 @@ struct AdvicePreview: View {
                     .font(.caption).foregroundStyle(T.sub)
             }
         }
-        .padding(12).card()
+        .frame(maxWidth: .infinity, alignment: .leading).padding(12).card()
     }
 }
 

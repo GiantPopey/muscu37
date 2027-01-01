@@ -69,10 +69,12 @@ struct ActionGlissee {
 }
 
 /// Glisser une ligne vers la gauche, comme dans Mail : elle se détache et découvre ses boutons ronds ; tirée à fond, le dernier part tout seul.
-/// Tempo (exercice en 3/7 déjà mesuré) et Retirer, ou Supprimer. La ligne reste ouverte sous la question : `ouvert` repasse à faux quand elle se ferme.
+/// Tempo (exercice en 3/7 déjà mesuré) ou Ajouter (étape), et Retirer, ou Supprimer. La ligne reste ouverte sous la question : `ouvert` repasse à faux quand elle se ferme.
 struct Glissable<Content: View>: View {
     @Binding var ouvert: Bool
     let tempo: (() -> Void)?
+    /// Une étape : en ajouter une après elle
+    let ajouter: (() -> Void)?
     let retirer: () -> Void
     let nom: String
     let marge: CGFloat
@@ -80,17 +82,19 @@ struct Glissable<Content: View>: View {
     let teinte: Bool
     let content: Content
 
-    init(ouvert: Binding<Bool>, tempo: (() -> Void)?, nom: String = L("Retirer"), marge: CGFloat = 12, teinte: Bool = true, retirer: @escaping () -> Void, @ViewBuilder content: () -> Content) {
-        _ouvert = ouvert; self.tempo = tempo; self.retirer = retirer; self.nom = nom; self.marge = marge; self.teinte = teinte; self.content = content()
+    init(ouvert: Binding<Bool>, tempo: (() -> Void)?, nom: String = L("Retirer"), marge: CGFloat = 12, teinte: Bool = true, ajouter: (() -> Void)? = nil, retirer: @escaping () -> Void, @ViewBuilder content: () -> Content) {
+        _ouvert = ouvert; self.tempo = tempo; self.ajouter = ajouter; self.retirer = retirer; self.nom = nom; self.marge = marge; self.teinte = teinte; self.content = content()
     }
 
     var body: some View {
         let actions = (tempo.map { t in [ActionGlissee(nom: L("Tempo"), icone: "arrow.counterclockwise", couleur: Color(hex: 0x8E8E93), id: "glisser-tempo") { ouvert = false; t() }] } ?? [])
+            + (ajouter.map { [ActionGlissee(nom: L("Ajouter"), icone: "plus", couleur: T.ink, id: "glisser-ajouter", faire: $0)] } ?? [])
             + [ActionGlissee(nom: nom, icone: "trash.fill", couleur: T.accent, id: "glisser-retirer", faire: retirer)]
         content.padding(.horizontal, marge)
             .modifier(Glissement(ouvert: $ouvert, actions: actions, teinte: teinte))
             .padding(.horizontal, -marge)
             .accessibilityAction(named: Text(nom)) { retirer() }
+            .accessibilityActions { if let ajouter { Button("Ajouter", action: ajouter) } }
     }
 }
 

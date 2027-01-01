@@ -21,44 +21,68 @@ struct MuscleBoard: View {
     }
 }
 
-/// Légende et étiquettes des muscles
+/// Face et dos en grand dans une carte ; les jambes seulement si elles travaillent
+struct CarteMuscles: View {
+    let primary: [String]
+    let support: [String]
+    private static let jambes: Set<String> = ["fess_max", "fess_moy", "quad", "adducteurs", "ischios", "mollets", "tibial", "peroniers"]
+    var body: some View {
+        let entier = !Self.jambes.isDisjoint(with: primary + support)
+        VStack(spacing: 10) {
+            Color.clear.aspectRatio(480 / (entier ? 668 : 384), contentMode: .fit)
+                .overlay(alignment: .top) { MuscleBoard(primary: primary, support: support).aspectRatio(480 / 668, contentMode: .fill) }
+                .clipped()
+                .frame(maxWidth: 308)
+            HStack(spacing: 0) {
+                Text("Face").frame(maxWidth: .infinity)
+                Text("Dos").frame(maxWidth: .infinity)
+            }
+            .font(.footnote).foregroundStyle(T.sub).accessibilityHidden(true)
+        }
+        .frame(maxWidth: .infinity).padding(.horizontal, 22).padding(.vertical, 14).card()
+    }
+}
+
+/// Muscles principaux, en soutien, et ceux des exercices non faits
 struct MuscleChips: View {
     let primary: [String]
     let support: [String]
     var missed: [String] = []
+    /// Fiche d'un exercice : peu de muscles, à droite de leur titre
+    var enLigne = false
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 14) {
-                Label { Text("Principal") } icon: { Circle().fill(Color(hex: 0xD7193F)).frame(width: 10, height: 10) }
-                Label { Text("En soutien") } icon: { Circle().fill(Color(hex: 0xF59AAE)).frame(width: 10, height: 10) }
+        let p = Anatomy.families(primary)
+        VStack(alignment: .leading, spacing: enLigne ? 12 : 18) {
+            groupe(L("Principal"), p, T.accent)
+            groupe(L("En soutien"), Anatomy.families(support).filter { !p.contains($0) }, Color(hex: 0xF2A9B8))
+            groupe(L("Non fait"), Anatomy.families(missed), Color(hex: 0xBDBDB8), barre: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading).padding(18).card()
+    }
+
+    @ViewBuilder private func groupe(_ titre: String, _ noms: [String], _ c: Color, barre: Bool = false) -> some View {
+        if !noms.isEmpty {
+            let t = Text(titre).font(.callout.weight(.bold)).foregroundStyle(T.ink)
+            let etiquettes = ForEach(noms, id: \.self) { n in
+                HStack(spacing: 7) {
+                    Circle().fill(c).frame(width: 10, height: 10)
+                    Text(n).strikethrough(barre).lineLimit(1)
+                }
+                .font(.subheadline.weight(.semibold)).foregroundStyle(barre ? T.sub : T.ink)
+                .padding(.horizontal, 14).frame(minHeight: 36).background(Capsule().fill(T.bg))
             }
-            .font(.caption.weight(.semibold)).foregroundStyle(T.sub)
-            ChipFlow(items: Anatomy.families(primary).map { ($0, 0) } + Anatomy.families(support).filter { !Anatomy.families(primary).contains($0) }.map { ($0, 1) })
-            if !missed.isEmpty {
-                Text("Non fait").sectionLabel().padding(.top, 4)
-                ChipFlow(items: Anatomy.families(missed).map { ($0, 2) })
-            }
+            let dessous = VStack(alignment: .leading, spacing: 10) { t; FlowLayout(spacing: 8) { etiquettes } }
+            if enLigne {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) { t; Spacer(minLength: 12); etiquettes }
+                    dessous
+                }
+            } else { dessous }
         }
     }
 }
 
 /// Étiquettes qui passent à la ligne
-struct ChipFlow: View {
-    let items: [(String, Int)]
-    var body: some View {
-        FlowLayout(spacing: 6) {
-            ForEach(Array(items.enumerated()), id: \.offset) { _, it in
-                Text(it.0)
-                    .font(.caption.weight(.semibold))
-                    .strikethrough(it.1 == 2)
-                    .padding(.horizontal, 9).padding(.vertical, 5)
-                    .background(Capsule().fill(it.1 == 0 ? Color(hex: 0xC8313F) : it.1 == 1 ? Color(hex: 0xF7C9D3) : Color(hex: 0xECECEA)))
-                    .foregroundStyle(it.1 == 0 ? .white : it.1 == 1 ? Color(hex: 0x8A1A2B) : T.sub)
-            }
-        }
-    }
-}
-
 struct FlowLayout: Layout {
     var spacing: CGFloat = 6
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
@@ -94,14 +118,14 @@ struct MusclesRow: View {
     var body: some View {
         Button { open = true } label: {
             HStack(spacing: 12) {
-                Image(systemName: "figure.arms.open").font(.headline).foregroundStyle(T.accent)
-                    .frame(width: 40, height: 40).background(Circle().fill(T.accentSoft))
+                Image("bras").resizable().scaledToFit().frame(width: 20, height: 20).foregroundStyle(T.ink)
+                    .frame(width: 36, height: 36).background(Circle().fill(T.line))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(.headline).foregroundStyle(T.ink)
                     Text((Anatomy.families(primary) + (cardio ? [L("Cœur et poumons")] : [])).joined(separator: ", ")).font(.caption).foregroundStyle(T.sub).lineLimit(2)
                 }
                 Spacer()
-                Image(systemName: "chevron.right").foregroundStyle(T.sub)
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color(hex: 0xB4B4B9))
             }
             .padding(14).card()
         }
@@ -114,12 +138,11 @@ struct MusclesRow: View {
     }
 }
 
-/// Détail : face et dos, légende et étiquettes
+/// Détail : face et dos, puis les muscles par leur nom
 struct MusclesDetailSheet: View {
     @Environment(Store.self) private var store
     @Environment(\.dismiss) private var dismiss
     let title: String
-    var subtitle: String? = nil
     let primary: [String]
     let support: [String]
     var missed: [String] = []
@@ -128,19 +151,19 @@ struct MusclesDetailSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    if let subtitle { Text(subtitle).sectionLabel() }
                     if !primary.isEmpty || !support.isEmpty {
-                        MuscleBoard(primary: primary, support: support).frame(maxHeight: 420).frame(maxWidth: .infinity)
+                        CarteMuscles(primary: primary, support: support)
                         MuscleChips(primary: primary, support: support, missed: missed)
                     }
                     if cardio { CardioCard() }
                 }
-                .padding(16)
+                .padding(.horizontal, 20).padding(.vertical, 12)
             }
             .background(T.bg)
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fermer") { dismiss() } } }
+            .croix { dismiss() }
+            .retourGlisse()
         }
     }
 }
@@ -180,30 +203,32 @@ struct CardioCard: View {
     }
 }
 
-/// Fiche d'un exercice (ouverte depuis le coach) : animation, puis muscles de face et de dos
+/// Fiche d'un exercice (ouverte depuis le coach) : animation, muscles de face et de dos, puis leurs noms
 struct MuscleSheet: View {
-    @Environment(Store.self) private var store
     @Environment(\.dismiss) private var dismiss
     let ex: String
     var body: some View {
         let m = Anatomy.muscles([ex])
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(spacing: 14) {
                     if ExerciseAnimation.available(ex) {
-                        ExerciseAnimation(ex: ex).frame(height: 200).frame(maxWidth: .infinity)
+                        ExerciseAnimation(ex: ex).frame(height: 168).frame(maxWidth: .infinity).padding(14).card()
                     }
                     if Anatomy.cardio([ex]) { CardioCard() } else {
-                        MuscleBoard(primary: m.primary, support: m.support).frame(maxHeight: 420).frame(maxWidth: .infinity)
-                        MuscleChips(primary: m.primary, support: m.support)
+                        CarteMuscles(primary: m.primary, support: m.support)
+                        MuscleChips(primary: m.primary, support: m.support, enLigne: true)
                     }
                 }
-                .padding(16)
+                .padding(.horizontal, 20).padding(.vertical, 12)
             }
             .background(T.bg)
             .navigationTitle(P.name(ex))
+            // Nom long : deux lignes plutôt qu'un nom coupé
+            .toolbar { ToolbarItem(placement: .principal) { Text(P.name(ex)).font(.headline).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7) } }
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fermer") { dismiss() } } }
+            .croix { dismiss() }
+            .retourGlisse()
         }
     }
 }
@@ -218,15 +243,16 @@ struct ExerciseAnimation: View {
     var origin: Date? = nil
     /// Sans origine donnée : la première répétition part de l'affichage, jamais du milieu
     @State private var affichage = Date()
-    /// Dessin immobile : photographié par les tests
+    @Environment(\.accessibilityReduceMotion) private var reduit
+    /// Dessin immobile : photographié par les tests ; pareil avec « Réduire les animations »
     static var figee = false
     static func available(_ ex: String) -> Bool { ["squat", "biceps", "devInc"].contains(ex) || AnimSpec.all[ex] != nil }
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 60, paused: paused || Self.figee)) { tl in
+        TimelineView(.animation(minimumInterval: 1 / 60, paused: paused || Self.figee || reduit)) { tl in
             Canvas { ctx, size in
                 let t: Double = {
-                    if Self.figee { return 0 }
+                    if Self.figee || reduit { return 0 }
                     guard let period, let origin, period > 0 else { return max(0, tl.date.timeIntervalSince(affichage)).truncatingRemainder(dividingBy: Pose.cycle) }
                     return max(0, tl.date.timeIntervalSince(origin)).truncatingRemainder(dividingBy: period) * Pose.cycle / period
                 }()

@@ -112,11 +112,8 @@ struct ProfileHeaderButton: View {
 /// En-tête figé des trois onglets, façon App Store : petite ligne au-dessus, grand titre, photo de profil.
 /// La page défile dessous, à peine floutée pour ne pas gêner la lecture.
 struct PageHeader: View {
-    @Environment(UIState.self) private var ui
-    @AppStorage("memoVisible") private var memoVisible = true
     let title: LocalizedStringKey
     var over: String?
-    var help = false
     /// Toucher la petite ligne (« Semaine B » : passer en semaine A)
     var onOver: (() -> Void)?
     var body: some View {
@@ -130,7 +127,7 @@ struct PageHeader: View {
                     }
                     if let onOver {
                         Button(action: onOver) {
-                            HStack(spacing: 5) { ligne; Image(systemName: "arrow.left.arrow.right").font(.system(size: 9, weight: .heavy)).foregroundStyle(T.sub) }
+                            HStack(spacing: 5) { ligne; Image(systemName: "arrow.left.arrow.right").font(.system(size: 9, weight: .heavy)).foregroundStyle(T.sub).accessibilityHidden(true) }
                                 .contentShape(Rectangle().inset(by: -8))
                         }
                         .buttonStyle(.plain)
@@ -142,21 +139,10 @@ struct PageHeader: View {
                     .lineLimit(1).minimumScaleFactor(0.75)
             }
             Spacer()
-            // Mémo de la méthode : un petit « ? » dans l'en-tête (ne cache plus rien de la page)
-            if help && memoVisible {
-                Button { ui.showMemo = true } label: {
-                    Image(systemName: "questionmark").font(.system(size: 18, weight: .heavy)).foregroundStyle(T.accent)
-                        .frame(width: 40, height: 40).background(Circle().fill(Color(hex: 0xE8E8E6)))
-                        .frame(width: 44, height: 44).contentShape(Circle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Mémo de la méthode")
-                .accessibilityIdentifier("aide")
-            }
             ProfileHeaderButton(size: 56)
         }
         .padding(.top, 8)
-        .padding(.horizontal, 16).padding(.bottom, 10)
+        .padding(.horizontal, 20).padding(.bottom, 10)
         .background {
             Rectangle().fill(.ultraThinMaterial)
                 .overlay(T.bg.opacity(0.55))
@@ -167,8 +153,8 @@ struct PageHeader: View {
 
 extension View {
     /// Pose l'en-tête figé en haut de la page et cache la barre de navigation
-    func pageHeader(title: LocalizedStringKey, over: String? = nil, help: Bool = false, onOver: (() -> Void)? = nil) -> some View {
-        safeAreaInset(edge: .top, spacing: 0) { PageHeader(title: title, over: over, help: help, onOver: onOver) }
+    func pageHeader(title: LocalizedStringKey, over: String? = nil, onOver: (() -> Void)? = nil) -> some View {
+        safeAreaInset(edge: .top, spacing: 0) { PageHeader(title: title, over: over, onOver: onOver) }
             .toolbar(.hidden, for: .navigationBar)
     }
 

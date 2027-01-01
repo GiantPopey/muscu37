@@ -72,7 +72,7 @@ final class ImportSecurityTests: XCTestCase {
 
     func testValidBackupIsImported() {
         let s = freshStore()
-        let json = #"{"v":1,"logs":[{"id":"x","date":"2026-12-07","day":"lun","week":"A","entries":[{"ex":"squat","fmt":"4×5","kg":80,"ok":true}]}],"weights":[{"id":"2026-12-07","date":"2026-12-07","kg":95.2}]}"#
+        let json = #"{"v":1,"logs":[{"id":"x","date":"2026-12-07","day":"lun","week":"A","entries":[{"ex":"squat","fmt":"4×5","kg":80,"ok":true}]}],"weights":[{"id":"2026-12-07","date":"2026-12-07","kg":72.2}]}"#
         XCTAssertEqual(s.importJSON(json), 1)
         XCTAssertEqual(s.data.logs.first?.id, "2026-12-07-lun")   // identifiant recalculé, pas repris tel quel
         XCTAssertEqual(s.data.weights.count, 1)
@@ -219,23 +219,23 @@ final class ImportFuzzTests: XCTestCase {
 
 final class SanteMergeTests: XCTestCase {
     func testManualEntryWinsAndHealthFillsOtherDays() {
-        let manual = [Weigh(id: "2026-12-10", date: "2026-12-10", kg: 95.0)]
-        let sante = [Weigh(id: "2026-12-10", date: "2026-12-10", kg: 94.2, source: "sante"),
-                     Weigh(id: "2026-12-11", date: "2026-12-11", kg: 94.6, source: "sante")]
+        let manual = [Weigh(id: "2026-12-10", date: "2026-12-10", kg: 72.0)]
+        let sante = [Weigh(id: "2026-12-10", date: "2026-12-10", kg: 71.2, source: "sante"),
+                     Weigh(id: "2026-12-11", date: "2026-12-11", kg: 71.6, source: "sante")]
         let m = Store.merge(manual, with: sante)
         XCTAssertEqual(m.count, 2)
-        XCTAssertEqual(m.first { $0.date == "2026-12-10" }?.kg, 95.0)
+        XCTAssertEqual(m.first { $0.date == "2026-12-10" }?.kg, 72.0)
         XCTAssertNil(m.first { $0.date == "2026-12-10" }?.source)
         XCTAssertEqual(m.first { $0.date == "2026-12-11" }?.source, "sante")
     }
 
     func testHealthUpdatesItsOwnPreviousImportAndRejectsAbsurdValues() {
-        let old = [Weigh(id: "2026-12-11", date: "2026-12-11", kg: 94.6, source: "sante")]
-        let sante = [Weigh(id: "2026-12-11", date: "2026-12-11", kg: 94.44, source: "sante"),
+        let old = [Weigh(id: "2026-12-11", date: "2026-12-11", kg: 71.6, source: "sante")]
+        let sante = [Weigh(id: "2026-12-11", date: "2026-12-11", kg: 71.44, source: "sante"),
                      Weigh(id: "2026-12-12", date: "2026-12-12", kg: 4000, source: "sante"),
                      Weigh(id: "x", date: "pas une date", kg: 90, source: "sante")]
         let m = Store.merge(old, with: sante)
         XCTAssertEqual(m.count, 1)
-        XCTAssertEqual(m.first?.kg, 94.4)
+        XCTAssertEqual(m.first?.kg, 71.4)
     }
 }

@@ -61,13 +61,10 @@ final class ParcoursTests: RobotTestCase {
         let profil = app.buttons["Profil"]
         XCTAssertTrue(profil.waitForExistence(timeout: 5))
         profil.tap()
-        let reglages = app.buttons["reglages"]
-        XCTAssertTrue(reglages.waitForExistence(timeout: 5))
-        shot("06-profil")
-        reglages.tap()
         let pendant = app.buttons["reglages-pendant"], son = app.buttons["reglages-son"]
         XCTAssertTrue(pendant.waitForExistence(timeout: 5))
-        shot("06b-reglages")
+        shot("06-profil")
+        scrollTo(app.descendants(matching: .any)["version-app"], max: 3)
         XCTAssertTrue(app.descendants(matching: .any)["version-app"].exists, "La version de l'app doit apparaître dans les réglages")
         XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'compilation'")).firstMatch.exists, "La version seule")
         pendant.tap()
@@ -79,8 +76,7 @@ final class ParcoursTests: RobotTestCase {
         XCTAssertTrue(son.waitForExistence(timeout: 5))
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(pendant.waitForExistence(timeout: 5))
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        app.buttons["Terminé"].tap()
+        app.navigationBars["Profil"].buttons["fermer"].tap()
 
         // 5. Enregistrer la séance
         let fin = app.buttons["terminer"]
@@ -110,22 +106,36 @@ final class ParcoursTests: RobotTestCase {
         XCTAssertTrue(mars.waitForExistence(timeout: 5))
         mars.tap()
         XCTAssertTrue(app.buttons["Mois"].isSelected, "La vue Mois doit s'ouvrir")
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH[c] 'mars'")).firstMatch.waitForExistence(timeout: 8))
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH[c] 'mars'")).firstMatch.waitForExistence(timeout: 8))
         // Vue Mois : toucher un jour ouvre la vue Jour
         let jour = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'jour-'")).element(boundBy: 9)
         XCTAssertTrue(jour.waitForExistence(timeout: 8))
         jour.tap()
         XCTAssertTrue(app.buttons["Jour"].isSelected, "Toucher un jour du mois ouvre la vue Jour")
-        // Vue Semaine : toucher un jour ouvre aussi la vue Jour
+        // Balayer vers la gauche : le jour suivant
+        let titre = app.buttons["cal-date"], avant = titre.label
+        let carte = titre.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 4))
+        carte.press(forDuration: 0.05, thenDragTo: carte.withOffset(CGVector(dx: -180, dy: 0)))
+        XCTAssertNotEqual(titre.label, avant, "Balayer change de jour")
+        // Vue Semaine : toucher un jour prévu (la semaine prochaine en a toujours) ouvre aussi la vue Jour
         app.buttons["Semaine"].tap()
+        app.buttons["cal-aujourdhui"].tap()
+        app.buttons["cal-suiv"].tap()
         let jourSemaine = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'semaine-'")).element(boundBy: 2)
         XCTAssertTrue(jourSemaine.waitForExistence(timeout: 8))
         jourSemaine.tap()
         XCTAssertTrue(app.buttons["Jour"].isSelected, "Toucher un jour de la semaine ouvre la vue Jour")
+        XCTAssertTrue(app.buttons["demarrer-prevue"].waitForExistence(timeout: 5), "Une séance prévue se démarre d'ici")
+        shot("11-jour-prevu")
+        // Chaque ligne ouvre sa page ; retour d'iOS
+        let ligne = app.buttons["progres-poids"]
+        scrollTo(ligne)
+        ligne.tap()
         let poids = app.textFields["Poids en kg"]
-        scrollTo(poids)
-        ecrire("95.4", dans: poids)
+        XCTAssertTrue(poids.waitForExistence(timeout: 8))
+        ecrire("72", dans: poids)
         app.buttons["Ajouter"].tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH '72 kg'")).firstMatch.waitForExistence(timeout: 8), "La pesée est ajoutée")
         shot("11-progres")
     }
 }
@@ -205,7 +215,7 @@ final class EchauffementTests: RobotTestCase {
         lancer()
         XCTAssertTrue(texte("haut du corps").exists, "Échauffement du haut du corps en début de séance du haut")
         XCTAssertTrue(app.descendants(matching: .any)["conseils-echauffement"].exists, "Conseils affichés")
-        XCTAssertTrue(texte("conseillé : 5 à 10 min").exists, "Durée conseillée affichée, sans objectif imposé")
+        XCTAssertTrue(texte("5 à 10 min").exists, "Durée conseillée affichée, sans objectif imposé")
         XCTAssertFalse(app.buttons["+15 s"].exists, "Pas de « +15 s » sur un chrono qui monte")
         let chrono = app.staticTexts["chrono"]
         XCTAssertTrue(chrono.label.hasPrefix("0:0"), "Le chrono part de 0:00 : \(chrono.label)")

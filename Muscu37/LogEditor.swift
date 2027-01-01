@@ -1,17 +1,29 @@
 import SwiftUI
 
-/// Modifier une séance déjà enregistrée (aujourd'hui ou passée).
+/// Modifier une séance déjà enregistrée (aujourd'hui ou passée). Rien n'est écrit avant « Enregistrer ».
 /// Les étapes du programme restent les mêmes ; on peut changer un résultat, une charge, un ressenti,
 /// décocher un exercice, cocher un exercice oublié ou en ajouter un en plus (sans XP).
 struct LogEditor: View {
     @Environment(Store.self) private var store
     @Environment(\.dismiss) private var dismiss
-    @State var log: LogItem
-    @State private var editing: EntryRef?
+    @State private var log: LogItem
+    private let depart: LogItem
+    /// Exercice à ouvrir tout de suite (vélo sans minutes, depuis « Cardio »)
+    private let corriger: Int?
+    @State private var editing: Correction?
+    /// Étape choisie pour un exercice en plus, puis l'exercice choisi, ouvert une fois la bibliothèque fermée
     @State private var addTo: Int?
+    @State private var choisi: Correction?
     @State private var confirmDelete = false
 
-    struct EntryRef: Identifiable { let i: Int; var id: Int { i } }
+    /// Exercice à corriger ; sans place : pas encore dans la séance
+    struct Correction: Identifiable { let id = UUID(); var place: Int?; var entry: Entry }
+
+    init(log: LogItem, corriger: Int? = nil) {
+        _log = State(initialValue: log)
+        depart = log
+        self.corriger = corriger
+    }
 
     private var day: Day { P.day(log.day) }
     private var blocks: [Block] { day.blocks(log.week, on: log.date) }
@@ -19,81 +31,53 @@ struct LogEditor: View {
     var body: some View {
         NavigationStack {
             List {
-                if let w = log.warm { Label("Échauffement · \(w / 60) min", systemImage: "figure.walk") }
-                ForEach(Array(blocks.enumerated()), id: \.offset) { i, b in
-                    let f = P.fmt(b, upper: day.upper, week: log.week)
-                    Section(P.stepTitle(b, index: i)) {
-                        // Exercices notés (y compris un remplaçant), puis ceux ajoutés en plus
-                        ForEach(log.entries.indices.filter { log.entries[$0].step == i }, id: \.self) { k in row(k) }
-                        // Exercices prévus mais pas notés : on peut les cocher
-                        ForEach(missing(b, step: i, fmt: f), id: \.self) { x in
-                            Button {
-                                log.entries.append(Entry(ex: x, fmt: f, kg: store.startKg(x, f) ?? 0, ok: true, step: i, res: "ok"))
-                                editing = EntryRef(i: log.entries.count - 1)
-                            } label: {
-                                HStack(spacing: 12) {
-                                    ResultDot(state: nil)
-                                    Text(P.name(x)).foregroundStyle(T.sub)
-                                    Spacer()
-                                    Text("Cocher").font(.caption.weight(.heavy)).foregroundStyle(T.accent)
-                                }
-                            }
-                            .buttonStyle(.plain)
-                        }
-                        Button { addTo = i } label: { Label("Ajouter un exercice en plus", systemImage: "plus") }
-                            .font(.subheadline)
-                    }
-                }
+                if let w = log.warm { Label("Échauffement · \(w / 60) min", systemImage: "figure.walk").foregroundStyle(T.ink) }
+                ForEach(Array(blocks.enumerated()), id: \.offset) { i, b in etape(i, b) }
                 // Étapes qui ne sont plus au programme (ajoutées pour cette séance seulement, ou supprimées depuis)
-                let orphans = log.entries.indices.filter { ($0 < log.entries.count) && (log.entries[$0].step ?? 999) >= blocks.count }
+                let orphans = log.entries.indices.filter { (log.entries[$0].step ?? 999) >= blocks.count }
                 if !orphans.isEmpty {
-                    Section("Autres étapes") { ForEach(orphans, id: \.self) { k in row(k) } }
+                    Section { ForEach(orphans, id: \.self) { k in row(k) } } header: { Text("Autres étapes").sectionLabel() }
                 }
                 Section {
                     Button("Supprimer la séance", role: .destructive) { confirmDelete = true }
+                        .font(.body.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 44).foregroundStyle(T.accent)
                 } footer: {
-                    Text("Une séance enregistrée garde au plus l'XP qu'elle avait : décocher en retire, cocher ou corriger n'en ajoute pas. (Avant l'enregistrement, le rattrapage proposé au retour en rapporte encore.) Un exercice ajouté en plus compte dans l'historique et les charges, sans XP.")
+                    HStack(spacing: 2) {
+                        Text("XP d'une séance corrigée")
+                        Info("XP d'une séance corrigée", "Une séance enregistrée garde au plus l'XP qu'elle avait : décocher en retire, cocher ou corriger n'en ajoute pas. (Avant l'enregistrement, le rattrapage proposé au retour en rapporte encore.) Un exercice ajouté en plus compte dans l'historique et les charges, sans XP.")
+                    }
+                    .frame(maxWidth: .infinity)
                 }
+                .listRowBackground(Color.clear)
             }
-            .navigationTitle(day.titleL)
-            .navigationBarTitleDisplayMode(.inline)
+            .listStyle(.insetGrouped).listSectionSpacing(14)
+            .pageProgres(day.titleL)
+            .safeAreaInset(edge: .bottom, spacing: 0) { ajouter }
             .toolbar {
                 // Sur deux lignes : la date tient entre les deux boutons
                 ToolbarItem(placement: .principal) {
                     VStack(spacing: 0) {
                         Text(day.titleL).font(.headline)
-                        Text(D.label(log.date)).font(.caption).foregroundStyle(T.sub)
+                        Text(JourTexte.long(D.date(log.date))).font(.caption).foregroundStyle(T.sub)
                     }
                 }
-                ToolbarItem(placement: .cancellationAction) { Button("Annuler") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Enregistrer") {
                         if log.entries.isEmpty { confirmDelete = true } else { store.updateLog(log); Haptics.success(); dismiss() }
                     }
+                    .fontWeight(.semibold)
                     .accessibilityIdentifier("enregistrer-seance")
                 }
             }
-            .sheet(item: $editing) { r in
-                if r.i < log.entries.count {
-                    EntryEditor(entry: $log.entries[r.i]) {
-                        // On retire l'exercice une fois la feuille fermée (sa liaison n'est plus lue)
-                        editing = nil
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                            if r.i < log.entries.count { log.entries.remove(at: r.i) }
-                        }
-                    }
-                        .presentationDetents([.medium, .large])
-                }
-            }
-            .sheet(isPresented: Binding(get: { addTo != nil }, set: { if !$0 { addTo = nil } })) {
+            .formulaire(modifie: log != depart, annuler: true)
+            .sheet(item: $editing) { c in correction(c) }
+            .sheet(isPresented: Binding(get: { addTo != nil }, set: { if !$0 { addTo = nil } }), onDismiss: { editing = choisi; choisi = nil }) {
                 ExerciseLibrary(title: L("Ajouter à cette étape")) { x in
                     guard let i = addTo, i < blocks.count else { return }
-                    let f = P.fmt(blocks[i], upper: day.upper, week: log.week)
-                    var e = Entry(ex: x, fmt: f, kg: store.startKg(x, f) ?? 0, ok: true, step: i, res: "ok")
+                    var e = nouveau(x, i)
                     e.extra = true
-                    log.entries.append(e)
+                    choisi = Correction(entry: e)
                     addTo = nil
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { editing = EntryRef(i: log.entries.count - 1) }
                 }
                 .environment(store)
             }
@@ -103,11 +87,43 @@ struct LogEditor: View {
             } message: {
                 Text("L'XP gagnée avec cette séance sera retirée.")
             }
+            .task {
+                guard let k = corriger, log.entries.indices.contains(k) else { return }
+                // Une feuille ne s'ouvre pas pendant qu'une autre monte
+                try? await Task.sleep(for: .seconds(0.6))
+                if editing == nil { editing = Correction(place: k, entry: log.entries[k]) }
+            }
         }
     }
 
+
+    private func nouveau(_ x: String, _ i: Int) -> Entry {
+        let f = P.fmt(blocks[i], upper: day.upper, week: log.week)
+        return Entry(ex: x, fmt: f, kg: store.startKg(x, f) ?? 0, ok: true, step: i, res: "ok")
+    }
+
+    private func etape(_ i: Int, _ b: Block) -> some View {
+        Section {
+            // Exercices notés (y compris un remplaçant), puis ceux ajoutés en plus
+            ForEach(log.entries.indices.filter { log.entries[$0].step == i }, id: \.self) { k in row(k) }
+            // Exercices prévus mais pas notés : on peut les cocher
+            ForEach(missing(b, step: i), id: \.self) { x in
+                Button { editing = Correction(entry: nouveau(x, i)) } label: {
+                    HStack(spacing: 12) {
+                        Text(P.name(x)).font(.callout.weight(.semibold)).foregroundStyle(T.sub)
+                        Spacer()
+                        Text("Cocher").font(.footnote.weight(.bold)).foregroundStyle(T.ink)
+                        Circle().strokeBorder(Color(hex: 0xCFCFCA), lineWidth: 2).frame(width: 26, height: 26)
+                    }
+                    .frame(minHeight: 46).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        } header: { Text(P.stepTitle(b, index: i)).sectionLabel() }
+    }
+
     /// Exercices prévus de l'étape sans résultat noté (un remplaçant compte pour un exercice prévu)
-    private func missing(_ b: Block, step i: Int, fmt f: String) -> [String] {
+    private func missing(_ b: Block, step i: Int) -> [String] {
         let noted = log.entries.filter { $0.step == i && $0.extra != true }
         let swaps = noted.filter { !b.ex.contains($0.ex) }.count
         return Array(b.ex.filter { x in !noted.contains { $0.ex == x } }.dropFirst(swaps))
@@ -115,65 +131,61 @@ struct LogEditor: View {
 
     private func row(_ k: Int) -> some View {
         let e = log.entries[k]
-        return Button { editing = EntryRef(i: k) } label: {
+        return Button { editing = Correction(place: k, entry: e) } label: {
             HStack(spacing: 12) {
-                ResultDot(state: e.result)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(P.name(e.ex)).font(.subheadline.weight(.bold)).foregroundStyle(e.result == "skip" ? T.sub : T.ink)
-                    if e.extra == true { Text("En plus · sans XP").font(.caption).foregroundStyle(T.sub) }
+                    Text(P.name(e.ex)).font(.callout.weight(.semibold)).foregroundStyle(T.ink)
+                    Text(detail(e)).font(.subheadline).foregroundStyle(T.sub)
                 }
-                Spacer()
-                if e.fmt.hasPrefix("cardio") { Text(ExerciseLine.cardioNote(e)).font(.caption).foregroundStyle(T.sub) }
-                else if e.kg > 0 { Text("\(nf(e.kg)) kg").monospacedDigit().foregroundStyle(T.sub) }
+                Spacer(minLength: 0)
+                if e.fast == true, e.mins == nil { Etiquette(L("Trop rapide"), encre: T.part, fond: T.partSoft) }
+                RondEtat(etat: RondEtat.resultat(e.result))
             }
+            .frame(minHeight: 46).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityValue(e.result == "part" ? L("En partie") : e.result == "ok" ? L("Fait") : L("Non fait"))
+        .accessibilityIdentifier("exercice-\(k)")
         .swipeActions { Button("Décocher", role: .destructive) { log.entries.remove(at: k) } }
     }
-}
 
-/// Résultat, charge et ressenti d'un exercice d'une séance enregistrée
-struct EntryEditor: View {
-    @Environment(\.dismiss) private var dismiss
-    @Binding var entry: Entry
-    let onRemove: () -> Void
+    /// « 20 kg · arrêté à 7 / 6 · Difficile »
+    private func detail(_ e: Entry) -> String {
+        var t: [String] = []
+        if e.result == "skip" { t.append(L("Non fait")) }
+        else if P.cardioEx.contains(e.ex) { t.append(ExerciseLine.cardioNote(e)) }
+        else if e.kg > 0 { t.append(nf(e.kg) + " kg") }
+        if e.result == "part", let l = e.last, !P.cardioEx.contains(e.ex) {
+            t.append(e.fmt == "37" ? String(localized: "arrêté à \(l.map(String.init).joined(separator: " / "))") : String(localized: "Séries réussies : \(min(l.first ?? 0, series(e))) sur \(series(e))"))
+        }
+        if let f = e.feel, T.feelLabels.indices.contains(f) { t.append(T.feelLabels[f]) }
+        if e.extra == true { t.append(L("En plus · sans XP")) }
+        return t.isEmpty ? L("Fait") : t.joined(separator: " · ")
+    }
 
-    var body: some View {
-        NavigationStack {
-            Form {
-                Picker("Résultat", selection: Binding(get: { entry.result }, set: { s in
-                    entry.res = s
-                    entry.ok = s == "ok"
-                    entry.last = s == "part" ? (entry.last ?? [7, 6]) : nil
-                    if s == "skip" { entry.feel = nil }
-                })) {
-                    Text("Fait").tag("ok")
-                    Text("En partie").tag("part")
-                    Text("Non fait").tag("skip")
-                }
-                .pickerStyle(.segmented)
-                if entry.result != "skip", entry.fmt.hasPrefix("cardio") {
-                    // Vélo : durée, calories, résistance, distance (pas de charge)
-                    Section { CardioFields(data: $entry, fractionne: entry.fmt == "cardioF", last: nil) }
-                        .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
-                    Section("Comment c'était ?") { FeelChooser(feel: $entry.feel, hints: T.cardioHints) }
-                } else if entry.result != "skip" {
-                    HStack {
-                        Text("Charge")
-                        Spacer()
-                        TextField("kg", value: Binding(get: { entry.kg }, set: { entry.kg = Store.clampKg($0) ?? entry.kg }),
-                                  format: .number.precision(.fractionLength(0...1)))
-                            .keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(width: 80)
-                        Text("kg").foregroundStyle(T.sub)
-                    }
-                    Section("Comment c'était ?") { FeelChooser(feel: $entry.feel) }
-                }
-                Section {
-                    Button("Décocher cet exercice", role: .destructive) { onRemove() }
-                }
+    /// Séries prévues de l'exercice (Force et classique)
+    private func series(_ e: Entry) -> Int {
+        guard let i = e.step, blocks.indices.contains(i) else { return 4 }
+        return blocks[i].kind == .classic ? max(blocks[i].sets, 1) : 4
+    }
+
+    /// Un exercice en plus : d'abord son étape, puis la bibliothèque
+    private var ajouter: some View {
+        Menu {
+            ForEach(Array(blocks.enumerated()), id: \.offset) { i, b in
+                Button(P.stepTitle(b, index: i) + " · " + b.ex.map { P.name($0) }.joined(separator: ", ")) { addTo = i }
             }
-            .navigationTitle(P.name(entry.ex)).navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("OK") { dismiss() } } }
+        } label: { Text("Ajouter un exercice en plus") }
+        .menuStyle(.button).buttonStyle(SecondaryButton())
+        .accessibilityIdentifier("exercice-en-plus")
+        .padding(.horizontal, 20).padding(.vertical, 12).background(T.bg)
+    }
+
+    private func correction(_ c: Correction) -> some View {
+        EntryEditor(entry: c.entry, series: series(c.entry), minutes: Int(Series.planned(c.entry, in: log)), nouveau: c.place == nil) { e in
+            if let k = c.place, log.entries.indices.contains(k) { log.entries[k] = e } else { log.entries.append(e) }
+        } retirer: {
+            if let k = c.place, log.entries.indices.contains(k) { log.entries.remove(at: k) }
         }
     }
 }

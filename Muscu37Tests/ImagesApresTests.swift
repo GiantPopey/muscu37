@@ -1,0 +1,137 @@
+import SwiftUI
+import XCTest
+@testable import Muscu37
+
+/// Après la séance, Rangs et flamme : écrans de la 2.20 comparés à leur image
+extension ImagesTests {
+    /// Séances de `seances`, à la date d'essai (jeudi 10 décembre 2026)
+    private func depart(_ avant: [Int]) {
+        s.maintenant = { [jeudi] in jeudi }
+        // `seances` commence la veille : un jour de plus pour pouvoir compter aujourd'hui
+        s.data.logs = seances(jeudi.addingTimeInterval(86_400), avant: avant.map { $0 + 1 })
+        s.data.defis = [:]
+    }
+
+    /// Résumé : 2 étapes sur 6 ne donnent pas de flamme ; étape trop rapide, étape pas faite, temps gardés
+    func testResumeDeSeance() throws {
+        s.maintenant = { [jeudi] in jeudi }
+        let blocs = P.day("lun").blocks("A")
+        var l = LogItem(id: "resume", date: D.string(jeudi), day: "lun", week: "A", entries: blocs.enumerated().flatMap { i, b in
+            b.ex.map { Entry(ex: $0, fmt: P.fmt(b, upper: true, week: "A"), kg: 20, ok: i < 2, step: i, res: i < 2 ? "ok" : i == 2 ? "part" : "skip") }
+        })
+        l.start = jeudi; l.end = jeudi.addingTimeInterval(1860); l.warm = 300
+        l.timing = (0..<2).map { BlockTiming(step: $0, total: 700, work: [40, 42], rest: [120]) }
+        for i in l.entries.indices where l.entries[i].step == 2 { l.entries[i].fast = true }
+        s.data.logs = [l]
+        var x = try fige(SessionSummarySheet(log: l), hauteur: 1400)
+        verifier(x, "resume")
+        XCTAssertNotNil(x.element("flamme-ne-compte-pas"))
+        for t in ["Trop rapide", "Non fait", "Échauffement"] { XCTAssertTrue(x.contient(L(t)), t) }
+        x.fermer()
+        l.entries = l.entries.map { var e = $0; e.fast = nil; e.res = "ok"; return e }
+        s.data.logs = [l]
+        x = try fige(SessionSummarySheet(log: l))
+        XCTAssertNil(x.element("flamme-ne-compte-pas"))
+        XCTAssertNotNil(x.element("seance-enregistree"))
+    }
+
+    func testFlammeEnFete() throws {
+        depart([2, 0])
+        var ferme = false
+        var x = try fige(SerieFeteView(fete: SerieFete(titre: L("Flamme allumée"), detail: L("2 séances sur 7 jours : garde ce rythme pour la faire grandir."))) { ferme = true })
+        verifier(x, "flamme-fete")
+        x.toucher("serie-continuer")
+        XCTAssertTrue(ferme)
+        x.fermer()
+        depart(Array(stride(from: 21, through: 0, by: -3)))
+        XCTAssertEqual(s.serie.palier, 1)
+        x = try fige(SerieFeteView(fete: SerieFete(titre: L("Nouvelle couleur"), detail: String(localized: "\(s.serie.jours) jours : ta flamme change de couleur."))) {})
+        verifier(x, "flamme-couleur")
+    }
+
+    /// Éteinte : le record est gardé ; décharge en cours : la flamme attend ; proposée : son bouton l'accepte
+    func testFlammeEteinteEtDecharge() throws {
+        depart([28, 26, 24, 22])
+        XCTAssertEqual(s.serie.etat, .braise)
+        var x = try fige(SerieSheet())
+        verifier(x, "flamme-eteinte")
+        x.toucher("serie-regles")
+        x.jusqua("bonus et règles") { x.element("serie-bonus") != nil }
+        x.fermer()
+        depart(Array(stride(from: 28, through: 2, by: -2)))
+        s.data.decharges = [Series.cle(jeudi)]
+        XCTAssertTrue(s.serie.enDecharge)
+        x = try fige(SerieSheet())
+        verifier(x, "flamme-decharge")
+        XCTAssertNil(x.element("serie-decharge"), "déjà acceptée")
+        x.fermer()
+        s.data.decharges = []
+        depart([0])
+        let modele = s.data.logs[0]
+        s.data.logs = stride(from: 86, through: 0, by: -2).map { n in
+            var l = modele
+            l.date = D.string(Calendar.current.date(byAdding: .day, value: -n, to: jeudi)!)
+            l.id = l.date + "-" + l.day
+            return l
+        }
+        let lundi = try XCTUnwrap(s.serie.dechargeProposee, "\(s.serie.jours) jours")
+        x = try fige(SerieSheet())
+        x.toucher("serie-decharge")
+        XCTAssertEqual(s.data.decharges, [lundi])
+        x.jusqua("la proposition disparaît") { x.element("serie-decharge") == nil }
+    }
+
+    /// Séance d'hier encore ouverte : la flamme attend, le bouton y ramène, et aucun glaçon à acheter
+    func testFlammeEnSursis() throws {
+        let b = P.defaultDays[0].plan[0], f = P.fmt(b, upper: true, week: "A")
+        s.data.logs = seances(Date(), avant: [7, 4])
+        var d = Draft()
+        d.started = Date(); d.touche = Date()
+        for x in b.ex { d.res[x + "|" + f] = ExRes(state: "ok") }
+        s.data.drafts[Store.today() + "lunA"] = d
+        s.maintenant = { Date().addingTimeInterval(86_400) }
+        XCTAssertTrue(s.serie.enSursis)
+        let ui = UIState()
+        ui.showSerie = true; ui.tab = 1
+        let x = try ecran(SerieSheet(), ui: ui)
+        x.jusqua("le bouton de la séance") { x.element("serie-reprendre") != nil }
+        XCTAssertNil(x.element("serie-acheter-glacon"))
+        x.toucher("serie-reprendre")
+        XCTAssertEqual(ui.jour, "lun")
+        XCTAssertEqual(ui.tab, 0)
+        XCTAssertFalse(ui.showSerie)
+    }
+
+    /// Mes disques : toujours là, même vide ; avec des disques gagnés, celui de la semaine en rouge
+    func testMesDisques() throws {
+        depart([])
+        var x = try fige(RanksView())
+        for id in ["disques", "mes-disques"] {
+            XCTAssertNotNil(x.element(id), id)
+        }
+        x.toucher("disques")
+        x.jusqua("la collection s'ouvre, vide") { x.element("disques-semaine") != nil }
+        XCTAssertTrue(x.contient(String(localized: "\(0) disques")))
+        x.fermer()
+        depart(Array(stride(from: 28, through: 2, by: -2)))
+        s.data.defis = ["2026-11-16": Defi(), "2026-11-30": Defi()]
+        for i in s.data.logs.indices { s.data.logs[i].warm = 300 }
+        x = try fige(NavigationStack { DisquesView() })
+        verifier(x, "mes-disques")
+    }
+
+    /// Barres : la bonne est encadrée ; une barre débloquée s'équipe, une barre à gagner dit ce qui manque
+    func testBarres() throws {
+        depart(Array(stride(from: 28, through: 2, by: -2)))
+        s.data.skin = "acier"
+        XCTAssertTrue(Skins.unlocked("bois", s.progression))
+        let x = try fige(NavigationStack { SkinsView() }, hauteur: 1000)
+        verifier(x, "barres")
+        x.toucher("barre-bois")
+        x.toucher("barre-equiper")
+        XCTAssertEqual(s.data.skin, "bois")
+        x.jusqua("équipée") { x.contient(L("Équipée : elle apparaît dans le coach.")) }
+        x.fermer()
+        verifier(try fige(SkinDetail(skin: Skins.get("or"))), "barre-detail")
+    }
+}

@@ -15,7 +15,6 @@ enum T {
     static let part = Color(hex: 0x8A5A00)
     static let partSoft = Color(hex: 0xFFF4D6)
     static let skip = Color(hex: 0x5C5C60)
-    static let skipSoft = Color(hex: 0xEDEDE9)
 
     /// Grands titres : même police que le reste (plus de version étroite ni de majuscules depuis la 2.16), réduite pour garder la même largeur
     static func display(_ size: CGFloat) -> Font { .system(size: (size * 0.8).rounded(), weight: .heavy) }
@@ -30,14 +29,15 @@ enum T {
 
 struct CardBackground: ViewModifier {
     func body(content: Content) -> some View {
-        content.background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(T.card))
+        content.background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(T.card))
     }
 }
 
 extension View {
     func card() -> some View { modifier(CardBackground()) }
+    /// Petit titre d'une partie : en minuscules depuis la 2.20
     func sectionLabel(_ color: Color = T.sub) -> some View {
-        self.font(.caption.weight(.heavy)).tracking(1.2).textCase(.uppercase).foregroundStyle(color)
+        self.font(.subheadline.weight(.semibold)).textCase(nil).foregroundStyle(color)
     }
 }
 
@@ -46,7 +46,7 @@ struct PrimaryButton: ButtonStyle {
     var color: Color = T.accent
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.headline.weight(.heavy))
+            .font(.headline.weight(.bold))
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity, minHeight: 54)
             .background(Capsule().fill(color.opacity(configuration.isPressed ? 0.8 : 1)))
@@ -64,30 +64,6 @@ struct PillButton: ButtonStyle {
             .padding(.horizontal, 16).frame(height: 40)
             .frame(maxWidth: fill == T.card ? nil : .infinity)
             .background(Capsule().fill(fill.opacity(configuration.isPressed ? 0.8 : 1)))
-    }
-}
-
-/// « Série finie » : contour rouge (le bouton plein reste celui du mode manuel)
-struct OutlineButton: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.headline.weight(.heavy)).foregroundStyle(T.accent)
-            .frame(maxWidth: .infinity, minHeight: 54)
-            .background(Capsule().fill(T.card))
-            .overlay(Capsule().strokeBorder(T.accent, lineWidth: 2))
-            .opacity(configuration.isPressed ? 0.8 : 1)
-    }
-}
-
-/// Petit bouton plein d'une carte (« Reprendre », « Restaurer ») : toujours sur une ligne
-struct CapsuleRouge: ButtonStyle {
-    /// Rose pâle : le rouge plein reste au bouton principal de la page
-    var doux = false
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.subheadline.weight(.heavy)).foregroundStyle(doux ? T.accent : .white).lineLimit(1).fixedSize()
-            .padding(.horizontal, 13).frame(height: 40)
-            .background(Capsule().fill((doux ? T.accentSoft : T.accent).opacity(configuration.isPressed ? 0.8 : 1)))
     }
 }
 
@@ -123,18 +99,5 @@ struct BarbellView: View {
         }
         .aspectRatio(104.0 / 56.0, contentMode: .fit)
         .accessibilityHidden(true)
-    }
-}
-
-extension View {
-    /// Verre « Liquid Glass » d'iOS 26 (comme la barre d'onglets) ; matériau flouté sur les versions plus anciennes
-    @ViewBuilder func liquidGlass(_ radius: CGFloat) -> some View {
-        if #available(iOS 26.0, *) {
-            self.glassEffect(.regular.interactive(), in: .rect(cornerRadius: radius))
-        } else {
-            self.background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(.regularMaterial))
-                .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(T.line))
-                .shadow(color: .black.opacity(0.12), radius: 12, y: 4)
-        }
     }
 }

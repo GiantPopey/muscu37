@@ -11,13 +11,12 @@ struct PleinEcran: View {
     @Binding var pleinEcran: Bool
     /// Le contenu d'un autre jour, pour le voir arriver pendant qu'on glisse
     let voisin: (String) -> Accueil
-    /// nil : séance commencée ou enregistrée, sa semaine ne change plus
-    var changerSemaine: (() -> Void)?
     let muscles: () -> Void
     let modifier: () -> Void
     /// Charges à revoir : une ligne sous le poids, qui ouvre la raison et le choix
     let conseils: [Advice]
     let revoir: (Advice) -> Void
+    let rien: Bool
     let terminer: () -> Void
     let abandonner: () -> Void
     /// « Enregistrer » ou « Refaire » ; nil : lancer l'étape montrée
@@ -37,14 +36,14 @@ struct PleinEcran: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            onglets
+            ChoixJour(a: a, dayId: $dayId).padding(.horizontal, 20).padding(.top, 2).padding(.bottom, 8)
             GeometryReader { g in
             // La page va jusqu'en bas de l'écran, sous la barre d'onglets : sinon chaque étape se décale un peu plus que la précédente
             let bas = g.safeAreaInsets.bottom, l = g.size.width
             ScrollView {
                 LazyVStack(spacing: 0) {
                     ForEach(a.etapes) { e in
-                        EtapePlein(a: a, e: e, visible: visible == e.id && !(engine.active && !engine.minimized), mini: engine.active && engine.minimized,
+                        EtapePlein(a: a, e: e, visible: visible == e.id && !(engine.active && !engine.minimized), mini: engine.active && engine.minimized, petit: petit(g.size),
                                    conseils: conseils, revoir: revoir, toucher: { serie = SerieTouchee(id: $0) }, action: { if pose { action($0) } })
                             .padding(.bottom, bas)
                             .frame(width: g.size.width, height: g.size.height + bas)
@@ -52,7 +51,7 @@ struct PleinEcran: View {
                     }
                     // Après la dernière étape : ce qui reste, terminer ou abandonner
                     if a.commencee {
-                        FinPlein(a: a, mini: engine.active && engine.minimized, aller: { i in withAnimation(.snappy) { etape = i } },
+                        FinPlein(a: a, mini: engine.active && engine.minimized, rien: rien, aller: { i in withAnimation(.snappy) { etape = i } },
                                  terminer: { if a.aEnregistrer { action(nil) } else { terminer() } }, abandonner: abandonner)
                             .padding(.bottom, bas)
                             .frame(width: g.size.width, height: g.size.height + bas)
@@ -76,14 +75,17 @@ struct PleinEcran: View {
                 .onEnded { lacher($0, l) })
             // Geste interrompu par le système : la page revient en place
             .onChange(of: doigt) { _, d in if !d, lateral != nil { lateral = nil; revenir() } }
+            .overlay(alignment: .topTrailing) {
+                VStack(alignment: .trailing, spacing: 8) {
+                    ChoixVue(pleinEcran: $pleinEcran)
+                    // Pas sur le dernier écran : la liste des étapes prend toute la largeur
+                    if visible < a.etapes.count { colonne(petit(g.size)) }
+                }
+                .padding(.trailing, 20)
+            }
             }
             .clipped()
-            .overlay(alignment: .trailing) { colonne }
-            .overlay(alignment: .topTrailing) { ChoixVue(pleinEcran: $pleinEcran).padding(.top, 4).padding(.trailing, 14) }
         }
-        // Au milieu de l'écran entier
-        .overlay(alignment: .leading) { reperes.frame(maxHeight: .infinity).ignoresSafeArea() }
-        .background(LinearGradient(colors: [T.bg, Color(hex: 0xE6E6E0)], startPoint: .top, endPoint: .bottom).ignoresSafeArea())
         .onAppear { if etape == nil { etape = a.prochaine ?? 0 } }
         .onChange(of: a.day.id) { etape = a.prochaine ?? 0 }
         .sheet(item: $serie, onDismiss: {
@@ -91,9 +93,12 @@ struct PleinEcran: View {
             versCoach = false
             engine.minimized = false
         }) { s in
-            SeriesSheet(index: s.id, apres: { versCoach = true }).presentationDetents([.height(250)])
+            SeriesSheet(index: s.id, apres: { versCoach = true }).presentationDetents([.height(300)])
         }
     }
+
+    /// iPhone SE : pas la place d'empiler dessins, noms et charges
+    private func petit(_ t: CGSize) -> Bool { t.height < 500 }
 
     /// Un bouton touché en fin de glissement ne compte pas
     private var pose: Bool { dx == 0 && Date().timeIntervalSince(finGeste) > 0.3 }
@@ -148,7 +153,7 @@ struct PleinEcran: View {
     /// L'étape que montrera le jour voisin, immobile ; celle qu'on regardait, sur la page qui sort
     @ViewBuilder private func apercu(_ v: Accueil, _ etape: Int?, _ taille: CGSize, _ bas: CGFloat) -> some View {
         if let e = v.etapes.first(where: { $0.id == etape }) ?? v.etapes.first(where: { $0.id == v.prochaine ?? 0 }) {
-            EtapePlein(a: v, e: e, visible: false, mini: engine.active && engine.minimized, conseils: [], revoir: { _ in }, toucher: { _ in }, action: { _ in })
+            EtapePlein(a: v, e: e, visible: false, mini: engine.active && engine.minimized, petit: petit(taille), conseils: [], revoir: { _ in }, toucher: { _ in }, action: { _ in })
                 .frame(width: taille.width, height: taille.height)
                 .allowsHitTesting(false).accessibilityHidden(true)
         }
@@ -156,74 +161,20 @@ struct PleinEcran: View {
 
     private var visible: Int { min(etape ?? a.prochaine ?? 0, max(0, a.etapes.count - (a.commencee ? 0 : 1))) }
 
-    /// La semaine, puis ses séances
-    private var onglets: some View {
-        HStack(spacing: 0) {
-            Button { changerSemaine?() } label: {
-                HStack(spacing: 4) {
-                    Text("Sem. \(a.week)").foregroundStyle(T.ink)
-                    if changerSemaine != nil { Image(systemName: "arrow.left.arrow.right").font(.caption2.weight(.heavy)).foregroundStyle(T.accent) }
-                }
-                .font(.footnote.weight(.heavy)).lineLimit(1).fixedSize()
-                .padding(.horizontal, 10).frame(height: 30).background(Capsule().fill(Color(hex: 0xE3E3DE)))
-                .frame(minHeight: 44).contentShape(Rectangle())
-            }
-            .disabled(changerSemaine == nil)
-            .accessibilityLabel(Text("Semaine \(a.week)"))
-            .accessibilityHint(changerSemaine == nil ? Text(verbatim: "") : Text("Change de semaine"))
-            .accessibilityIdentifier("semaine-plein")
-            .padding(.trailing, 4)
-            ForEach(P.days) { d in
-                let ici = d.id == a.day.id
-                Button { withAnimation(.snappy) { dayId = d.id } } label: {
-                    Text(d.titleL).font(.subheadline.weight(ici ? .heavy : .semibold)).foregroundStyle(ici ? T.ink : T.sub)
-                        .lineLimit(1).minimumScaleFactor(0.7)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .overlay(alignment: .bottom) { if ici { Capsule().fill(T.accent).frame(width: 30, height: 3).offset(y: -4) } }
-                        .contentShape(Rectangle())
-                }
-                .accessibilityAddTraits(ici ? .isSelected : [])
-            }
+    /// Muscles de la séance, modifier : les mêmes pages que depuis la liste ; sans leur nom sur un petit iPhone
+    private func colonne(_ petit: Bool) -> some View {
+        VStack(spacing: petit ? 8 : 12) {
+            rond(L("Muscles"), id: "muscles-du-jour", petit, muscles) { Image("bras").resizable().scaledToFit().frame(width: 25, height: 25) }
+            rond(L("Modifier"), id: a.saved != nil ? "seance-du-jour" : "Modifier", petit, modifier) { Image(systemName: "pencil").font(.system(size: 19, weight: .semibold)) }
         }
-        .buttonStyle(.plain)
-        .padding(.horizontal, 8).padding(.top, 4)
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
     }
 
-    /// Où l'on est dans la séance
-    private var reperes: some View {
-        VStack(spacing: 5) {
-            ForEach(a.etapes) { e in
-                Capsule().fill(e.id == visible ? T.accent : e.finie ? T.ok : Color(hex: 0xCDCDC7)).frame(width: 4, height: e.id == visible ? 26 : 12)
-            }
-            if a.commencee {
-                let ici = visible == a.etapes.count
-                Capsule().fill(ici ? T.accent : Color(hex: 0xCDCDC7)).frame(width: 4, height: ici ? 26 : 12)
-            }
-        }
-        .padding(.leading, 6)
-        .animation(.snappy, value: visible)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-
-    /// Profil, muscles de la séance, modifier : les mêmes pages que depuis la liste
-    private var colonne: some View {
-        VStack(spacing: 18) {
-            VStack(spacing: 6) {
-                ProfileHeaderButton(size: 50)
-                Text("Profil").font(.caption2.weight(.bold)).foregroundStyle(T.ink).accessibilityHidden(true)
-            }
-            rond(L("Muscles"), id: "muscles-du-jour", muscles) { Image("bras").resizable().scaledToFit().frame(width: 25, height: 25) }
-            rond(L("Modifier"), id: a.saved != nil ? "seance-du-jour" : "Modifier", modifier) { Image(systemName: "square.and.pencil").font(.system(size: 18, weight: .semibold)) }
-        }
-        .padding(.trailing, 14)
-    }
-
-    private func rond(_ nom: String, id: String, _ action: @escaping () -> Void, @ViewBuilder icone: () -> some View) -> some View {
+    private func rond(_ nom: String, id: String, _ petit: Bool, _ action: @escaping () -> Void, @ViewBuilder icone: () -> some View) -> some View {
         Button(action: action) {
             VStack(spacing: 5) {
-                icone().foregroundStyle(T.accent).frame(width: 46, height: 46).background(Circle().fill(T.accentSoft))
-                Text(nom).font(.caption2.weight(.bold)).foregroundStyle(T.ink)
+                icone().foregroundStyle(T.ink).frame(width: petit ? 44 : 48, height: petit ? 44 : 48).background(Circle().fill(T.card))
+                if !petit { Text(nom).font(.caption.weight(.semibold)).foregroundStyle(T.ink) }
             }
         }
         .buttonStyle(.plain)

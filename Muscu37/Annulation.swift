@@ -62,17 +62,17 @@ struct AnnulationBar: View {
     var body: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 1) {
-                Text(annulation.titre).font(.subheadline.weight(.bold)).foregroundStyle(.white)
+                Text(annulation.titre).font(.callout.weight(.semibold)).foregroundStyle(.white)
                 if capteur.present {
                     Text("Ou un coup sec du téléphone vers la gauche").font(.caption).foregroundStyle(Color(hex: 0xC8C8CD)).lineLimit(1).minimumScaleFactor(0.8)
                 }
             }
             Spacer(minLength: 4)
             Button(String(localized: "annuler-geste", defaultValue: "Annuler")) { ui.annuler(store) }
-                .buttonStyle(CapsuleRouge(doux: true)).accessibilityIdentifier("annuler-geste")
+                .buttonStyle(PillButton()).accessibilityIdentifier("annuler-geste")
         }
         .padding(.leading, 18).padding(.trailing, 8).padding(.vertical, 8)
-        .background(Capsule().fill(Color(hex: 0x1C1C1E)))
+        .background(Capsule().fill(T.ink))
         .task(id: annulation.id) {
             capteur.ecouter { ui.annuler(store) }
             try? await Task.sleep(for: .seconds(10))

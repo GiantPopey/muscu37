@@ -6,7 +6,6 @@ struct RanksView: View {
     @Environment(UIState.self) private var ui
     @State private var showSkins = false
     @State private var showDisques = false
-    @State private var stripes = false
     private let gap: CGFloat = 245
     private let top: CGFloat = 130
 
@@ -16,54 +15,61 @@ struct RanksView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    xpCard(p, live: live).padding(.horizontal, 16)
+                    xpCard(p).padding(.horizontal, 16)
                     SemaineCarte { showDisques = true }.padding(.horizontal, 16).padding(.top, 12)
-                    GeometryReader { geo in
-                        let w = geo.size.width
-                        let pts = (0..<10).map { CGPoint(x: $0 % 2 == 0 ? w * 0.28 : w * 0.72, y: top + CGFloat($0) * gap) }
-                        let done = RankPath.avance(rang: p.rank, progres: p.nextRankProgress, points: pts, largeur: w)
-                        let path = RankPath(points: pts)
-                        ZStack(alignment: .topLeading) {
-                            path.stroke(Color(hex: 0xE2DFD7), style: StrokeStyle(lineWidth: 18, lineCap: .round, lineJoin: .round))
-                            // Chemin tracé en vecteurs (pas de drawingGroup : une image de 1170 × 7400 px gelait l'ouverture de l'onglet)
-                            ZStack {
-                                path.stroke(Color(hex: 0xCFCAC0), style: StrokeStyle(lineWidth: 4, lineCap: .round, dash: [6, 12]))
-                                path.trim(from: 0, to: done)
-                                    .stroke(T.accent, style: StrokeStyle(lineWidth: 18, lineCap: .round, lineJoin: .round))
-                                path.trim(from: 0, to: done)
-                                    .stroke(.white.opacity(0.75), style: StrokeStyle(lineWidth: 5, lineCap: .round, dash: [10, 14]))
-                            }
-                            ForEach(Ranks.list) { r in
-                                let i = r.id - 1
-                                let mode = revealMode(r.id, p)
-                                RankBadge(rank: r, size: 150, mode: mode, live: live)
-                                    .position(pts[i])
-                                label(r, p: p, mode: mode, left: i % 2 == 0)
-                                    .frame(width: w * 0.44, alignment: i % 2 == 0 ? .leading : .trailing)
-                                    .position(x: i % 2 == 0 ? w * 0.72 : w * 0.28, y: pts[i].y)
-                            }
-                            let me = path.path(in: CGRect(origin: .zero, size: geo.size)).trimmedPath(from: 0, to: max(done, 0.001)).currentPoint ?? pts[0]
-                            Text("Toi").font(.caption.weight(.heavy)).foregroundStyle(.white)
-                                .frame(width: 44, height: 44)
-                                .background(Circle().fill(T.ink))
-                                .overlay(Circle().strokeBorder(.white, lineWidth: 3))
-                                .shadow(radius: 6, y: 3)
-                                .position(me)
-                        }
-                    }
+                    route(p, live: live)
                     .frame(height: top + gap * 9 + 120)
                     Button("Mes barres à débloquer") { showSkins = true }
-                        .buttonStyle(PrimaryButton())
-                        .padding(16)
+                        .buttonStyle(SecondaryButton())
+                        .padding(16).accessibilityIdentifier("mes-barres")
                 }
             }
             .background(T.bg)
             .overlay(alignment: .center) { if FrameProbeLabel.enabled { FrameProbeLabel() } }
             .pageHeader(title: "Rangs")
+            // À gauche de la photo, dans l'en-tête figé : visible où que l'on soit dans la page
+            .overlay(alignment: .topTrailing) { DisquesBouton { showDisques = true }.padding(.top, 12).padding(.trailing, 86) }
             .navigationDestination(isPresented: $showSkins) { SkinsView() }
             .navigationDestination(isPresented: $showDisques) { DisquesView() }
         }
         .profileSheet(tab: 1, ui: ui, store: store)
+    }
+
+    /// La route, les dix médaillons et le pion
+    private func route(_ p: Progression, live: Bool) -> some View {
+        GeometryReader { geo in
+            let w = geo.size.width
+            let pts = (0..<10).map { CGPoint(x: $0 % 2 == 0 ? w * 0.28 : w * 0.72, y: top + CGFloat($0) * gap) }
+            let done = RankPath.avance(rang: p.rank, progres: p.nextRankProgress, points: pts, largeur: w)
+            let path = RankPath(points: pts)
+            ZStack(alignment: .topLeading) {
+                path.stroke(Color(hex: 0xE2DFD7), style: StrokeStyle(lineWidth: 18, lineCap: .round, lineJoin: .round))
+                // Chemin tracé en vecteurs (pas de drawingGroup : une image de 1170 × 7400 px gelait l'ouverture de l'onglet)
+                ZStack {
+                    path.stroke(Color(hex: 0xCFCAC0), style: StrokeStyle(lineWidth: 4, lineCap: .round, dash: [6, 12]))
+                    path.trim(from: 0, to: done)
+                        .stroke(T.accent, style: StrokeStyle(lineWidth: 18, lineCap: .round, lineJoin: .round))
+                    path.trim(from: 0, to: done)
+                        .stroke(.white.opacity(0.75), style: StrokeStyle(lineWidth: 5, lineCap: .round, dash: [10, 14]))
+                }
+                ForEach(Ranks.list) { r in
+                    let i = r.id - 1
+                    let mode = revealMode(r.id, p)
+                    RankBadge(rank: r, size: 150, mode: mode, live: live)
+                        .position(pts[i])
+                    label(r, p: p, mode: mode, left: i % 2 == 0)
+                        .frame(width: w * 0.44, alignment: i % 2 == 0 ? .leading : .trailing)
+                        .position(x: i % 2 == 0 ? w * 0.72 : w * 0.28, y: pts[i].y)
+                }
+                let me = path.path(in: CGRect(origin: .zero, size: geo.size)).trimmedPath(from: 0, to: max(done, 0.001)).currentPoint ?? pts[0]
+                Text("Toi").font(.caption.weight(.heavy)).foregroundStyle(.white)
+                    .frame(width: 44, height: 44)
+                    .background(Circle().fill(T.ink))
+                    .overlay(Circle().strokeBorder(.white, lineWidth: 3))
+                    .shadow(radius: 6, y: 3)
+                    .position(me)
+            }
+        }
     }
 
     private func revealMode(_ k: Int, _ p: Progression) -> RevealMode {
@@ -77,51 +83,33 @@ struct RanksView: View {
 
     private func label(_ r: Rank, p: Progression, mode: RevealMode, left: Bool) -> some View {
         VStack(alignment: left ? .leading : .trailing, spacing: 2) {
-            Text("Niv. \(r.from) à \(r.to)").font(.caption.bold()).foregroundStyle(T.sub)
-            Text(r.name).font(T.display(28)).foregroundStyle(T.ink)
+            Text("Niveaux \(r.from) à \(r.to)").font(.subheadline).foregroundStyle(T.sub)
+            Text(r.name).font(.title2.weight(.heavy)).lineLimit(1).minimumScaleFactor(0.7).foregroundStyle(T.ink)
             // Le nom du rang suffit : pas de nom de pose en dessous (retour de Yen)
             if r.id < p.rank {
-                Text("Obtenu").font(.caption.weight(.heavy)).foregroundStyle(T.ok)
+                Text("Obtenu").font(.subheadline.weight(.bold)).foregroundStyle(T.ok)
             } else if r.id == p.rank {
-                Text("Ton rang").font(.caption.weight(.heavy)).foregroundStyle(T.accent)
+                Text("Ton rang").font(.subheadline.weight(.bold)).foregroundStyle(T.accent)
             } else if r.id == p.rank + 1 {
-                Text("Prochain · \(Int(p.nextRankProgress * 100)) %").font(.caption.weight(.heavy)).foregroundStyle(T.ink)
+                Text("Prochain · \(Int(p.nextRankProgress * 100)) %").font(.subheadline.weight(.bold)).foregroundStyle(T.ink)
+            } else {
+                Text("Caché pour l'instant").font(.subheadline.weight(.semibold)).foregroundStyle(T.sub)
             }
         }
         .multilineTextAlignment(left ? .leading : .trailing)
     }
 
-    private func xpCard(_ p: Progression, live: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+    private func xpCard(_ p: Progression) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
-                Text("Niveau \(p.level)").font(.headline.weight(.heavy))
+                Text("Niveau \(p.level)").font(.headline.weight(.heavy)).foregroundStyle(T.ink)
                 Spacer()
-                Text("\(p.xp - p.levelStart) / \(p.levelEnd - p.levelStart) XP").font(.subheadline.monospacedDigit()).foregroundStyle(T.sub)
+                Text("\(p.levelEnd - p.xp) XP pour le niveau \(p.level + 1)").font(.subheadline.monospacedDigit()).foregroundStyle(T.sub)
             }
-            GeometryReader { g in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(T.line)
-                    Capsule().fill(T.accent)
-                        .overlay(alignment: .leading) {
-                            HStack(spacing: 14) { ForEach(0..<40, id: \.self) { _ in Rectangle().fill(.white.opacity(0.22)).frame(width: 14).rotationEffect(.degrees(30)) } }
-                                .offset(x: stripes && live ? -28 : 0)
-                        }
-                        .clipShape(Capsule())
-                        .frame(width: max(22, g.size.width * min(max(p.levelProgress, 0), 1)))
-                        .onAppear {
-                            // Animation continue : coupée en test automatique, sinon XCTest attend indéfiniment que l'app soit au repos
-                            guard !Store.isUITest, !UIAccessibility.isReduceMotionEnabled else { return }
-                            withAnimation(.linear(duration: 1).repeatForever(autoreverses: false)) { stripes = true }
-                        }
-                    Text("\(p.level + 1)").font(.caption.weight(.heavy)).foregroundStyle(T.sub)
-                        .frame(maxWidth: .infinity, alignment: .trailing).padding(.trailing, 8)
-                }
-            }
-            .frame(height: 22)
-            Text("Encore **\(p.levelEnd - p.xp) XP** pour le niveau \(p.level + 1).")
-                .font(.footnote).foregroundStyle(Color(hex: 0x3A3A3C))
+            .lineLimit(1).minimumScaleFactor(0.7)
+            Jauge(part: p.levelProgress)
         }
-        .padding(16)
+        .padding(.horizontal, 18).padding(.vertical, 16)
         .card()
         .padding(.top, 8)
     }

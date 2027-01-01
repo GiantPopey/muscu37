@@ -39,6 +39,8 @@ final class LangueAnglaiseTests: RobotTestCase {
         for i in 0..<fois { app.swipeUp(velocity: .fast); releve("\(ecran)-\(i + 1)") }
         for _ in 0..<fois { app.swipeDown(velocity: .fast) }
     }
+    /// Dans une fenêtre, sans remonter : tirée vers le bas depuis le haut, elle se fermerait
+    private func haut(_ ecran: String) { releve(ecran); app.swipeUp(); releve(ecran + "-1") }
 
     private func fermerFeuille() {
         if app.buttons["Done"].exists { app.buttons["Done"].tap() }
@@ -75,7 +77,9 @@ final class LangueAnglaiseTests: RobotTestCase {
         if rond.waitForExistence(timeout: 8) {
             rond.tap(); sleep(1); releve("resultat")
             if app.buttons["option-part"].exists { app.buttons["option-part"].tap(); releve("resultat-partiel") }
-            fermerFeuille()
+            // Formulaire modifié : la croix demande d'abord
+            app.buttons["fermer"].tap()
+            if app.alerts.buttons["Leave"].waitForExistence(timeout: 5) { releve("quitter"); app.alerts.buttons["Leave"].tap() }
         }
         if etapeDepliee != nil { fermerEtape() }
         app.swipeDown(velocity: .fast)
@@ -83,24 +87,40 @@ final class LangueAnglaiseTests: RobotTestCase {
         app.buttons["vue-liste"].tap()
 
         // Profil et réglages
-        if app.buttons["Profil"].waitForExistence(timeout: 8) {
-            app.buttons["Profil"].tap(); sleep(1)
-            defile("profil", fois: 2)
-            if app.buttons["reglages"].exists {
-                app.buttons["reglages"].tap(); sleep(1)
-                defile("reglages", fois: 2)
-                app.navigationBars.buttons.element(boundBy: 0).tap()
+        ouvrirProfil()
+        haut("profil")
+        // Chaque page des réglages est ouverte pour de vrai : une ligne absente est un échec
+        for (id, sous) in [("reglages-pendant", ["reglages-son", "tempo-exercice"]), ("reglages-rappels", ["reglages-motivation"]), ("absences", []), ("reglages-sante", []),
+                           ("reglages-donnees", ["sauvegarde-auto", "sauvegarde-restaurer"]), ("reglages-apparence", []), ("reglages-aide", [])] {
+            scrollTo(app.buttons[id], max: 4)
+            guard app.buttons[id].exists else { XCTFail("Ligne « \(id) » absente du Profil"); continue }
+            app.buttons[id].tap(); sleep(1)
+            haut(id)
+            for s in sous {
+                let b = app.buttons[s]
+                XCTAssertTrue(b.waitForExistence(timeout: 8), s)
+                b.tap(); sleep(1)
+                haut(s)
+                retour(); sleep(1)
             }
-            fermerFeuille()
+            retour(); sleep(1)
         }
+        fermerFeuille()
 
         // Rangs puis Progrès (onglets 2 et 3)
         app.tabBars.buttons.element(boundBy: 1).tap(); sleep(1)
         defile("rangs", fois: 2)
         app.tabBars.buttons.element(boundBy: 2).tap(); sleep(1)
         defile("progres", fois: 4)
-        for vue in ["Day", "Week", "Month", "Year"] where app.buttons[vue].exists {
+        for vue in ["Day", "Week", "Month", "Year"] {
+            XCTAssertTrue(app.buttons[vue].exists, vue)
             app.buttons[vue].tap(); releve("calendrier-" + vue)
+        }
+        for page in ["charges", "series", "cardio", "poids", "repas", "seances"] {
+            scrollTo(app.buttons["progres-" + page])
+            app.buttons["progres-" + page].tap(); sleep(1)
+            releve("progres-" + page)
+            app.navigationBars.buttons.element(boundBy: 0).tap(); sleep(1)
         }
 
         let rapport = trouves.keys.sorted().map { "\($0) : " + trouves[$0]!.sorted().joined(separator: " | ") }

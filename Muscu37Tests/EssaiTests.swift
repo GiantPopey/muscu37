@@ -17,7 +17,7 @@ extension ImagesTests {
         essai.aller(.accueil)
         let x = try fige(TodayView())
         x.jusqua("la bulle montre « Démarrer »") { x.element("essai-demarrer") != nil }
-        verifier(x, "essai-accueil", masques: [CGRect(x: 14, y: 60, width: 290, height: 24)])
+        verifier(x, "essai-accueil", masques: [CGRect(x: 14, y: 60, width: 296, height: 30)])
         x.toucher("essai-demarrer")
         XCTAssertEqual(essai.phase, .serie, "l'essai, jamais la vraie séance")
         XCTAssertFalse(e.active)

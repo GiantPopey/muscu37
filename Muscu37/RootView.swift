@@ -41,7 +41,6 @@ struct RootView: View {
     @State private var engine = CoachEngine.shared
     @State private var ui = UIState()
     @State private var splash = true
-    @AppStorage("memoVisible") private var memoVisible = true
     @State private var feelStep: FeelTarget?
     /// Étape à lancer une fois la feuille de fin d'étape fermée
     @State private var aLancer: FeelTarget?
@@ -306,9 +305,8 @@ struct SplashView: View {
                         .opacity(pop ? 1 : 0)
                 }
                 .frame(width: 140, height: 140)
-                Text("MUSCU 3/7")
-                    .font(T.display(40))
-                    .tracking(5)
+                Text("Muscu 3/7")
+                    .font(.system(size: 40, weight: .heavy))
                     .foregroundStyle(.white)
                     .opacity(word ? 1 : 0)
                     .offset(y: word ? 0 : 8)

@@ -17,13 +17,32 @@ class RobotTestCase: XCTestCase {
         var n = 0
         while !(e.exists && e.isHittable) && n < max { app.swipeUp(); n += 1 }
         guard e.exists else { return }
-        let bas = [app.buttons["mini-coach"].firstMatch, app.tabBars.firstMatch].filter { $0.exists && $0.isHittable }.map(\.frame.minY).min() ?? app.frame.maxY - 20
+        // Sous un bouton fixe en bas de page, le toucher irait à ce bouton
+        let bas = [app.buttons["mini-coach"].firstMatch, app.buttons["enregistrer-programme"].firstMatch, app.buttons["Créer mon exercice"].firstMatch, app.tabBars.firstMatch].filter { $0.exists && $0.isHittable }.map(\.frame.minY).min() ?? app.frame.maxY - 20
         // Défilé trop loin : le champ est passé sous l'en-tête figé
         if n > 0, e.frame.minY < 210 { glisser(210 - e.frame.minY + 40); return }
         let trop = e.frame.maxY + 12 - bas
         // Un élément plus haut que la moitié de l'écran se touche déjà : le remonter le ferait sortir par le haut
         guard trop > 0, e.frame.height < app.frame.height / 2 else { return }
         glisser(-min(trop + 12, app.frame.height * 0.35))
+    }
+    /// Ouvre le Profil, puis la ligne demandée
+    func ouvrirProfil(_ ligne: String? = nil, file: StaticString = #filePath, line: UInt = #line) {
+        let profil = app.buttons["Profil"]
+        XCTAssertTrue(profil.waitForExistence(timeout: 8), file: file, line: line)
+        profil.tap()
+        XCTAssertTrue(app.buttons["reglages-seances"].waitForExistence(timeout: 8), "Le Profil s'ouvre", file: file, line: line)
+        guard let ligne else { return }
+        scrollTo(app.buttons[ligne], max: 4)
+        app.buttons[ligne].tap()
+    }
+    /// Page précédente, par la flèche
+    func retour() { app.navigationBars.buttons.element(boundBy: 0).tap() }
+    /// Glisse vers la droite depuis l'intérieur de la page (100 pt du bord). Vitesse `.default` : en `.fast`, ou doigt arrêté avant de lâcher,
+    /// iOS remet souvent la page en place, sur toutes les pages (mesuré le 1/1 : 1 sur 3 en `.fast`, 15 sur 15 ainsi)
+    func glisserRetour() {
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.6))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.6)), withVelocity: .default, thenHoldForDuration: 0)
     }
     /// Après une séance : XP, niveau et disque, s'ils viennent ; on s'arrête au résumé
     func passerRecompenses() {
@@ -41,19 +60,19 @@ class RobotTestCase: XCTestCase {
         scrollTo(e, max: 6)
         // La flèche, à droite : les noms ouvrent leurs muscles, le numéro coche l'étape
         e.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
-        XCTAssertTrue(app.staticTexts["detail-\(i)"].waitForExistence(timeout: 8), "L'étape se déplie", file: file, line: line)
+        XCTAssertTrue(app.buttons["muscles-etape-\(i)"].waitForExistence(timeout: 8), "L'étape se déplie", file: file, line: line)
         sleep(1)
     }
     var etapeDepliee: Int? {
-        let d = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'detail-'")).firstMatch
-        return d.exists ? Int(d.identifier.dropFirst(7)) : nil
+        let d = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'muscles-etape-'")).firstMatch
+        return d.exists ? Int(d.identifier.dropFirst(14)) : nil
     }
     func fermerEtape() {
         guard let i = etapeDepliee else { return XCTFail("Aucune étape dépliée") }
         let e = app.buttons["etape-\(i)"]
         scrollTo(e, max: 6)
         e.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
-        XCTAssertTrue(app.staticTexts["detail-\(i)"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["muscles-etape-\(i)"].waitForNonExistence(timeout: 5))
     }
     /// Charge d'un exercice : toucher le poids, écrire, valider
     func noterCharge(_ kg: String, _ x: String) {
@@ -63,9 +82,13 @@ class RobotTestCase: XCTestCase {
         champ.typeText(kg)
         app.alerts.buttons["OK"].tap()
     }
-    /// Lancer le coach depuis l'étape dépliée
+    /// Lancer le coach depuis l'étape dépliée (la première : « Démarrer », en haut)
     func lancerEtape(_ i: Int, file: StaticString = #filePath, line: UInt = #line) {
         ouvrirEtape(i, file: file, line: line)
+        guard app.buttons["coach-\(i)"].exists else {
+            for _ in 0..<3 where !app.buttons["demarrer"].isHittable { app.swipeDown() }
+            return app.buttons["demarrer"].tap()
+        }
         scrollTo(app.buttons["coach-\(i)"], max: 4)
         app.buttons["coach-\(i)"].tap()
     }

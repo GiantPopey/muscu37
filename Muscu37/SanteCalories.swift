@@ -189,11 +189,11 @@ struct CaloriesCoupees: View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(spacing: 0) {
-                    Image(systemName: "heart.fill").font(.system(size: 28)).foregroundStyle(T.accent)
+                    Image(systemName: "heart").font(.system(size: 30, weight: .semibold)).foregroundStyle(T.accent)
                         .frame(width: 64, height: 64).background(Circle().fill(T.accentSoft)).padding(.top, 34).padding(.bottom, 18)
                     Text("Tes calories n'arrivent pas dans Santé").font(.title.weight(.heavy)).foregroundStyle(T.ink)
                         .padding(.horizontal, 28).accessibilityIdentifier("calories-coupees")
-                    Text("L'accès « Énergie active » est coupé. Ta séance, elle, est bien enregistrée.").font(.body).foregroundStyle(T.sub)
+                    Text("Ta séance est enregistrée. Seule « Énergie active » est coupée.").font(.body).foregroundStyle(T.sub)
                         .padding(.horizontal, 30).padding(.top, 10)
                     VStack(spacing: 0) {
                         etape(1, L("Ouvre Santé, puis Partage"))
@@ -202,31 +202,31 @@ struct CaloriesCoupees: View {
                         Divider()
                         etape(3, L("Allume « Énergie active »"))
                     }
-                    .padding(.horizontal, 16).card().padding(.horizontal, 16).padding(.top, 22)
-                    Text("iOS ne permet pas à l'app de l'allumer elle-même.").font(.footnote).foregroundStyle(T.sub).padding(.horizontal, 32).padding(.top, 12)
+                    .padding(.horizontal, 16).card().padding(.horizontal, 20).padding(.top, 22)
                 }
                 .multilineTextAlignment(.center)
             }
             .scrollBounceBehavior(.basedOnSize)
             Button("Ouvrir Santé") { Sante.ouvrirSante(); dismiss() }.buttonStyle(PrimaryButton(color: T.accent)).padding(.horizontal, 20)
-            Button("Plus tard") { dismiss() }.font(.headline).foregroundStyle(T.sub).frame(minHeight: 50).padding(.bottom, 8)
+            Button("Plus tard") { dismiss() }.buttonStyle(SecondaryButton()).padding(.horizontal, 20).padding(.top, 10).padding(.bottom, 12)
                 .accessibilityIdentifier("calories-plus-tard")
         }
         .background(T.bg.ignoresSafeArea())
+        .retourGlisse()
     }
 
     private func etape(_ n: Int, _ texte: String) -> some View {
         HStack(spacing: 14) {
-            Text(verbatim: "\(n)").font(.subheadline.weight(.heavy)).foregroundStyle(T.accent).frame(width: 30, height: 30).background(Circle().fill(T.accentSoft))
+            Text(verbatim: "\(n)").font(.footnote.weight(.heavy)).foregroundStyle(.white).frame(width: 26, height: 26).background(Circle().fill(T.ink))
             Text(texte).font(.callout.weight(.semibold)).foregroundStyle(T.ink)
             Spacer(minLength: 0)
         }
-        .multilineTextAlignment(.leading).frame(minHeight: 60)
+        .multilineTextAlignment(.leading).frame(minHeight: 58)
         .accessibilityElement(children: .combine)
     }
 }
 
-/// Lignes « calories » de la section Santé du profil
+/// Calories dans la page Santé : accès coupé, ou séances passées à compléter
 struct LignesCalories: View {
     let acces: Sante.Acces
     let manquantes: Int
@@ -236,31 +236,12 @@ struct LignesCalories: View {
 
     var body: some View {
         if acces == .coupe {
-            HStack(spacing: 12) {
-                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(T.part)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Calories coupées").fontWeight(.semibold)
-                    Text("Santé › Partage › Apps › Muscu 3/7 › Énergie active").font(.caption).foregroundStyle(T.sub)
-                }
-                Spacer(minLength: 4)
-                Button("Activer", action: activer).buttonStyle(CapsuleRouge(doux: true)).accessibilityIdentifier("calories-activer")
-            }
+            CarteAction(titre: L("Calories coupées"), texte: L("Santé › Partage › Apps › Muscu 3/7 › Énergie active"), bouton: L("Ouvrir Santé"), couleur: T.ink,
+                        id: "calories-activer", action: activer)
         } else if acces == .permis, manquantes > 0 {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 12) {
-                    Image(systemName: "checkmark.circle.fill").foregroundStyle(T.ok)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Calories activées").fontWeight(.semibold)
-                        Text(manquantes == 1 ? L("1 séance passée n'en a pas") : String(localized: "\(manquantes) séances passées n'en ont pas")).font(.caption).foregroundStyle(T.sub)
-                    }
-                }
-                Button(action: completer) {
-                    if enCours { ProgressView().tint(.white) } else { Text(manquantes == 1 ? L("Compléter la séance") : String(localized: "Compléter les \(manquantes) séances")) }
-                }
-                .buttonStyle(PrimaryButton(color: T.accent)).disabled(enCours).accessibilityIdentifier("calories-completer")
-                Text("Calories estimées avec ton poids et la durée. Celles déjà notées ne changent pas.").font(.caption).foregroundStyle(T.sub)
-            }
-            .padding(.vertical, 4)
+            CarteAction(titre: manquantes == 1 ? L("1 séance passée n'a pas de calories") : String(localized: "\(manquantes) séances passées n'ont pas de calories"),
+                        texte: L("Estimées avec ton poids et la durée. Celles déjà notées ne changent pas."), bouton: L("Les ajouter"),
+                        id: "calories-completer", enCours: enCours, action: completer)
         }
     }
 }

@@ -37,6 +37,14 @@ final class BoutonsTests: XCTestCase {
         return x
     }
 
+    /// La croix commune à toutes les fenêtres
+    func testLaCroixFerme() throws {
+        var n = 0
+        let x = try ecran(NavigationStack { Text(verbatim: "a").croix { n += 1 } })
+        x.toucher("fermer")
+        x.jusqua("la croix ferme") { n == 1 }
+    }
+
     /// Réglages : ajouter une absence, masquer la bulle d'aide
     func testAbsenceEtBulleDAide() throws {
         var x = try ecran(NavigationStack { AbsencesView() })
@@ -125,11 +133,7 @@ final class BoutonsTests: XCTestCase {
         x.jusqua("tempo remis à zéro") { !Tempo.connu("poulPecs") }
         x.fermer()
         x = try ecran(NavigationStack { SessionSettingsView() })
-        // "reglage-tempo" : son identifiant n'est pas lisible ici, on agit sur le composant lui-même
-        func pas(_ v: UIView) -> [UIStepper] { [v as? UIStepper].compactMap { $0 } + v.subviews.flatMap(pas) }
-        let plus = try XCTUnwrap(pas(x.fenetre).first, "bouton « + » de reglage-tempo")
-        plus.value += plus.stepValue
-        plus.sendActions(for: .valueChanged)
+        x.toucher("reglage-tempo-plus")
         x.jusqua("le réglage décale le tempo") { Tempo.ajuste == 0.5 }
         x.toucher("tempo-exercice")
         x.jusqua("liste des exercices mesurés") { x.element("tempo-legExt") != nil }

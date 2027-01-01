@@ -80,11 +80,12 @@ extension ImagesTests {
         s.setDraft(d, "lun", "A")
         var fini = false
         let x = try ecran(StepFeelSheet(target: cible) { _ in fini = true })
-        XCTAssertTrue(x.contient(L("Étape validée trop vite : elle est enregistrée, mais sans XP.")))
+        // Un Mac lent construit la page plus tard (raté puis réussi quatre fois)
+        x.jusqua("la feuille de ressenti") { x.contient(L("Finie trop vite pour compter")) && x.element("resultat-etape-\(ex[1])") != nil }
         XCTAssertEqual(x.element("resultat-etape-\(ex[0])")?.accessibilityLabel, L("En partie"))
         XCTAssertEqual(x.element("resultat-etape-\(ex[1])")?.accessibilityLabel, L("Non fait"))
         x.toucher("continuer-ressenti")
-        XCTAssertTrue(fini)
+        x.jusqua("« Passer » enregistre") { fini }
         XCTAssertNil(s.draft("lun", "A").res[ex[0] + "|37"]?.feel)
     }
 
@@ -110,7 +111,9 @@ extension ImagesTests {
         y.attendre(1)   // le doigt du ressenti est ignoré à l'ouverture
         y.toucher("demarrer-suivante")
         XCTAssertNil(lance)
-        XCTAssertTrue(y.contient(L("Indique la charge pour lancer le coach")))
+        XCTAssertTrue(y.contient(String(localized: "Indique la charge pour \(P.name("facePull"))")))
+        y.jusqua("le clavier s'ouvre") { y.alerte?.textFields?.count == 1 }
+        y.choisir(L("Annuler"))
         y.toucher("charge-plus-facePull")
         y.toucher("demarrer-suivante")
         XCTAssertEqual(lance, 4)
@@ -188,14 +191,5 @@ extension ImagesTests {
         x.toucher("rythme-lent")
         x.toucher("rythme-lent")
         XCTAssertEqual(Tempo.secondes(fini), 3.4 * 0.87 * 1.15 * 1.15, accuracy: 0.001)
-    }
-
-    func testReglagesCourts() throws {
-        let x = try ecran(NavigationStack { SettingsPage() })
-        for id in ["reglages-seances", "reglages-pendant", "reglages-rappels", "absences", "reglages-apparence", "reglages-aide"] {
-            XCTAssertNotNil(x.element(id), id)
-        }
-        // Le numéro de compilation change à chaque envoi
-        verifier(x, "reglages", masques: [CGRect(x: 0, y: 640, width: 393, height: 212)])
     }
 }

@@ -156,14 +156,6 @@ enum Series {
         return e.result == "ok" ? planned(e, in: l) : planned(e, in: l) / 2
     }
 
-    /// Vélos de la semaine validés trop vite, sans minutes notées : ils ne comptent pas
-    static func cardioIgnored(_ logs: [LogItem], now: Date = Date(), cal: Calendar = calendrier) -> Int {
-        let k = cle(now, cal)
-        return logs.flatMap { l in
-            l.entries.filter { cle(jourReel($0, in: l), cal) == k && P.cardioEx.contains($0.ex) && $0.result != "skip" && $0.extra != true && minutes($0, in: l) == 0 }
-        }.count
-    }
-
     /// Séances valides par semaine (clé = lundi). Comme pour l'XP, au plus 2 séances comptent sur 24 h glissantes.
     static func parSemaine(_ logs: [LogItem], prevues: (LogItem) -> Int = Series.prevues, cal: Calendar = calendrier) -> [String: [Date]] {
         var out: [String: [Date]] = [:]

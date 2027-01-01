@@ -13,7 +13,8 @@ struct TodayView: View {
     @State var showEditor = false
     @State var editLog: LogItem?
     @State var confirmWeek = false
-    @State var msg = ""
+    /// « Terminer » touché alors que rien n'est noté : le message s'affiche au-dessus du bouton
+    @State var rien = false
     @State var catchUp: CatchUp?
     /// « Reprendre » touché dans « Tu as continué sans l'appli ? » : le coach s'ouvre une fois la feuille fermée
     @State var reprise = false
@@ -29,6 +30,12 @@ struct TodayView: View {
     @State var rangeeGlissee: Int?
     @State var aDecocher: EtapeVue?
     @State var etapeRetiree: EtapeVue?
+    /// Étape modifiée aujourd'hui à remettre comme au programme
+    @State var aRemettre: EtapeVue?
+    /// « Ajouter » touché sur une étape glissée, exercice choisi, puis question posée
+    @State var ajoutApres: EtapeVue?
+    @State var choisie: (x: String, apres: String)?
+    @State var etapeAjoutee: (x: String, apres: String)?
     @State var confirmSupprimer = false
     @State var ligneGlissee = false
     /// Étape montrée en plein écran
@@ -36,6 +43,8 @@ struct TodayView: View {
     @AppStorage("accueilPleinEcran") var pleinEcran = false
     /// Jour où la page de repos a été passée
     @AppStorage("reposVu") var reposVu = ""
+    /// Bulle « ? » du mémo ; Profil › Bouton d'aide
+    @AppStorage("memoVisible") var memoVisible = true
     @State var engine = CoachEngine.shared
     /// Séance à terminer alors qu'il reste des étapes : on confirme
     @State var aFinir: (day: String, week: String)?
@@ -83,15 +92,16 @@ struct TodayView: View {
     /// Séance déjà commencée ou enregistrée : sa semaine ne change plus
     private func semaine(_ a: Accueil) -> (() -> Void)? { a.saved == nil && !a.ouverte ? { confirmWeek = true } : nil }
 
-    /// Liste sous son en-tête figé, ou plein écran
+    /// Liste ou plein écran, sous le même en-tête figé : date, « Aujourd'hui » et photo restent en haut
     private func page(_ a: Accueil, _ repos: Date?) -> some View {
         NavigationStack {
             Group {
                 if pleinEcran, repos == nil { plein(a) } else { defilante(a, repos) }
             }
+            .pageHeader(title: "Aujourd'hui", over: Date().formatted(.dateTime.weekday(.wide).day().month(.wide)) + String(localized: " · Semaine \(a.week)"), onOver: semaine(a))
+            .overlay { if memoVisible, !pleinEcran { MemoBubble() } }
             .background(T.bg)
             .essaiAccueil()
-            .toolbar(.hidden, for: .navigationBar)
             .alert("Passer en semaine \(a.week == "A" ? "B" : "A") ?", isPresented: $confirmWeek) {
                 Button("Passer en semaine \(a.week == "A" ? "B" : "A")") { store.toggleWeek() }
                 Button("Annuler", role: .cancel) {}
@@ -103,10 +113,10 @@ struct TodayView: View {
 
     private func plein(_ a: Accueil) -> some View {
         VStack(spacing: 0) {
-            if let x = store.data.abandon, x.valable() { abandonnee(x).padding(.horizontal, 16).padding(.top, 6) }
-            PleinEcran(a: a, dayId: $dayId, etape: $pageEtape, pleinEcran: $pleinEcran, voisin: accueil, changerSemaine: semaine(a),
+            if let x = store.data.abandon, x.valable() { abandonnee(x).padding(.horizontal, 20).padding(.bottom, 6) }
+            PleinEcran(a: a, dayId: $dayId, etape: $pageEtape, pleinEcran: $pleinEcran, voisin: accueil,
                        muscles: { showMuscles = true }, modifier: { modifier(a) }, conseils: conseils(a), revoir: { conseil = $0 },
-                       terminer: { demanderFin(a.day.id, a.week) }, abandonner: { confirmAbandon = true }) { i in
+                       rien: rien, terminer: { demanderFin(a.day.id, a.week) }, abandonner: { confirmAbandon = true }) { i in
                 if let i { launchCoach(store: store, ui: ui, day: a.day, week: a.week, block: i) } else { action(a) }
             }
         }
@@ -123,7 +133,7 @@ struct TodayView: View {
                     }
                 } else { liste(a) }
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 20).padding(.top, 2)
             .padding(.bottom, 150)
             .id("haut")
         }
@@ -137,10 +147,6 @@ struct TodayView: View {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { withAnimation(.snappy) { proxy.scrollTo("rangee-\(i)") } }
         }
         }
-        // En-tête figé façon App Store : date, « Aujourd'hui » et photo restent en haut ;
-        // la page défile dessous, à peine floutée pour ne pas gêner la lecture
-        .pageHeader(title: "Aujourd'hui", over: Date().formatted(.dateTime.weekday(.wide).day().month(.abbreviated)) + String(localized: " · Semaine \(a.week)"), help: true,
-                    onOver: semaine(a))
     }
 
     /// Un conseil disparaît une fois la charge du jour choisie
@@ -151,24 +157,19 @@ struct TodayView: View {
     /// Contenu de la page, de haut en bas
     private func liste(_ a: Accueil) -> some View {
         let conseils = self.conseils(a)
-        return VStack(alignment: .leading, spacing: 14) {
+        return VStack(alignment: .leading, spacing: 12) {
             if let x = store.data.abandon, x.valable() { abandonnee(x) }
             carte(a)
             if a.saved == nil, let l = store.doneLogs.last { derniere(l) }
-            Picker("Jour", selection: $dayId) {
-                // Les séances dans l'ordre du programme (l'app propose la suivante, quel que soit le jour)
-                ForEach(P.days) { d in Text((a.saved != nil && d.id == dayId ? "✓ " : "") + d.titleL).tag(d.id) }
-            }
-            .pickerStyle(.segmented)
+            ChoixJour(a: a, dayId: $dayId)
             if !conseils.isEmpty {
-                ligne("arrow.up.arrow.down", conseils.count == 1 ? L("1 charge à revoir") : String(localized: "\(conseils.count) charges à revoir"),
+                ligne(conseils.contains { $0.to >= $0.from } ? "arrow.up" : "arrow.down", conseils.count == 1 ? L("1 charge à revoir") : String(localized: "\(conseils.count) charges à revoir"),
                       L("D'après tes ressentis"), id: "charges-a-revoir") { showAdvice = true }
             }
             if a.saved != nil { suivante(a) }
             enTeteEtapes(a)
             listeEtapes(a, conseils)
             if a.commencee { fin(a) }
-            if !msg.isEmpty { Text(msg).font(.footnote).foregroundStyle(T.sub) }
         }
     }
 
@@ -182,7 +183,7 @@ struct TodayView: View {
         }
         .sheet(isPresented: $showMuscles) {
             let exs = exercices(a), m = muscles(a)
-            MusclesDetailSheet(title: a.saved != nil ? L("Muscles travaillés") : L("Muscles de la séance"), subtitle: a.day.titleL,
+            MusclesDetailSheet(title: a.saved != nil ? L("Muscles travaillés") : L("Muscles de la séance"),
                                primary: m.primary, support: m.support, cardio: Anatomy.cardio(exs))
                 .environment(store).presentationDetents([.large])
         }
@@ -217,5 +218,3 @@ struct TodayView: View {
     }
 }
 
-/// « 1 exercice fait », « 6 exercices faits »
-func exercicesFaits(_ n: Int) -> String { n == 1 ? L("1 exercice fait") : String(localized: "\(n) exercices faits") }

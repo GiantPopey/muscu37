@@ -31,10 +31,30 @@ final class FlammeTests: RobotTestCase {
     func testFlammeAllumee() {
         lancer("-flamme-allumee")
         ouvrir("31 jours", "allumee")
-        XCTAssertTrue(app.staticTexts["Comment ça marche"].exists)
-        app.buttons["OK"].tap()
+        // Le règlement et le bonus de la semaine sont une page plus loin
+        let regles = app.buttons["serie-regles"]
+        XCTAssertTrue(regles.exists)
+        regles.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["serie-bonus"].firstMatch.waitForExistence(timeout: 8), "bonus de la semaine et règles")
+        shot("flamme-allumee-03-regles")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.staticTexts["serie-titre"].waitForExistence(timeout: 8))
+        app.buttons["fermer"].tap()
+        XCTAssertTrue(app.staticTexts["serie-titre"].waitForNonExistence(timeout: 5), "la croix ferme la feuille")
+        // Glisser vers la droite, depuis le milieu : même effet ; un petit glissement ne ferme rien
+        app.buttons["serie"].firstMatch.tap()
+        let titre = app.staticTexts["serie-titre"]
+        XCTAssertTrue(titre.waitForExistence(timeout: 5))
+        glisser(de: 0.4, a: 0.5)
         sleep(1)
-        XCTAssertFalse(app.staticTexts["serie-titre"].exists, "la feuille se ferme")
+        XCTAssertTrue(titre.exists, "un petit glissement ne ferme pas")
+        glisser(de: 0.3, a: 0.85)
+        XCTAssertTrue(titre.waitForNonExistence(timeout: 5), "glisser vers la droite ferme la feuille")
+    }
+
+    private func glisser(de x: CGFloat, a x2: CGFloat) {
+        app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.5))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: x2, dy: 0.5)), withVelocity: .slow, thenHoldForDuration: 0.1)
     }
 
     /// Une seule séance (avant-hier) : pas encore de flamme, mais la date limite de la suivante ; glaçon en bleu
@@ -43,9 +63,9 @@ final class FlammeTests: RobotTestCase {
         let badge = app.buttons["serie"].firstMatch
         XCTAssertTrue(badge.waitForExistence(timeout: 10))
         badge.tap()
-        let d = app.staticTexts["serie-detail"]
+        let d = app.staticTexts["serie-echeance"]
         XCTAssertTrue(d.waitForExistence(timeout: 5))
-        XCTAssertTrue(d.label.contains("Encore une séance d'ici"), "détail : \(d.label)")
+        XCTAssertTrue(d.label.contains("Encore une d'ici"), "échéance : \(d.label)")
         XCTAssertTrue(app.staticTexts["serie-titre"].label.contains("Pas encore de flamme"))
         shot("flamme-une-01")
     }
@@ -53,12 +73,12 @@ final class FlammeTests: RobotTestCase {
     func testFlammeEnDanger() {
         lancer("-flamme-danger")
         ouvrir("en danger", "danger")
-        XCTAssertTrue(app.staticTexts["serie-echeance"].label.contains("Dernier délai"))
+        XCTAssertTrue(app.staticTexts["serie-echeance"].label.contains("23 h 59"))
     }
 
     func testFlammeGlacee() {
         lancer("-flamme-glacee")
         ouvrir("glacée", "glacee", jours: 28)
-        XCTAssertTrue(app.staticTexts["serie-echeance"].label.contains("ta flamme s'éteint"))
+        XCTAssertTrue(app.staticTexts["serie-echeance"].label.contains("Une séance la rallume"))
     }
 }

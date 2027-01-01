@@ -42,7 +42,7 @@ final class SaisiesHostilesTests: XCTestCase {
 
     func testImportNePlanteJamais() {
         var g = Graine(s: 7)
-        let base = #"{"v":2,"logs":[{"id":"x","date":"2026-12-07","day":"lun","week":"A","entries":[{"ex":"squat","fmt":"4×5","kg":80,"ok":true,"why":"W"}]}],"weights":[{"id":"2026-12-07","date":"2026-12-07","kg":95.2}],"customEx":{"c_1":"N"},"absences":[{"id":"a","start":"2026-12-01","end":"2026-12-03","kind":"vacances"}]}"#
+        let base = #"{"v":2,"logs":[{"id":"x","date":"2026-12-07","day":"lun","week":"A","entries":[{"ex":"squat","fmt":"4×5","kg":80,"ok":true,"why":"W"}]}],"weights":[{"id":"2026-12-07","date":"2026-12-07","kg":72.2}],"customEx":{"c_1":"N"},"absences":[{"id":"a","start":"2026-12-01","end":"2026-12-03","kind":"vacances"}]}"#
         for i in 0..<400 {
             let s = fresh()
             let txt: String

@@ -4,7 +4,7 @@ import XCTest
 
 /// 2.16 : accueil (carte, liste, plein écran), page de l'étape, étape quittée pour une autre, jour de repos
 extension ImagesTests {
-    private var masque: CGRect { CGRect(x: 14, y: 60, width: 290, height: 24) }
+    private var masque: CGRect { CGRect(x: 14, y: 60, width: 296, height: 30) }
 
     /// Haut 1 commencée il y a une heure (dans une heure pour l'horloge de la carte, qui reste à 0 min) : étape 1 faite, `n` séries de l'étape 2
     private func commencee(series n: Int, coach: Bool) {
@@ -38,17 +38,71 @@ extension ImagesTests {
         x.toucher(L("Fermer"))
         // Le nom montre ses muscles, le reste de la ligne déplie l'étape, une seule à la fois
         x.toucher("etape-0")
-        x.jusqua("l'étape se déplie") { x.element("coach-0") != nil }
+        x.jusqua("l'étape se déplie") { x.element("muscles-etape-0") != nil }
+        XCTAssertNil(x.element("coach-0"), "« Démarrer », en haut, lance déjà cette étape")
         x.attendre(0.8)
         verifier(x, "accueil-etape", masques: [masque])
         x.toucher("etape-1")
-        x.jusqua("l'autre se replie") { x.element("coach-1") != nil && x.element("coach-0") == nil }
+        x.jusqua("l'autre se replie") { x.element("coach-1") != nil && x.element("muscles-etape-0") == nil }
         x.toucher("etape-1")
         x.jusqua("elle se replie") { x.element("coach-1") == nil }
+        // Le dessin ouvre les muscles de l'étape
         x.toucher("etape-0")
-        x.toucher("coach-0")
+        x.toucher("muscles-etape-0")
+        x.jusqua("muscles de l'étape") { x.contient(L("Muscles de l'étape")) }
+        x.toucher("fermer")
+        x.toucher("etape-1")
+        x.toucher("coach-1")
         x.jusqua("le coach démarre") { self.e.active }
-        XCTAssertEqual(e.blockIndex, 0)
+        XCTAssertEqual(e.blockIndex, 1)
+    }
+
+    /// Étape changée pour aujourd'hui : « Remettre » sous ses exercices
+    func testEtapeModifieeAujourdhui() throws {
+        s.editer("lun", week: "A") { p, d in Edition.retirer(p[0].ex[1], de: p[0].id, &p, jour: d) }
+        let x = try fige(TodayView())
+        verifier(x, "accueil-modifiee", masques: [masque])
+        x.toucher("modifiee-0")
+        x.choisir(L("Remettre"))
+        x.jusqua("l'étape est remise") { x.element("modifiee-0") == nil }
+        XCTAssertEqual(P.day("lun").blocks("A")[0].ex.count, 2)
+    }
+
+    /// Lancée sans charge : l'étape se déplie, son champ entouré de rouge
+    func testChargeManquante() throws {
+        let ui = UIState(), x = try fige(TodayView(), ui: ui)
+        launchCoach(store: s, ui: ui, day: P.day("lun"), week: "A", block: 4)
+        XCTAssertFalse(e.active)
+        x.jusqua("la raison") { x.contient(L("Indique la charge pour lancer le coach")) }
+        x.attendre(1.5)
+        verifier(x, "accueil-charge-manquante", masques: [masque])
+    }
+
+    /// Terminer sans rien avoir fait : un message, et la séance continue
+    func testRienAEnregistrer() throws {
+        e.start(day: "lun", week: "A", block: 0)
+        e.minimized = true
+        let x = try fige(TodayView())
+        x.toucher("terminer")
+        x.jusqua("le message") { x.element("rien-a-enregistrer") != nil }
+        verifier(x, "accueil-rien", masques: [masque])
+        XCTAssertTrue(e.active, "le coach n'est pas arrêté")
+        x.jusqua("le message s'efface") { x.element("rien-a-enregistrer") == nil }
+    }
+
+    /// Étape faite, en partie, non faite : trois ronds, trois traits
+    func testAccueilTroisResultats() throws {
+        commencee(series: 0, coach: false)
+        let k = Store.today() + "lunA", b = P.day("lun").blocks("A")
+        for x in b[1].ex { s.data.drafts[k]?.res[x + "|37"] = ExRes(state: "part") }
+        for x in b[2].ex { s.data.drafts[k]?.res[x + "|37"] = ExRes(state: "skip") }
+        verifier(try fige(TodayView()), "accueil-resultats", masques: [masque])
+    }
+
+    func testMuscles() throws {
+        let m = Anatomy.muscles(P.day("lun").blocks("A").flatMap(\.ex))
+        verifier(try fige(MusclesDetailSheet(title: L("Muscles de la séance"), primary: m.primary, support: m.support)), "muscles-seance")
+        verifier(try fige(MuscleSheet(ex: "poulPecs")), "muscles-exercice")
     }
 
     func testAccueilUnJourDeJambes() throws {
@@ -116,7 +170,7 @@ extension ImagesTests {
         x.toucher("vue-plein")
         x.jusqua("une étape par écran") { x.element("plein-0") != nil }
         x.attendre(0.6)
-        verifier(x, "plein-etape1")
+        verifier(x, "plein-etape1", masques: [masque])
         x.toucher("vue-liste")
         x.jusqua("retour à la liste") { x.element("etape-0") != nil }
     }
@@ -124,37 +178,38 @@ extension ImagesTests {
     /// Les étapes en cours, laissée, à un côté et de vélo ; le petit iPhone aussi
     func testPleinEcranSelonLEtape() throws {
         func plein(_ i: Int, _ hauteur: CGFloat = 852) throws -> Ecran {
-            let a = s.accueil("lun", week: "A", saved: nil, ouverte: s.openSession()?.day == "lun", coach: e.active ? e.blockIndex : nil)
-            return try fige(PleinEcran(a: a, dayId: .constant("lun"), etape: .constant(i), pleinEcran: .constant(true), voisin: { j in self.s.accueil(j, week: "A", saved: nil, ouverte: false, coach: nil) }, changerSemaine: a.ouverte ? nil : {}, muscles: {}, modifier: {}, conseils: s.advices(day: a.day, week: "A"), revoir: { _ in }, terminer: {}, abandonner: {}, action: { _ in }), hauteur: hauteur)
+            UserDefaults.standard.set(true, forKey: "accueilPleinEcran")   // remis comme avant à la fin du test
+            return try fige(TodayView(pageEtape: i), hauteur: hauteur)
         }
-        verifier(try plein(1, 667), "plein-petit")
-        verifier(try plein(4), "plein-cote")
-        verifier(try plein(5), "plein-velo")
+        verifier(try plein(1, 667), "plein-petit", masques: [masque])
+        verifier(try plein(4), "plein-cote", masques: [masque])
+        verifier(try plein(5), "plein-velo", masques: [masque])
         commencee(series: 3, coach: true)
         let x = try plein(1)
-        verifier(x, "plein-en-cours")
+        verifier(x, "plein-en-cours", masques: [masque])
         x.toucher("rond-\(P.day("lun").blocks("A")[1].ex[0])-7")
         x.jusqua("la petite feuille du coach") { x.element("aller-serie") != nil }
         x.toucher("aller-serie")
         x.jusqua("le coach y va et s'ouvre") { self.e.step?.reps == 7 && !self.e.minimized }
         e.abandonnerEtape(garder: true)
-        verifier(try plein(1), "plein-en-partie")
-        verifier(try plein(6), "plein-fin")
+        verifier(try plein(1), "plein-en-partie", masques: [masque])
+        verifier(try plein(6), "plein-fin", masques: [masque])
         var d = s.draft("lun", "A")
         d.gardees = []
         for b in P.day("lun").blocks("A") { for x in b.ex { d.res[x + "|" + P.fmt(b, upper: true, week: "A")] = ExRes(state: "ok") } }
         s.data.drafts[Store.today() + "lunA"] = d
-        verifier(try plein(6), "plein-bravo")
-        verifier(try plein(1), "plein-faite")
+        verifier(try plein(6), "plein-bravo", masques: [masque])
+        verifier(try plein(1), "plein-faite", masques: [masque])
         s.data.drafts = [:]
         let f = P.day("lun").blocks("A")[0]
         s.data.logs = [LogItem(id: "c", date: D.string(Date().addingTimeInterval(-2 * 86_400)), day: "sam", week: "B",
                                entries: f.ex.map { Entry(ex: $0, fmt: "4×5", kg: 40, ok: true, step: 0, res: "ok", feel: 0) })]
         let y = try plein(0)
-        XCTAssertNotNil(y.element("revoir-\(f.ex[0])"))
-        verifier(y, "plein-charges")
+        // Un Mac lent construit la page plus tard (raté puis réussi trois fois)
+        y.jusqua("le conseil de charge") { y.element("revoir-\(f.ex[0])") != nil }
+        verifier(y, "plein-charges", masques: [masque])
         // Rien ne change sans réponse ; la réponse fait disparaître le conseil
-        let c = try XCTUnwrap(s.advices(day: P.day("lun"), week: "A").first), z = try fige(ConseilSheet(conseil: c, dayId: "lun", week: "A"), hauteur: 330)
+        let c = try XCTUnwrap(s.advices(day: P.day("lun"), week: "A").first), z = try fige(ConseilSheet(conseil: c, dayId: "lun", week: "A"), hauteur: 410)
         verifier(z, "conseil")
         XCTAssertNil(s.draft("lun", "A").kg[c.key])
         z.toucher("conseil-passer")

@@ -55,14 +55,14 @@ extension ImagesTests {
     func testLignesCaloriesApparaissentDansLeProfil() throws {
         UserDefaults.standard.set(true, forKey: "sante")
         defer { UserDefaults.standard.removeObject(forKey: "sante") }
-        for (acces, texte) in [(Sante.Acces.permis, "Calories activées"), (.coupe, "Calories coupées")] {
-            let x = try ecran(List { SanteSection(lecture: { _ in (acces, 2) }) }.environment(\.scenePhase, .active))
+        for (acces, texte) in [(Sante.Acces.permis, "Calories à compléter"), (.coupe, "Calories coupées")] {
+            let x = try ecran(NavigationStack { SantePage(lecture: { _ in (acces, 2) }) }.environment(\.scenePhase, .active))
             x.jusqua(texte) { x.contient(L(texte)) }
             x.fermer()
         }
-        let x = try ecran(List { SanteSection(lecture: { _ in (.permis, 0) }) }.environment(\.scenePhase, .active))
+        let x = try ecran(NavigationStack { SantePage(lecture: { _ in (.permis, 0) }) }.environment(\.scenePhase, .active))
         x.jusqua("réglage visible") { x.contient(L("Connecter à Santé")) }
-        XCTAssertFalse(x.contient(L("Calories activées")), "rien à compléter : pas de ligne")
+        XCTAssertFalse(x.contient(L("Calories à compléter")), "rien à compléter : pas de ligne")
     }
 
     func testEcransCalories() throws {

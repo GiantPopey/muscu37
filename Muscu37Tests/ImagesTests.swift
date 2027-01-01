@@ -16,7 +16,7 @@ final class ImagesTests: XCTestCase {
     /// Jeudi 10 décembre 2026, midi : « aujourd'hui » pour la flamme
     let jeudi = Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 10, hour: 12))!
     /// Ligne « jeudi 10 déc. · Semaine A » de l'en-tête : elle change chaque jour
-    private let dateEnTete = CGRect(x: 14, y: 60, width: 290, height: 24)
+    private let dateEnTete = CGRect(x: 14, y: 60, width: 296, height: 30)
 
     override func setUp() async throws {
         continueAfterFailure = true
@@ -84,7 +84,7 @@ final class ImagesTests: XCTestCase {
         // Flamme figée directement : s'en remettre à l'état du coach l'a laissée bouger pendant la photo (25/12)
         FlammeView.figee = true
         defer { FlammeView.figee = false }
-        let x = try ecran(SerieSheet(), hauteur: 1500)
+        let x = try ecran(SerieSheet(), hauteur: 1000)
         verifier(x, nom)
         XCTAssertNotNil(x.element("serie-frise"), "frise des 28 jours")
         XCTAssertTrue(x.contient(L("Comment ça marche")))
@@ -104,7 +104,7 @@ final class ImagesTests: XCTestCase {
         let x = try flamme("flamme-danger", avant: Array(stride(from: 30, through: 8, by: -2)) + [4])
         XCTAssertEqual(s.serie.etat, .faible)
         XCTAssertEqual(s.serie.jours, 31)
-        XCTAssertEqual(texte(x, "serie-titre"), String(localized: "\(String(localized: "\(31) jours")) · en danger"))
+        XCTAssertEqual(texte(x, "serie-titre"), String(localized: "\(String(localized: "\(31) jours")), en danger"))
         XCTAssertTrue(texte(x, "serie-echeance").contains("23") || texte(x, "serie-echeance").contains("11:59"), "dernier délai")
     }
 
@@ -112,7 +112,7 @@ final class ImagesTests: XCTestCase {
         let x = try flamme("flamme-glacee", avant: Array(stride(from: 30, through: 12, by: -2)) + [8], achat: 20)
         XCTAssertEqual(s.serie.etat, .glace)
         XCTAssertEqual(s.serie.jours, 28)
-        XCTAssertEqual(texte(x, "serie-titre"), String(localized: "\(String(localized: "\(28) jours")) · glacée"))
+        XCTAssertEqual(texte(x, "serie-titre"), String(localized: "\(String(localized: "\(28) jours")), glacée"))
         XCTAssertFalse(texte(x, "serie-echeance").isEmpty)
     }
 
@@ -147,7 +147,7 @@ final class ImagesTests: XCTestCase {
         x.attendre(1.5)   // l'écran de lancement s'efface
         x.toucher("serie")
         x.jusqua("feuille de la flamme") { x.element("serie-titre") != nil }
-        x.toucher(L("OK"))
+        x.toucher("fermer")
         x.jusqua("la feuille se ferme") { x.element("serie-titre") == nil }
         x.toucher("aide")
         x.jusqua("le mémo s'ouvre") { x.contient(L("La méthode 3/7")) }
@@ -164,7 +164,18 @@ final class ImagesTests: XCTestCase {
         verifier(try ecran(RanksView()), "rangs")
     }
 
-    func testMemo() throws { verifier(try ecran(MemoView(), hauteur: 2000), "memo") }
+    /// Fermé, l'essentiel tient sur un écran ; chaque règle s'ouvre au toucher
+    func testMemo() throws {
+        let x = try ecran(MemoView())
+        verifier(x, "memo")
+        XCTAssertFalse(x.contient(L("Le coach les chronomètre pour toi.")))
+        x.toucher("memo-repos")
+        x.jusqua("la règle s'ouvre") { x.contient(L("Le coach les chronomètre pour toi.")) }
+        x.toucher("memo-repos")
+        x.jusqua("et se referme") { !x.contient(L("Le coach les chronomètre pour toi.")) }
+        x.fermer()
+        verifier(try ecran(MemoView(ouvertes: Set(MemoView.Regle.allCases)), hauteur: 1500), "memo-ouvert")
+    }
 
     /// Toucher la photo ouvre le recadrage ; « Annuler » ne change rien, « Choisir » enregistre la photo recadrée
     func testPhotoRecadrer() throws {
@@ -200,7 +211,7 @@ final class ImagesTests: XCTestCase {
     // MARK: Aujourd'hui (testLigneDerniereSeance, SeanceFeuillesTests)
 
     func testSeancePassee() throws {
-        verifier(try ecran(LogEditor(log: seances(jeudi, avant: [2])[0])), "seance-passee")
+        verifier(try fige(LogEditor(log: seancePassee())), "seance-passee")
     }
 
     func testChargesARevoir() throws {
@@ -239,7 +250,7 @@ final class ImagesTests: XCTestCase {
         verifier(try ecran(ReturnSheet(days: 25) { _ in }), "retour")
         let x = try ecran(TodayView()), titre = String(localized: "\(25) jours sans séance")
         x.jusqua("la question s'affiche") { x.contient(titre) }
-        x.toucher(L("Plus tard"))
+        x.toucher("fermer")
         x.jusqua("elle se ferme") { !x.contient(titre) }
         XCTAssertNotNil(x.element("demarrer"))
         XCTAssertFalse(s.needsReturnPrompt, "une fois par jour")
@@ -294,7 +305,7 @@ final class ImagesTests: XCTestCase {
         Tempo.auto = true
         var x = try ecran(NavigationStack { SessionSettingsView() })
         XCTAssertEqual(x.element("reglage-auto37")?.accessibilityValue, "1", "même option que l'interrupteur du coach")
-        func tempo(_ v: Double) -> Bool { x.contient(String(localized: "\(nf(v)) s/rép.")) }
+        func tempo(_ v: Double) -> Bool { x.contient(String(localized: "\(nf(v)) s")) }
         x.jusqua("tempo de départ") { tempo(4) }
         u.set(0.5, forKey: "tempoAdj")
         x.jusqua("le réglage décale le tempo") { tempo(4.5) }
@@ -318,10 +329,9 @@ final class ImagesTests: XCTestCase {
         e.start(day: "lun", week: "A", block: 0, warm: true)
         e.minimized = true
         let x = try ecran(CoachView())
-        x.jusqua("échauffement du haut du corps") { x.contient(String(localized: "Échauffement · haut du corps")) }
+        x.jusqua("échauffement du haut du corps") { x.contient(L("Haut du corps · 5 à 10 min")) }
         XCTAssertFalse(e.warmTips.isEmpty)
         for t in e.warmTips { XCTAssertTrue(x.contient(t), "conseil affiché : \(t)") }
-        XCTAssertTrue(x.contient(L("conseillé : 5 à 10 min")))
         XCTAssertFalse(x.contient("+15 s"), "pas de « +15 s » sur un chrono qui monte")
         let fin = try XCTUnwrap(e.end)
         XCTAssertEqual(e.chrono(fin.addingTimeInterval(-e.restTotal)), 0)
@@ -329,13 +339,13 @@ final class ImagesTests: XCTestCase {
         x.toucher("pause")
         XCTAssertTrue(e.isPaused)
         e.paused = e.restTotal   // 0:00
-        x.jusqua("en pause") { x.contient(L("En pause")) }
+        x.jusqua("en pause") { x.contient(L("En pause · touche pour reprendre")) }
         verifier(x, "echauffement-pause")
         x.toucher("pause")
         x.toucher("echauffement-fait")
         x.jusqua("première vraie série") { x.element("fait") != nil }
         XCTAssertFalse(e.inWarmup)
-        XCTAssertFalse(x.contient(String(localized: "Échauffement · haut du corps")), "l'échauffement est terminé")
+        XCTAssertFalse(x.contient(L("Haut du corps · 5 à 10 min")), "l'échauffement est terminé")
         XCTAssertTrue(x.contient(P.name("devInc")))
     }
 
@@ -356,8 +366,9 @@ final class ImagesTests: XCTestCase {
         }
         let ecransFixes: [(String, AnyView)] = [
             ("aujourd'hui", AnyView(TodayView())), ("mémo", AnyView(MemoView())), ("rangs", AnyView(RanksView())),
-            ("progrès", AnyView(ProgressScreen())), ("profil", AnyView(ProfileView())), ("flamme", AnyView(SerieSheet())),
-            ("réglages", AnyView(NavigationStack { SettingsPage() })), ("séance", AnyView(NavigationStack { SessionSettingsView() })),
+            ("progrès", AnyView(ProgressScreen())), ("séries", AnyView(NavigationStack { VolumePage() })), ("poids", AnyView(NavigationStack { PoidsPage() })),
+            ("profil", AnyView(ProfileView())), ("flamme", AnyView(SerieSheet())),
+            ("rappels", AnyView(NavigationStack { RappelsView(demander: { false }) })), ("séance", AnyView(NavigationStack { SessionSettingsView() })),
             ("muscles", AnyView(MusclesDetailSheet(title: L("Muscles du jour"), primary: ["dorsaux"], support: ["biceps"]))),
             ("résultat", AnyView(ResultSheet(target: ResultTarget(day: "lun", week: "A", block: 0, ex: "devInc")))),
             ("retour", AnyView(ReturnSheet(days: 25) { _ in }))]
@@ -381,7 +392,7 @@ final class ImagesTests: XCTestCase {
         x.attendre(0.4)
         lire("coach, repos", x)
         e.togglePause()
-        x.jusqua("en pause") { x.contient(L("En pause")) }
+        x.jusqua("en pause") { x.contient(L("En pause · touche pour reprendre")) }
         lire("coach, pause", x)
         lire("mini-barre", try ecran(MiniCoachBar(), hauteur: 200), au: 2)
         XCTAssertTrue(trouves.isEmpty, "Texte resté en français :\n" + trouves.joined(separator: "\n"))
