@@ -39,11 +39,11 @@ struct PoidsPage: View {
     @ViewBuilder private func moyenne(_ wk: [WeekPoint]) -> some View {
         if let l = wk.last {
             VStack(alignment: .leading, spacing: 10) {
-                CoteACote(alignement: .firstTextBaseline) {
+                CoteACote(colle: true) {
                     Text("\(nf(l.kg)) kg").font(.system(.largeTitle, weight: .heavy)).foregroundStyle(T.ink)
                 } b: {
                     if let e = Store.ecartPoids(wk, now: store.maintenant()) {
-                        Text(e).font(.subheadline.weight(.semibold)).foregroundStyle(T.sub).frame(maxWidth: .infinity, alignment: .leading).accessibilityIdentifier("ecart-poids")
+                        Text(e).font(.subheadline.weight(.semibold)).foregroundStyle(T.sub).accessibilityIdentifier("ecart-poids")
                     }
                 }
                 CourbeView(points: wk.map { SuiviExercice.Point(id: D.string($0.date), date: $0.date, valeur: $0.kg) }, unite: "kg").frame(height: 120)

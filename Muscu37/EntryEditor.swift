@@ -100,7 +100,7 @@ struct EntryEditor: View {
     }
 
     /// Nom à gauche, « − valeur + » à droite ; sans action, le bouton est pâle
-    private func ligne(_ nom: String, moins: (() -> Void)?, plus: (() -> Void)?, @ViewBuilder valeur: () -> some View) -> some View {
+    private func ligne(_ nom: String, moins: (() -> Void)?, plus: (() -> Void)?, @ViewBuilder valeur: @escaping () -> some View) -> some View {
         CoteACote {
             Text(nom).font(.body.weight(.semibold)).foregroundStyle(T.ink)
         } b: {

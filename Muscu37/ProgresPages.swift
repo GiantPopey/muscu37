@@ -169,12 +169,18 @@ struct RepasPage: View {
 
 /// Côte à côte, ou l'un sous l'autre sur un petit iPhone ou avec de grands textes
 struct CoteACote<A: View, B: View>: View {
-    var alignement = VerticalAlignment.center
+    /// Un chiffre et sa note : l'un contre l'autre, sur la même ligne d'écriture ; sinon chacun à un bord
+    var colle = false
     @ViewBuilder let a: () -> A
     @ViewBuilder let b: () -> B
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(alignment: alignement, spacing: 10) { a().lineLimit(1).fixedSize(); Spacer(minLength: 0); b() }
+            HStack(alignment: colle ? .firstTextBaseline : .center, spacing: 10) {
+                a().lineLimit(1).fixedSize()
+                if !colle { Spacer(minLength: 0) }
+                b()
+                if colle { Spacer(minLength: 0) }
+            }
             VStack(alignment: .leading, spacing: 6) { a(); b() }.frame(maxWidth: .infinity, alignment: .leading)
         }
     }

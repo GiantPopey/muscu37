@@ -93,13 +93,12 @@ struct ChargesPage: View {
                 .pickerStyle(.segmented)
             }
             if let d = c.dernier, let un = c.points.first {
-                CoteACote(alignement: .firstTextBaseline) {
+                CoteACote(colle: true) {
                     Text(d).font(.system(.largeTitle, weight: .heavy)).foregroundStyle(T.ink)
                 } b: {
                     if c.points.count > 1 {
                         Text("\(c.ecart) depuis le \(un.date.formatted(.dateTime.day().month(.abbreviated)))")
                             .font(.subheadline.weight(.semibold)).foregroundStyle(c.delta > 0 ? T.ok : T.sub)
-                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
                 .monospacedDigit()
