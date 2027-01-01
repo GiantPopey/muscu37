@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Bibliothèque d'exercices avec icônes, recherche, filtres et création d'un exercice.
+/// Bibliothèque d'exercices : leurs dessins, recherche, filtres et création d'un exercice.
 struct ExerciseLibrary: View {
     @Environment(Store.self) private var store
     @Environment(\.dismiss) private var dismiss
@@ -29,56 +29,70 @@ struct ExerciseLibrary: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
-                            ForEach([L("Tous")] + P.groups.map { $0.name } + (store.data.customEx.isEmpty ? [] : [L("Mes exercices")]), id: \.self) { g in
-                                Button { group = g } label: {
-                                    Text(g).font(.subheadline.bold())
-                                        .padding(.horizontal, 14).padding(.vertical, 8)
-                                        .background(Capsule().fill(group == g ? T.accent : T.card))
-                                        .foregroundStyle(group == g ? .white : T.ink)
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
+                VStack(alignment: .leading, spacing: 16) {
+                    filtres
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 9), count: 3), spacing: 9) {
+                        ForEach(all, id: \.self) { x in tuile(x) }
                     }
-                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
-                        ForEach(all, id: \.self) { x in
-                            Button {
-                                onPick(x)
-                                dismiss()
-                            } label: {
-                                VStack(alignment: .leading, spacing: 8) {
-                                    Image(systemName: P.icon(x)).font(.system(size: 28)).foregroundStyle(T.accent)
-                                    Text(Self.label(x, bikeTypes)).font(.footnote.bold()).foregroundStyle(T.ink)
-                                        .multilineTextAlignment(.leading).lineLimit(3)
-                                    Spacer(minLength: 0)
-                                }
-                                .padding(10)
-                                .frame(maxWidth: .infinity, minHeight: 108, alignment: .topLeading)
-                                .card()
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                    Button { creating = true } label: {
-                        Label("Créer mon exercice", systemImage: "plus.circle").font(.headline).frame(maxWidth: .infinity, minHeight: 48)
-                    }
-                    .buttonStyle(SecondaryButton())
+                    .padding(.horizontal, 20)
                 }
-                .padding(16)
+                .padding(.vertical, 10)
             }
             .background(T.bg)
-            .searchable(text: $query, prompt: L("Rechercher un exercice"))
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                Button("Créer mon exercice") { creating = true }.buttonStyle(SecondaryButton())
+                    .padding(.horizontal, 20).padding(.vertical, 12).background(T.bg)
+            }
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: L("Rechercher un exercice"))
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } } }
+            .croix { dismiss() }
+            .retourGlisse()
             // Choisi une fois la fiche refermée : une question posée pendant la fermeture ne s'afficherait pas
             .sheet(isPresented: $creating, onDismiss: { if let id = cree { onPick(id); dismiss() } }) {
-                NouvelExercice { cree = $0 }.environment(store).presentationDetents([.medium])
+                NouvelExercice { cree = $0 }.environment(store)
             }
         }
+    }
+
+    private var filtres: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 7) {
+                ForEach([L("Tous")] + P.groups.map { $0.name } + (store.data.customEx.isEmpty ? [] : [L("Mes exercices")]), id: \.self) { g in
+                    Button { group = g } label: {
+                        Text(g).font(.subheadline.weight(.semibold)).foregroundStyle(group == g ? .white : T.ink)
+                            .padding(.horizontal, 15).frame(minHeight: 38).background(Capsule().fill(group == g ? T.ink : T.card))
+                            .contentShape(Rectangle().inset(by: -4))
+                    }
+                    .buttonStyle(Nu()).accessibilityAddTraits(group == g ? .isSelected : [])
+                }
+            }
+            .padding(.horizontal, 20)
+        }
+    }
+
+    /// Le dessin de l'exercice, immobile : 40 dessins qui bougent ralentiraient la page
+    private func tuile(_ x: String) -> some View {
+        let dessin = x == P.veloF ? "velo" : x
+        return Button {
+            onPick(x)
+            dismiss()
+        } label: {
+            VStack(spacing: 6) {
+                Group {
+                    if ExerciseAnimation.available(dessin) { ExerciseAnimation(ex: dessin, paused: true) }
+                    else { Image(systemName: P.icon(dessin)).font(.system(size: 28)).foregroundStyle(T.ink) }
+                }
+                .frame(height: 68).frame(maxWidth: .infinity)
+                Text(Self.label(x, bikeTypes)).font(.footnote.weight(.bold)).foregroundStyle(T.ink)
+                    .multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.8)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 8).padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: 132)
+            .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(T.card))
+        }
+        .buttonStyle(Nu())
     }
 }
 
@@ -89,31 +103,43 @@ struct NouvelExercice: View {
     let onCree: (String) -> Void
     @State private var nom = ""
     @State private var unCote = false
+    @FocusState private var ecrit: Bool
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
                     TextField("Nom de l'exercice", text: $nom).accessibilityIdentifier("nouvel-exercice-nom")
-                    Toggle("Un côté à la fois", isOn: $unCote).tint(T.accent).accessibilityIdentifier("nouvel-exercice-cote")
-                } footer: {
-                    Text("Il rejoindra ta bibliothèque, avec une icône d'haltère. Un côté à la fois : le coach fait la gauche, puis la droite, à chaque série.")
+                        .font(.title3.weight(.semibold)).focused($ecrit).submitLabel(.done)
+                        .padding(.horizontal, 18).frame(minHeight: 62).card()
+                    Toggle(isOn: $unCote) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Un côté à la fois").font(.body.weight(.medium)).foregroundStyle(T.ink)
+                            Text("Gauche, puis droite, à chaque série").font(.subheadline).foregroundStyle(T.sub)
+                        }
+                    }
+                    .tint(T.accent).accessibilityIdentifier("nouvel-exercice-cote")
+                    .padding(.horizontal, 18).padding(.vertical, 12).frame(minHeight: 72).card()
+                    Text("Il rejoint ta bibliothèque.").font(.subheadline).foregroundStyle(T.sub).padding(.horizontal, 4)
                 }
+                .padding(.horizontal, 20).padding(.vertical, 10)
+            }
+            .background(T.bg)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                let vide = nom.trimmingCharacters(in: .whitespaces).isEmpty
+                Button("Créer") {
+                    guard let id = store.addCustom(nom, unCote: unCote) else { return }
+                    onCree(id)
+                    dismiss()
+                }
+                .buttonStyle(PrimaryButton()).disabled(vide).opacity(vide ? 0.4 : 1)
+                .accessibilityIdentifier("nouvel-exercice-creer")
+                .padding(.horizontal, 20).padding(.vertical, 12).background(T.bg)
             }
             .navigationTitle("Nouvel exercice")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Annuler") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Créer") {
-                        guard let id = store.addCustom(nom, unCote: unCote) else { return }
-                        onCree(id)
-                        dismiss()
-                    }
-                    .disabled(nom.trimmingCharacters(in: .whitespaces).isEmpty)
-                    .accessibilityIdentifier("nouvel-exercice-creer")
-                }
-            }
+            .formulaire(modifie: !nom.isEmpty || unCote, annuler: true)
+            .onAppear { ecrit = true }
         }
     }
 }

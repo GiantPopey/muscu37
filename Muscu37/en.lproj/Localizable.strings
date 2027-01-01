@@ -5,7 +5,6 @@
 " · jusqu'au " = " · until ";
 "%@ : %@. Ouvre l'app pour lancer le coach." = "%@: %@. Open the app to start the coach.";
 "%@ · %@ · sem. %@" = "%@ · %@ · wk %@";
-"%@ · glisse ≡ pour changer l'ordre" = "%@ · drag ≡ to reorder";
 "%@ à %@, %@%@%@" = "%@ at %@, %@%@%@";
 "%lld XP avant le niveau %lld" = "%lld XP to level %lld";
 "%lld charge%@ à revoir" = "%lld weight%@ to review";
@@ -40,8 +39,6 @@
 "Apprenti" = "Apprentice";
 "Approche · 4 rép. à ~70 %" = "Warm-up set · 4 reps at ~70%";
 "Approche · 8 rép. à ~50 %" = "Warm-up set · 8 reps at ~50%";
-"Après %lld semaines d'arrêt, la force baisse un peu. On te conseille de reprendre %lld %% plus léger, puis de remonter en %lld séances." = "After %lld weeks off, strength drops a little. We suggest restarting %lld%% lighter, then building back up over %lld workouts.";
-"Après %lld semaines d'arrêt, la force baisse un peu. On te conseille de reprendre %lld %% plus léger, puis de remonter en une séance." = "After %lld weeks off, strength drops a little. We suggest restarting %lld%% lighter, then building back up over one workout.";
 "Après une très longue pause, ajuste le pourcentage avant de l'appliquer." = "After a very long break, adjust the percentage before applying it.";
 "Athlète" = "Athlete";
 "Au plus un message tous les 2 jours, 8 au total, puis plus rien." = "At most one message every 2 days, 8 in total, then nothing more.";
@@ -55,7 +52,6 @@
 "Avant-bras" = "Forearms";
 "Avec les onglets des jours" = "With the day tabs";
 "Baisser la musique" = "Lower the music";
-"Balaie une étape vers la gauche pour la supprimer. Les étapes « Sem. A » ou « Sem. B » n'apparaissent qu'une semaine sur deux." = "Swipe a step left to delete it. “Wk A” or “Wk B” steps only appear every other week.";
 "Barres" = "Bars";
 "Barres à débloquer" = "Bars to unlock";
 "Bas" = "Lower";
@@ -90,6 +86,7 @@
 "Connecter à Santé" = "Connect to Health";
 "Connecté" = "Connected";
 "Conseil pour tes charges" = "Advice for your weights";
+"Connecté. Les accès se règlent dans Santé › Partage › Apps › Muscu 3/7." = "Connected. Access is managed in Health › Sharing › Apps › Muscu 3/7.";
 "Content de te revoir" = "Good to see you again";
 "Continuer" = "Continue";
 "Costaud" = "Strong";
@@ -249,6 +246,7 @@
 "Écarté à la poulie haute" = "High-to-low cable fly";
 "Pour la débloquer" = "To unlock it";
 "Pourquoi ? (facultatif)" = "Why? (optional)";
+"Premier message après %lld jours" = "First message after %lld days";
 "Presse à cuisses" = "Leg press";
 "Prochain · %lld %%" = "Next · %lld%%";
 "Prochaine fois : %@ kg proposé" = "Next time: %@ kg suggested";
@@ -290,7 +288,6 @@
 "Rouvrir le coach" = "Reopen the coach";
 "Rowing haut du dos" = "Upper-back row";
 "Récompenses" = "Rewards";
-"Réduction : %lld %%" = "Reduction: %lld%%";
 "Réduire le coach" = "Minimize the coach";
 "Réglages" = "Settings";
 "Régulier" = "Regular";
@@ -302,9 +299,7 @@
 "Sauvegarde" = "Backup";
 "Semaine" = "Week";
 "Semaine A" = "Week A";
-"Semaine A seulement" = "Week A only";
 "Semaine B" = "Week B";
-"Semaine B seulement" = "Week B only";
 "Semaines" = "Weeks";
 "Semaines d'affilée" = "Weeks in a row";
 "Si je ne viens plus" = "If I stop coming";
@@ -342,7 +337,6 @@
 "Toutes les 2 semaines" = "Every 2 weeks";
 "Toutes les 3 semaines" = "Every 3 weeks";
 "Toutes les 4 semaines" = "Every 4 weeks";
-"Toutes les semaines" = "Every week";
 "Toutes les séries prévues" = "All planned sets";
 "Toutes les séries réussies" = "All sets completed";
 "Trapèzes" = "Trapezius";
@@ -351,8 +345,6 @@
 "Très difficile" = "Very hard";
 "Très difficile ou séries ratées 2 séances de suite." = "Very hard or missed sets 2 workouts in a row.";
 "Tu es toujours là ?" = "Are you still there?";
-"Tu indiques où tu t'es arrêté" = "You say where you stopped";
-"Tu n'avais pas terminé cette séance : ce qui était fait a été enregistré en partie. Tu peux corriger dans l'historique." = "You hadn't finished this workout: what was done was saved as partial. You can correct it in the history.";
 "Un exercice lourd en début de séance. Le format alterne chaque semaine :" = "One heavy exercise at the start of the workout. The format alternates each week:";
 "Une charge que tu pourrais soulever **10 à 12 fois** d'affilée. La série de 7 doit être dure mais propre. Ton ressenti après chaque exercice aide l'app à ajuster." = "A weight you could lift **10 to 12 times** in a row. The set of 7 should be hard but clean. How each exercise feels helps the app adjust.";
 "Une douleur articulaire ? On saute l'exercice, sans culpabiliser." = "Joint pain? Skip the exercise, guilt-free.";
@@ -412,12 +404,10 @@
 "demain %@" = "tomorrow %@";
 "Ta séance %@ n'est pas enregistrée. Note ce que tu as fait avant %@ : après, les étapes non notées et leurs XP seront perdues." = "Your %1$@ workout isn't saved. Log what you did before %2$@: after that, unlogged steps and their XP will be lost.";
 "Dernière heure : enregistre ta séance %@ avant %@. Sinon, les étapes non notées et leurs XP seront perdues." = "Last hour: save your %1$@ workout before %2$@. Otherwise, unlogged steps and their XP will be lost.";
-"Chaque étape cochée rapporte 20 XP, sans bonus « parfait » ni record." = "Each checked step earns 20 XP, with no “perfect” bonus and no record.";
-"Étapes non notées" = "Unlogged steps";
 "Trop d'étapes pour %@ d'absence : décoche-en une." = "Too many steps for %@ away: uncheck one.";
 "Enregistrement…" = "Saving…";
 "Enregistrer la séance" = "Save workout";
-"Tu as continué sans l'appli ?" = "Did you keep going without the app?";
+"Tu as continué sans l'appli ?" = "Kept going without the app?";
 "Renouveler l'app" = "Renew the app";
 "Muscu 3/7 expire dans 3 h (%@). Active LocalDevVPN puis ouvre SideStore pour la renouveler." = "Muscu 3/7 expires in 3 h (%@). Turn on LocalDevVPN, then open SideStore to renew it.";
 "Muscu 3/7 expire %@. Active LocalDevVPN puis ouvre SideStore pour la renouveler : tes données restent intactes." = "Muscu 3/7 expires %@. Turn on LocalDevVPN, then open SideStore to renew it: your data stays intact.";
@@ -695,7 +685,7 @@
 "flamme de 1 jour" = "1-day flame";
 "Flamme de %lld jours" = "%lld-day flame";
 "Jours de flamme" = "Flame days";
-"jours de flamme" = "flame days";
+"jours de flamme" = "day flame";
 "Trop rapide" = "Too fast";
 "« %@ » a été validée trop vite : ni XP ni record." = "“%@” was checked too fast: no XP, no record.";
 "%lld étapes ont été validées trop vite : ni XP ni record." = "%lld steps were checked too fast: no XP, no record.";
@@ -863,6 +853,8 @@
 "%lld étapes faites ne seront pas enregistrées. Tu pourras restaurer la séance pendant 24 h." = "%lld finished steps won't be saved. You can restore the workout for 24 hours.";
 "Un côté à la fois" = "One side at a time";
 "Il rejoindra ta bibliothèque, avec une icône d'haltère. Un côté à la fois : le coach fait la gauche, puis la droite, à chaque série." = "It joins your library, with a dumbbell icon. One side at a time: the coach does left, then right, on every set.";
+"1 séance importée." = "1 workout imported.";
+"Importer un fichier…" = "Import a file…";
 "Sauvegarde copiée" = "Copied backup";
 "Possible dès %lld XP gagnés dans ton rang (tu en as %lld)" = "Available from %lld XP earned in your rank (you have %lld)";
 "Si ta flamme décroche sans rattrapage possible, un glaçon la protège 5 jours. Tu passeras au niveau %lld, sans perdre ton rang." = "If your flame slips with no rescue left, an ice cube protects it for 5 days. You'll drop to level %lld and keep your rank.";
@@ -896,8 +888,6 @@
 "Que veux-tu en faire avant de démarrer %@ ?" = "What do you want to do with it before starting %@?";
 "Volume prévu par muscle · séries par semaine" = "Planned volume per muscle · sets per week";
 "exercice" = "exercise";
-"Ta séance %@ est restée ouverte %@ sans action. Coche ce que tu as fait sans l'appli, avec tes charges." = "Your %@ workout stayed open for %@ with no action. Check what you did without the app, with your weights.";
-"Chaque étape cochée rapporte 20 XP." = "Each checked step earns 20 XP.";
 "Reprendre où j'en étais" = "Resume where I was";
 "Reprendre à l'étape %lld" = "Resume at step %lld";
 "Étape suivante" = "Next step";
@@ -998,7 +988,6 @@
 "XP de cette étape déjà gagnés" = "XP already earned for this step";
 "Supprimer cette séance abandonnée ?" = "Delete this discarded workout?";
 "Ses séries sont perdues. Tu as 10 secondes pour annuler." = "Its sets will be lost. You have 10 seconds to undo.";
-"Sem. %@" = "Wk %@";
 "1 étape" = "1 step";
 "Cocher l'étape %lld" = "Check off step %lld";
 "Retirer l'étape" = "Remove step";
@@ -1217,11 +1206,6 @@
 "Méthode, charges, repos" = "Method, weights, rest times";
 "Bouton « ? » à l'écran" = "“?” button on screen";
 "Glisse-le où tu veux" = "Drag it anywhere";
-"Diminuer" = "Decrease";
-"Augmenter" = "Increase";
-"Quitter sans enregistrer ?" = "Leave without saving?";
-"Quitter" = "Leave";
-"Tes changements seront perdus." = "Your changes will be lost.";
 "%@ · %lld sur %lld" = "%@ · %lld of %lld";
 "Aujourd'hui, %@" = "Today, %@";
 "Dernière copie aujourd'hui, %@" = "Last copy today, %@";
@@ -1309,3 +1293,35 @@
 "Secondes par répétition. Touche pour remettre à zéro." = "Seconds per rep. Tap to reset one.";
 "Pince pour zoomer, glisse pour déplacer" = "Pinch to zoom, drag to move";
 "charge conseillée" = "suggested weight";
+/* Lot ouverture (2.20) */
+"Gauche, puis droite, à chaque série" = "Left, then right, on every set";
+"Il rejoint ta bibliothèque." = "It joins your library.";
+"%@, ouverte depuis %@" = "%@, open for %@";
+"Coche ce que tu as fait. Chaque étape rapporte 20 XP." = "Check what you did. Each step earns 20 XP.";
+"Quitter sans enregistrer ?" = "Leave without saving?";
+"Quitter" = "Leave";
+"Tes changements seront perdus." = "Your changes will be lost.";
+"Diminuer" = "Decrease";
+"Augmenter" = "Increase";
+"Régler l'étape %lld" = "Step %lld settings";
+"3/7, 2 cycles" = "3/7, 2 cycles";
+"Glisse les traits pour changer l'ordre" = "Drag the lines to reorder";
+"Glisse une étape vers la gauche pour la supprimer." = "Swipe a step left to delete it.";
+"Elle revient à chaque séance." = "It shows up every week.";
+"Elle revient une semaine sur deux." = "It shows up every other week.";
+"Tout fait" = "All done";
+"Séries faites, sur" = "Sets done, of";
+"Séries réussies" = "Sets completed";
+"Dernière série, cycle %lld" = "Last set, cycle %lld";
+"Pourquoi ? Facultatif" = "Why? Optional";
+"Plus léger aujourd'hui ?" = "Lighter weights for today?";
+"Après %lld jours d'arrêt : environ %lld %% de moins" = "After %lld days off: about %lld%% less";
+"Après %lld jours d'arrêt" = "After %lld days off";
+"Reprends plus léger" = "Start a bit lighter";
+"La force baisse un peu après %lld semaines. Elle revient en quelques séances." = "Strength drops a little after %lld weeks. It comes back in a few workouts.";
+"Réduction" = "Reduction";
+"%lld %%" = "%lld%%";
+"Ensuite, tes charges remontent en %lld séances." = "Then your weights climb back over %lld workouts.";
+"Ensuite, tes charges remontent en une séance." = "Then your weights climb back over one workout.";
+"Tu l'as laissée ouverte %@." = "You left it open for %@.";
+"Enregistrée telle quelle. Tu peux encore la corriger." = "Saved as it was. You can still correct it.";

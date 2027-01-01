@@ -8,24 +8,36 @@ struct ConseilSheet: View {
     let dayId: String
     let week: String
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(P.name(store.actual(conseil.ex, store.draft(dayId, week)))).font(.title3.weight(.heavy)).foregroundStyle(T.ink)
-            Text(conseil.reason).font(.subheadline).foregroundStyle(T.sub)
-            HStack(spacing: 14) {
-                Text(nf(conseil.from) + " kg").font(.title2.weight(.heavy)).foregroundStyle(T.sub)
-                Image(systemName: "arrow.right").font(.title3.weight(.heavy)).foregroundStyle(T.accent)
-                Text(nf(conseil.to) + " kg").font(.largeTitle.weight(.heavy)).foregroundStyle(T.ink)
+        let real = store.actual(conseil.ex, store.draft(dayId, week))
+        ScrollView {
+            VStack(spacing: 14) {
+                HStack(alignment: .top, spacing: 16) {
+                    Group {
+                        if ExerciseAnimation.available(real) { ExerciseAnimation(ex: real) } else { Image(systemName: P.icon(real)).font(.largeTitle).foregroundStyle(T.accent) }
+                    }
+                    .frame(width: 96, height: 84).accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(P.name(real)).font(.title3.weight(.heavy)).foregroundStyle(T.ink)
+                        Text(conseil.reason).font(.subheadline).foregroundStyle(T.sub)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                (Text(nf(conseil.from) + " kg → ").foregroundColor(T.sub) + Text(nf(conseil.to) + " kg").fontWeight(.heavy).foregroundColor(T.ink))
+                    .font(.largeTitle).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
             }
-            .monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
-            .frame(maxWidth: .infinity).padding(.vertical, 16)
-            Button("Passer à \(nf(conseil.to)) kg") { choisir(conseil.to) }.buttonStyle(PrimaryButton()).accessibilityIdentifier("conseil-passer")
-            Button("Garder \(nf(conseil.from)) kg") { choisir(conseil.from) }
-                .font(.subheadline.weight(.bold)).foregroundStyle(T.sub).frame(maxWidth: .infinity, minHeight: 44).accessibilityIdentifier("conseil-garder")
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 20).padding(.top, 32)
         }
-        .fixedSize(horizontal: false, vertical: true)
-        .padding(.horizontal, 20).padding(.top, 28)
-        .frame(maxHeight: .infinity, alignment: .top)
-        .background(T.card)
+        .scrollBounceBehavior(.basedOnSize)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 8) {
+                Button("Passer à \(nf(conseil.to)) kg") { choisir(conseil.to) }.buttonStyle(PrimaryButton()).accessibilityIdentifier("conseil-passer")
+                Button("Garder \(nf(conseil.from)) kg") { choisir(conseil.from) }.buttonStyle(SecondaryButton()).accessibilityIdentifier("conseil-garder")
+            }
+            .padding(.horizontal, 20).padding(.top, 10).padding(.bottom, 8).background(T.bg)
+        }
+        .background(T.bg)
+        .retourGlisse()
     }
 
     /// La réponse est la charge du jour : le conseil disparaît, dans la liste comme en plein écran

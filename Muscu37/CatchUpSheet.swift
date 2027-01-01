@@ -29,56 +29,27 @@ struct CatchUpSheet: View {
         let fits = Store.declarable(planned: planned, away: c.away)
         let dur = Duration.seconds(c.away).formatted(.units(allowed: [.hours, .minutes], width: .wide))
         NavigationStack {
-            List {
-                Section {
-                    Text("Ta séance \(d.titleL) est restée ouverte \(dur) sans action. Coche ce que tu as fait sans l'appli, avec tes charges.")
-                    Text("Chaque étape cochée rapporte 20 XP.").font(.caption).foregroundStyle(T.sub)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    TitreFenetre(avant: String(localized: "\(d.titleL), ouverte depuis \(dur)"), titre: String(localized: "Tu as continué sans l'appli ?"),
+                                 texte: String(localized: "Coche ce que tu as fait. Chaque étape rapporte 20 XP."), croix: false)
+                    etapes(d, blocks, draft)
                 }
-                Section("Étapes non notées") {
-                    ForEach(c.blocks.filter { $0 < blocks.count }, id: \.self) { i in
-                        let b = blocks[i], f = P.fmt(b, upper: d.upper, week: c.week)
-                        VStack(alignment: .leading, spacing: 8) {
-                            Toggle(isOn: Binding(get: { picked.contains(i) }, set: { if $0 { picked.insert(i) } else { picked.remove(i) } })) {
-                                Text(b.ex.map { P.name(store.actual($0, draft)) }.joined(separator: " + ")).font(.subheadline.weight(.bold))
-                            }
-                            .accessibilityIdentifier("rattrapage-\(i)")
-                            if picked.contains(i) && b.kind != .cardio {
-                                ForEach(b.ex, id: \.self) { x in
-                                    HStack {
-                                        Text(P.name(store.actual(x, draft))).font(.caption).foregroundStyle(T.sub)
-                                        Spacer()
-                                        TextField("kg", value: Binding<Double?>(get: { kg[x + "|" + f] }, set: { kg[x + "|" + f] = $0.flatMap { Store.clampKg($0) } }),
-                                                  format: .number.precision(.fractionLength(0...1)))
-                                            .keyboardType(.decimalPad)
-                                            .multilineTextAlignment(.trailing)
-                                            .font(.body.monospacedDigit().weight(.semibold))
-                                            .frame(width: 58).padding(6)
-                                            .background(RoundedRectangle(cornerRadius: 8).fill(T.bg))
-                                            .accessibilityIdentifier("rattrapage-kg-\(x)")
-                                        Text("kg").font(.caption).foregroundStyle(T.sub)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                if !fits {
-                    Section {
-                        Label("Trop d'étapes pour \(dur) d'absence : décoche-en une.", systemImage: "hourglass")
-                            .foregroundStyle(T.accent)
-                    }
-                }
+                .padding(.horizontal, 20).padding(.bottom, 20)
             }
             .scrollDismissesKeyboard(.interactively)
+            .background(T.bg)
             // Toujours visibles, quelle que soit la longueur de la liste
-            .safeAreaInset(edge: .bottom) { boutons.disabled(!fits || busy).opacity(fits ? 1 : 0.4) }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                bas(fits, dur)
+            }
             .toolbar {
                 ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("OK") { hideKeyboard() } }
             }
-            .navigationTitle("Tu as continué sans l'appli ?")
-            .navigationBarTitleDisplayMode(.inline)
+            .toolbar(.hidden, for: .navigationBar)
             // Des étapes sont cochées : pas de fermeture par glissement, elles seraient perdues
             .interactiveDismissDisabled(!picked.isEmpty)
+            .retourGlisse(picked.isEmpty)
             .onAppear {
                 for i in c.blocks where i < blocks.count {
                     let f = P.fmt(blocks[i], upper: d.upper, week: c.week)
@@ -91,21 +62,70 @@ struct CatchUpSheet: View {
         }
     }
 
-    /// Tout est coché : il ne reste qu'à enregistrer
-    private var boutons: some View {
-        let suite = c.blocks.first { !picked.contains($0) }
-        return VStack(spacing: 9) {
-            if let suite {
-                Button(picked.isEmpty ? L("Reprendre où j'en étais") : String(localized: "Reprendre à l'étape \(suite + 1)")) { save(fin: false) }
-                    .buttonStyle(PrimaryButton())
-                    .accessibilityIdentifier("rattrapage-continuer")
+    private func etapes(_ d: Day, _ blocks: [Block], _ draft: Draft) -> some View {
+        VStack(spacing: 0) {
+            ForEach(c.blocks.filter { $0 < blocks.count }, id: \.self) { i in
+                if i != c.blocks.first { Divider() }
+                ligne(i, blocks[i], P.fmt(blocks[i], upper: d.upper, week: c.week), draft)
             }
-            Button(busy ? L("Enregistrement…") : L("Terminer et enregistrer")) { save(fin: true) }
-                .buttonStyle(PrimaryButton(color: suite == nil ? T.accent : T.ink))
-                .accessibilityIdentifier("rattrapage-enregistrer")
         }
-        .padding(.horizontal, 16).padding(.vertical, 8)
-        .background(Color(uiColor: .systemGroupedBackground))
+        .padding(.horizontal, 14).card()
+    }
+
+    private func bas(_ fits: Bool, _ dur: String) -> some View {
+        VStack(spacing: 10) {
+            if !fits {
+                Label("Trop d'étapes pour \(dur) d'absence : décoche-en une.", systemImage: "hourglass")
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(T.accent).fixedSize(horizontal: false, vertical: true)
+            }
+            VStack(spacing: 10) { boutons }.disabled(!fits || busy).opacity(fits ? 1 : 0.4)
+        }
+        .padding(.horizontal, 20).padding(.vertical, 12).background(T.bg)
+    }
+
+    /// Une étape : ses exercices, leur charge à corriger une fois cochée, et l'interrupteur
+    private func ligne(_ i: Int, _ b: Block, _ f: String, _ draft: Draft) -> some View {
+        let noms = MachinePrise.noms(b, draft), on = picked.contains(i)
+        return HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(Array(b.ex.enumerated()), id: \.element) { n, x in
+                    HStack(spacing: 6) {
+                        Text(noms[n]).font(.subheadline.weight(.semibold)).foregroundStyle(T.ink).minimumScaleFactor(0.8).frame(maxWidth: .infinity, alignment: .leading)
+                        if on && b.kind != .cardio { charge(x, noms[n], f) }
+                    }
+                }
+            }
+            Toggle(noms.joined(separator: " + "), isOn: Binding(get: { on }, set: { v in withAnimation(.snappy) { if v { picked.insert(i) } else { picked.remove(i) } } }))
+                .labelsHidden().tint(T.accent).accessibilityIdentifier("rattrapage-\(i)")
+        }
+        .padding(.vertical, 8).frame(minHeight: 62)
+    }
+
+    private func charge(_ x: String, _ nom: String, _ f: String) -> some View {
+        HStack(spacing: 4) {
+            TextField("kg", value: Binding<Double?>(get: { kg[x + "|" + f] }, set: { kg[x + "|" + f] = $0.flatMap { Store.clampKg($0) } }),
+                      format: .number.precision(.fractionLength(0...1)))
+                .keyboardType(.decimalPad)
+                .multilineTextAlignment(.trailing)
+                .font(.callout.monospacedDigit().weight(.semibold))
+                .frame(width: 38)
+                .accessibilityLabel(Text("Charge de \(nom)"))
+                .accessibilityIdentifier("rattrapage-kg-\(x)")
+            Text("kg").font(.subheadline).foregroundStyle(T.sub)
+        }
+        .padding(.horizontal, 8).frame(minHeight: 36)
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color(hex: 0xF1F1EE)))
+    }
+
+    /// Tout est coché : il ne reste qu'à enregistrer, en rouge
+    @ViewBuilder private var boutons: some View {
+        let fin = Button(busy ? L("Enregistrement…") : L("Terminer et enregistrer")) { save(fin: true) }.accessibilityIdentifier("rattrapage-enregistrer")
+        if let suite = c.blocks.first(where: { !picked.contains($0) }) {
+            Button(picked.isEmpty ? L("Reprendre où j'en étais") : String(localized: "Reprendre à l'étape \(suite + 1)")) { save(fin: false) }
+                .buttonStyle(PrimaryButton())
+                .accessibilityIdentifier("rattrapage-continuer")
+            fin.buttonStyle(SecondaryButton())
+        } else { fin.buttonStyle(PrimaryButton()) }
     }
 
     /// fin : la séance est enregistrée ; sinon elle continue, avec les étapes cochées et leurs charges

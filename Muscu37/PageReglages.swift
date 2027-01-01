@@ -68,35 +68,6 @@ struct LigneInfo<Commande: View>: View {
     }
 }
 
-/// « − 4,5 s + » dans une capsule grise
-struct Pas<V: Strideable>: View {
-    let nom: LocalizedStringKey
-    @Binding var valeur: V
-    let bornes: ClosedRange<V>
-    let cran: V.Stride
-    let texte: String
-    /// La valeur porte l'identifiant, les boutons ajoutent « -moins » et « -plus »
-    let id: String
-
-    var body: some View {
-        HStack(spacing: 0) {
-            bouton("minus", "Diminuer", valeur.advanced(by: -cran)).accessibilityIdentifier(id + "-moins")
-            Text(texte).font(.callout.weight(.bold)).monospacedDigit().foregroundStyle(T.ink).lineLimit(1).fixedSize()
-                .accessibilityIdentifier(id)
-            bouton("plus", "Augmenter", valeur.advanced(by: cran)).accessibilityIdentifier(id + "-plus")
-        }
-        .background(Capsule().fill(Color(hex: 0xF1F1EE)))
-    }
-    private func bouton(_ icone: String, _ action: LocalizedStringKey, _ v: V) -> some View {
-        Button { valeur = v } label: {
-            Image(systemName: icone).font(.footnote.weight(.heavy)).foregroundStyle(T.ink).opacity(bornes.contains(v) ? 1 : 0.3)
-                .frame(width: 40, height: 38).contentShape(Rectangle().inset(by: -4))
-        }
-        .buttonStyle(.borderless).disabled(!bornes.contains(v))
-        .accessibilityLabel(Text(action) + Text(verbatim: ", ") + Text(nom))
-    }
-}
-
 /// Une situation à régler : ce qui se passe, quoi faire, un bouton
 struct CarteAction: View {
     let titre: String, texte: String, bouton: String
@@ -136,25 +107,6 @@ extension View {
     /// Boutons toujours visibles en bas de la page
     func boutonsDuBas(@ViewBuilder _ boutons: () -> some View) -> some View {
         safeAreaInset(edge: .bottom, spacing: 0) { VStack(spacing: 10, content: boutons).padding(.horizontal, 20).padding(.vertical, 12).background(T.bg) }
-    }
-
-    /// Fenêtre à enregistrer : la croix demande avant de perdre un changement, et rien ne se ferme en glissant tant qu'il y en a un
-    func formulaire(modifie: Bool) -> some View { modifier(Formulaire(modifie: modifie)) }
-}
-
-private struct Formulaire: ViewModifier {
-    let modifie: Bool
-    @Environment(\.dismiss) private var fermer
-    @State private var demande = false
-
-    func body(content: Content) -> some View {
-        content.croix { if modifie { demande = true } else { fermer() } }
-            .retourGlisse(!modifie)
-            .interactiveDismissDisabled(modifie)
-            .alert("Quitter sans enregistrer ?", isPresented: $demande) {
-                Button("Quitter", role: .destructive) { fermer() }
-                Button("Continuer", role: .cancel) {}
-            } message: { Text("Tes changements seront perdus.") }
     }
 }
 

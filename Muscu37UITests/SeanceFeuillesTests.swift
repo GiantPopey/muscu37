@@ -120,7 +120,7 @@ extension SeanceUITests {
         lancer(["-retour"])
         XCTAssertTrue(texte("jours sans séance").waitForExistence(timeout: 8))
         shot("retour-01-pause")
-        app.buttons["Plus tard"].firstMatch.tap()
+        app.buttons["fermer"].firstMatch.tap()
         XCTAssertTrue(app.buttons["demarrer"].waitForExistence(timeout: 5))
     }
 
@@ -163,7 +163,9 @@ extension SeanceUITests {
         let modifier = app.buttons["Modifier"].firstMatch
         scrollTo(modifier, max: 6)
         modifier.tap()
-        let moins = app.buttons["retirer-poulPecs"]
+        let roue = app.buttons["regler-1"], moins = app.buttons["retirer-poulPecs"]
+        XCTAssertTrue(roue.waitForExistence(timeout: 5))
+        roue.tap()
         XCTAssertTrue(moins.waitForExistence(timeout: 5))
         moins.tap()
         app.buttons["Retirer du programme"].firstMatch.tap()
@@ -171,15 +173,16 @@ extension SeanceUITests {
         XCTAssertTrue(ajouter.waitForExistence(timeout: 5))
         ajouter.tap()
         let creer = app.buttons["Créer mon exercice"].firstMatch
-        scrollTo(creer, max: 20)
-        // Jusqu'au bout de la page : sinon le bouton peut être à moitié sous la barre de recherche flottante d'iOS 26
-        app.swipeUp()
+        XCTAssertTrue(creer.waitForExistence(timeout: 5))
         shot("creer-00-bibliotheque")
         creer.tap()
         let nom = app.textFields["nouvel-exercice-nom"]
         XCTAssertTrue(nom.waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["nouvel-exercice-creer"].isEnabled, "Il faut un nom")
         ecrire("Fente test", dans: nom)
+        // « Annuler » demande avant de perdre le nom
+        app.navigationBars["Nouvel exercice"].buttons["Annuler"].tap()
+        app.alerts.buttons["Continuer"].tap()
         let cote = app.switches["nouvel-exercice-cote"]
         cote.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
         XCTAssertEqual(cote.value as? String, "1")

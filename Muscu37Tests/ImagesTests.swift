@@ -250,7 +250,7 @@ final class ImagesTests: XCTestCase {
         verifier(try ecran(ReturnSheet(days: 25) { _ in }), "retour")
         let x = try ecran(TodayView()), titre = String(localized: "\(25) jours sans séance")
         x.jusqua("la question s'affiche") { x.contient(titre) }
-        x.toucher(L("Plus tard"))
+        x.toucher("fermer")
         x.jusqua("elle se ferme") { !x.contient(titre) }
         XCTAssertNotNil(x.element("demarrer"))
         XCTAssertFalse(s.needsReturnPrompt, "une fois par jour")
