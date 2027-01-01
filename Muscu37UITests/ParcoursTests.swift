@@ -106,22 +106,36 @@ final class ParcoursTests: RobotTestCase {
         XCTAssertTrue(mars.waitForExistence(timeout: 5))
         mars.tap()
         XCTAssertTrue(app.buttons["Mois"].isSelected, "La vue Mois doit s'ouvrir")
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH[c] 'mars'")).firstMatch.waitForExistence(timeout: 8))
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH[c] 'mars'")).firstMatch.waitForExistence(timeout: 8))
         // Vue Mois : toucher un jour ouvre la vue Jour
         let jour = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'jour-'")).element(boundBy: 9)
         XCTAssertTrue(jour.waitForExistence(timeout: 8))
         jour.tap()
         XCTAssertTrue(app.buttons["Jour"].isSelected, "Toucher un jour du mois ouvre la vue Jour")
-        // Vue Semaine : toucher un jour ouvre aussi la vue Jour
+        // Balayer vers la gauche : le jour suivant
+        let titre = app.buttons["cal-date"], avant = titre.label
+        let carte = titre.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 4))
+        carte.press(forDuration: 0.05, thenDragTo: carte.withOffset(CGVector(dx: -180, dy: 0)))
+        XCTAssertNotEqual(titre.label, avant, "Balayer change de jour")
+        // Vue Semaine : toucher un jour prévu (la semaine prochaine en a toujours) ouvre aussi la vue Jour
         app.buttons["Semaine"].tap()
+        app.buttons["cal-aujourdhui"].tap()
+        app.buttons["cal-suiv"].tap()
         let jourSemaine = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'semaine-'")).element(boundBy: 2)
         XCTAssertTrue(jourSemaine.waitForExistence(timeout: 8))
         jourSemaine.tap()
         XCTAssertTrue(app.buttons["Jour"].isSelected, "Toucher un jour de la semaine ouvre la vue Jour")
+        XCTAssertTrue(app.buttons["demarrer-prevue"].waitForExistence(timeout: 5), "Une séance prévue se démarre d'ici")
+        shot("11-jour-prevu")
+        // Chaque ligne ouvre sa page ; retour d'iOS
+        let ligne = app.buttons["progres-poids"]
+        scrollTo(ligne)
+        ligne.tap()
         let poids = app.textFields["Poids en kg"]
-        scrollTo(poids)
-        ecrire("95.4", dans: poids)
+        XCTAssertTrue(poids.waitForExistence(timeout: 8))
+        ecrire("95", dans: poids)
         app.buttons["Ajouter"].tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH '95 kg'")).firstMatch.waitForExistence(timeout: 8), "La pesée est ajoutée")
         shot("11-progres")
     }
 }
