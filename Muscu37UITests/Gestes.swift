@@ -37,10 +37,10 @@ class RobotTestCase: XCTestCase {
     }
     /// Page précédente, par la flèche
     func retour() { app.navigationBars.buttons.element(boundBy: 0).tap() }
-    /// Glisse vers la droite depuis le milieu de la page, pas depuis le bord
+    /// Glisse vers la droite depuis l'intérieur de la page (100 pt du bord). Course longue : à mi-largeur, iOS remet la page en place (vu le 1/1)
     func glisserRetour() {
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.6))
-            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.6)), withVelocity: .fast, thenHoldForDuration: 0)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.6))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.99, dy: 0.6)), withVelocity: .fast, thenHoldForDuration: 0)
     }
     /// Après une séance : XP, niveau et disque, s'ils viennent ; on s'arrête au résumé
     func passerRecompenses() {
