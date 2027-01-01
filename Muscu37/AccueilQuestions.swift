@@ -55,7 +55,9 @@ extension TodayView {
             withAnimation(.snappy) {
                 depliee = nil
                 store.editer(a.day.id, week: a.week) { p, date in
-                    let i = p.firstIndex { $0.id == n.apres } ?? p.count - 1
+                    var i = p.firstIndex { $0.id == n.apres } ?? p.count - 1
+                    // Au programme : après les étapes de l'autre semaine, pour garder la même place les deux semaines
+                    while !aujourdhui, i + 1 < p.count, let w = p[i + 1].week, w != a.week { i += 1 }
                     p.insert(P.newStep(n.x, only: aujourdhui ? date : nil), at: i + 1)
                 }
             }

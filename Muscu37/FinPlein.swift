@@ -26,6 +26,7 @@ struct FinPlein: View {
             ViewThatFits(in: .vertical) {
                 etapes(serrees: false)
                 etapes(serrees: true)
+                ScrollView { etapes(serrees: true) }.scrollIndicators(.hidden)
             }
             Spacer(minLength: 4)
             if a.ouverte {

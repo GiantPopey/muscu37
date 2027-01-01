@@ -50,6 +50,8 @@ struct CoachView: View {
                 if engine.leadIn == nil, let s { boutons(s) }
             }
         }
+        // Saisie d'une charge : le clavier passe devant, la page ne se réduit pas (sinon elle se redessinait et perdait la saisie)
+        .ignoresSafeArea(.keyboard)
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .offset(y: drag)
         // Prioritaire sur les boutons : sinon celui qui est sous le doigt avale le glissement. Un simple toucher leur reste.

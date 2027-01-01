@@ -239,13 +239,6 @@ final class CoachEngine {
         return w.last { $0 <= at } ?? 0
     }
 
-    /// Série voisine (en sautant les repos) pour glisser d'une série à l'autre
-    func neighbourWork(forward: Bool) -> Int? {
-        let w = seriesIndices, c = currentSeries
-        if forward { return isRest && w.contains(c) ? c : w.first { $0 > c } }
-        return w.last { $0 < c }
-    }
-
     /// Série du cycle 3-4-5-6-7 en cours avec ce nombre de répétitions (même exercice, la plus proche)
     func cycleStep(reps r: Int) -> Int? {
         guard let s = step, s.work else { return nil }

@@ -64,6 +64,7 @@ struct EtapeSuivanteView: View {
     /// « Machine prise ? » : la liste des autres étapes, le décompte attend ; « Revenir à l'accueil » agit une fois la liste fermée
     @State private var liste = false
     @State private var accueil = false
+    @State private var change = false
     @State private var fin = Date().addingTimeInterval(Self.duree)
     @State private var total = Self.duree
     /// Charge en cours de saisie, ou liste ouverte : le décompte attend
@@ -117,8 +118,8 @@ struct EtapeSuivanteView: View {
                 if let bandeau, bandeauVu { BannerView(banner: bandeau).transition(.move(edge: .top).combined(with: .opacity)) }
             }
         }
-        .sheet(isPresented: $liste, onDismiss: { if accueil { fini(nil) } else { suspendre(false) } }) {
-            MachinePrise(day: day, week: week, autres: autres, choisir: { liste = false; choisir($0) }, accueil: { accueil = true; liste = false })
+        .sheet(isPresented: $liste, onDismiss: refermer) {
+            MachinePrise(day: day, week: week, autres: autres, choisir: { change = true; liste = false; choisir($0) }, accueil: { accueil = true; liste = false })
         }
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .task(id: Attente(fin: fin, suspendu: suspendu != nil, block: block)) { await attendre(manque) }
@@ -179,6 +180,13 @@ struct EtapeSuivanteView: View {
     /// Le temps d'écrire la charge ou de choisir une autre étape ne compte pas
     private func suspendre(_ oui: Bool) {
         if oui { suspendu = suspendu ?? reste(Date()) } else if let s = suspendu { fin = Date().addingTimeInterval(max(s, 10)); suspendu = nil }
+    }
+
+    /// Liste refermée sans choix alors que le décompte était déjà fini : rien ne démarre tout seul
+    private func refermer() {
+        if accueil { return fini(nil) }
+        if !change, suspendu == 0 { suspendu = nil } else { suspendre(false) }
+        change = false
     }
 
     /// Écran ou bouton touché : l'étape démarre, ou la première charge vide s'ouvre

@@ -120,18 +120,6 @@ enum DataPart: String, CaseIterable, Identifiable {
         case .reglages: return String(localized: "Réglages")
         }
     }
-    var icon: String {
-        switch self {
-        case .seances: return "dumbbell.fill"
-        case .enCours: return "timer"
-        case .pesees: return "scalemass.fill"
-        case .programme: return "square.and.pencil"
-        case .rappels: return "bell.fill"
-        case .absences: return "beach.umbrella.fill"
-        case .profil: return "person.crop.circle.fill"
-        case .reglages: return "gearshape.fill"
-        }
-    }
 }
 
 struct ExportFile: Codable {

@@ -61,6 +61,18 @@ final class SeriesAutoTests: RobotTestCase {
         decompte.tap()
         XCTAssertFalse(reprendre.waitForExistence(timeout: 1))
 
+        // Charge écrite en pleine série, clavier ouvert : la saisie tient, puis la série repart d'elle-même
+        app.buttons["charge-poulPecs"].tap()
+        let champ = app.alerts.textFields.firstMatch
+        XCTAssertTrue(champ.waitForExistence(timeout: 8))
+        sleep(1)
+        XCTAssertTrue(champ.exists, "Le clavier ne referme pas la saisie")
+        champ.typeText("12,5")
+        app.alerts.buttons["OK"].tap()
+        XCTAssertTrue(decompte.waitForExistence(timeout: 8), "La série repart après la saisie")
+        decompte.tap()
+        XCTAssertTrue((app.buttons["charge-poulPecs"].value as? String)?.contains("12,5") == true, "Charge enregistrée")
+
         // « Je n'y arrive plus » : confirmation, puis on reprend
         app.buttons["je-n-y-arrive-plus"].tap()
         let arreter = app.alerts.buttons["Arrêter l'étape"]

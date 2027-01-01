@@ -41,7 +41,6 @@ struct RootView: View {
     @State private var engine = CoachEngine.shared
     @State private var ui = UIState()
     @State private var splash = true
-    @AppStorage("memoVisible") private var memoVisible = true
     @State private var feelStep: FeelTarget?
     /// Étape à lancer une fois la feuille de fin d'étape fermée
     @State private var aLancer: FeelTarget?

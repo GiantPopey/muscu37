@@ -206,6 +206,8 @@ extension TodayView {
                 Text((kg.map(nf) ?? "–") + " kg").font(.subheadline.weight(c == nil ? .medium : .bold).monospacedDigit())
             }
             .foregroundStyle(c == nil ? T.sub : T.accent).fixedSize()
+            .accessibilityElement()
+            .accessibilityLabel((kg.map(nf) ?? "–") + " kg" + (c == nil ? "" : ", " + L("charge conseillée")))
         }
     }
 

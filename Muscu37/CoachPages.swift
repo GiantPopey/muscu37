@@ -89,27 +89,29 @@ extension CoachView {
     /// Le geste de l'exercice. En pause : estompé sous un rond rouge ; hors série automatique, le toucher ouvre ses muscles
     @ViewBuilder private func dessin(_ s: Step) -> some View {
         let auto = engine.autoWork, pause = auto && engine.isPaused
-        let toucher: () -> Void = { if auto { engine.togglePause() } else { muscles = s.ex } }
-        if ExerciseAnimation.available(s.ex) {
-            ExerciseAnimation(ex: s.ex, paused: pause, period: engine.animPeriod, origin: engine.animOrigin)
-                .opacity(pause ? 0.4 : 1)
-                .overlay {
-                    if pause {
-                        Image(systemName: "pause.fill").font(.system(size: 40, weight: .bold)).foregroundStyle(.white)
-                            .frame(width: 94, height: 94).background(Circle().fill(T.accent))
-                            .shadow(color: T.accent.opacity(0.3), radius: 10, y: 8)
-                    }
-                }
-                .contentShape(Rectangle())
-                .onTapGesture(perform: toucher)
-                .accessibilityElement()
-                .accessibilityLabel(!auto ? Text("Muscles travaillés") : pause ? Text("Reprendre la série") : Text("Mettre la série en pause"))
-                .accessibilityAddTraits(.isButton)
-                .accessibilityAction(.default, toucher)
-                .accessibilityIdentifier("animation-serie")
-        } else {
-            Image(systemName: pause ? "pause.circle.fill" : P.icon(s.ex)).font(.system(size: 72)).foregroundStyle(pause ? T.accent : T.ink)
+        let toucher: () -> Void = { if auto { engine.togglePause() } else if Anatomy.known(s.ex) { muscles = s.ex } }
+        Group {
+            if ExerciseAnimation.available(s.ex) {
+                ExerciseAnimation(ex: s.ex, paused: pause, period: engine.animPeriod, origin: engine.animOrigin).opacity(pause ? 0.4 : 1)
+            } else {
+                // Exercice créé par l'utilisateur : pas de dessin
+                Image(systemName: P.icon(s.ex)).font(.system(size: 72)).foregroundStyle(T.ink).frame(maxWidth: .infinity, maxHeight: .infinity).opacity(pause ? 0.4 : 1)
+            }
         }
+        .overlay {
+            if pause {
+                Image(systemName: "pause.fill").font(.system(size: 40, weight: .bold)).foregroundStyle(.white)
+                    .frame(width: 94, height: 94).background(Circle().fill(T.accent))
+                    .shadow(color: T.accent.opacity(0.3), radius: 10, y: 8)
+            }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture(perform: toucher)
+        .accessibilityElement()
+        .accessibilityLabel(!auto ? Text("Muscles travaillés") : pause ? Text("Reprendre la série") : Text("Mettre la série en pause"))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction(.default, toucher)
+        .accessibilityIdentifier("animation-serie")
     }
 
     /// Série automatique : ce qui reste, répétition en cours comprise, comme la voix (3, 2, dernière)
