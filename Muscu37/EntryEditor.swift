@@ -79,7 +79,7 @@ struct EntryEditor: View {
                 } else {
                     let n = min(entry.last?.first ?? 0, series)
                     Divider()
-                    ligne(L("Séries réussies"), moins: n > 0 ? { entry.last = [n - 1] } : nil, plus: n < series ? { entry.last = [n + 1] } : nil) { Text("\(n)").frame(minWidth: 44) }
+                    ligne(L("Séries réussies"), moins: n > 0 ? { entry.last = [n - 1] } : nil, plus: n < series ? { entry.last = [n + 1] } : nil) { Text("\(n)").frame(minWidth: 36) }
                 }
             }
         }
@@ -95,7 +95,7 @@ struct EntryEditor: View {
             entry.last = x[1] > 2 ? x : [x[0]]
         }
         return ligne(String(localized: "Dernière série, cycle \(c + 1)"), moins: n > bas ? { noter(n - 1) } : nil, plus: n < 7 ? { noter(n + 1) } : nil) {
-            Text(n > 2 ? "\(n)" : "–").frame(minWidth: 44)
+            Text(n > 2 ? "\(n)" : "–").frame(minWidth: 36)
         }
     }
 
@@ -116,7 +116,7 @@ struct EntryEditor: View {
 
     private func bouton(_ icone: String, _ nom: String, _ action: (() -> Void)?) -> some View {
         Button { Haptics.tap(); action?() } label: {
-            Image(systemName: icone).font(.callout.weight(.bold)).foregroundStyle(T.ink).frame(width: 40, height: 40).contentShape(Rectangle().inset(by: -4))
+            Image(systemName: icone).font(.callout.weight(.bold)).foregroundStyle(T.ink).frame(width: 36, height: 40).contentShape(Rectangle().inset(by: -4))
         }
         .buttonStyle(Nu()).disabled(action == nil).opacity(action == nil ? 0.3 : 1).accessibilityLabel(nom)
     }
