@@ -201,7 +201,7 @@ final class EditionTests: RobotTestCase {
         shot("usine-02-revenu")
     }
 
-    /// Tempo d'un exercice : par glissement (C), dans « Résultat » (B), et depuis Réglages › Pendant la séance (A)
+    /// Tempo d'un exercice : par glissement (C), dans « Résultat » (B), et depuis Profil › Pendant la séance (A)
     func testTempoDUnExercice() {
         ouvrirLigne("poulPecs")
         let tempo = app.buttons["glisser-tempo"].firstMatch
@@ -226,17 +226,15 @@ final class EditionTests: RobotTestCase {
         app.buttons["Fermer"].firstMatch.tap()
         fermerEtape()
 
-        app.buttons["Profil"].tap()
+        ouvrirProfil("reglages-donnees")
         let reset = app.buttons["reinitialiser"]
         scrollTo(reset, max: 15)
         reset.tap()
         XCTAssertTrue(app.switches["donnees-reglages"].waitForExistence(timeout: 5), "Ligne « Réglages »")
-        app.navigationBars.buttons["Annuler"].firstMatch.tap()
+        app.navigationBars["Réinitialiser"].buttons["fermer"].tap()
         // Le tempo d'un exercice est rangé avec les autres réglages de la séance
-        let reglages = app.buttons["reglages"]
-        var n = 0
-        while !(reglages.exists && reglages.isHittable) && n < 12 { app.swipeDown(); n += 1 }
-        reglages.tap()
+        XCTAssertTrue(app.navigationBars["Mes données"].waitForExistence(timeout: 8))
+        retour()
         let seance = app.buttons["reglages-pendant"]
         XCTAssertTrue(seance.waitForExistence(timeout: 5))
         seance.tap()

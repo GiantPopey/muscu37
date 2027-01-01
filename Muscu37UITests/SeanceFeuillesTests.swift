@@ -143,9 +143,8 @@ extension SeanceUITests {
     func testImporter() {
         UIPasteboard.general.string = #"{"v":2,"logs":[{"id":"2026-12-01-lun","date":"2026-12-01","day":"lun","week":"A","entries":[{"ex":"squat","fmt":"4×5","kg":80,"ok":true}]}]}"#
         lancer()
-        app.buttons["Profil"].tap()
+        ouvrirProfil("reglages-donnees")
         let fichier = app.buttons["importer-fichier"]
-        _ = app.buttons["reglages"].waitForExistence(timeout: 5)
         scrollTo(fichier)
         fichier.tap()
         let annuler = app.buttons.matching(NSPredicate(format: "label IN {'Annuler', 'Cancel', 'Fermer', 'Close'}")).firstMatch
@@ -154,7 +153,7 @@ extension SeanceUITests {
         XCTAssertTrue(fichier.waitForExistence(timeout: 5))
         shot("import-01-lignes")
         un("importer-coller").tap()
-        XCTAssertTrue(texte("1 séance importée.").waitForExistence(timeout: 8))
+        XCTAssertTrue(texte("1 séance importée").waitForExistence(timeout: 8))
         shot("import-02-importee")
     }
 

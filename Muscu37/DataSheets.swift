@@ -1,29 +1,33 @@
 import SwiftUI
 
-/// Réinitialiser : on coche ce qu'on veut effacer (rien n'est coché au départ)
+/// Effacer : on coche ce qu'on veut effacer (rien n'est coché au départ)
 struct ResetSheet: View {
     @Environment(Store.self) private var store
     @Environment(\.dismiss) private var dismiss
     @State private var picked: Set<DataPart> = []
     @State private var confirm = false
+    @State private var exporter = false
 
     var body: some View {
         NavigationStack {
             List {
                 Section {
                     ForEach(DataPart.allCases) { p in PartRow(part: p, picked: $picked) }
-                } footer: {
-                    Text("Les données lues dans Santé ne sont jamais effacées.")
+                } header: { Text("Choisis ce que tu effaces").sousTitre() } footer: {
+                    Text("Les données lues dans Santé ne sont jamais effacées. Exporte d'abord une sauvegarde.").font(.subheadline).foregroundStyle(T.sub)
                 }
-                Section {
-                    Button("Effacer la sélection", role: .destructive) { confirm = true }
-                        .disabled(picked.isEmpty)
-                        .accessibilityIdentifier("effacer-selection")
-                }
+                .lignes()
             }
-            .navigationTitle("Réinitialiser")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Annuler") { dismiss() } } }
+            .pageReglages("Réinitialiser", ligne: 58)
+            .boutonsDuBas {
+                Button("Exporter d'abord") { exporter = true }.buttonStyle(SecondaryButton()).accessibilityIdentifier("exporter-avant")
+                Button("Effacer la sélection") { confirm = true }.buttonStyle(PrimaryButton())
+                    .disabled(picked.isEmpty).opacity(picked.isEmpty ? 0.4 : 1)
+                    .accessibilityIdentifier("effacer-selection")
+            }
+            .croix { dismiss() }
+            .retourGlisse()
+            .sheet(isPresented: $exporter) { ExportSheet().environment(store) }
             .alert("Effacer définitivement ?", isPresented: $confirm) {
                 Button("Effacer", role: .destructive) {
                     if picked.contains(.enCours) || picked.contains(.seances), CoachEngine.shared.active { CoachEngine.shared.quit() }
@@ -51,20 +55,19 @@ struct ExportSheet: View {
             List {
                 Section {
                     ForEach(DataPart.exportable) { p in PartRow(part: p, picked: $picked) }
-                } footer: {
-                    Text("La sauvegarde se réimporte dans l'app (Profil › Mes données) ou dans la version web.")
+                } header: { Text("Choisis ce qui va dans le fichier").sousTitre() } footer: {
+                    Text("Tu peux le reprendre dans Profil › Mes données, ou dans la version web.").font(.subheadline).foregroundStyle(T.sub)
                 }
-                Section {
-                    ShareLink(item: store.exportJSON(picked)) {
-                        Label("Exporter la sélection", systemImage: "square.and.arrow.up")
-                    }
-                    .disabled(picked.isEmpty)
-                    .accessibilityIdentifier("exporter-selection")
-                }
+                .lignes()
             }
-            .navigationTitle("Exporter")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Terminé") { dismiss() } } }
+            .pageReglages("Exporter", ligne: 64)
+            .boutonsDuBas {
+                ShareLink(item: store.exportJSON(picked)) { Text("Exporter") }
+                    .buttonStyle(PrimaryButton()).disabled(picked.isEmpty).opacity(picked.isEmpty ? 0.4 : 1)
+                    .accessibilityIdentifier("exporter-selection")
+            }
+            .croix { dismiss() }
+            .retourGlisse()
         }
     }
 }
@@ -74,19 +77,13 @@ private struct PartRow: View {
     @Binding var picked: Set<DataPart>
     var body: some View {
         Toggle(isOn: Binding(get: { picked.contains(part) }, set: { on in if on { picked.insert(part) } else { picked.remove(part) } })) {
-            Label {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(part.title).foregroundStyle(T.ink)
-                    if let d = part.detail { Text(d).font(.footnote).foregroundStyle(.secondary) }
-                }
-            } icon: { Image(systemName: part.icon).foregroundStyle(T.accent) }
+            LigneReglage(titre: part.title, detail: part.detail)
         }
-        .tint(T.accent)
         .accessibilityIdentifier("donnees-" + part.rawValue)
     }
 }
 
-/// Réglages › Échauffement et séance › Tempo d'un exercice : les exercices déjà mesurés en 3/7, chacun remis à zéro après confirmation
+/// Profil › Pendant la séance › Tempo d'un exercice : les exercices déjà mesurés en 3/7, chacun remis à zéro après confirmation
 struct TempoExercicesView: View {
     @State private var e = Tempo.echantillons()
     @State private var choisi: String?
@@ -94,21 +91,29 @@ struct TempoExercicesView: View {
     var body: some View {
         let xs = e.keys.sorted { P.name($0).localizedCompare(P.name($1)) == .orderedAscending }
         List {
-            Section {
-                ForEach(xs, id: \.self) { x in
-                    Button { choisi = x } label: {
-                        LabeledContent(P.name(x), value: String(localized: "\(nf(Tempo.secondes(x, e, ajuste: 0))) s/rép."))
-                            .foregroundStyle(T.ink)
+            if xs.isEmpty {
+                Section {
+                    Text("L'appli l'apprend pendant tes séries automatiques en 3/7.").fontWeight(.regular).foregroundStyle(T.sub)
+                } header: { Text("Rien de mesuré").sectionLabel() }
+            } else {
+                Section {
+                    ForEach(xs, id: \.self) { x in
+                        Button { choisi = x } label: {
+                            HStack {
+                                Text(P.name(x)).foregroundStyle(T.ink)
+                                Spacer(minLength: 8)
+                                Text("\(nf(Tempo.secondes(x, e, ajuste: 0))) s").monospacedDigit().foregroundStyle(T.sub)
+                                Fleche()
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .accessibilityIdentifier("tempo-\(x)")
                     }
-                    .accessibilityIdentifier("tempo-\(x)")
-                }
-            } footer: {
-                Text(xs.isEmpty ? String(localized: "Aucun exercice mesuré pour l'instant : le tempo s'apprend pendant les séries automatiques en 3/7.")
-                     : String(localized: "Touche un exercice pour remettre son tempo à zéro : il repart du tempo de sa partie du corps (haut, bas ou abdos), puis réapprend avec tes séries."))
+                } header: { Text("Secondes par répétition. Touche pour remettre à zéro.").sousTitre() }
+                .lignes()
             }
         }
-        .navigationTitle("Tempo d'un exercice")
-        .navigationBarTitleDisplayMode(.inline)
+        .pageReglages("Tempo", ligne: 58)
         .alert(String(localized: "Réinitialiser le tempo de \(P.name(choisi ?? xs.first ?? P.veloF)) ?"),
                isPresented: Binding(get: { choisi != nil }, set: { if !$0 { choisi = nil } })) {
             Button("Réinitialiser", role: .destructive) {
@@ -139,7 +144,7 @@ struct CropView: View {
 
     var body: some View {
         GeometryReader { geo in
-            let d = min(geo.size.width, geo.size.height) - 48
+            let d = min(geo.size.width, geo.size.height) - 28
             // Taille de base : l'image couvre tout le cercle
             let base = d / max(1, min(image.size.width, image.size.height))
             ZStack {
@@ -168,17 +173,18 @@ struct CropView: View {
                         .onEnded { _ in withAnimation(.snappy) { offset = clamp(offset, d: d, base: base) }; lastOffset = offset })
             )
             .overlay(alignment: .bottom) {
-                HStack {
-                    Button("Annuler") { dismiss() }.foregroundStyle(.white)
-                    Spacer()
-                    Button("Choisir") { save(d: d, base: base) }.font(.headline).foregroundStyle(.white)
-                        .accessibilityIdentifier("choisir-cadrage")
+                VStack(spacing: 10) {
+                    Button("Choisir") { save(d: d, base: base) }.buttonStyle(PrimaryButton()).accessibilityIdentifier("choisir-cadrage")
+                    Button("Annuler") { dismiss() }.buttonStyle(PrimaryButton(color: Color(hex: 0x2A2A2C)))
                 }
-                .padding(.horizontal, 28).padding(.bottom, 24)
+                .padding(.horizontal, 20).padding(.bottom, 16)
             }
             .overlay(alignment: .top) {
-                Text("Place ton visage dans le cercle").font(.subheadline.weight(.semibold)).foregroundStyle(.white.opacity(0.85))
-                    .padding(.top, 20)
+                VStack(spacing: 6) {
+                    Text("Place ton visage dans le cercle").font(.title2.weight(.heavy)).foregroundStyle(.white)
+                    Text("Pince pour zoomer, glisse pour déplacer").font(.callout.weight(.medium)).foregroundStyle(.white.opacity(0.8))
+                }
+                .multilineTextAlignment(.center).minimumScaleFactor(0.7).padding(.horizontal, 20).padding(.top, 40)
             }
         }
     }

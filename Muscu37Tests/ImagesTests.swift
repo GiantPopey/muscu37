@@ -305,7 +305,7 @@ final class ImagesTests: XCTestCase {
         Tempo.auto = true
         var x = try ecran(NavigationStack { SessionSettingsView() })
         XCTAssertEqual(x.element("reglage-auto37")?.accessibilityValue, "1", "même option que l'interrupteur du coach")
-        func tempo(_ v: Double) -> Bool { x.contient(String(localized: "\(nf(v)) s/rép.")) }
+        func tempo(_ v: Double) -> Bool { x.contient(String(localized: "\(nf(v)) s")) }
         x.jusqua("tempo de départ") { tempo(4) }
         u.set(0.5, forKey: "tempoAdj")
         x.jusqua("le réglage décale le tempo") { tempo(4.5) }
@@ -367,7 +367,7 @@ final class ImagesTests: XCTestCase {
         let ecransFixes: [(String, AnyView)] = [
             ("aujourd'hui", AnyView(TodayView())), ("mémo", AnyView(MemoView())), ("rangs", AnyView(RanksView())),
             ("progrès", AnyView(ProgressScreen())), ("profil", AnyView(ProfileView())), ("flamme", AnyView(SerieSheet())),
-            ("réglages", AnyView(NavigationStack { SettingsPage() })), ("séance", AnyView(NavigationStack { SessionSettingsView() })),
+            ("rappels", AnyView(NavigationStack { RappelsView(demander: { false }) })), ("séance", AnyView(NavigationStack { SessionSettingsView() })),
             ("muscles", AnyView(MusclesDetailSheet(title: L("Muscles du jour"), primary: ["dorsaux"], support: ["biceps"]))),
             ("résultat", AnyView(ResultSheet(target: ResultTarget(day: "lun", week: "A", block: 0, ex: "devInc")))),
             ("retour", AnyView(ReturnSheet(days: 25) { _ in }))]

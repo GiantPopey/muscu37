@@ -39,6 +39,8 @@ final class LangueAnglaiseTests: RobotTestCase {
         for i in 0..<fois { app.swipeUp(velocity: .fast); releve("\(ecran)-\(i + 1)") }
         for _ in 0..<fois { app.swipeDown(velocity: .fast) }
     }
+    /// Dans une fenêtre, sans remonter : tirée vers le bas depuis le haut, elle se fermerait
+    private func haut(_ ecran: String) { releve(ecran); app.swipeUp(); releve(ecran + "-1") }
 
     private func fermerFeuille() {
         if app.buttons["Done"].exists { app.buttons["Done"].tap() }
@@ -83,16 +85,25 @@ final class LangueAnglaiseTests: RobotTestCase {
         app.buttons["vue-liste"].tap()
 
         // Profil et réglages
-        if app.buttons["Profil"].waitForExistence(timeout: 8) {
-            app.buttons["Profil"].tap(); sleep(1)
-            defile("profil", fois: 2)
-            if app.buttons["reglages"].exists {
-                app.buttons["reglages"].tap(); sleep(1)
-                defile("reglages", fois: 2)
-                app.navigationBars.buttons.element(boundBy: 0).tap()
+        ouvrirProfil()
+        haut("profil")
+        // Chaque page des réglages est ouverte pour de vrai : une ligne absente est un échec
+        for (id, sous) in [("reglages-pendant", ["reglages-son", "tempo-exercice"]), ("reglages-rappels", ["reglages-motivation"]), ("absences", []), ("reglages-sante", []),
+                           ("reglages-donnees", ["sauvegarde-auto", "sauvegarde-restaurer"]), ("reglages-apparence", []), ("reglages-aide", [])] {
+            scrollTo(app.buttons[id], max: 4)
+            guard app.buttons[id].exists else { XCTFail("Ligne « \(id) » absente du Profil"); continue }
+            app.buttons[id].tap(); sleep(1)
+            haut(id)
+            for s in sous {
+                let b = app.buttons[s]
+                XCTAssertTrue(b.waitForExistence(timeout: 8), s)
+                b.tap(); sleep(1)
+                haut(s)
+                retour(); sleep(1)
             }
-            fermerFeuille()
+            retour(); sleep(1)
         }
+        fermerFeuille()
 
         // Rangs puis Progrès (onglets 2 et 3)
         app.tabBars.buttons.element(boundBy: 1).tap(); sleep(1)
