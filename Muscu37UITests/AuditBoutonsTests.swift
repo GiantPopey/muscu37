@@ -127,7 +127,8 @@ final class AuditBoutonsTests: RobotTestCase {
             // Dernier filtre, hors de l'écran : la rangée se fait glisser
             app.buttons["Bras"].firstMatch.swipeLeft()
             cardio.tap()
-            let tuile = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", nom)).firstMatch
+            // Le nom exact : les traits de l'éditeur, dessous, s'appellent « Réorganiser Vélo tranquille »
+            let tuile = app.buttons[nom].firstMatch
             XCTAssertTrue(tuile.waitForExistence(timeout: 5), "\(nom) dans la bibliothèque")
             if nom == "Vélo tranquille" { shot("velo-a-bibliotheque") }
             tuile.tap()
