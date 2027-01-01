@@ -42,7 +42,7 @@ struct SantePage: View {
             }
             if let refus {
                 Section {
-                    CarteAction(titre: L("Santé a dit non"), texte: L("Autorise-la dans Réglages, Santé, Accès aux données, Muscu 3/7."),
+                    CarteAction(titre: L("Santé a dit non"), texte: L("Autorise l'accès dans Réglages, Santé, Accès aux données, Muscu 3/7."),
                                 bouton: L("Ouvrir les Réglages"), couleur: T.ink, id: "sante-reglages", action: ouvrirReglages)
                 } header: {
                     HStack { Text("Accès refusé").sectionLabel(); Spacer(); Info("Accès refusé", brut: refus) }

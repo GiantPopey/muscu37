@@ -27,7 +27,7 @@ struct RappelsView: View {
                 .lignes()
             }
             Section {
-                NavigationLink { MotivationView() } label: { LigneReglage(titre: L("Motivation et relances"), detail: relances, icone: "bell.fill") }
+                NavigationLink { MotivationView() } label: { LigneReglage(titre: L("Motivation et relances"), detail: relances, icone: "bell") }
                     .accessibilityIdentifier("reglages-motivation")
             }
             .lignes()
@@ -117,6 +117,7 @@ struct RappelEditor: View {
                     Picker("Type", selection: $r.kind) {
                         ForEach(RappelKind.allCases) { k in Text(k.label).tag(k) }
                     }
+                    .tint(T.sub)
                     .onChange(of: r.kind, changerType)
                     .accessibilityIdentifier("rappel-type")
                 }
@@ -174,11 +175,13 @@ struct RappelEditor: View {
             Text("Toutes les 3 semaines").tag(3)
             Text("Toutes les 4 semaines").tag(4)
         }
+        .tint(T.sub)
         DatePicker("Début", selection: $r.start, displayedComponents: .date)
         Picker("Fin", selection: $forever) {
             Text("Jamais").tag(true)
             Text("À une date").tag(false)
         }
+        .tint(T.sub)
         if !forever { DatePicker("Dernier jour", selection: endDate, in: r.start..., displayedComponents: .date) }
     }
 

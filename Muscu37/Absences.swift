@@ -69,7 +69,7 @@ struct AbsencesView: View {
                 ForEach(l) { a in
                     Button { editing = a } label: {
                         LigneReglage(titre: a.kind == "blessure" ? L("Blessure") : L("Vacances"), detail: a.contains(now) ? String(localized: "Jusqu'au \(Self.jour(a.end))") : Self.dates(a),
-                                     icone: a.kind == "blessure" ? "bandage.fill" : "beach.umbrella.fill", fleche: true)
+                                     icone: a.kind == "blessure" ? "bandage" : "beach.umbrella", fleche: true)
                     }
                     .swipeActions { Button("Supprimer", role: .destructive) { store.removeAbsence(a.id) } }
                 }

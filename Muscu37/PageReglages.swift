@@ -13,7 +13,7 @@ struct LigneReglage: View {
     var body: some View {
         HStack(spacing: 13) {
             if let icone {
-                Image(systemName: icone).font(.callout.weight(.semibold)).foregroundStyle(T.accent)
+                Image(systemName: icone).font(.system(size: 17, weight: .semibold)).foregroundStyle(T.accent)
                     .frame(width: 36, height: 36).background(Circle().fill(T.accentSoft)).accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: 2) {
@@ -44,9 +44,9 @@ struct Info: View {
         Button { ouvert = true } label: { Image(systemName: "info.circle").font(.body).foregroundStyle(T.sub).frame(width: 32, height: 32).contentShape(Rectangle().inset(by: -6)) }
             .buttonStyle(.borderless)
             .accessibilityLabel(Text("Explication") + Text(verbatim: ", ") + nom)
-            .popover(isPresented: $ouvert) {
+            .popover(isPresented: $ouvert, arrowEdge: .bottom) {
                 texte.font(.callout.weight(.medium)).foregroundStyle(.white).textCase(nil)
-                    .padding(18).frame(width: 300, alignment: .leading).fixedSize(horizontal: false, vertical: true)
+                    .padding(18).frame(width: 318, alignment: .leading).fixedSize(horizontal: false, vertical: true)
                     .presentationBackground(T.ink).presentationCompactAdaptation(.popover)
             }
     }
@@ -211,7 +211,7 @@ struct AideView: View {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { Essai.shared.lancer() }
                 } label: {
                     LigneReglage(titre: L("Essai guidé"), detail: store.openSession() == nil ? L("2 minutes, rien n'est enregistré") : L("Termine d'abord ta séance en cours"),
-                                 icone: "dumbbell.fill", fleche: true)
+                                 icone: "dumbbell", fleche: true)
                 }
                 .disabled(store.openSession() != nil)
                 .accessibilityIdentifier("aide-essai")

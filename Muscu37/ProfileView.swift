@@ -37,22 +37,22 @@ struct ProfileView: View {
                 Section { entete }.listRowBackground(Color.clear).listRowInsets(EdgeInsets()).listRowSeparator(.hidden)
                 Section { chiffres }
                 Section {
-                    Button { editor = true } label: { LigneReglage(titre: L("Mes séances"), icone: "dumbbell.fill", fleche: true) }
+                    Button { editor = true } label: { LigneReglage(titre: L("Mes séances"), icone: "dumbbell", fleche: true) }
                         .accessibilityIdentifier("reglages-seances")
                     NavigationLink { SessionSettingsView() } label: { LigneReglage(titre: L("Pendant la séance"), icone: "timer") }
                         .accessibilityIdentifier("reglages-pendant")
-                    NavigationLink { RappelsView() } label: { LigneReglage(titre: L("Rappels"), icone: "bell.fill") }
+                    NavigationLink { RappelsView() } label: { LigneReglage(titre: L("Rappels"), icone: "bell") }
                         .accessibilityIdentifier("reglages-rappels")
-                    NavigationLink { AbsencesView() } label: { LigneReglage(titre: L("Vacances ou blessure"), detail: absence, icone: "beach.umbrella.fill") }
+                    NavigationLink { AbsencesView() } label: { LigneReglage(titre: L("Vacances ou blessure"), detail: absence, icone: "beach.umbrella") }
                         .accessibilityIdentifier("absences")
                 } header: { Text("Mon entraînement").sectionLabel() }
                 .lignes()
                 Section {
-                    NavigationLink { SantePage() } label: { LigneReglage(titre: L("Santé"), icone: "heart.fill") }
+                    NavigationLink { SantePage() } label: { LigneReglage(titre: L("Santé"), icone: "heart") }
                         .accessibilityIdentifier("reglages-sante")
                     NavigationLink { DonneesPage(fichiers: fichiers) } label: { LigneReglage(titre: L("Mes données"), icone: "square.and.arrow.up") }
                         .accessibilityIdentifier("reglages-donnees")
-                    NavigationLink { ApparenceView() } label: { LigneReglage(titre: L("Apparence"), icone: "paintpalette.fill") }
+                    NavigationLink { ApparenceView() } label: { LigneReglage(titre: L("Apparence"), icone: "face.smiling") }
                         .accessibilityIdentifier("reglages-apparence")
                     NavigationLink { AideView() } label: { LigneReglage(titre: L("Aide"), icone: "questionmark") }
                         .accessibilityIdentifier("reglages-aide")
@@ -62,6 +62,7 @@ struct ProfileView: View {
                 }
                 .lignes()
             }
+            .listSectionSpacing(8).contentMargins(.top, 0, for: .scrollContent)
             .pageReglages("Profil", ligne: 52)
             .croix { dismiss() }
             .retourGlisse()
@@ -157,7 +158,7 @@ struct ProfileView: View {
                 } label: { Label("Retirer la photo", systemImage: "trash") }
             }
         } label: {
-            Image(systemName: "camera.fill").font(.caption2.bold()).foregroundStyle(T.ink)
+            Image(systemName: "camera.fill").font(.system(size: 11, weight: .bold)).foregroundStyle(T.ink)
                 .frame(width: 26, height: 26).background(Circle().fill(T.card))
                 .overlay(Circle().strokeBorder(T.line)).frame(width: 44, height: 44).contentShape(Circle())
         }
@@ -199,7 +200,7 @@ struct ProfileView: View {
     private func stat(_ v: Int, _ l: String) -> some View {
         VStack(spacing: 1) {
             Text(verbatim: "\(v)").font(.title3.weight(.heavy)).foregroundStyle(T.ink)
-            Text(l).font(.subheadline).foregroundStyle(T.sub).multilineTextAlignment(.center).lineLimit(1).minimumScaleFactor(0.7)
+            Text(l).font(.subheadline).foregroundStyle(T.sub).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity).accessibilityElement(children: .combine)
     }

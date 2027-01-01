@@ -144,11 +144,11 @@ struct CropView: View {
 
     var body: some View {
         GeometryReader { geo in
-            let d = min(geo.size.width, geo.size.height) - 48
+            let d = min(geo.size.width, geo.size.height) - 28
             // Taille de base : l'image couvre tout le cercle
             let base = d / max(1, min(image.size.width, image.size.height))
             ZStack {
-                T.ink.ignoresSafeArea()
+                Color.black.ignoresSafeArea()
                 Image(uiImage: image)
                     .resizable()
                     .frame(width: image.size.width * base * scale, height: image.size.height * base * scale)

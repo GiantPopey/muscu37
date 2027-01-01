@@ -11,7 +11,7 @@ extension Sauvegarde {
         return j.prefix(1).uppercased() + j.dropFirst() + ", " + heure(d)
     }
     static func derniere(_ d: Date, now: Date = Date()) -> String {
-        Calendar.current.isDate(d, inSameDayAs: now) ? String(localized: "Dernière copie aujourd'hui, \(heure(d))") : String(localized: "Dernière copie \(jour(d)), \(heure(d))")
+        Calendar.current.isDate(d, inSameDayAs: now) ? String(localized: "Dernière copie aujourd'hui, \(heure(d))") : String(localized: "Dernière copie \(d.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))), \(heure(d))")
     }
     /// Séance qui a donné la copie : celle du journal finie juste avant. Aucune copie n'est ouverte ; dans le doute, rien.
     static func seance(_ d: Date, _ logs: [LogItem]) -> String? {
@@ -32,7 +32,7 @@ struct DonneesPage: View {
         List {
             Section {
                 NavigationLink { AutoBackupPage(fichiers: fichiers) } label: {
-                    LigneReglage(titre: L("Sauvegarde automatique"), detail: derniere, icone: "clock.fill")
+                    LigneReglage(titre: L("Sauvegarde automatique"), detail: derniere, icone: "clock")
                 }
                 .accessibilityIdentifier("sauvegarde-auto")
                 NavigationLink { RestoreView() } label: { LigneReglage(titre: L("Restaurer une sauvegarde"), detail: gardees, icone: "arrow.counterclockwise") }
@@ -46,7 +46,7 @@ struct DonneesPage: View {
                 Button { fichiers.demander(.sauvegarde) } label: { LigneReglage(titre: L("Importer un fichier"), icone: "square.and.arrow.down", fleche: true) }
                     .accessibilityIdentifier("importer-fichier")
                 HStack {
-                    LigneReglage(titre: L("Sauvegarde copiée"), icone: "doc.on.clipboard")
+                    LigneReglage(titre: L("Sauvegarde copiée"), icone: "clipboard")
                     Spacer(minLength: 4)
                     // Bouton d'Apple : lit le presse-papiers sans demande d'autorisation, sans rien afficher
                     PasteButton(payloadType: String.self) { t in fichiers.importer(t.first ?? "", fichier: false, store) }

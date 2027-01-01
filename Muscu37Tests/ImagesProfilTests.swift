@@ -85,7 +85,7 @@ extension ImagesTests {
         x.fermer()
         x = try fige(RappelEditor(rappel: s.data.rappels[0], nouveau: false))
         // Les prochaines dates changent chaque jour
-        verifier(x, "rappel", masques: [CGRect(x: 20, y: 610, width: 353, height: 110)])
+        verifier(x, "rappel", masques: [CGRect(x: 0, y: 610, width: 393, height: 75)])
         // Un changement : la croix demande avant de le perdre
         x.toucher(RappelPlanner.dayNames[1])
         x.toucher("fermer")

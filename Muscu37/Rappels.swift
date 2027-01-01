@@ -5,7 +5,7 @@ enum RappelKind: String, Codable, CaseIterable, Identifiable {
     case seance, pesee
     var id: String { rawValue }
     var label: String { self == .seance ? L("Séance") : L("Pesée") }
-    var icon: String { self == .seance ? "dumbbell.fill" : "scalemass.fill" }
+    var icon: String { self == .seance ? "dumbbell" : "scalemass" }
 }
 
 /// Un rappel : jours de la semaine (1 = lundi … 7 = dimanche), heure,

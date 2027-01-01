@@ -39,6 +39,8 @@ final class LangueAnglaiseTests: RobotTestCase {
         for i in 0..<fois { app.swipeUp(velocity: .fast); releve("\(ecran)-\(i + 1)") }
         for _ in 0..<fois { app.swipeDown(velocity: .fast) }
     }
+    /// Dans une fenêtre, sans remonter : tirée vers le bas depuis le haut, elle se fermerait
+    private func haut(_ ecran: String) { releve(ecran); app.swipeUp(); releve(ecran + "-1") }
 
     private func fermerFeuille() {
         if app.buttons["Done"].exists { app.buttons["Done"].tap() }
@@ -84,19 +86,19 @@ final class LangueAnglaiseTests: RobotTestCase {
 
         // Profil et réglages
         ouvrirProfil()
-        defile("profil", fois: 1)
+        haut("profil")
         // Chaque page des réglages est ouverte pour de vrai : une ligne absente est un échec
         for (id, sous) in [("reglages-pendant", ["reglages-son", "tempo-exercice"]), ("reglages-rappels", ["reglages-motivation"]), ("absences", []), ("reglages-sante", []),
                            ("reglages-donnees", ["sauvegarde-auto", "sauvegarde-restaurer"]), ("reglages-apparence", []), ("reglages-aide", [])] {
             scrollTo(app.buttons[id], max: 4)
             guard app.buttons[id].exists else { XCTFail("Ligne « \(id) » absente du Profil"); continue }
             app.buttons[id].tap(); sleep(1)
-            defile(id, fois: 1)
+            haut(id)
             for s in sous {
                 let b = app.buttons[s]
                 XCTAssertTrue(b.waitForExistence(timeout: 8), s)
                 b.tap(); sleep(1)
-                defile(s, fois: 1)
+                haut(s)
                 retour(); sleep(1)
             }
             retour(); sleep(1)

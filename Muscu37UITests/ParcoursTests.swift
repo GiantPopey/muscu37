@@ -67,7 +67,6 @@ final class ParcoursTests: RobotTestCase {
         scrollTo(app.descendants(matching: .any)["version-app"], max: 3)
         XCTAssertTrue(app.descendants(matching: .any)["version-app"].exists, "La version de l'app doit apparaître dans les réglages")
         XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'compilation'")).firstMatch.exists, "La version seule")
-        app.swipeDown(); app.swipeDown()
         pendant.tap()
         XCTAssertTrue(son.waitForExistence(timeout: 5))
         son.tap()

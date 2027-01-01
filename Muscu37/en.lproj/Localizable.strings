@@ -1227,7 +1227,7 @@
 "Pas connecté" = "Not connected";
 "Tes pesées et tes repas viennent de Santé, tes séances et ton vélo y vont. Strava ne les reprend pas. Rien ne quitte ton téléphone. Les accès se règlent dans Santé › Partage › Apps › Muscu 3/7." = "Your weigh-ins and meals come from Health; your workouts and rides go to it. Strava doesn't pick them up. Nothing leaves your phone. Manage access in Health › Sharing › Apps › Muscu 3/7.";
 "Santé a dit non" = "Health said no";
-"Autorise-la dans Réglages, Santé, Accès aux données, Muscu 3/7." = "Turn it on in Settings, Health, Data access, Muscu 3/7.";
+"Autorise l'accès dans Réglages, Santé, Accès aux données, Muscu 3/7." = "Turn it on in Settings, Health, Data access, Muscu 3/7.";
 "Ouvrir les Réglages" = "Open Settings";
 "Accès refusé" = "Access refused";
 "Calories à compléter" = "Calories to complete";
@@ -1273,6 +1273,7 @@
 "Choisis ce qui va dans le fichier" = "Choose what goes in the file";
 "Tu peux le reprendre dans Profil › Mes données, ou dans la version web." = "You can bring it back in Profile › My data, or in the web version.";
 "L'appli l'apprend pendant tes séries automatiques en 3/7." = "The app learns it during your automatic 3/7 sets.";
+"« %@ »" = "“%@”";
 "Rien de mesuré" = "Nothing measured";
 "Secondes par répétition. Touche pour remettre à zéro." = "Seconds per rep. Tap to reset one.";
 "Pince pour zoomer, glisse pour déplacer" = "Pinch to zoom, drag to move";
