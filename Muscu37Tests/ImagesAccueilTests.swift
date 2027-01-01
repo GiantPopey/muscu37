@@ -205,7 +205,8 @@ extension ImagesTests {
         s.data.logs = [LogItem(id: "c", date: D.string(Date().addingTimeInterval(-2 * 86_400)), day: "sam", week: "B",
                                entries: f.ex.map { Entry(ex: $0, fmt: "4×5", kg: 40, ok: true, step: 0, res: "ok", feel: 0) })]
         let y = try plein(0)
-        XCTAssertNotNil(y.element("revoir-\(f.ex[0])"))
+        // Un Mac lent construit la page plus tard (raté puis réussi trois fois)
+        y.jusqua("le conseil de charge") { y.element("revoir-\(f.ex[0])") != nil }
         verifier(y, "plein-charges", masques: [masque])
         // Rien ne change sans réponse ; la réponse fait disparaître le conseil
         let c = try XCTUnwrap(s.advices(day: P.day("lun"), week: "A").first), z = try fige(ConseilSheet(conseil: c, dayId: "lun", week: "A"), hauteur: 410)

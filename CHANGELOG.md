@@ -18,6 +18,9 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 - « Machine prise ? » ouvre une vraie liste, et le décompte attend ton choix.
 - Mémo de la méthode : l'essentiel d'abord, chaque règle s'ouvre au toucher.
 - Glisse une étape pour en ajouter une juste après.
+- Séance passée : la dernière série et les minutes de vélo se corrigent aussi.
+- Étape faite en partie : tu peux dire pourquoi (douleur, manque de temps, machine prise).
+- Calendrier : touche un jour prévu pour démarrer sa séance.
 ### Corrections
 - Coach : glisser à gauche ou à droite marche depuis tout l'écran, même en pause et pendant le repos. Les boutons sous le doigt l'empêchaient parfois.
 - Plus de tache rouge derrière la flamme.

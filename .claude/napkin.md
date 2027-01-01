@@ -58,6 +58,7 @@ Leçons du 24/12 (chacune a son contrôle)
 - Titre coupé en français, invisible sur les images anglaises. Do instead: images dans chaque langue plus longue (règle 24) ; petit titre pour toute page de réglages.
 - Une zone à toucher en `Button` avale le glissement de page (coach, 2.20). Do instead: `.onTapGesture` + trait de bouton, geste de page prioritaire, et un parcours qui glisse depuis le centre.
 - Trois lots en parallèle ont rempli la release « tests » (1 000 fichiers, 31/12). Do instead: images d'un lot dans `images.tar` (livraison.yml) ; `mac.sh rapports` le déballe.
+- Deux lots traduisent la même clé autrement : à la fusion, garder la DERNIÈRE ligne (c'est elle qui comptait) et comparer les valeurs à la version publiée (« day flame » devenu « flame days », 01/01).
 - Rapports GitHub accumulés sans limite. Do instead: tout ce que la chaîne enregistre a une durée de vie écrite dès le départ (3 jours pour les rapports de lots).
 
 Adhésion Apple à 99 $ : en reparler après 3 versions.
