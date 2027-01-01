@@ -3,6 +3,16 @@
 Règles de design de l'app, à respecter pour tout nouvel écran (format inspiré d'Awesome DESIGN.md).
 Maquettes de référence : « Muscu 3/7 – Maquettes retenues v2 » (seuls les écrans validés y figurent).
 
+## Pages (2.20) : ces règles priment sur les parties plus anciennes de ce fichier
+- Un seul fond clair (`T.bg`) partout, cartes blanches à coins de 24 pt, marges de 20 pt. Pas de capitales espacées : petits titres en `.sectionLabel()`.
+- Une seule action rouge par écran : la prochaine attendue (ex. « Séance suivante », « Reprendre la série »). Noir : terminer sans urgence. Gris ou blanc : le reste. « Refaire » garde toujours son icône.
+- Briques communes dans `Composants.swift` : `RondEtat` (vert, jaune, gris, numéro), `Etiquette`, `BoutonBlanc`, `.croix {}`, `.retourGlisse()`.
+- Navigation : Progrès = calendrier puis six lignes qui ouvrent chacune leur page ; Profil (photo) = une seule liste de huit lignes, sans page « Réglages » ; « Mes disques » par le rond en haut de Rangs, même vide.
+- Retour : glisser de gauche à droite, n'importe où, sauf coach, guide, recadrage, étape suivante et ressenti. Un formulaire modifié demande avant de perdre.
+- Coach : glisser à gauche ou à droite change de page depuis partout, sans jamais mettre en pause ; toucher le bonhomme, le nom ou le grand chiffre met en pause (rond rouge centré, pas de mot « En pause »). Le grand chiffre dit ce qui reste, comme la voix. Le décompte de départ montre le geste. Chrono d'échauffement, de repos et de vélo : toucher = pause. « Machine prise » arrête le décompte.
+- Flamme : jamais de halo ni de tache derrière. Muscles : toujours les images de l'app (`MuscleBoard`).
+- Explications longues derrière un « i » ou une page (« Comment ça marche »).
+
 ## Ambiance
 Claire, énergique, sportive (esprit Nike Training / App Store). Un seul accent : framboise. Beaucoup de blanc, de grands titres condensés, des cartes arrondies.
 
@@ -25,7 +35,7 @@ Claire, énergique, sportive (esprit Nike Training / App Store). Un seul accent 
 - Chiffres qui bougent (minuteurs, charges) : chiffres à chasse fixe.
 
 ## Composants
-- Cartes : coins 18 pt continus, fond blanc, pas d'ombre (sauf éléments flottants).
+- Cartes : coins 24 pt continus, fond blanc, pas d'ombre (sauf éléments flottants).
 - Bouton principal : capsule framboise pleine, texte blanc ; un seul par écran.
 - Bouton secondaire : capsule claire, texte encre.
 - Barre d'onglets façon App Store : Aujourd'hui, Rangs, Progrès.

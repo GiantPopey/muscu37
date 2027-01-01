@@ -1,8 +1,8 @@
 # État du projet · Muscu 3/7
 
-Mis à jour le 31/12/2026. À relire au début de chaque session de travail, et à mettre à jour avant chaque « Build ».
+Mis à jour le 01/01/2027. À relire au début de chaque session de travail, et à mettre à jour avant chaque « Build ».
 
-## Livré (dernière version : 2.18.1, publiée le 29/12)
+## Livré (dernière version : 2.19.0, publiée le 31/12)
 - 2.0 → 2.1 : nouvelle interface, programme modifiable, coach + Live Activity, rangs, calendrier, relances, FR/EN, file de séances.
 - 2.4 → 2.7 : rangs illustrés, Santé (SideStore HK), volume par muscle, cardio lu dans Santé, programme haut/bas A/B de Yen par défaut.
 - 2.8.0 : série de semaines (flamme 18 paliers, glaçons, rattrapage, décharge), XP plafonnés à 1000/semaine, rangs recalés.
@@ -27,6 +27,7 @@ Mis à jour le 31/12/2026. À relire au début de chaque session de travail, et 
 - 2.17.0 (codée et relue le 27/12, branche feat/217-recompenses, « Build » le 27/12) : fin de séance liquide, animations de niveau et de rang, disque et défi de la semaine, lignes glissées comme dans Mail, annulation pendant 10 s, numéro d'étape à cocher ou décocher.
 - 2.18.0 (publiée le 28/12, v2.18.0) : essai guidé à la place du guide, fin de séance à la barre avec ses sons, tempo demandé une seule fois et corrigeable à chaque repos, calories dans Santé (accès coupé, vélo estimé et appris, séances passées), séances qui passent minuit. La voix du coach (3 tons, 2 voix, 2 langues) est pour la 2.19, à partir du 31/12.
 - 2.19.0 publiée le 31/12 (PR 46) : calculs de Santé (`SanteEcriture.swift` : calories par moment actif, deux vélos, contrôle et réécriture d'une ligne perdue, direct retrouvé), repos simplifié, carillon de fin de série, changement de jour à la vitesse du doigt. À vérifier sur l'iPhone, le simulateur n'ayant pas Santé : calories avec vélo, app fermée en pleine séance.
+- 2.20.0 (codée dans la nuit du 31/12 au 01/01, branche feat/220-pages) : toutes les pages redessinées selon les écrans validés, navigation de Progrès et du Profil, retour en glissant, pause au toucher. Codée par lots : accueil, étapes, rangs et flamme, Profil, Progrès, ouverture et éditeur. Ensuite : 2.21 Santé, voix et guide ; 2.22 récap et partage.
 - Détail : CHANGELOG.md.
 
 ## Prochain lot (décidé le 18/12)

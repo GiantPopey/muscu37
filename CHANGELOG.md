@@ -6,6 +6,23 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 
 ## À venir
 
+## [2.20.0] – 2027-01-01
+### Nouveautés
+- Toutes les pages sont redessinées : un seul fond clair, des cartes blanches, et une seule couleur vive, celle de la prochaine chose à faire.
+- Progrès : le calendrier, puis six lignes avec ton chiffre du moment (charges, séries par muscle, cardio, poids, repas, toutes les séances). Chacune ouvre sa page.
+- Profil : tous les réglages dans une seule liste, derrière ta photo. Santé et Mes données ont leur page.
+- Glisse vers la droite, n'importe où, pour revenir à la page précédente.
+- Série automatique : touche le bonhomme, le nom ou le grand chiffre pour mettre en pause, et encore pour reprendre. Le grand chiffre dit ce qu'il reste, comme la voix.
+- Le décompte de départ te montre le geste à faire.
+- « Mes disques » est toujours accessible, en haut de Rangs, même sans disque.
+- « Machine prise ? » ouvre une vraie liste, et le décompte attend ton choix.
+- Mémo de la méthode : l'essentiel d'abord, chaque règle s'ouvre au toucher.
+- Glisse une étape pour en ajouter une juste après.
+### Corrections
+- Coach : glisser à gauche ou à droite marche depuis tout l'écran, même en pause et pendant le repos. Les boutons sous le doigt l'empêchaient parfois.
+- Plus de tache rouge derrière la flamme.
+- « Réduire les animations » arrête aussi les dessins des exercices.
+
 ## [2.19.0] – 2026-12-31
 ### Nouveautés
 - Un carillon sonne à la fin de chaque série, différent du son de fin de repos.
