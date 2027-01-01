@@ -91,7 +91,7 @@ private struct Formulaire: ViewModifier {
     }
     private func quitter() { if modifie { demande = true } else { fermer() } }
     @ViewBuilder private func bouton(_ c: Content) -> some View {
-        if annuler { c.toolbar { ToolbarItem(placement: .cancellationAction) { Button("Annuler", action: quitter).tint(T.ink) } } } else { c.croix(quitter) }
+        if annuler { c.toolbar { ToolbarItem(placement: .cancellationAction) { Button("Annuler", action: quitter).tint(T.ink).accessibilityIdentifier("annuler-formulaire") } } } else { c.croix(quitter) }
     }
 }
 

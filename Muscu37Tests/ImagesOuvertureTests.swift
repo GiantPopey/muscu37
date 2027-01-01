@@ -39,9 +39,9 @@ extension ImagesTests {
         laissee(il: 150)
         let x = try ecran(ReductionSheet(days: 150) {})
         let pct = try XCTUnwrap(Store.detrainPct(days: 150))
-        XCTAssertEqual(texte(x), String(localized: "\(pct) %"))
+        XCTAssertEqual(texte(x), String(localized: "\(pct) %"))
         x.toucher("reduction-plus")
-        x.jusqua("+ 5 %") { self.texte(x) == String(localized: "\(pct + 5) %") }
+        x.jusqua("+ 5 %") { self.texte(x) == String(localized: "\(pct + 5) %") }
     }
     private func texte(_ x: Ecran) -> String? { x.element("reduction")?.accessibilityLabel }
 
@@ -89,7 +89,9 @@ extension ImagesTests {
         x.toucher("retirer-hipThrust")
         x.choisir(L("Retirer du programme"))
         x.jusqua("l'étape est vide") { x.contient(L("Choisir un exercice")) }
-        x.toucher(L("Annuler"))
+        x.jusqua("la question de l'exercice est partie") { x.alerte == nil }
+        x.attendre(0.6)
+        x.toucher("annuler-formulaire")
         x.jusqua("la question") { x.alerte != nil }
         XCTAssertEqual(x.alerte?.title, L("Quitter sans enregistrer ?"))
         x.choisir(L("Continuer"))
@@ -128,7 +130,7 @@ extension ImagesTests {
         x.toucher("resultat-cycle-1-moins")
         for _ in 0..<4 { x.toucher("resultat-cycle-2-moins") }
         verifier(x, "resultat-37-petit")
-        x.toucher(L("Annuler"))
+        x.toucher("annuler-formulaire")
         x.choisir(L("Continuer"))
         x.toucher("enregistrer-resultat")
         XCTAssertEqual(s.draft("lun", "A").res["poulPecs|37"]?.last, [6], "2e cycle pas commencé")

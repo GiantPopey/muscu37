@@ -431,7 +431,7 @@
 "Trop d'étapes pour %@ d'absence : décoche-en une." = "Too many steps for %@ away: uncheck one.";
 "Enregistrement…" = "Saving…";
 "Enregistrer la séance" = "Save workout";
-"Tu as continué sans l'appli ?" = "Did you keep going without the app?";
+"Tu as continué sans l'appli ?" = "Kept going without the app?";
 "Renouveler l'app" = "Renew the app";
 "Muscu 3/7 expire dans 3 h (%@). Active LocalDevVPN puis ouvre SideStore pour la renouveler." = "Muscu 3/7 expires in 3 h (%@). Turn on LocalDevVPN, then open SideStore to renew it.";
 "Muscu 3/7 expire %@. Active LocalDevVPN puis ouvre SideStore pour la renouveler : tes données restent intactes." = "Muscu 3/7 expires %@. Turn on LocalDevVPN, then open SideStore to renew it: your data stays intact.";
@@ -1264,6 +1264,7 @@
 "3/7, 2 cycles" = "3/7, 2 cycles";
 "Glisse les traits pour changer l'ordre" = "Drag the lines to reorder";
 "Glisse une étape vers la gauche pour la supprimer." = "Swipe a step left to delete it.";
+"Elle revient à chaque séance." = "It shows up every week.";
 "Elle revient une semaine sur deux." = "It shows up every other week.";
 "Tout fait" = "All done";
 "Séries faites, sur" = "Sets done, of";
@@ -1271,12 +1272,12 @@
 "Dernière série, cycle %lld" = "Last set, cycle %lld";
 "Pourquoi ? Facultatif" = "Why? Optional";
 "Plus léger aujourd'hui ?" = "Lighter weights for today?";
-"Après %lld jours d'arrêt : environ %lld %% de moins" = "After %lld days off: about %lld%% less";
+"Après %lld jours d'arrêt : environ %lld %% de moins" = "After %lld days off: about %lld%% less";
 "Après %lld jours d'arrêt" = "After %lld days off";
 "Reprends plus léger" = "Start a bit lighter";
 "La force baisse un peu après %lld semaines. Elle revient en quelques séances." = "Strength drops a little after %lld weeks. It comes back in a few workouts.";
 "Réduction" = "Reduction";
-"%lld %%" = "%lld%%";
+"%lld %%" = "%lld%%";
 "Ensuite, tes charges remontent en %lld séances." = "Then your weights climb back over %lld workouts.";
 "Ensuite, tes charges remontent en une séance." = "Then your weights climb back over one workout.";
 "Tu l'as laissée ouverte %@." = "You left it open for %@.";

@@ -59,7 +59,7 @@ struct ReturnSheet: View {
                 .font(.subheadline.bold()).foregroundStyle(T.ok).padding(.vertical, 14).frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
         } else {
             Button { conseil = true } label: {
-                ligne(L("Plus léger aujourd'hui ?"), String(localized: "Après \(days) jours d'arrêt : environ \(pct) % de moins"), "arrow.down")
+                ligne(L("Plus léger aujourd'hui ?"), String(localized: "Après \(days) jours d'arrêt : environ \(pct) % de moins"), "arrow.down")
             }
             .buttonStyle(Nu()).accessibilityIdentifier("charges-reduites")
         }
@@ -139,8 +139,8 @@ struct ReductionSheet: View {
         HStack {
             Text("Réduction").font(.body.weight(.semibold)).foregroundStyle(T.ink)
             Spacer()
-            if days >= 140 { Pas(nom: "Réduction", valeur: $pct, bornes: 5...60, cran: 5, texte: String(localized: "\(pct) %"), id: "reduction") }
-            else { Text("\(pct) %").font(.callout.weight(.bold)).foregroundStyle(T.ink) }
+            if days >= 140 { Pas(nom: "Réduction", valeur: $pct, bornes: 5...60, cran: 5, texte: String(localized: "\(pct) %"), id: "reduction") }
+            else { Text("\(pct) %").font(.callout.weight(.bold)).foregroundStyle(T.ink) }
         }
         .padding(.horizontal, 18).frame(minHeight: 60).card()
     }

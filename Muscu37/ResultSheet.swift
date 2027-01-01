@@ -66,7 +66,7 @@ struct ResultSheet: View {
             .background(T.bg)
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 VStack(spacing: 10) {
-                    Button("Remplacer par un autre exercice") { pickSwap = true }.buttonStyle(SecondaryButton())
+                    Button("Remplacer par un autre exercice") { pickSwap = true }.multilineTextAlignment(.center).buttonStyle(SecondaryButton())
                     Button("Enregistrer") { save() }.buttonStyle(PrimaryButton()).accessibilityIdentifier("enregistrer-resultat")
                 }
                 .padding(.horizontal, 20).padding(.vertical, 12).background(T.bg)
@@ -154,7 +154,7 @@ struct ResultSheet: View {
     private func option(_ s: String, _ t: String) -> some View {
         Button { Haptics.tap(); withAnimation(.snappy) { state = s } } label: {
             Text(t).font(.subheadline.weight(.semibold)).foregroundStyle(T.ink).lineLimit(1).minimumScaleFactor(0.7)
-                .frame(maxWidth: .infinity, minHeight: 38).background { if state == s { Capsule().fill(T.card) } }.contentShape(Rectangle())
+                .padding(.horizontal, 6).frame(maxWidth: .infinity, minHeight: 38).background { if state == s { Capsule().fill(T.card) } }.contentShape(Rectangle())
         }
         .buttonStyle(Nu())
         .accessibilityAddTraits(state == s ? .isSelected : [])
@@ -201,7 +201,7 @@ struct ResultSheet: View {
             Text("Pourquoi ? Facultatif").sectionLabel().padding(.horizontal, 4)
             FlowRow(items: ["Douleur", "Manque de temps", "Machine prise", "Autre"]) { r in
                 Button { Haptics.tap(); why = (why == r ? nil : r) } label: {
-                    Text(L(r)).font(.callout.weight(.semibold)).lineLimit(1)
+                    Text(L(r)).font(.callout.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.6)
                         .padding(.horizontal, 17).frame(minHeight: 44)
                         .background(Capsule().fill(why == r ? T.ink : T.card))
                         .foregroundStyle(why == r ? .white : T.ink)
@@ -291,7 +291,7 @@ struct AdvicePreview: View {
                     .font(.caption).foregroundStyle(T.sub)
             }
         }
-        .padding(12).card()
+        .frame(maxWidth: .infinity, alignment: .leading).padding(12).card()
     }
 }
 

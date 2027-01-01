@@ -117,6 +117,7 @@ struct ProgramEditor: View {
         Section {
             ReglageEtape(block: lie, retires: Edition.retires(b, days[i].plan), onAdd: { adding = AddTarget(blockId: b.id) },
                          onMinus: { minus($0, b) }, onRemettre: { remettre($0, b) })
+                .listRowInsets(EdgeInsets(top: 5, leading: 18, bottom: 5, trailing: 16))
         } header: {
             Text("Étape \((visibles(i).firstIndex { days[i].plan[$0].id == b.id } ?? 0) + 1)").sectionLabel()
         }
@@ -126,8 +127,10 @@ struct ProgramEditor: View {
                 Text("Semaine A").tag(String?("A"))
                 Text("Semaine B").tag(String?("B"))
             }
-            .pickerStyle(.segmented).listRowBackground(Color.clear).listRowInsets(EdgeInsets()).id("semaines")
-        } header: { Text("Semaines").sectionLabel() } footer: { if b.week != nil { Text("Elle revient une semaine sur deux.") } }
+            .pickerStyle(.segmented).listRowBackground(Color.clear).listRowInsets(EdgeInsets()).listRowSeparator(.hidden)
+            Text(b.week == nil ? "Elle revient à chaque séance." : "Elle revient une semaine sur deux.").font(.subheadline).foregroundStyle(T.sub)
+                .listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 0)).id("semaines")
+        } header: { Text("Semaines").sectionLabel() }
     }
 
     private func supprimer(_ b: Block, _ i: Int) {

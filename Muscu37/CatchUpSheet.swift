@@ -82,7 +82,7 @@ struct CatchUpSheet: View {
             VStack(alignment: .leading, spacing: 4) {
                 ForEach(Array(b.ex.enumerated()), id: \.element) { n, x in
                     HStack(spacing: 6) {
-                        Text(noms[n]).font(.callout.weight(.semibold)).foregroundStyle(T.ink).minimumScaleFactor(0.8).frame(maxWidth: .infinity, alignment: .leading)
+                        Text(noms[n]).font(.subheadline.weight(.semibold)).foregroundStyle(T.ink).minimumScaleFactor(0.8).frame(maxWidth: .infinity, alignment: .leading)
                         if on && b.kind != .cardio { charge(x, noms[n], f) }
                     }
                 }
@@ -100,12 +100,12 @@ struct CatchUpSheet: View {
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
                 .font(.callout.monospacedDigit().weight(.semibold))
-                .frame(width: 46)
+                .frame(width: 38)
                 .accessibilityLabel(Text("Charge de \(nom)"))
                 .accessibilityIdentifier("rattrapage-kg-\(x)")
             Text("kg").font(.subheadline).foregroundStyle(T.sub)
         }
-        .padding(.horizontal, 9).frame(minHeight: 36)
+        .padding(.horizontal, 8).frame(minHeight: 36)
         .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color(hex: 0xF1F1EE)))
     }
 

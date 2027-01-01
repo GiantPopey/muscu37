@@ -50,8 +50,7 @@ final class EditionTests: RobotTestCase {
         ajouter.tap()
         let tuile = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Shrugs'")).firstMatch
         XCTAssertTrue(tuile.waitForExistence(timeout: 8), "La bibliothèque s'ouvre")
-        var n = 0
-        while !tuile.isHittable && n < 8 { app.swipeUp(); n += 1 }
+        scrollTo(tuile)
         tuile.tap()
         XCTAssertTrue(aujourdhui.waitForExistence(timeout: 8), "Aujourd'hui seulement, ou dans le programme")
         shot("glisser-04-ajouter")
@@ -194,8 +193,7 @@ final class EditionTests: RobotTestCase {
         XCTAssertTrue(ajouter.waitForExistence(timeout: 5))
         ajouter.tap()
         let tuile = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Shrugs'")).firstMatch
-        var n = 0
-        while !(tuile.exists && tuile.isHittable) && n < 10 { app.swipeUp(); n += 1 }
+        scrollTo(tuile)
         tuile.tap()
         let programme = app.buttons["Dans le programme"].firstMatch
         XCTAssertTrue(programme.waitForExistence(timeout: 5), "L'ajout d'un 2e exercice pose la même question")
@@ -207,8 +205,7 @@ final class EditionTests: RobotTestCase {
         app.buttons["Retirer du programme"].firstMatch.tap()
         XCTAssertFalse(app.buttons["retirer-shrugs"].waitForExistence(timeout: 2), "Shrugs retiré du programme")
         ajouter.tap()
-        n = 0
-        while !(tuile.exists && tuile.isHittable) && n < 10 { app.swipeUp(); n += 1 }
+        scrollTo(tuile)
         tuile.tap()
         XCTAssertTrue(aujourdhui.waitForExistence(timeout: 5))
         aujourdhui.tap()
