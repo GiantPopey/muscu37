@@ -124,6 +124,8 @@ final class AuditBoutonsTests: RobotTestCase {
             etape.tap()
             let cardio = app.scrollViews.buttons["Cardio"].firstMatch
             XCTAssertTrue(cardio.waitForExistence(timeout: 5))
+            // Dernier filtre, hors de l'écran : la rangée se fait glisser
+            app.buttons["Bras"].firstMatch.swipeLeft()
             cardio.tap()
             let tuile = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", nom)).firstMatch
             XCTAssertTrue(tuile.waitForExistence(timeout: 5), "\(nom) dans la bibliothèque")

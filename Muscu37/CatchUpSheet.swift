@@ -33,13 +33,7 @@ struct CatchUpSheet: View {
                 VStack(alignment: .leading, spacing: 20) {
                     TitreFenetre(avant: String(localized: "\(d.titleL), ouverte depuis \(dur)"), titre: String(localized: "Tu as continué sans l'appli ?"),
                                  texte: String(localized: "Coche ce que tu as fait. Chaque étape rapporte 20 XP."), croix: false)
-                    VStack(spacing: 0) {
-                        ForEach(c.blocks.filter { $0 < blocks.count }, id: \.self) { i in
-                            if i != c.blocks.first { Divider() }
-                            ligne(i, blocks[i], P.fmt(blocks[i], upper: d.upper, week: c.week), draft)
-                        }
-                    }
-                    .padding(.horizontal, 14).card()
+                    etapes(d, blocks, draft)
                 }
                 .padding(.horizontal, 20).padding(.bottom, 20)
             }
@@ -47,14 +41,7 @@ struct CatchUpSheet: View {
             .background(T.bg)
             // Toujours visibles, quelle que soit la longueur de la liste
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                VStack(spacing: 10) {
-                    if !fits {
-                        Label("Trop d'étapes pour \(dur) d'absence : décoche-en une.", systemImage: "hourglass")
-                            .font(.subheadline.weight(.semibold)).foregroundStyle(T.accent).fixedSize(horizontal: false, vertical: true)
-                    }
-                    VStack(spacing: 10) { boutons }.disabled(!fits || busy).opacity(fits ? 1 : 0.4)
-                }
-                .padding(.horizontal, 20).padding(.vertical, 12).background(T.bg)
+                bas(fits, dur)
             }
             .toolbar {
                 ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("OK") { hideKeyboard() } }
@@ -73,6 +60,27 @@ struct CatchUpSheet: View {
                 }
             }
         }
+    }
+
+    private func etapes(_ d: Day, _ blocks: [Block], _ draft: Draft) -> some View {
+        VStack(spacing: 0) {
+            ForEach(c.blocks.filter { $0 < blocks.count }, id: \.self) { i in
+                if i != c.blocks.first { Divider() }
+                ligne(i, blocks[i], P.fmt(blocks[i], upper: d.upper, week: c.week), draft)
+            }
+        }
+        .padding(.horizontal, 14).card()
+    }
+
+    private func bas(_ fits: Bool, _ dur: String) -> some View {
+        VStack(spacing: 10) {
+            if !fits {
+                Label("Trop d'étapes pour \(dur) d'absence : décoche-en une.", systemImage: "hourglass")
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(T.accent).fixedSize(horizontal: false, vertical: true)
+            }
+            VStack(spacing: 10) { boutons }.disabled(!fits || busy).opacity(fits ? 1 : 0.4)
+        }
+        .padding(.horizontal, 20).padding(.vertical, 12).background(T.bg)
     }
 
     /// Une étape : ses exercices, leur charge à corriger une fois cochée, et l'interrupteur
