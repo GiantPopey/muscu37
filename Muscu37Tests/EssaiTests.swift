@@ -51,7 +51,7 @@ extension ImagesTests {
         Essai.shared.jouer(.vue)
         let x = try fige(Hote())
         x.attendre(1)
-        verifier(x, "essai-vue", masques: [CGRect(x: 26, y: 226, width: 118, height: 14), CGRect(x: 211, y: 226, width: 118, height: 14)])
+        verifier(x, "essai-vue", masques: [CGRect(x: 26, y: 227, width: 118, height: 13), CGRect(x: 211, y: 227, width: 118, height: 13)])
         x.toucher("essai-liste")
         XCTAssertTrue(ud.bool(forKey: "accueilPleinEcran"), "pas encore gardée")
         x.toucher("essai-garder-vue")
@@ -125,7 +125,7 @@ extension ImagesTests {
         page(.tempo, "essai-vite", "essai-plus-15", "essai-passer-repos")
         page(.quatre, "essai-serie-finie")
         page(.ressenti, "essai-corriger")
-        XCTAssertNotNil(x.element("essai-resultat"))
+        x.jusqua("le résultat se corrige") { x.element("essai-corriger") == nil && x.contient(L("En partie")) }
         page(.ressenti, "essai-sans-repondre")
         page(.suivante, "essai-charge-plus", "essai-charge-moins", "essai-j-y-suis")
         page(.fin, "fin-seance-continuer")

@@ -34,8 +34,11 @@ final class EssaiGuideTests: RobotTestCase {
         sleep(6)
         toucher("fin-seance-continuer", image: "essai-10-fin")
         toucher("essai-explorer", image: "essai-11-bilan")
-        XCTAssertTrue(app.buttons["demarrer"].waitForExistence(timeout: 8), "« Démarrer », pas « Reprendre » : rien n'est en cours")
-        XCTAssertTrue(app.buttons["demarrer"].isHittable)
+        // Plein écran gardé : son bouton dit « Démarrer », pas « Reprendre » ; rien n'est en cours
+        let b = app.buttons["plein-0"]
+        XCTAssertTrue(b.waitForExistence(timeout: 8))
+        XCTAssertEqual(b.label, "Démarrer")
+        XCTAssertTrue(b.isHittable)
         XCTAssertTrue(app.buttons["vue-plein"].isSelected, "la vue choisie est gardée")
     }
 

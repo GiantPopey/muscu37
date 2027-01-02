@@ -66,9 +66,9 @@ struct ForceEssai: View {
     var body: some View {
         PageEssai { manque in
             TraitsEssai(encours: n - 1)
-            ExerciseAnimation(ex: "devInc").frame(height: max(90, 197 - max(0, manque - 72))).padding(.top, 3)
+            ExerciseAnimation(ex: "devInc").frame(height: max(90, 197 - max(0, manque - 72)))
             Text(P.name("devInc")).font(.system(size: 29, weight: .heavy)).tracking(-0.5).foregroundStyle(T.ink).lineLimit(2).minimumScaleFactor(0.7)
-                .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 60).padding(.top, -1)
+                .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 60).padding(.top, 2)
             Text("\(5) répétitions").font(.system(size: 24, weight: .bold)).foregroundStyle(T.ink).padding(.top, 12)
             Text("Série \(n) sur \(2)").font(.callout).foregroundStyle(T.sub).padding(.top, 7).accessibilityIdentifier("essai-serie-\(n)")
             ChargeEssai(kg: $kg, cran: 2, id: "essai-charge").padding(.top, 23)
@@ -106,8 +106,8 @@ struct ReposEssai: View {
         PageEssai { manque in
             VStack(spacing: 0) {
                 TraitsEssai(encours: 1)
-                Text("Repos").font(.system(size: 34, weight: .heavy)).tracking(-0.6).foregroundStyle(T.ink).padding(.top, rythme == nil ? 19 : 15)
-                ensuite.font(.system(size: 15.5)).lineSpacing(3).foregroundStyle(T.sub).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 32).padding(.top, 8)
+                Text("Repos").font(.system(size: 34, weight: .heavy)).tracking(-0.6).foregroundStyle(T.ink).padding(.top, rythme == nil ? 17 : 14)
+                ensuite.font(.system(size: 15.5)).lineSpacing(3).foregroundStyle(T.sub).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 32).padding(.top, rythme == nil ? 10 : 9)
                 let cote = max(130, rythme == nil ? 288 - max(0, manque - 82) : 236 - max(0, manque - 80))
                 anneau(cote).padding(.top, rythme == nil ? 26 : manque > 0 ? 12 : 17)
             }
@@ -116,7 +116,7 @@ struct ReposEssai: View {
             .onTapGesture(perform: basculer)
             if let rythme { boutons(rythme.ex, rythme.tempo).padding(.horizontal, 20).padding(.top, manque > 0 ? 14 : 46) }
             Spacer(minLength: 12)
-            BulleEssai(titre: titre, texte: texte, mini: manque > 0 || rythme != nil ? 0 : 118).padding(.bottom, manque > 0 ? 12 : rythme == nil ? 22 : 35)
+            BulleEssai(titre: titre, texte: texte, mini: manque > 0 ? 0 : rythme == nil ? 118 : 103).padding(.bottom, manque > 0 ? 12 : rythme == nil ? 22 : 35)
         } bas: {
             Button("Passer le repos") { Haptics.tap(); suite(false) }.buttonStyle(PrimaryButton(color: T.ink)).accessibilityIdentifier("essai-passer-repos")
         }
@@ -149,7 +149,7 @@ struct ReposEssai: View {
                         Text(mmss(r)).font(.system(size: min(74, cote * 0.32), weight: dernier ? .semibold : .light).monospacedDigit()).tracking(-2).foregroundStyle(dernier ? T.accent : T.ink)
                         Text("Toucher : pause").font(.system(size: 14)).foregroundStyle(T.sub)
                     }
-                    .offset(y: cote > 250 ? 5 : 0)
+                    .offset(y: cote > 250 ? 3 : 0)
                 }
             }
             .accessibilityElement(children: .ignore)
@@ -197,9 +197,9 @@ struct SerieEssai: View {
                 TraitsEssai(encours: n == 3 ? 0 : 1)
                 ExerciseAnimation(ex: Self.ex, paused: pause != nil, period: rep, origin: origine).opacity(pause == nil ? 1 : 0.4)
                     .overlay { if pause != nil { RondPause(cote: manque > 60 ? 66 : 94) } }
-                    .frame(height: max(84, 179 - max(0, manque - 80))).padding(.top, -9)
+                    .frame(height: max(84, 161 - max(0, manque - 80))).padding(.top, 8)
                 Text(P.name(Self.ex)).font(.system(size: 26, weight: .heavy)).tracking(-0.4).foregroundStyle(T.ink).lineLimit(1).minimumScaleFactor(0.6)
-                    .padding(.horizontal, 24).padding(.top, -11)
+                    .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 24).padding(.top, -10)
                 compte(manque > 0 ? 100 : 128).padding(.top, manque > 0 ? 12 : 34)
             }
             .frame(maxWidth: .infinity)
@@ -242,8 +242,8 @@ struct SerieEssai: View {
 
     private var bulle: some View {
         voix == .aucune
-            ? BulleEssai(titre: L("3/7 : suis le compte"), texte: L("3, 4, 5, 6 puis 7 répétitions, même charge, 15 s de repos. Fini avant ? Touche « Série finie »."))
-            : BulleEssai(titre: L("3/7 : suis la voix"), texte: L("3, 4, 5, 6 puis 7 répétitions, même charge, 15 s de repos. Fini avant elle ? Touche « Série finie »."))
+            ? BulleEssai(titre: L("3/7 : suis le compte"), texte: L("3, 4, 5, 6 puis 7 répétitions, même charge, 15 s de repos. Fini avant ? Touche « Série finie »."), mini: 124)
+            : BulleEssai(titre: L("3/7 : suis la voix"), texte: L("3, 4, 5, 6 puis 7 répétitions, même charge, 15 s de repos. Fini avant elle ? Touche « Série finie »."), mini: 124)
     }
 
     private func basculer() {
@@ -287,7 +287,7 @@ struct SuivanteEssai: View {
                 VStack(spacing: 0) {
                     TexteEssai(encre: encre).frame(maxWidth: .infinity, minHeight: 42, alignment: .leading).padding(.leading, 2).padding(.trailing, 96)
                     Text("Étape suivante").font(.system(size: 32, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 23)
-                    Text(mmss(Double(s))).font(.system(size: 120, weight: .heavy).monospacedDigit()).lineLimit(1).minimumScaleFactor(0.5).frame(height: 120).padding(.top, 14)
+                    Text(mmss(Double(s))).font(.system(size: 120, weight: .heavy).monospacedDigit()).lineLimit(1).fixedSize().frame(height: 120).padding(.top, 14)
                         .accessibilityIdentifier("essai-chrono")
                     Spacer(minLength: 0)
                 }

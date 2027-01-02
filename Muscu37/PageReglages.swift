@@ -195,7 +195,7 @@ struct EssaiPage: View {
                 }
                 .padding(.horizontal, 18).card()
                 Text("Rien n'est enregistré. Seuls ta vue et ta voix sont gardées.").font(.subheadline).lineSpacing(3).foregroundStyle(T.sub).multilineTextAlignment(.center)
-                    .frame(maxWidth: 250).padding(.top, 24)
+                    .frame(maxWidth: 236).padding(.top, 24)
             }
             .buttonStyle(Nu()).padding(.horizontal, 20).padding(.vertical, 12)
         }

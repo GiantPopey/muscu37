@@ -8,7 +8,7 @@ ALERTE, RELECTURE, PLAFOND = 350, 400, 450  # lignes par fichier : signalé, pui
 TABLE = {  # noms de fichiers : parcours
     "TodayView TodaySeance AccueilQuestions AccueilCarte AccueilListe Avancement LancementCoach StoreFile Rattrapage": "SeanceUITests/testAbandonnerPuisRestaurer SeanceUITests/testSeanceEnregistreeResteAffichee SeanceUITests/testAutreSeanceEnCours",
     "PleinEcran EtapePlein FinPlein": "AccueilTests",
-    "Essai EssaiView EssaiSeries": "EssaiGuideTests",
+    "Essai EssaiView EssaiSeries EssaiVue": "EssaiGuideTests",
     "CatchUpSheet": "SeanceUITests/testSeanceContinueeSansLAppli SeanceUITests/testReprendreSansRienCocher",
     "ReturnSheet AdviceSheet ConseilSheet StoreConseils": "SeanceUITests/testRetourApresUnePause SeanceUITests/testChargesARevoir",
     "CarteEtape GlisserLigne Annulation ResultSheet Volume": "EditionTests/testGlisserUneEtape EditionTests/testGlisserUnExerciceDePartout EditionTests/testRetirerAujourdhuiPuisRemettre EditionTests/testTempoDUnExercice",

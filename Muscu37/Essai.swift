@@ -104,9 +104,9 @@ struct BulleEssai: View {
     var body: some View {
         VStack(alignment: .leading, spacing: large ? 3 : 4) {
             Text(titre).font(.system(size: large ? 17 : 18, weight: large ? .bold : .heavy)).foregroundStyle(T.ink)
-            Text(texte).font(.system(size: large ? 15 : 15.5)).foregroundStyle(large ? T.sub : Color(hex: 0x3F3F44)).lineSpacing(2)
+            Text(texte).font(.system(size: large ? 15 : 15.5)).foregroundStyle(large ? T.sub : Color(hex: 0x3F3F44)).lineSpacing(3)
         }
-        .fixedSize(horizontal: false, vertical: true)
+        .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, large ? 18 : 20).padding(.vertical, 17)
         .frame(maxWidth: .infinity, minHeight: mini, alignment: .topLeading).card()
         .padding(.horizontal, large ? 16 : 20)
