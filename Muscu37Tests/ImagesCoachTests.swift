@@ -117,6 +117,7 @@ extension ImagesTests {
         e.leadIn = nil
         verifier(try fige(CoachView(etroit: true).frame(width: 320), hauteur: 667), "coach-auto-petit")
         e.togglePause()
+        e.paused = e.restTotal   // un Mac lent a déjà compté
         verifier(try fige(CoachView().environment(\.dynamicTypeSize, .accessibility3)), "coach-auto-grand-texte")
         coach(0, at: 1)
         e.togglePause()
