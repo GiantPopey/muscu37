@@ -10,7 +10,7 @@ struct SessionSummarySheet: View {
     var body: some View {
         let day = P.day(log.day), blocs = day.blocks(log.week, on: log.date)
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(log.auto == true ? String(localized: "Séance clôturée automatiquement") : String(localized: "Séance enregistrée"))
                         .font(.callout).foregroundStyle(T.sub).accessibilityIdentifier("seance-enregistree")
@@ -31,7 +31,7 @@ struct SessionSummarySheet: View {
                 .padding(.horizontal, 14).card()
                 temps(blocs)
             }
-            .padding(.horizontal, 20).padding(.top, 28).padding(.bottom, 16)
+            .padding(.horizontal, 20).padding(.top, 17).padding(.bottom, 16)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             Button("Terminé") { dismiss() }.buttonStyle(PrimaryButton(color: T.ink)).padding(.horizontal, 20).padding(.top, 10).padding(.bottom, 12)

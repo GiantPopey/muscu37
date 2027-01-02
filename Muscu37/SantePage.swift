@@ -33,7 +33,7 @@ struct SantePage: View {
                 }
                 if sante, !aCorriger.isEmpty { mauvaises }
             }
-            .padding(.horizontal, 16).padding(.bottom, 24)
+            .padding(.horizontal, 16).padding(.top, -6).padding(.bottom, 24)
         }
         .background(T.bg.ignoresSafeArea())
         .tint(T.accent)

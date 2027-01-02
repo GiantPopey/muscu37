@@ -84,8 +84,8 @@ extension ImagesTests {
         x.jusqua("rappel ajouté") { self.s.data.rappels.count == 3 }
         x.fermer()
         x = try fige(RappelEditor(rappel: s.data.rappels[0], nouveau: false))
-        // Les prochaines dates changent chaque jour
-        verifier(x, "rappel", masques: [CGRect(x: 0, y: 610, width: 393, height: 75)])
+        // Les prochaines dates changent chaque jour ; iOS n'écrit l'année du début que si elle est passée
+        verifier(x, "rappel", masques: [CGRect(x: 0, y: 610, width: 393, height: 75), CGRect(x: 240, y: 487, width: 124, height: 37)])
         // Un changement : la croix demande avant de le perdre
         x.toucher(RappelPlanner.dayNames[1])
         x.toucher("fermer")

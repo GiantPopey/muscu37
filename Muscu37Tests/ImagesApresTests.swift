@@ -46,7 +46,7 @@ extension ImagesTests {
         XCTAssertEqual(FlammeNote.raison((2, 6, 0)), fr ? "2 étapes sur 6, il en faut 3" : "2 of 6 steps done, at least 3 needed")
         XCTAssertEqual(FlammeNote.raison((1, 5, 0)), fr ? "1 étape sur 5, il en faut 3" : "1 of 5 steps done, at least 3 needed")
         XCTAssertEqual(FlammeNote.raison((0, 1, 0)), fr ? "0 étape sur 1, il en faut 1" : "0 of 1 step done, at least 1 needed")
-        XCTAssertEqual(FlammeNote.raison((2, 5, 1)), fr ? "2 étapes sur 5 hors vélo, il en faut 3" : "2 of 5 steps done without the bike, at least 3 needed")
+        XCTAssertEqual(FlammeNote.raison((2, 5, 1)), fr ? "2 étapes sur 5 hors vélo, il en faut 3" : "2 of 5 steps besides cycling, 3 needed")
         XCTAssertEqual(FlammeNote.raison((0, 0, 1)), L("Le vélo seul compte à partir du rang Régulier"))
         XCTAssertEqual(etapesSur(1, 1), fr ? "1 étape sur 1" : "1 of 1 step")
     }

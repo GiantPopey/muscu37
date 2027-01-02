@@ -475,7 +475,7 @@
 "Séance en cours" = "Workout in progress";
 "Pesées saisies dans l'app" = "Weigh-ins from the app";
 "Programme modifié" = "Edited program";
-"Profil, photo et barre" = "Profile, photo and bar";
+"Profil, photo et barre" = "Profile, photo and bars";
 "Voir la photo en grand" = "View photo full screen";
 "Photo de profil" = "Profile photo";
 "Choisir" = "Choose";
@@ -1358,7 +1358,7 @@
 "%lld étape sur %lld" = "%lld of %lld steps";
 "%lld min · %lld sur 1 étape" = "%lld min · %lld of 1 step";
 "%@, il en faut %lld" = "%@ done, at least %lld needed";
-"%@ hors vélo, il en faut %lld" = "%@ done without the bike, at least %lld needed";
+"%@ hors vélo, il en faut %lld" = "%@ besides cycling, %lld needed";
 "Le vélo seul compte à partir du rang Régulier" = "Cycling alone counts from the Regular rank on";
 "Tu peux le reprendre dans Profil, ou dans la version web." = "You can bring it back in Profile, or in the web version.";
 "À corriger" = "To fix";

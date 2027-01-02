@@ -17,7 +17,7 @@ struct CorrigerSante: View {
             ScrollView {
                 VStack(spacing: 0) {
                     Text(commence ? L("Strava peut signaler un doublon possible : ignore-le.") : seances.count == 1 ? L("Ensuite, regarde Strava.") : L("Commence par une seule, puis regarde Strava."))
-                        .font(.callout).foregroundStyle(T.sub).multilineTextAlignment(.center).padding(.horizontal, 26).padding(.top, 2).padding(.bottom, 16)
+                        .font(.subheadline).foregroundStyle(T.sub).multilineTextAlignment(.center).padding(.horizontal, 10).padding(.top, -6).padding(.bottom, 16)
                     ForEach(seances) { c in seance(c).blocSante() }
                     if let note {
                         Text(note).font(.subheadline).foregroundStyle(T.sub).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 18).padding(.vertical, 4)
@@ -43,7 +43,7 @@ struct CorrigerSante: View {
         let l = store.log(c.logId), faite = issues[c.id] == .corrigee
         return VStack(alignment: .leading, spacing: 0) {
             Text(l.map { jourEntier($0.date) } ?? "").font(.headline).foregroundStyle(T.ink).accessibilityAddTraits(.isHeader)
-            Text(l.map { P.day($0.day).titleL } ?? "").font(.subheadline).foregroundStyle(T.sub).padding(.top, 2).padding(.bottom, 10)
+            Text(l.map { P.day($0.day).titleL } ?? "").font(.subheadline).foregroundStyle(T.sub).padding(.top, 2).padding(.bottom, 12)
             Divider()
             ligne(L("Musculation"), !c.dureeChange ? L("Santé en retirait une part") : c.velo ? L("Le vélo comptait deux fois") : L("Une pause était comptée"),
                   avant: faite ? nil : String(localized: "\(Int(c.kcalAvant.rounded())) kcal"),
@@ -61,7 +61,7 @@ struct CorrigerSante: View {
             Divider()
             HStack(spacing: 10) {
                 RondEtat(etat: .fait, cote: 24)
-                Text("Corrigée, une seule ligne dans Santé").font(.subheadline.weight(.semibold)).foregroundStyle(T.ok)
+                Text("Corrigée, une seule ligne dans Santé").font(.subheadline.weight(.semibold)).foregroundStyle(Color(hex: 0x14743A))
             }
             .padding(.top, 14).padding(.bottom, 2)
             .accessibilityElement(children: .combine).accessibilityIdentifier("sante-corrigee-\(c.logId)")
@@ -101,7 +101,7 @@ struct CorrigerSante: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .trailing, spacing: 0) {
                 if let avant { Text(avant).strikethrough().font(.subheadline).foregroundStyle(T.sub) }
-                Text(apres).font(.title3.weight(.bold)).foregroundStyle(T.ink)
+                Text(apres).font(.headline.weight(.bold)).foregroundStyle(T.ink)
             }
             .monospacedDigit().fixedSize()
         }
