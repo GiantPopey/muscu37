@@ -223,9 +223,14 @@ final class EchauffementTests: RobotTestCase {
         XCTAssertTrue(chrono.label.hasPrefix("0:0") && chrono.label != "0:00", "Le chrono monte : \(chrono.label)")
         shot("echauffement-01-chrono")
         app.buttons["pause"].tap()
-        XCTAssertTrue(texte("En pause").waitForExistence(timeout: 8))
+        let pause = app.buttons["pause"], etat = { (t: String) in self.expectation(for: NSPredicate(format: "label == %@", t), evaluatedWith: pause) }
+        wait(for: [etat("Reprendre")], timeout: 8)
         shot("echauffement-02-pause")
-        app.buttons["pause"].tap()
+        // N'importe où dans la page : les conseils reprennent, le titre remet en pause ; glisser vers la gauche change de page
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)).tap()
+        wait(for: [etat("Pause")], timeout: 8)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap()
+        wait(for: [etat("Reprendre")], timeout: 8)
         app.buttons["echauffement-fait"].tap()
         XCTAssertTrue(app.buttons["fait"].waitForExistence(timeout: 5))
         XCTAssertFalse(texte("Échauffement").exists, "L'échauffement est terminé")

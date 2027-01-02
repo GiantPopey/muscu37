@@ -12,8 +12,8 @@ TABLE = {  # noms de fichiers : parcours
     "CatchUpSheet": "SeanceUITests/testSeanceContinueeSansLAppli SeanceUITests/testReprendreSansRienCocher",
     "ReturnSheet AdviceSheet ConseilSheet StoreConseils": "SeanceUITests/testRetourApresUnePause SeanceUITests/testChargesARevoir",
     "CarteEtape GlisserLigne Annulation ResultSheet Volume": "EditionTests/testGlisserUneEtape EditionTests/testGlisserUnExerciceDePartout EditionTests/testRetirerAujourdhuiPuisRemettre EditionTests/testTempoDUnExercice",
-    "StepFeelSheet EtapeSuivante ChargeCapsule CoachFin StoreSeance VeloOuvert": "SeanceUITests/testCotesPuisFinDEtape SeanceUITests/testArreterLEtapeNoteCeQuiEstFait",
-    "CoachView CoachPages CoachRepos CoachPoste CoachEngine CoachChronos CoachFeuilles CoachActivite MemoBubble MemoView": "SeanceUITests/testCotesPuisFinDEtape SeanceUITests/testCompteDesSeries EchauffementTests/testChronoQuiMonteEtFait AuditBoutonsTests/testCoachAllerRefaireSerie",
+    "StepFeelSheet EtapeSuivante MachinePrise ChargeCapsule CoachFin StoreSeance VeloOuvert": "SeanceUITests/testCotesPuisFinDEtape SeanceUITests/testArreterLEtapeNoteCeQuiEstFait",
+    "CoachView CoachPages CoachRepos CoachPoste CoachEngine CoachSeries CoachChronos CoachFeuilles CoachActivite MemoBubble MemoView": "SeanceUITests/testCotesPuisFinDEtape SeanceUITests/testCompteDesSeries EchauffementTests/testChronoQuiMonteEtFait AuditBoutonsTests/testCoachAllerRefaireSerie",
     "CoachGestes": "CoachBordsTests GlissementCoachTests",
     "CoachAuto Tempo": "SeriesAutoTests EditionTests/testTempoDUnExercice",
     "MiniCoachBar": "SeanceUITests/testAbandonnerPuisRestaurer",
@@ -25,11 +25,11 @@ TABLE = {  # noms de fichiers : parcours
     "BarreOnglets": "AuditBoutonsTests/testNiveauOuvreLesRangs ParcoursTests",
     "RanksView RangBadge Recompenses Rewards Celebration FinSeance NouveauNiveau Tourbillon Demolition Chiffres Semaine BarreChargee": "AuditBoutonsTests/testNiveauOuvreLesRangs ParcoursTests",
     "ProfileView EnTete DataSheets": "SauvegardeTests AuditBoutonsTests/testPhotoRecadrer AuditBoutonsTests/testReinitialiserEtExporter AuditBoutonsTests/testNiveauOuvreLesRangs",
-    "SettingsView SantePage PageReglages Absences Rappels RappelsView Reglages Relances Recap": "AuditBoutonsTests/testReglagesAbsenceEtapeAide SauvegardeTests SeriesAutoTests/testReglageSeriesAuto",
+    "SettingsView SantePage VoixPage PageReglages Absences Rappels RappelsView Reglages Relances Recap": "AuditBoutonsTests/testReglagesAbsenceEtapeAide SauvegardeTests SeriesAutoTests/testReglageSeriesAuto",
     "ReglagesSauvegarde Sauvegarde StoreSauvegarde": "SauvegardeTests SeanceUITests/testImporter AuditBoutonsTests/testReinitialiserEtExporter",
     "Store Modeles ModelesFichier RootView Muscu37App Theme Composants Localizable": "ParcoursTests SeanceUITests/testAbandonnerPuisRestaurer SauvegardeTests",
     # Couverts par la logique, ou pas testables dans le simulateur
-    "Repos AnimData Anatomy MusclesViews ExerciseAnim Sound Sante SanteCalories SanteEcriture SanteCorrection SanteCoffre CorrigerSante Renouvellement": "",
+    "Repos AnimData Anatomy MusclesViews ExerciseAnim Sound SonsFichiers Haptics VoixCoach Sante SanteCalories SanteEcriture SanteCorrection SanteCoffre CorrigerSante Renouvellement": "",
 }
 CARTE = {f: t.split() for fs, t in TABLE.items() for f in fs.split()}
 nom = lambda p: os.path.splitext(os.path.basename(p))[0]

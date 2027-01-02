@@ -120,6 +120,7 @@ struct SessionSettingsView: View {
     @AppStorage("auto37") private var auto37 = false
     @AppStorage("tempoAdj") private var tempoAdj = 0.0
     @AppStorage("sndChoice") private var son = SoundChoice.long.rawValue
+    @AppStorage("voixCoach") private var voix = Voix.chloe.rawValue
     @State private var confirmReset = false
 
     var body: some View {
@@ -130,6 +131,8 @@ struct SessionSettingsView: View {
                 }
                 NavigationLink { SoundSettingsView() } label: { LabeledContent("Son du minuteur", value: (SoundChoice(rawValue: son) ?? .long).label) }
                     .accessibilityIdentifier("reglages-son")
+                NavigationLink { VoixPage() } label: { LabeledContent("Voix du coach", value: (Voix(rawValue: voix) ?? .chloe).nom) }
+                    .accessibilityIdentifier("reglages-voix")
             }
             .lignes()
             Section {

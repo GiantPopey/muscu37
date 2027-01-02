@@ -33,6 +33,7 @@ final class Store {
             UserDefaults.standard.set(ProcessInfo.processInfo.arguments.contains("-auto37"), forKey: "auto37")
             UserDefaults.standard.removeObject(forKey: "tempo37")
             UserDefaults.standard.removeObject(forKey: "tempoAdj")
+            for k in ["voixCoach", "voixEncouragements"] { UserDefaults.standard.removeObject(forKey: k) }
             // Tempo déjà appris pour quelques exercices (parcours « Réinitialiser le tempo d'un exercice »)
             if ProcessInfo.processInfo.arguments.contains("-tempo-test") {
                 Tempo.remplacer(["poulPecs": [3.4], "curlBarre": [3.1], "legExt": [3.9]])

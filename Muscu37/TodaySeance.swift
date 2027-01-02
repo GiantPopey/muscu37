@@ -114,12 +114,15 @@ extension TodayView {
         if e.active { e.minimized = false; return }
         dayId = o.day
         if let c = store.data.coach, c.day == o.day, c.date == Store.today() || o.draft.isOpen() {
+            // Exercice remplacé depuis, sans charge connue : elle se demande avant, comme à chaque lancement
+            guard kgReady(store: store, ui: ui, day: P.day(o.day), week: o.week, block: c.block) else { return }
             e.start(day: c.day, week: c.week, block: c.block, at: c.at, end: c.end, paused: c.paused, warm: c.warm ?? false)
             return
         }
         let d = P.day(o.day)
         let blocks = d.blocks(o.week)
         let i = blocks.indices.first { !store.stepDone(blocks[$0], fmt: P.fmt(blocks[$0], upper: d.upper, week: o.week), o.draft) } ?? o.draft.gardees.min() ?? 0
+        guard kgReady(store: store, ui: ui, day: d, week: o.week, block: i) else { return }
         e.start(day: o.day, week: o.week, block: i, at: store.reprise(day: d, week: o.week, block: i), warm: false)
     }
 

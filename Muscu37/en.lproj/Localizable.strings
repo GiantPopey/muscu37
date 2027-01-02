@@ -64,7 +64,6 @@
 "Bois" = "Wood";
 "Bras" = "Arms";
 "C'est l'heure de ta séance" = "Time for your workout";
-"C'est reparti." = "Back to it.";
 "Change de poste" = "Switch stations";
 "Changement d'exercice" = "Exercise change";
 "Changer la photo de profil" = "Change profile photo";
@@ -795,9 +794,6 @@
 "le bras droit" = "the right arm";
 "le côté gauche" = "the left side";
 "le côté droit" = "the right side";
-"On commence par %@" = "Start with %@";
-"Maintenant, %@" = "Now, %@";
-"Repos, %lld secondes" = "Rest, %lld seconds";
 "dernière" = "last one";
 "Dernière !" = "Last one!";
 "Encore %lld" = "%lld to go";
@@ -1130,11 +1126,8 @@
 "Mettre la série en pause" = "Pause the set";
 "dernière répétition" = "last rep";
 "répétitions restantes" = "reps left";
-"Indique la charge que tu utilises" = "Enter the weight you use";
-"Touche le chiffre pour l'écrire" = "Tap the number to type it";
 "Règle ton rythme, une seule fois" = "Set your pace, just once";
 "Touche Démarrer, fais tes répétitions à ton rythme, puis touche Fait. Le coach comptera à cette vitesse." = "Tap Start, do your reps at your own pace, then tap Done. The coach will count at that speed.";
-"En pause · touche pour reprendre" = "Paused · tap to resume";
 "Touche pour mettre en pause" = "Tap to pause";
 "Bas du corps · 5 à 10 min" = "Lower body · 5 to 10 min";
 "Haut du corps · 5 à 10 min" = "Upper body · 5 to 10 min";
@@ -1383,3 +1376,24 @@
 "Rien n'a changé dans Santé. Réessaie plus tard." = "Nothing changed in Health. Try again later.";
 "Santé est occupée. Réessaie dans un instant." = "Health is busy. Try again in a moment.";
 "Pas encore finie. L'appli la termine à sa prochaine ouverture." = "Not finished yet. The app completes it the next time you open it.";
+// Lot coach (2.21)
+"Voix du coach" = "Coach voice";
+"Qui te parle" = "Who talks to you";
+"Dynamique" = "Energetic";
+"Militaire" = "Military";
+"Aucune voix" = "No voice";
+"Juste les sons" = "Just the sounds";
+"Ce qu'elle dit" = "What it says";
+"Compter mes répétitions" = "Count my reps";
+"En 3/7, elle lance et finit tes séries." = "In 3/7, it starts and ends your sets.";
+"Encouragements" = "Encouragement";
+"Au début et à la fin d'une étape, et parfois entre deux séries." = "At the start and end of a step, and sometimes between sets.";
+"Sévère" = "Strict";
+"Tes messages de motivation prennent le même ton." = "Your motivation messages use the same tone.";
+"Écouter %@" = "Listen to %@";
+"Compter tes répétitions ?" = "Count your reps?";
+"Allumer" = "Turn on";
+"Pas maintenant" = "Not now";
+"En 3/7, la voix compte à ton rythme, puis le repos part tout seul." = "In 3/7, the voice counts at your pace, then rest starts by itself.";
+"Coupé : la voix ne dit rien." = "Off: the voice says nothing.";
+"Chloé" = "Chloé";

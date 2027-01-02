@@ -9,10 +9,10 @@ extension CoachEngine {
 
     func state() -> CoachAttributes.ContentState {
         let rest = isRest
-        let next = nextWork.map { String(localized: "Ensuite : ") + "\(P.name($0.ex)) · \($0.label)" } ?? (free ? "" : String(localized: "Fin de l'étape"))
+        let next = nextWork.map { String(localized: "Ensuite : ") + "\(P.name($0.ex)) · \($0.label)" } ?? String(localized: "Fin de l'étape")
         return CoachAttributes.ContentState(
             rest: rest,
-            title: rest ? (free ? String(localized: "Minuteur") : (step.map { $0.warm || $0.isSegment } == true ? step?.label ?? "" : String(localized: "Repos"))) : P.name(step?.ex ?? ""),
+            title: rest ? (step.map { $0.warm || $0.isSegment } == true ? step?.label ?? "" : String(localized: "Repos")) : P.name(step?.ex ?? ""),
             detail: rest ? next : (step?.label ?? ""),
             end: paused == nil ? end : nil,
             paused: paused,
