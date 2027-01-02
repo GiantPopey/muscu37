@@ -16,6 +16,9 @@ struct VueEssai: View {
     }
     private static let enPlein = reglages(true), enListe = reglages(false)
 
+    private var nom: String { plein ? L("Plein écran") : L("Liste") }
+    private var detail: String { plein ? L("Un exercice à la fois") : L("Toutes les étapes d'un coup") }
+
     var body: some View {
         VStack(spacing: 2) {
             GeometryReader { g in
@@ -28,14 +31,14 @@ struct VueEssai: View {
             .overlay { cadre }
             .overlay(alignment: .topTrailing) { coche }
             .padding(.bottom, 12)
-            Text(plein ? L("Plein écran") : L("Liste")).font(.body.weight(.bold)).foregroundStyle(T.ink)
-            Text(plein ? L("Un exercice à la fois") : L("Toutes les étapes d'un coup")).font(.system(size: 14)).foregroundStyle(T.sub).fixedSize(horizontal: false, vertical: true)
+            Text(nom).font(.body.weight(.bold)).foregroundStyle(T.ink)
+            Text(detail).font(.system(size: 14)).foregroundStyle(T.sub).fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity)
         .allowsHitTesting(false).accessibilityHidden(true)
         .overlay {
             Button { Haptics.tap(); withAnimation(.snappy) { action() } } label: { Color.clear.contentShape(Rectangle()) }
-                .accessibilityLabel(plein ? L("Plein écran") + ", " + L("Un exercice à la fois") : L("Liste") + ", " + L("Toutes les étapes d'un coup"))
+                .accessibilityLabel(nom + ", " + detail)
                 .accessibilityAddTraits(choisie ? .isSelected : []).accessibilityIdentifier(plein ? "essai-plein" : "essai-liste")
         }
     }
