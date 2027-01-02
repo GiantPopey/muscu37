@@ -1,6 +1,6 @@
 # État du projet · Muscu 3/7
 
-Mis à jour le 01/01/2027. À relire au début de chaque session de travail, et à mettre à jour avant chaque « Build ».
+Mis à jour le 02/01/2027. À relire au début de chaque session de travail, et à mettre à jour avant chaque « Build ».
 
 ## Livré (dernière version : 2.20.0, publiée le 01/01)
 - 2.0 → 2.1 : nouvelle interface, programme modifiable, coach + Live Activity, rangs, calendrier, relances, FR/EN, file de séances.
@@ -28,6 +28,7 @@ Mis à jour le 01/01/2027. À relire au début de chaque session de travail, et 
 - 2.18.0 (publiée le 28/12, v2.18.0) : essai guidé à la place du guide, fin de séance à la barre avec ses sons, tempo demandé une seule fois et corrigeable à chaque repos, calories dans Santé (accès coupé, vélo estimé et appris, séances passées), séances qui passent minuit. La voix du coach (3 tons, 2 voix, 2 langues) est pour la 2.19, à partir du 31/12.
 - 2.19.0 publiée le 31/12 (PR 46) : calculs de Santé (`SanteEcriture.swift` : calories par moment actif, deux vélos, contrôle et réécriture d'une ligne perdue, direct retrouvé), repos simplifié, carillon de fin de série, changement de jour à la vitesse du doigt. À vérifier sur l'iPhone, le simulateur n'ayant pas Santé : calories avec vélo, app fermée en pleine séance.
 - 2.20.0 (publiée le 01/01, v2.20.0, PR 47) : toutes les pages redessinées selon les écrans validés, navigation de Progrès et du Profil, retour en glissant, pause au toucher. Codée en 6 lots par des agents (accueil, étapes, rangs et flamme, Profil, Progrès, ouverture et éditeur), deux relectures neuves (aucun défaut grave, 16 petits corrigés). Nouveaux fichiers : `Composants.swift`, `CoachRepos`, `ChargeCapsule`, `MemoView`, `AccueilQuestions`, `EditeurEtape`, `ProgresPages`, `ProgresCharges`, `PoidsPage`, `CardioPage`, `CalendrierVues`, `EntryEditor`. Ensuite : 2.21 Santé, voix et guide ; 2.22 récap et partage.
+- 2.21.0 (codée le 02/01, branche feat/221-voix, attend le « Build ») : voix du coach (`VoixCoach`, `VoixPage`, 236 sons `coach-*.mp3`), guide en six parties, correction des séances dans Santé (`SanteCorrection`, `SanteCoffre`, `CorrigerSante`), barre du bas, route des rangs et récompenses, et les corrections de la revue des écrans de la 2.20. Codée en 4 lots, puis contrôle des 129 écrans par un Claude neuf. Ensuite : 2.22 récap du dimanche et partage.
 - Détail : CHANGELOG.md.
 
 ## Prochain lot (décidé le 18/12)
