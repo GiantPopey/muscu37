@@ -40,8 +40,8 @@ struct MiniCoachBar: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(engine.isRest ? (engine.step?.label ?? "") : P.name(engine.step?.ex ?? ""))
                         .font(.callout.weight(.bold)).foregroundStyle(.white).lineLimit(1)
-                    Text(engine.free ? String(localized: "Minuteur") : (engine.step?.work == true ? (engine.step?.label ?? "")
-                         : engine.nextWork.map { String(localized: "Ensuite : ") + ($0.isSegment ? $0.label : P.name($0.ex)) } ?? String(localized: "Fin de l'étape")))
+                    Text(engine.step?.work == true ? (engine.step?.label ?? "")
+                         : engine.nextWork.map { String(localized: "Ensuite : ") + ($0.isSegment ? $0.label : P.name($0.ex)) } ?? String(localized: "Fin de l'étape"))
                         .font(.footnote).foregroundStyle(Color(hex: 0xC9C9CE)).lineLimit(1)
                 }
                 Spacer(minLength: 6)
@@ -61,7 +61,7 @@ struct MiniCoachBar: View {
             .background(Capsule().fill(T.ink))
             .overlay(alignment: .bottom) {
                 // Fine ligne : où j'en suis dans l'étape
-                if !engine.free { StepProgressBar(compact: true).allowsHitTesting(false).padding(.horizontal, 34).padding(.bottom, 4) }
+                StepProgressBar(compact: true).allowsHitTesting(false).padding(.horizontal, 34).padding(.bottom, 4)
             }
             // Toute la barre réagit au toucher (les espaces vides comptent aussi)
             .contentShape(Capsule())
@@ -80,6 +80,6 @@ struct MiniCoachBar: View {
 
     private func stop() {
         Haptics.tap()
-        if engine.free { engine.quit() } else { fin = true }
+        fin = true
     }
 }

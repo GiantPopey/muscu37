@@ -29,7 +29,6 @@ struct DetailEtape: View {
                 let real = store.actual(x, d)
                 let tempo: (() -> Void)? = fmt == "37" && Tempo.connu(real) ? { tempoDe = real } : nil
                 let ligne = ExerciseLine(x: x, fmt: fmt, dayId: day.id, week: week, tour: (n, block.ex.count), etape: index, familles: familles, depart: depart,
-                                         cible: block.kind == .classic ? "\(block.sets) × \(block.reps)" : nil,
                                          conseil: conseils.first { $0.ex == x && $0.fmt == fmt }, onResult: { onResult(x) }) { muscles = true }
                 // Le coach tourne : il suit le numéro des étapes, on n'en retire pas
                 Group {
@@ -97,14 +96,14 @@ struct BoutonEtape: View {
             : a.ouverte || a.prochaine != e.id ? String(localized: "Démarrer l'étape \(e.id + 1)") : L("Démarrer")
         let b = Button(action: action) {
             HStack(spacing: 9) {
-                if faite { Image(systemName: "arrow.clockwise") }
+                if faite { Image(systemName: "arrow.counterclockwise") }
                 Text(titre).lineLimit(1).minimumScaleFactor(0.7)
             }
             .padding(.horizontal, 8)
         }
         .accessibilityIdentifier(id)
         // Noir : l'étape n'est pas celle qui attend
-        if faite { b.buttonStyle(SecondaryButton()) } else { b.buttonStyle(PrimaryButton(color: liste || ailleurs || e.etat == .nonFaite ? T.ink : T.accent)) }
+        if faite { b.buttonStyle(SecondaryButton()) } else { b.buttonStyle(PrimaryButton(color: liste || ailleurs || e.etat == .nonFaite ? T.ink : T.accent, hauteur: liste ? 46 : 54)) }
     }
 }
 
@@ -122,8 +121,6 @@ struct ExerciseLine: View {
     /// Muscles principaux de l'étape
     let familles: String
     let depart: Date
-    /// « 3 × 12-15 », quand le format ne le dit pas
-    let cible: String?
     let conseil: Advice?
     let onResult: () -> Void
     /// Le dessin ouvre les muscles de l'étape
@@ -197,7 +194,7 @@ struct ExerciseLine: View {
             else if P.defaults[x] != nil { s = L("Charge de départ, à ajuster") }
             else { s = L("Pas encore de charge notée") }
         }
-        return [r == nil ? cible ?? "" : "", swapped ? String(localized: "Remplace \(P.name(x))") : "", s, !cardio && P.unCote(x) && r == nil ? L("1 côté à la fois") : ""]
+        return [swapped ? String(localized: "Remplace \(P.name(x))") : "", s]
             .filter { !$0.isEmpty }.joined(separator: " · ")
     }
 }

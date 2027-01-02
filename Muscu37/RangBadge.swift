@@ -9,6 +9,10 @@ enum RevealMode { case full, near, hint, shadow }
 struct RankBadge: View {
     let rank: Rank
     var size: CGFloat = 150
+    /// Sur la route (planche 74) : bord uni de 7 points, sans ombre, personnage un peu plus petit
+    var route = false
+    /// Bord uni de chaque rang sur la route
+    private static let bords: [UInt32] = [0x6F6F6A, 0x8A7A5A, 0xA06A30, 0x9AA0A8, 0x1F9D74, 0x3365C3, 0x8446CE, 0xD4A225, 0xCA2D4C, 0xFF7100]
     var mode: RevealMode = .full
     /// Badge visible à l'écran (la pose s'arrête quand il sort de l'écran)
     var live: Bool = true
@@ -49,14 +53,14 @@ struct RankBadge: View {
     private var medaillon: some View {
         ZStack {
             Circle()
-                .fill(LinearGradient(colors: [rank.ring.0, rank.ring.1], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .fill(route ? AnyShapeStyle(Color(hex: Self.bords[rank.id - 1])) : AnyShapeStyle(LinearGradient(colors: [rank.ring.0, rank.ring.1], startPoint: .topLeading, endPoint: .bottomTrailing)))
             Circle()
                 .fill(mode == .full ? Color.white : Color(hex: 0xECEAE4))
-                .padding(8)
+                .padding(route ? 7 : 8)
         }
         .frame(width: size, height: size)
         // Ombre douce préparée une fois pour toutes (une vraie ombre se recalculait pour chaque médaillon)
-        .background { Image("medaillon_ombre").resizable().frame(width: size * 1.4, height: size * 1.4) }
+        .background { if !route { Image("medaillon_ombre").resizable().frame(width: size * 1.4, height: size * 1.4) } }
         // Le personnage est posé par-dessus : il dépasse du médaillon sans jamais agrandir le cercle
         .overlay { art }
         .overlay {
@@ -111,9 +115,9 @@ struct RankBadge: View {
 
     @ViewBuilder private var art: some View {
         // Hauteur du personnage : le bébé reste petit, les adultes dépassent largement du médaillon
-        let big = size * RankBadge.scale(rank.id)
+        let big = route ? (rank.id == 1 ? 128 : 172) * size / 120 : size * RankBadge.scale(rank.id)
         // Pieds posés un peu au-dessus du bas du cercle
-        let dy = size * 0.41 - big / 2
+        let dy = size * (route ? 50.0 / 120 : 0.41) - big / 2
         switch mode {
         case .full:
             RankArt.image(frames[min(frame, frames.count - 1)]).resizable().scaledToFit()
@@ -124,6 +128,7 @@ struct RankBadge: View {
             RankArt.image(rank.image + (mode == .near ? "_near" : mode == .hint ? "_hint" : "_shadow"))
                 .resizable().scaledToFit().frame(width: big * 1.25, height: big * 1.25)
                 .offset(y: dy)
+                .opacity(route && mode == .shadow ? 0.55 : 1)
         }
     }
 

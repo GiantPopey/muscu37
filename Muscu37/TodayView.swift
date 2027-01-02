@@ -71,6 +71,8 @@ struct TodayView: View {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { demanderFin(f.day, f.week) }
         }
         .onChange(of: dayId) { depliee = nil }
+        // « Aujourd'hui » retouché : en plein écran, la première étape (la liste remonte toute seule)
+        .onChange(of: ui.remonter) { if ui.tab == 0, pleinEcran { withAnimation(.snappy) { pageEtape = 0 } } }
         // Le coach s'ouvre : la liste se replie
         .onChange(of: engine.active) { _, v in if v { depliee = nil } }
         .onChange(of: phase) { _, p in if p == .active { checkCatchUp() } }
@@ -86,7 +88,7 @@ struct TodayView: View {
         let saved = ici ? nil : store.todayLog(jour)
         // La dernière séance du programme fait changer la semaine : la séance affichée garde la sienne
         let week = saved?.week ?? (ici ? ouverte?.week : nil) ?? store.week
-        return store.accueil(jour, week: week, saved: saved, ouverte: ici, coach: engine.active && !engine.free && engine.dayId == jour ? engine.blockIndex : nil)
+        return store.accueil(jour, week: week, saved: saved, ouverte: ici, coach: engine.active && engine.dayId == jour ? engine.blockIndex : nil)
     }
 
     /// Séance déjà commencée ou enregistrée : sa semaine ne change plus
@@ -98,10 +100,9 @@ struct TodayView: View {
             Group {
                 if pleinEcran, repos == nil { plein(a) } else { defilante(a, repos) }
             }
-            .pageHeader(title: "Aujourd'hui", over: Date().formatted(.dateTime.weekday(.wide).day().month(.wide)) + String(localized: " · Semaine \(a.week)"), onOver: semaine(a))
-            .overlay { if memoVisible, !pleinEcran { MemoBubble() } }
+            .pageHeader(title: "Aujourd'hui", onglet: 0, over: Date().formatted(.dateTime.weekday(.wide).day().month(.wide)) + String(localized: " · Semaine \(a.week)"), onOver: semaine(a))
+            .overlay { if memoVisible, !pleinEcran { MemoBubble().padding(.bottom, BarreOnglets.hauteur) } }
             .background(T.bg)
-            .essaiAccueil()
             .alert("Passer en semaine \(a.week == "A" ? "B" : "A") ?", isPresented: $confirmWeek) {
                 Button("Passer en semaine \(a.week == "A" ? "B" : "A")") { store.toggleWeek() }
                 Button("Annuler", role: .cancel) {}
@@ -139,8 +140,6 @@ struct TodayView: View {
         }
         // Séance abandonnée ou restaurée : sa ligne est en haut
         .onChange(of: store.data.abandon?.date) { withAnimation(.snappy) { proxy.scrollTo("haut", anchor: .top) } }
-        // Essai guidé : « Démarrer » est en haut
-        .onChange(of: Essai.shared.phase) { _, p in if p == .accueil { proxy.scrollTo("haut", anchor: .top) } }
         // L'étape dépliée reste visible en entier, au-dessus de la barre d'onglets
         .onChange(of: depliee) { _, i in
             guard let i else { return }

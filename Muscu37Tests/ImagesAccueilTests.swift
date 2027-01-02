@@ -184,6 +184,10 @@ extension ImagesTests {
         verifier(try plein(1, 667), "plein-petit", masques: [masque])
         verifier(try plein(4), "plein-cote", masques: [masque])
         verifier(try plein(5), "plein-velo", masques: [masque])
+        // iPhone SE, charge longue : les ronds ne touchent pas « Modifier »
+        s.charge("poulPecs", "37", "lun", "A").wrappedValue = 102.5
+        verifier(try fige(TodayView(pageEtape: 1).frame(width: 375), hauteur: 667), "plein-petit-charge", masques: [masque])
+        s.data.drafts = [:]
         commencee(series: 3, coach: true)
         let x = try plein(1)
         verifier(x, "plein-en-cours", masques: [masque])

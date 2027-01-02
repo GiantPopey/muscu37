@@ -18,7 +18,7 @@ enum Relances {
     }
 
     static let idPrefix = "relance-"
-    static let tones = [("gentil", String(localized: "Gentil")), ("taquin", String(localized: "Taquin")), ("coach", String(localized: "Coach sévère"))]
+    static let tones = [("gentil", String(localized: "Gentil")), ("taquin", String(localized: "Taquin")), ("coach", String(localized: "Sévère"))]
 
     static let bank: Bank? = {
         guard let u = Bundle.main.url(forResource: "Relances", withExtension: "json"),

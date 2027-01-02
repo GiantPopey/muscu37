@@ -13,7 +13,7 @@ struct LigneReglage: View {
     var body: some View {
         HStack(spacing: 13) {
             if let icone {
-                Image(systemName: icone).font(.system(size: 17, weight: .semibold)).foregroundStyle(T.accent)
+                Image(systemName: icone).font(.callout.weight(.medium)).foregroundStyle(T.accent)
                     .frame(width: 36, height: 36).background(Circle().fill(T.accentSoft)).accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: 2) {
@@ -44,7 +44,7 @@ struct Info: View {
         Button { ouvert = true } label: { Image(systemName: "info.circle").font(.body).foregroundStyle(T.sub).frame(width: 32, height: 32).contentShape(Rectangle().inset(by: -6)) }
             .buttonStyle(.borderless)
             .accessibilityLabel(Text("Explication") + Text(verbatim: ", ") + nom)
-            .popover(isPresented: $ouvert, arrowEdge: .bottom) {
+            .popover(isPresented: $ouvert, arrowEdge: .top) {
                 texte.font(.callout.weight(.medium)).foregroundStyle(.white).textCase(nil)
                     .padding(18).frame(width: 318, alignment: .leading).fixedSize(horizontal: false, vertical: true)
                     .presentationBackground(T.ink).presentationCompactAdaptation(.popover)
@@ -117,7 +117,7 @@ struct ApparenceView: View {
         let gagnees = Skins.all.filter { Skins.unlocked($0.id, p) }.count
         List {
             Section {
-                NavigationLink { SkinsView() } label: {
+                NavigationLink { SkinsView().navigationTitle("Barres").navigationBarTitleDisplayMode(.inline) } label: {
                     HStack(spacing: 14) {
                         BarbellView(skin: barre).frame(width: 104)
                         VStack(alignment: .leading, spacing: 2) {
@@ -150,20 +150,14 @@ struct ApparenceView: View {
 struct AideView: View {
     @AppStorage("memoVisible") private var memoVisible = true
     @State private var memo = false
-    @Environment(UIState.self) private var ui
     @Environment(Store.self) private var store
     var body: some View {
         List {
             Section {
                 Button { memo = true } label: { LigneReglage(titre: L("La méthode 3/7"), detail: L("Méthode, charges, repos"), icone: "questionmark", fleche: true) }
                     .accessibilityIdentifier("aide-memo")
-                Button {
-                    ui.showProfile = false
-                    // La feuille se ferme d'abord : l'essai s'affiche sur toute la page
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { Essai.shared.lancer() }
-                } label: {
-                    LigneReglage(titre: L("Essai guidé"), detail: store.openSession() == nil ? L("2 minutes, rien n'est enregistré") : L("Termine d'abord ta séance en cours"),
-                                 icone: "dumbbell", fleche: true)
+                NavigationLink { EssaiPage() } label: {
+                    LigneReglage(titre: L("Essai guidé"), detail: store.openSession() == nil ? L("3 minutes, rien n'est enregistré") : L("Termine d'abord ta séance en cours"), icone: "dumbbell")
                 }
                 .disabled(store.openSession() != nil)
                 .accessibilityIdentifier("aide-essai")
@@ -177,5 +171,40 @@ struct AideView: View {
         }
         .pageReglages("Aide", ligne: 70)
         .sheet(isPresented: $memo) { MemoView() }
+    }
+}
+
+/// Profil › Aide › Essai guidé : tout l'essai, ou une seule partie (planche 62)
+struct EssaiPage: View {
+    @Environment(UIState.self) private var ui
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 0) {
+                Button { lancer { Essai.shared.lancer() } } label: {
+                    LigneEssai(icone: Image(systemName: "play"), titre: L("Tout l'essai"), detail: L("3 minutes"), hauteur: 70) { Fleche() }
+                }
+                .accessibilityIdentifier("essai-tout").padding(.horizontal, 16).card()
+                Text("Une seule partie").sectionLabel().frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 16).padding(.top, 28).padding(.bottom, 10)
+                VStack(spacing: 0) {
+                    ForEach(Essai.Partie.allCases) { p in
+                        if p != .vue { Filet() }
+                        Button { lancer { Essai.shared.jouer(p) } } label: { LigneEssai(titre: p.nom, detail: p.duree, hauteur: 66) { Fleche() } }
+                            .accessibilityIdentifier("essai-partie-\(p.rawValue)")
+                    }
+                }
+                .padding(.horizontal, 18).card()
+                Text("Rien n'est enregistré. Seuls ta vue et ta voix sont gardées.").font(.subheadline).lineSpacing(3).foregroundStyle(T.sub).multilineTextAlignment(.center)
+                    .frame(maxWidth: 236).padding(.top, 24)
+            }
+            .buttonStyle(Nu()).padding(.horizontal, 20).padding(.vertical, 12)
+        }
+        .background(T.bg).navigationTitle("Essai guidé").navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// La feuille du Profil se ferme d'abord : l'essai s'affiche sur toute la page
+    private func lancer(_ essai: @escaping () -> Void) {
+        ui.showProfile = false
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6, execute: essai)
     }
 }

@@ -152,9 +152,10 @@ struct PageHeader: View {
 }
 
 extension View {
-    /// Pose l'en-tête figé en haut de la page et cache la barre de navigation
-    func pageHeader(title: LocalizedStringKey, over: String? = nil, onOver: (() -> Void)? = nil) -> some View {
-        safeAreaInset(edge: .top, spacing: 0) { PageHeader(title: title, over: over, onOver: onOver) }
+    /// Page d'un onglet : en-tête figé en haut, barre des onglets en bas, sans barre de navigation
+    func pageHeader(title: LocalizedStringKey, onglet: Int, over: String? = nil, onOver: (() -> Void)? = nil) -> some View {
+        modifier(PageOnglet(onglet: onglet))
+            .safeAreaInset(edge: .top, spacing: 0) { PageHeader(title: title, over: over, onOver: onOver) }
             .toolbar(.hidden, for: .navigationBar)
     }
 

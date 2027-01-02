@@ -25,9 +25,12 @@ struct Banner: Identifiable, Equatable {
         let t = String(localized: "Étape \(index + 1) terminée")
         // L'étape est le vrai jalon : toujours la grande fête, même sans XP (la raison reste affichée)
         if xp > 0 {
+            // Record battu : il passe en titre, tout de suite, sans attendre la fin de la séance ; une ligne, « Curl, 22,5 kg · +70 XP »
+            if !records.isEmpty {
+                let noms = records.map { $0.replacingOccurrences(of: " · ", with: ", ") }
+                return Banner(title: L("Nouveau record !"), detail: (noms + [String(localized: "+\(xp) XP")]).joined(separator: " · "), earned: true, party: true, icone: "star.fill")
+            }
             let gain = xp >= Rewards.stepXP + Rewards.perfectStepXP ? String(localized: "+\(xp) XP · tout réussi") : String(localized: "+\(xp) XP")
-            // Record battu : il passe en titre, tout de suite, sans attendre la fin de la séance
-            if !records.isEmpty { return Banner(title: L("Nouveau record !"), detail: (records + [gain]).joined(separator: " · "), earned: true, party: true, icone: "star.fill") }
             return Banner(title: t, detail: gain, earned: true, party: true)
         }
         return Banner(title: t, detail: String(localized: "Pas d'XP : \(reason ?? L("étape faite trop vite"))"), earned: false, party: true)
@@ -47,8 +50,8 @@ struct BannerView: View {
     var body: some View {
         let jaune = banner.icone != "checkmark", record = banner.icone == "star.fill"
         HStack(spacing: 13) {
-            Image(systemName: banner.icone)
-                .font(.system(size: 18, weight: .heavy)).foregroundStyle(jaune ? T.ink : .white)
+            Image(systemName: record ? "star" : banner.icone)
+                .font(.system(size: 18, weight: .medium)).foregroundStyle(jaune ? T.ink : .white)
                 .frame(width: 42, height: 42)
                 .background(Circle().fill(jaune ? Color(hex: 0xF6C445) : T.ok))
             VStack(alignment: .leading, spacing: 1) {

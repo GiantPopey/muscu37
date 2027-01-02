@@ -21,7 +21,7 @@ final class ImagesTests: XCTestCase {
     override func setUp() async throws {
         continueAfterFailure = true
         garde = s.data
-        for k in ["auto37", "tempoAdj", "tempo37", "warmup", "memoVisible", "accueilPleinEcran", "reposVu"] { reglages.updateValue(u.object(forKey: k), forKey: k); u.removeObject(forKey: k) }
+        for k in ["auto37", "tempoAdj", "tempo37", "warmup", "memoVisible", "accueilPleinEcran", "reposVu", "voixCoach", "voixEncouragements", "relTone"] { reglages.updateValue(u.object(forKey: k), forKey: k); u.removeObject(forKey: k) }
         for f in [s.photoURL, s.photoOriginalURL] { photos.updateValue(try? Data(contentsOf: f), forKey: f) }
         s.data = DataFile()
         s.data.profile.name = "Yen"
@@ -155,13 +155,6 @@ final class ImagesTests: XCTestCase {
         x.jusqua("le mémo se ferme") { !x.contient(L("La méthode 3/7")) }
         x.toucher("niveau")
         x.jusqua("les Rangs s'affichent") { x.element("rang-1") != nil }
-    }
-
-    func testRangs() throws {
-        s.maintenant = { [jeudi] in jeudi }
-        s.data.logs = seances(jeudi, avant: Array(stride(from: 30, through: 2, by: -2)))
-        s.choisirDefi()   // comme à l'ouverture de l'app
-        verifier(try ecran(RanksView()), "rangs")
     }
 
     /// Fermé, l'essentiel tient sur un écran ; chaque règle s'ouvre au toucher
@@ -338,8 +331,8 @@ final class ImagesTests: XCTestCase {
         XCTAssertEqual(e.chrono(fin.addingTimeInterval(-e.restTotal + 3)), 3, "le chrono monte")
         x.toucher("pause")
         XCTAssertTrue(e.isPaused)
-        e.paused = e.restTotal   // 0:00
-        x.jusqua("en pause") { x.contient(L("En pause · touche pour reprendre")) }
+        e.paused = e.restTotal - 222   // 3:42, comme la planche 72
+        x.jusqua("en pause, sans consigne") { x.element("pause")?.accessibilityLabel == L("Reprendre") && !x.contient(L("Touche pour mettre en pause")) }
         verifier(x, "echauffement-pause")
         x.toucher("pause")
         x.toucher("echauffement-fait")
@@ -362,7 +355,7 @@ final class ImagesTests: XCTestCase {
         func lire(_ nom: String, _ x: Ecran, au moins: Int = 8) {
             var lus: [String] = []
             x.jusqua("\(nom) : écran vide") { lus = x.textes; return lus.count >= moins }
-            for t in Set(lus) where francais.firstMatch(in: t, range: NSRange(t.startIndex..., in: t)) != nil { trouves.append("\(nom) : \(t)") }
+            for t in Set(lus).map({ $0.replacingOccurrences(of: "Chloé", with: "") }) where francais.firstMatch(in: t, range: NSRange(t.startIndex..., in: t)) != nil { trouves.append("\(nom) : \(t)") }
         }
         let ecransFixes: [(String, AnyView)] = [
             ("aujourd'hui", AnyView(TodayView())), ("mémo", AnyView(MemoView())), ("rangs", AnyView(RanksView())),
@@ -392,7 +385,7 @@ final class ImagesTests: XCTestCase {
         x.attendre(0.4)
         lire("coach, repos", x)
         e.togglePause()
-        x.jusqua("en pause") { x.contient(L("En pause · touche pour reprendre")) }
+        x.jusqua("en pause") { x.element("pause")?.accessibilityLabel == L("Reprendre") }
         lire("coach, pause", x)
         lire("mini-barre", try ecran(MiniCoachBar(), hauteur: 200), au: 2)
         XCTAssertTrue(trouves.isEmpty, "Texte resté en français :\n" + trouves.joined(separator: "\n"))

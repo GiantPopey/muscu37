@@ -3,6 +3,8 @@ import SwiftUI
 @Observable
 final class UIState {
     var tab = 0
+    /// Onglet déjà ouvert touché de nouveau : sa page revient en haut
+    var remonter = 0
     var reward: RewardEvent?
     /// Fin de séance : les XP qui montent, puis le disque de la semaine s'il est gagné
     var fin: BilanXP?
@@ -46,19 +48,16 @@ struct RootView: View {
     @State private var aLancer: FeelTarget?
     @State private var summary: LogItem?
     @State private var caloriesCoupees = false
+    @State private var bas: CGFloat = 34
+    @Environment(\.scenePhase) private var scene
 
     var body: some View {
         ZStack {
             TabView(selection: $ui.tab) {
-                TodayView()
-                    .tabItem { Label("Aujourd'hui", systemImage: "figure.strengthtraining.traditional") }
-                    .tag(0)
-                RanksView()
-                    .tabItem { Label("Rangs", systemImage: "trophy.fill") }
-                    .tag(1)
-                ProgressScreen()
-                    .tabItem { Label("Progrès", systemImage: "chart.xyaxis.line") }
-                    .tag(2)
+                // La barre d'iOS est cachée : chaque page pose la nôtre (`BarreOnglets`)
+                TodayView().toolbar(.hidden, for: .tabBar).tag(0)
+                RanksView().toolbar(.hidden, for: .tabBar).tag(1)
+                ProgressScreen().toolbar(.hidden, for: .tabBar).tag(2)
             }
             .environment(ui)
 
@@ -69,7 +68,7 @@ struct RootView: View {
                 }
                 if engine.active && engine.minimized { MiniCoachBar().padding(.horizontal, 12) }
             }
-            .padding(.bottom, 58)
+            .padding(.bottom, BarreOnglets.place(bas) + 8)
 
             if let f = ui.fin {
                 FinSeanceView(bilan: f) { if ui.fin != nil { ui.fin = nil; suite() } }
@@ -106,7 +105,7 @@ struct RootView: View {
                     if ui.banner?.id == b.id { ui.banner = nil }
                 }
             }
-            if let p = Essai.shared.phase, p != .accueil {
+            if let p = Essai.shared.phase {
                 EssaiView(phase: p) { vraieSeance() }.transition(.opacity).zIndex(2.5)
             }
             if splash {
@@ -115,6 +114,7 @@ struct RootView: View {
                     .zIndex(3)
             }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { bas = $0 }
         .animation(.easeOut(duration: 0.3), value: splash)
         .animation(.easeOut(duration: 0.25), value: ui.reward)
         .animation(.easeOut(duration: 0.25), value: ui.fin)
@@ -150,7 +150,7 @@ struct RootView: View {
         .task {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(60))
-                if engine.active, !engine.free, !store.draft(engine.dayId, engine.week).isOpen() {
+                if engine.active, !store.draft(engine.dayId, engine.week).isOpen() {
                     engine.quit(auto: true)
                     store.closeStaleDrafts()
                 } else if !engine.active {
@@ -221,18 +221,24 @@ struct RootView: View {
             splash = false
             // Séance d'un autre jour clôturée automatiquement : résumé montré une fois
             resumeAuto()
-            Essai.shared.proposer(si: !occupe && summary == nil && store.openSession() == nil && !engine.active && !ui.showSerie && !ui.showProfile)
+            Essai.shared.proposer(si: !occupe && libre)
         }
         .onChange(of: store.data.summary) { if !splash { resumeAuto() } }
-        // Essai guidé : « Aujourd'hui » montre « Démarrer » ; s'il n'y est pas (repos, séance faite ou en cours), on passe à la suite
-        .onChange(of: Essai.shared.phase) { _, p in
-            guard p == .accueil else { return }
-            ui.tab = 0
+        // Quelque chose était ouvert au lancement : l'essai se propose au retour dans l'app
+        .onChange(of: scene) { _, p in
+            guard p == .active, !splash else { return }
             Task {
-                try? await Task.sleep(for: .seconds(0.8))
-                if Essai.shared.phase == .accueil, !Essai.shared.cibleVue { Essai.shared.suite() }
+                try? await Task.sleep(for: .seconds(1))
+                Essai.shared.proposer(si: libre)
             }
         }
+    }
+
+    /// Rien en cours, rien d'interrompu, et aucune fenêtre, question ou récompense à l'écran : l'essai peut se proposer
+    private var libre: Bool {
+        guard UIApplication.shared.applicationState == .active, store.openSession() == nil, store.data.abandon?.valable() != true, !store.needsReturnPrompt, store.ouverture == nil, !engine.active,
+              ui.fin == nil, ui.disque == nil, ui.reward == nil, ui.serieFete == nil, feelStep == nil, summary == nil, !ui.showSerie, !ui.showProfile else { return false }
+        return !UIApplication.shared.connectedScenes.contains { ($0 as? UIWindowScene)?.windows.contains { $0.rootViewController?.presentedViewController != nil } ?? false }
     }
 
     /// Après une séance, un écran à la fois : XP, nouveau niveau, disque de la semaine, résumé, puis la flamme

@@ -15,7 +15,6 @@ final class CoachEngine {
     var active = false
     /// Coach réduit en mini-barre : la séance continue
     var minimized = false
-    var free = false
     var dayId = ""
     var week = "A"
     var blockIndex = 0
@@ -71,6 +70,11 @@ final class CoachEngine {
     @ObservationIgnored var prevue = (duree: 0.0, connu: false)
     /// La série part après un décompte (le côté a déjà été annoncé)
     @ObservationIgnored var leadFini = false
+    // Voix (VoixCoach.swift) : série dont le côté est dit, repos sans phrase, série sautée ou abandonnée, étape pas encore commencée
+    @ObservationIgnored var coteDit: Int?
+    @ObservationIgnored var reposMuets = 0
+    @ObservationIgnored var passee = false
+    @ObservationIgnored var debut = false
 
     @ObservationIgnored var timer: Timer?
     @ObservationIgnored var activity: Activity<CoachAttributes>?
@@ -92,10 +96,10 @@ final class CoachEngine {
     }
     var isPaused: Bool { paused != nil }
     /// La série en cours peut être automatique (étape 3/7, option activée)
-    var autoStep: Bool { !free && Tempo.auto && step.map { $0.work && !$0.warm && $0.reps != nil } ?? false }
+    var autoStep: Bool { Tempo.auto && step.map { $0.work && !$0.warm && $0.reps != nil } ?? false }
     /// Repos après une série automatique : l'exercice dont « Plus lent » et « Plus vite » corrigent le tempo
     var tempoAuRepos: String? {
-        guard !free, Tempo.auto, isRest, !inWarmup, at > 0 else { return nil }
+        guard Tempo.auto, isRest, !inWarmup, at > 0 else { return nil }
         let s = steps[at - 1]
         return s.work && !s.warm && s.reps != nil ? s.ex : nil
     }
@@ -107,9 +111,9 @@ final class CoachEngine {
     }
     var inWarmup: Bool { step?.warm ?? false }
     /// Dernier minuteur du vélo : il finit sur le son de victoire
-    var bikeEnd: Bool { !free && step?.isSegment == true && nextWork == nil }
+    var bikeEnd: Bool { step?.isSegment == true && nextWork == nil }
     /// Minute forte du fractionné : le coach passe en framboise
-    var hot: Bool { !free && step?.isSegment == true && step?.hard == true }
+    var hot: Bool { step?.isSegment == true && step?.hard == true }
 
     func remaining(_ now: Date = Date()) -> Double {
         if let p = paused { return p }
@@ -152,7 +156,6 @@ final class CoachEngine {
         dayId = day
         self.week = week
         blockIndex = i
-        free = false
         self.at = min(max(at, 0), steps.count)
         self.end = end
         self.paused = paused
@@ -164,27 +167,12 @@ final class CoachEngine {
         markStarted()
         closeMark(done: false)
         needLead = true
+        coteDit = nil; reposMuets = 0; passee = false
+        debut = at == 0 && end == nil && paused == nil
+        VoixCoach.commencer(day: day, week: week)
         adoptActivity()
         SoundKit.shared.startCoachSession()
         enter(keepEnd: end != nil || paused != nil)
-        startTimer()
-    }
-
-    func startFree(seconds: Int) {
-        steps = [Step(work: false, ex: "", label: String(localized: "Minuteur"), secs: seconds)]
-        title = String(localized: "Minuteur")
-        free = true
-        withWarm = false
-        at = 0
-        end = nil
-        paused = nil
-        finished = nil
-        stillThere = false
-        minimized = false
-        active = true
-        adoptActivity()
-        SoundKit.shared.startCoachSession()
-        enter(keepEnd: false)
         startTimer()
     }
 
@@ -201,10 +189,11 @@ final class CoachEngine {
 
     /// timed : false pour le bord droit et le glissement (la série est sautée : ni comptée, ni utile au tempo)
     func advance(timed: Bool = true, seule: Bool = false) {
+        passee = !timed
         if inWarmup { warmMarkFromChrono() }
         if timed { noteTempo(seule: seule) }
         // Pas entre gauche et droite : la voix annonce déjà le changement
-        if timed, let s = step, s.work, !s.warm, s.cote != .gauche, !free { SoundKit.shared.serieFinie() }
+        if timed, let s = step, s.work, !s.warm, s.cote != .gauche { SoundKit.shared.serieFinie() }
         if let p = pauseStart { addPaused(Date().timeIntervalSince(p)) }
         pauseStart = nil
         closeMark(done: timed)
@@ -215,52 +204,6 @@ final class CoachEngine {
     }
 
     func skipRest() { if isRest { advance() } }
-
-    /// Va directement à une série de l'étape, en avant ou en arrière.
-    /// La série en cours n'est pas comptée ; celles déjà finies le restent (refaites, elles ne comptent qu'une fois).
-    func jump(to i: Int) {
-        guard i >= 0, i < steps.count, i != at else { return }
-        if let p = pauseStart { addPaused(Date().timeIntervalSince(p)) }
-        pauseStart = nil
-        closeMark(done: false)
-        end = nil
-        paused = nil
-        at = i
-        needLead = true
-        enter(keepEnd: false)
-    }
-
-    /// Séries de l'étape (échauffement compris), sans les repos
-    var seriesIndices: [Int] { steps.indices.filter { steps[$0].work || steps[$0].warm || steps[$0].isSegment } }
-    /// Série en cours ; pendant un repos, c'est la série qui suit (celle d'avant est faite)
-    var currentSeries: Int {
-        let w = seriesIndices
-        if isRest, let s = step, !s.warm, !s.isSegment { return w.first { $0 > at } ?? (w.last ?? 0) + 1 }
-        return w.last { $0 <= at } ?? 0
-    }
-
-    /// Série du cycle 3-4-5-6-7 en cours avec ce nombre de répétitions (même exercice, la plus proche)
-    func cycleStep(reps r: Int) -> Int? {
-        guard let s = step, s.work else { return nil }
-        let near = steps.indices.filter { i in
-            abs(i - at) <= 14 && steps[i].work && steps[i].ex == s.ex && steps[i].label.hasPrefix("\(r) ")
-        }
-        return near.min { abs($0 - at) < abs($1 - at) }
-    }
-
-    /// Recommence la série en cours depuis le début (elle ne compte qu'une fois)
-    func restart() {
-        let works = steps.indices.filter { steps[$0].work || steps[$0].warm }
-        guard let i = works.last(where: { $0 <= at }) else { return }
-        if let p = pauseStart { addPaused(Date().timeIntervalSince(p)) }
-        pauseStart = nil
-        closeMark(done: false)
-        end = nil
-        paused = nil
-        at = i
-        needLead = true
-        enter(keepEnd: false)
-    }
 
     /// Décompte avant une série automatique : 3 s ; 8 s pour le robot de test (le simulateur de GitHub, lent,
     /// laissait parfois filer les 3 s avant de trouver le décompte à l'écran)
@@ -283,6 +226,7 @@ final class CoachEngine {
             if let s = pauseStart { addPaused(Date().timeIntervalSince(s)) }
             pauseStart = nil
         } else {
+            SoundKit.shared.taire()
             paused = remaining()
             end = nil
             pauseStart = Date()
@@ -314,7 +258,7 @@ final class CoachEngine {
     }
     /// En-tête : « 1/8 séries » sans compter les repos ; « 2/6 minutes fortes » en vélo fractionné
     var compte: String? {
-        guard !free, !inWarmup else { return nil }
+        guard !inWarmup else { return nil }
         let total = Self.series(steps.filter { $0.work && !$0.warm }.map(\.ex))
         if total > 0 { return String(localized: "\(seriesFinies)/\(total) séries") }
         let fortes = steps.indices.filter { steps[$0].hard }
@@ -327,6 +271,7 @@ final class CoachEngine {
         Notif.cancel("coach")
         Notif.cancel("presence")
         closeMark()
+        SoundKit.shared.taire(synthese: false)
         guard let s = step else {
             complete()
             return
@@ -354,13 +299,9 @@ final class CoachEngine {
             restTotal = max(Double(s.secs), paused ?? 0, end.map { $0.timeIntervalSinceNow } ?? 0)
             if !keepEnd { end = Date().addingTimeInterval(Double(s.secs)); paused = nil; restTotal = Double(s.secs) }
             scheduleNotif()
-            // Fin des deux côtés : la voix dit combien de temps on souffle
-            if !keepEnd, at > 0, steps[at - 1].cote == .droite, s.secs <= 60 {
-                // Après le carillon de fin de série
-                let n = s.secs, ici = at
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { if self.at == ici, self.isRest { SoundKit.shared.say(String(localized: "Repos, \(n) secondes")) } }
-            }
+            if !keepEnd { phraseRepos(s) }
         }
+        phraseDebut(s)
         needLead = false
         lastSecond = -1
         quarter = 4
@@ -368,7 +309,4 @@ final class CoachEngine {
         persist()
         updateActivity()
     }
-
-    /// Répétitions restantes, dites au début de chacune : « 3, 2, dernière »
-    func compte(_ reste: Int) -> String { reste == 1 ? L("dernière") : String(reste) }
 }

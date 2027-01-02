@@ -34,6 +34,14 @@ final class AccueilTests: RobotTestCase {
         XCTAssertTrue(titre("Haut 1").waitForExistence(timeout: 5))
         sleep(1)
         XCTAssertEqual(charge.value as? String, avant, "La charge n'a pas bougé")
+        // Charge écrite en plein écran : le clavier ne referme pas la question
+        charge.tap()
+        let case_ = app.alerts.textFields.firstMatch
+        XCTAssertTrue(case_.waitForExistence(timeout: 5))
+        case_.typeText("32,5")
+        app.alerts.buttons["OK"].tap()
+        sleep(1)
+        XCTAssertEqual(charge.value as? String, "32,5 kg")
         app.swipeLeft()
         XCTAssertTrue(titre("Bas 1").waitForExistence(timeout: 5), "Glisser à gauche montre Bas 1")
         sleep(1)

@@ -59,6 +59,9 @@ Leçons du 24/12 (chacune a son contrôle)
 - Une zone à toucher en `Button` avale le glissement de page (coach, 2.20). Do instead: `.onTapGesture` + trait de bouton, geste de page prioritaire, et un parcours qui glisse depuis le centre.
 - Trois lots en parallèle ont rempli la release « tests » (1 000 fichiers, 31/12). Do instead: images d'un lot dans `images.tar` (livraison.yml) ; `mac.sh rapports` le déballe.
 - Deux lots traduisent la même clé autrement : à la fusion, garder la DERNIÈRE ligne (c'est elle qui comptait) et comparer les valeurs à la version publiée (« day flame » devenu « flame days », 01/01).
+- La maquette validée est ce qui est codé (02/01/2027) : des changements validés avaient disparu de la 2.20. Do instead: exporter chaque écran validé seul (image et mesures), donner ce fichier au codeur, comparer maquette et vraie image zone par zone, puis faire contrôler TOUS les écrans par un Claude neuf avant le « Build ».
+- Un texte changé d'après une maquette a cassé un parcours du robot, vu seulement au test global (02/01). Do instead: à chaque texte changé, chercher l'ancien dans `Muscu37UITests` (`grep`), et lancer les parcours trouvés avant le « Build ».
+- Une marge mesurée après le premier dessin ramenait le plein écran à l'étape 1 sur un petit iPhone. Do instead: lire la zone sûre dans un `GeometryReader`, pas dans un `@State`.
 - Rapports GitHub accumulés sans limite. Do instead: tout ce que la chaîne enregistre a une durée de vie écrite dès le départ (3 jours pour les rapports de lots).
 
 Adhésion Apple à 99 $ : en reparler après 3 versions.

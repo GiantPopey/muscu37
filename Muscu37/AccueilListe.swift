@@ -35,10 +35,7 @@ struct ChoixJour: View {
     let a: Accueil
     @Binding var dayId: String
     var body: some View {
-        Picker("Jour", selection: $dayId) {
-            ForEach(P.days) { d in Text((a.saved != nil && d.id == dayId ? "✓ " : "") + d.titleL).tag(d.id) }
-        }
-        .pickerStyle(.segmented)
+        Segments(id: "jour", choix: P.days.map { d in (d.id, (a.saved != nil && d.id == dayId ? "✓ " : "") + d.titleL) }, valeur: $dayId)
     }
 }
 

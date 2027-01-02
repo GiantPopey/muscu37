@@ -6,6 +6,24 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 
 ## À venir
 
+## [2.21.0] – 2027-01-02
+### Nouveautés
+- La voix du coach : Chloé, James ou aucune. Elle compte tes répétitions, annonce le côté et t'encourage, en français et en anglais, dans le ton que tu choisis (gentil, taquin, sévère).
+- Nouveau guide en six parties, avec la voix. Chaque partie se relance seule dans Profil › Aide.
+- Barre du bas : une pilule blanche toujours lisible, avec des icônes plus fines.
+- Rangs : une route plus courte, sans cartes au-dessus. Touche le disque en haut pour voir tes disques, ton défi et tes barres.
+- Séries par muscle : sept grands groupes, le détail au toucher.
+- Santé : les séances aux mauvaises calories se corrigent une par une, l'ancien et le nouveau chiffre sous les yeux.
+- Export : tes rappels, ton profil, ta photo et ta barre peuvent partir avec le reste.
+### Corrections
+- Pause : un gros rond rouge au centre, pendant une série, l'échauffement, le repos et le vélo. Toucher le milieu met en pause, les bords changent de page.
+- Plein écran : Muscles et Modifier à côté du premier exercice.
+- « Reprendre » demande la charge manquante avant d'ouvrir le coach.
+- Charges réduites après une pause : le pourcentage se règle toujours.
+- Résumé : rond jaune pour une étape trop rapide, raison sans flamme en une ligne, durées en heures et minutes.
+- Santé : une séance abandonnée n'y laisse plus de ligne.
+- Icônes plus fines partout, et la bulle d'explication s'ouvre sous le mot.
+
 ## [2.20.0] – 2027-01-01
 ### Nouveautés
 - Toutes les pages sont redessinées : un seul fond clair, des cartes blanches, et une seule couleur vive, celle de la prochaine chose à faire.

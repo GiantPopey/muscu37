@@ -67,7 +67,7 @@ struct ReturnSheet: View {
 
     private func ligne(_ t: String, _ sub: String, _ icon: String, rouge: Bool = false) -> some View {
         HStack(spacing: 14) {
-            Image(systemName: icon).font(.callout.weight(.semibold)).foregroundStyle(rouge ? T.accent : T.ink)
+            Image(systemName: icon).font(.callout.weight(.medium)).foregroundStyle(rouge ? T.accent : T.ink)
                 .frame(width: 36, height: 36).background(Circle().fill(rouge ? T.accentSoft : T.line))
             VStack(alignment: .leading, spacing: 2) {
                 Text(t).font(.headline).foregroundStyle(T.ink)
@@ -81,7 +81,7 @@ struct ReturnSheet: View {
     }
 }
 
-/// Chaque charge, avant et après ; le pourcentage se règle après 20 semaines d'arrêt
+/// Chaque charge, avant et après ; le pourcentage se règle avec « − » et « + »
 struct ReductionSheet: View {
     @Environment(Store.self) private var store
     @Environment(\.dismiss) private var dismiss
@@ -139,8 +139,7 @@ struct ReductionSheet: View {
         HStack {
             Text("Réduction").font(.body.weight(.semibold)).foregroundStyle(T.ink)
             Spacer()
-            if days >= 140 { Pas(nom: "Réduction", valeur: $pct, bornes: 5...60, cran: 5, texte: String(localized: "\(pct) %"), id: "reduction") }
-            else { Text("\(pct) %").font(.callout.weight(.bold)).foregroundStyle(T.ink) }
+            Pas(nom: "Réduction", valeur: $pct, bornes: 5...60, cran: 5, texte: String(localized: "\(pct) %"), id: "reduction")
         }
         .padding(.horizontal, 18).frame(minHeight: 60).card()
     }

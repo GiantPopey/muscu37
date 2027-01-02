@@ -92,12 +92,12 @@ final class ParcoursTests: RobotTestCase {
         if app.buttons["Continuer"].waitForExistence(timeout: 8) { app.buttons["Continuer"].tap() }
 
         // 6. Rangs
-        app.tabBars.buttons["Rangs"].tap()
-        XCTAssertTrue(app.staticTexts["Niveau 1"].waitForExistence(timeout: 5))
+        app.buttons["onglet-rangs"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["rang-1"].firstMatch.waitForExistence(timeout: 5))
         shot("09-rangs")
 
         // 7. Progrès : calendrier et pesée
-        app.tabBars.buttons["Progrès"].tap()
+        app.buttons["onglet-progres"].tap()
         XCTAssertTrue(app.buttons["Mois"].waitForExistence(timeout: 5))
         shot("10-calendrier")
         // Vue Année : toucher un mois ouvre la vue Mois sur ce mois
@@ -150,11 +150,11 @@ final class RangsPerformanceTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-uitest", "-probe", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"] + extra
         app.launch()
-        XCTAssertTrue(app.tabBars.buttons["Rangs"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["onglet-rangs"].waitForExistence(timeout: 10))
         sleep(2)   // images préparées au lancement
 
         let t0 = Date()
-        app.tabBars.buttons["Rangs"].tap()
+        app.buttons["onglet-rangs"].tap()
         let probe = app.staticTexts["frame-probe"]
         XCTAssertTrue(probe.waitForExistence(timeout: 5))
         let open = Date().timeIntervalSince(t0)
@@ -183,8 +183,8 @@ final class RangsPerformanceTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-uitest", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
         app.launch()
-        XCTAssertTrue(app.tabBars.buttons["Rangs"].waitForExistence(timeout: 10))
-        app.tabBars.buttons["Rangs"].tap()
+        XCTAssertTrue(app.buttons["onglet-rangs"].waitForExistence(timeout: 10))
+        app.buttons["onglet-rangs"].tap()
         let badge = app.descendants(matching: .any)["rang-2"]
         XCTAssertTrue(badge.waitForExistence(timeout: 5))
         badge.tap()
@@ -223,9 +223,14 @@ final class EchauffementTests: RobotTestCase {
         XCTAssertTrue(chrono.label.hasPrefix("0:0") && chrono.label != "0:00", "Le chrono monte : \(chrono.label)")
         shot("echauffement-01-chrono")
         app.buttons["pause"].tap()
-        XCTAssertTrue(texte("En pause").waitForExistence(timeout: 8))
+        let pause = app.buttons["pause"], etat = { (t: String) in self.expectation(for: NSPredicate(format: "label == %@", t), evaluatedWith: pause) }
+        wait(for: [etat("Reprendre")], timeout: 8)
         shot("echauffement-02-pause")
-        app.buttons["pause"].tap()
+        // N'importe où dans la page : les conseils reprennent, le titre remet en pause ; glisser vers la gauche change de page
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)).tap()
+        wait(for: [etat("Pause")], timeout: 8)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap()
+        wait(for: [etat("Reprendre")], timeout: 8)
         app.buttons["echauffement-fait"].tap()
         XCTAssertTrue(app.buttons["fait"].waitForExistence(timeout: 5))
         XCTAssertFalse(texte("Échauffement").exists, "L'échauffement est terminé")

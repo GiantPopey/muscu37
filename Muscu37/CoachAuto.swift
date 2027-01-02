@@ -11,15 +11,6 @@ extension CoachEngine {
         if lead || change { leadIn = Date().addingTimeInterval(lead ? Self.decompte : Self.changeCote) } else { startAuto() }
     }
 
-    /// Un côté à la fois : la voix dit par quel côté on commence, puis chaque changement.
-    /// Série automatique qui part tout de suite : le côté est dit avec la première répétition (voir startAuto)
-    func annonceCote(_ s: Step) {
-        guard let c = s.cote, !autoWork else { return }
-        let m = P.membre(s.ex, c)
-        let premiere = !steps[..<at].contains { $0.work && !$0.warm && $0.ex == s.ex }
-        SoundKit.shared.say(premiere ? String(localized: "On commence par \(m)") : String(localized: "Maintenant, \(m)"))
-    }
-
     func startAuto() {
         guard let s = step, s.work, let n = s.reps else { return }
         let d = Tempo.duree(s.ex, reps: n)
@@ -31,8 +22,10 @@ extension CoachEngine {
         seriesStart = Date()
         seriesPaused = 0
         lastRep = 0
-        // Après un repos, la série repart sans décompte : le côté est annoncé avec le compte
-        SoundKit.shared.say((s.cote == .gauche && !leadFini ? P.membre(s.ex, .gauche) + ", " : "") + compte(n))
+        // Après un repos trop court pour le dire, le côté est annoncé avec le compte
+        let cote = s.cote == .gauche && !leadFini && coteDit != at ? [VoixCoach.cote(s.ex, .gauche)] : []
+        // « Go ! » d'abord, s'il sonne la fin du repos ; répété, il retarderait le compte
+        SoundKit.shared.dire(cote + [compte(n)], apresSon: Prefs.choice == .voix && Prefs.repeats == 1)
         leadFini = false
         restartMarkClock()
         persist()
@@ -41,6 +34,7 @@ extension CoachEngine {
     /// Étalonnage : « Démarrer » → 3 s, puis la série à ton rythme jusqu'à « Fait »
     func calibStart() {
         guard calibWait else { return }
+        SoundKit.shared.taire()
         calibWait = false
         calibrating = true
         leadIn = Date().addingTimeInterval(Self.decompte)
@@ -65,6 +59,7 @@ extension CoachEngine {
         leadIn = nil
         end = nil
         paused = nil
+        passee = true
         at = steps.count
         enter(keepEnd: false)
     }
@@ -110,7 +105,7 @@ extension CoachEngine {
         let done = min(n, Int(max(0, restTotal - left) / per))
         if done > lastRep {
             lastRep = done
-            if done < n { SoundKit.shared.say(compte(n - done)) }
+            if done < n { SoundKit.shared.dire([compte(n - done)]) }
         }
         if left <= 0 {
             Haptics.alert(sound: false)
@@ -127,7 +122,7 @@ extension CoachEngine {
     /// Série 3/7 terminée : un échantillon de tempo de plus.
     /// Finie toute seule, elle n'apprend rien du vrai rythme : comptée seulement la première fois ou après « +5 s ».
     func noteTempo(seule: Bool = false) {
-        guard !free, let s = step, s.work, !s.warm, let n = s.reps, let st = seriesStart,
+        guard let s = step, s.work, !s.warm, let n = s.reps, let st = seriesStart,
               leadIn == nil, !calibWait else { return }
         if seule {
             if !prevue.connu || restTotal > prevue.duree + 1 { Tempo.noter(s.ex, secondes: restTotal, reps: n) }

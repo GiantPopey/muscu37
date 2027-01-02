@@ -281,7 +281,7 @@ private struct Boutons: View {
         let l: CGFloat = max(0, large), decale: CGFloat = (rond - large) / 2 * cran, visible: CGFloat = max(0, 1 - cran * 1.5)
         return Button(action: a.faire) {
             VStack(spacing: 3) {
-                Image(systemName: a.icone).font(Font.system(size: 17, weight: .semibold)).foregroundStyle(.white)
+                Image(systemName: a.icone).font(Font.system(size: 17, weight: .medium)).foregroundStyle(.white)
                     .scaleEffect(1 + 0.12 * cran)
                     // Passé le cran, l'icône rejoint le doigt
                     .offset(x: decale)

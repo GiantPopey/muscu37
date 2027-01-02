@@ -32,12 +32,13 @@ extension ImagesTests {
         s.data.logs = seances(jeudi, avant: [2, 4, 6])
         s.maintenant = { [jeudi] in jeudi }
         let x = try fige(ProfileView())
+        // Premier affichage lent sur un Mac chargé : chaque bouton a le temps d'arriver
         for id in ["reglages-seances", "reglages-pendant", "reglages-rappels", "absences", "reglages-sante", "reglages-donnees", "reglages-apparence", "reglages-aide", "prenom", "photo-menu", "profil-niveau"] {
-            XCTAssertNotNil(x.element(id), id)
+            x.jusqua(id) { x.element(id) != nil }
         }
         verifier(x, "profil", masques: [CGRect(x: 0, y: 812, width: 393, height: 40)])   // numéro de version
         x.toucher("reglages-seances")
-        x.jusqua("« Mes séances » ouvre l'éditeur") { x.element("ajouter-etape") != nil || x.contient(L("Programme")) }
+        x.jusqua("« Mes séances » ouvre l'éditeur") { x.element("ajouter-etape") != nil || x.contient(L("Enregistrer")) }
         x.fermer()
         verifier(try fige(ProfileView().environment(\.dynamicTypeSize, .accessibility1), hauteur: 667), "profil-grand")
     }
@@ -84,8 +85,8 @@ extension ImagesTests {
         x.jusqua("rappel ajouté") { self.s.data.rappels.count == 3 }
         x.fermer()
         x = try fige(RappelEditor(rappel: s.data.rappels[0], nouveau: false))
-        // Les prochaines dates changent chaque jour
-        verifier(x, "rappel", masques: [CGRect(x: 0, y: 610, width: 393, height: 75)])
+        // Les prochaines dates changent chaque jour ; iOS n'écrit l'année du début que si elle est passée
+        verifier(x, "rappel", masques: [CGRect(x: 0, y: 610, width: 393, height: 75), CGRect(x: 240, y: 487, width: 124, height: 37)])
         // Un changement : la croix demande avant de le perdre
         x.toucher(RappelPlanner.dayNames[1])
         x.toucher("fermer")

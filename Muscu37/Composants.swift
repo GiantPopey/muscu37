@@ -23,7 +23,7 @@ struct RondEtat: View {
         .accessibilityHidden(true)
     }
     private func fond(_ c: Color) -> some View { Circle().fill(c) }
-    private func icone(_ n: String, _ c: Color) -> some View { Image(systemName: n).font(.system(size: cote * 0.46, weight: .heavy)).foregroundStyle(c) }
+    private func icone(_ n: String, _ c: Color) -> some View { Image(systemName: n).font(.system(size: cote * 0.46, weight: .medium)).foregroundStyle(c) }
     private func numero(_ n: Int, _ c: Color) -> some View { Text(verbatim: "\(n)").font(.system(size: cote * 0.52, weight: .heavy)).foregroundStyle(c) }
 
     /// Résultat enregistré (`ok`, `part`, `skip`)
@@ -54,12 +54,32 @@ struct BoutonBlanc: ButtonStyle {
     }
 }
 
+/// Choix dans une capsule grise, celui montré en blanc (planches 73 à 75). Chaque choix porte l'identifiant `id-0`, `id-1`
+struct Segments<V: Hashable>: View {
+    let id: String
+    let choix: [(valeur: V, nom: String)]
+    @Binding var valeur: V
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(choix.indices, id: \.self) { i in
+                let c = choix[i], ici = c.valeur == valeur
+                Button { withAnimation(.snappy) { valeur = c.valeur } } label: {
+                    Text(c.nom).font(.subheadline.weight(.semibold)).foregroundStyle(T.ink).lineLimit(1).minimumScaleFactor(0.7)
+                        .frame(maxWidth: .infinity, minHeight: 32).background(Capsule().fill(ici ? T.card : .clear)).contentShape(Rectangle().inset(by: -3))
+                }
+                .buttonStyle(Nu()).accessibilityAddTraits(ici ? .isSelected : []).accessibilityIdentifier("\(id)-\(i)")
+            }
+        }
+        .padding(3).background(Capsule().fill(Color(hex: 0xE6E7E2)))
+    }
+}
+
 extension View {
     /// Croix en haut à droite : la même partout où il n'y a rien à enregistrer
     func croix(_ fermer: @escaping () -> Void) -> some View {
         toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button(action: fermer) { Image(systemName: "xmark").font(.body.weight(.semibold)) }
+                Button(action: fermer) { Image(systemName: "xmark").font(.system(size: 14, weight: .medium)) }
                     .tint(T.ink).accessibilityLabel(Text("Fermer")).accessibilityIdentifier("fermer")
             }
         }

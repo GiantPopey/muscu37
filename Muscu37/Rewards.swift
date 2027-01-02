@@ -188,9 +188,10 @@ struct Skin: Identifiable {
     var id: String
     var name: String
     var rarity: Rarity
-    var bar: Color
     var plate: (Color, Color)
-    var inner: Color
+    /// Tige et bagues quand elles ont leur couleur ; sinon grises et noires (planches 74-3 et 3/17)
+    var tige = Color(hex: 0x9AA3AD)
+    var bagues = T.ink
     var need: Need
 
     var condition: String {
@@ -219,16 +220,16 @@ struct Skin: Identifiable {
 
 enum Skins {
     static let all: [Skin] = [
-        Skin(id: "acier", name: L("Acier"), rarity: .commun, bar: Color(hex: 0x9AA3AD), plate: (Color(hex: 0x4A4A4E), Color(hex: 0x2A2A2E)), inner: Color(hex: 0x0B0B0C), need: .none),
-        Skin(id: "bois", name: L("Bois"), rarity: .commun, bar: Color(hex: 0x9AA3AD), plate: (Color(hex: 0xB07D45), Color(hex: 0x7A5028)), inner: Color(hex: 0x5A3A1C), need: .level(3)),
-        Skin(id: "chrome", name: L("Chrome"), rarity: .rare, bar: Color(hex: 0x9AA3AD), plate: (Color(hex: 0xF2F5F8), Color(hex: 0x8C97A3)), inner: Color(hex: 0x6B7580), need: .level(5)),
-        Skin(id: "framboise", name: L("Framboise"), rarity: .rare, bar: Color(hex: 0x9AA3AD), plate: (Color(hex: 0xF0476A), Color(hex: 0xA3112F)), inner: Color(hex: 0x0B0B0C), need: .jours(28)),
-        Skin(id: "titane", name: L("Titane"), rarity: .epique, bar: Color(hex: 0x7D8790), plate: (Color(hex: 0xC9D6E3), Color(hex: 0x55606B)), inner: Color(hex: 0x2A2F35), need: .level(10)),
-        Skin(id: "neon", name: L("Néon"), rarity: .epique, bar: Color(hex: 0x3CE6FF), plate: (Color(hex: 0xB6FF5C), Color(hex: 0x3CE6FF)), inner: Color(hex: 0xFF375F), need: .records(10)),
-        Skin(id: "marbre", name: L("Marbre"), rarity: .epique, bar: Color(hex: 0xD8D3CA), plate: (Color.white, Color(hex: 0xBDB5A8)), inner: Color(hex: 0x8F877A), need: .perfect(20)),
-        Skin(id: "or", name: L("Or 24 carats"), rarity: .legendaire, bar: Color(hex: 0xE3B530), plate: (Color(hex: 0xFFE89A), Color(hex: 0xB8860B)), inner: Color(hex: 0x7A5600), need: .levelRecords(15, 3)),
-        Skin(id: "volcan", name: L("Volcan"), rarity: .legendaire, bar: Color(hex: 0x3A3A3C), plate: (Color(hex: 0xFFB347), Color(hex: 0xD7263D)), inner: Color(hex: 0x2A0A0A), need: .jours(182)),
-        Skin(id: "aurore", name: L("Aurore"), rarity: .mythique, bar: Color(hex: 0xE8E8F0), plate: (Color(hex: 0xFF9AD5), Color(hex: 0x9AE6FF)), inner: Color(hex: 0xC6A8FF), need: .jours(364))
+        Skin(id: "acier", name: L("Acier"), rarity: .commun, plate: (Color(hex: 0x4A4A4E), Color(hex: 0x2A2A2E)), need: .none),
+        Skin(id: "bois", name: L("Bois"), rarity: .commun, plate: (Color(hex: 0xB07D45), Color(hex: 0x7A5028)), need: .level(3)),
+        Skin(id: "chrome", name: L("Chrome"), rarity: .rare, plate: (Color(hex: 0xF2F5F8), Color(hex: 0x8C97A3)), need: .level(5)),
+        Skin(id: "framboise", name: L("Framboise"), rarity: .rare, plate: (Color(hex: 0xF0476A), Color(hex: 0xA3112F)), need: .jours(28)),
+        Skin(id: "titane", name: L("Titane"), rarity: .epique, plate: (Color(hex: 0xC9D6E3), Color(hex: 0x55606B)), need: .level(10)),
+        Skin(id: "neon", name: L("Néon"), rarity: .epique, plate: (Color(hex: 0xB6FF5C), Color(hex: 0x3CE6FF)), tige: Color(hex: 0x3CE6FF), bagues: Color(hex: 0xFF375F), need: .records(10)),
+        Skin(id: "marbre", name: L("Marbre"), rarity: .epique, plate: (Color.white, Color(hex: 0xBDB5A8)), tige: Color(hex: 0xD8D3CA), bagues: Color(hex: 0x8F877A), need: .perfect(20)),
+        Skin(id: "or", name: L("Or 24 carats"), rarity: .legendaire, plate: (Color(hex: 0xFFE89A), Color(hex: 0xB8860B)), tige: Color(hex: 0xE3B530), bagues: Color(hex: 0x7A5600), need: .levelRecords(15, 3)),
+        Skin(id: "volcan", name: L("Volcan"), rarity: .legendaire, plate: (Color(hex: 0xFFB347), Color(hex: 0xD7263D)), tige: Color(hex: 0x3A3A3C), bagues: Color(hex: 0x2A0A0A), need: .jours(182)),
+        Skin(id: "aurore", name: L("Aurore"), rarity: .mythique, plate: (Color(hex: 0xFF9AD5), Color(hex: 0x9AE6FF)), tige: Color(hex: 0xE8E8F0), bagues: Color(hex: 0xC6A8FF), need: .jours(364))
     ]
 
     static func get(_ id: String) -> Skin { all.first { $0.id == id } ?? all[0] }

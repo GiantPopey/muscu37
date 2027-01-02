@@ -22,7 +22,7 @@ struct TraitsEtapes: View {
             ForEach(a.etapes) { e in Capsule().fill(couleur(e)).frame(height: 6) }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("\(a.finies) étapes faites sur \(a.etapes.count)"))
+        .accessibilityLabel(etapesSur(a.finies, a.etapes.count))
     }
     private func couleur(_ e: EtapeVue) -> Color {
         if e.id == a.prochaine { return T.accent }
@@ -91,7 +91,7 @@ extension TodayView {
             : (L("Démarrer"), "demarrer")
         return Button { action(a) } label: {
             HStack(spacing: 9) {
-                if refaire { Image(systemName: "arrow.clockwise").font(.callout.weight(.bold)) }
+                if refaire { Image(systemName: "arrow.counterclockwise").font(.callout.weight(.semibold)) }
                 Text(titre)
             }
             .font(.headline.weight(.bold)).lineLimit(1).minimumScaleFactor(0.8)
@@ -100,7 +100,6 @@ extension TodayView {
             .background(Capsule().fill(refaire ? T.card : T.accent))
         }
         .buttonStyle(.plain)
-        .cibleEssai(id == "demarrer")
         .accessibilityIdentifier(id)
     }
 
@@ -117,7 +116,7 @@ extension TodayView {
     func ligne(_ icone: String, _ titre: String, _ detail: String, id: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 13) {
-                Image(systemName: icone).font(.headline.bold()).foregroundStyle(T.accent)
+                Image(systemName: icone).font(.callout.weight(.medium)).foregroundStyle(T.accent)
                     .frame(width: 36, height: 36).background(Circle().fill(T.accentSoft))
                 VStack(alignment: .leading, spacing: 1) {
                     Text(titre).font(.callout.weight(.bold)).foregroundStyle(T.ink).lineLimit(1).minimumScaleFactor(0.8)
@@ -142,7 +141,7 @@ extension TodayView {
         let quand = n == 0 ? L("aujourd'hui") : n == 1 ? L("hier") : String(localized: "il y a \(n) jours")
         return Button { editLog = l } label: {
             (Text("Dernière : ") + Text(d.titleL).foregroundColor(T.ink).bold()
-             + Text(" · \(quand) · ") + Text(faites == 1 ? String(localized: "1 étape sur \(total)") : String(localized: "\(faites) étapes sur \(total)")))
+             + Text(" · \(quand) · ") + Text(etapesSur(faites, total)))
                 .font(.subheadline).foregroundStyle(T.sub).lineLimit(1).minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading).contentShape(Rectangle())
                 .padding(.horizontal, 4).padding(.vertical, -6)
@@ -157,7 +156,7 @@ extension TodayView {
         if next != a.day.id {
             let d = P.day(next)
             ligne("arrow.right", String(localized: "Prochaine séance : \(d.titleL)"),
-                  Anatomy.families(Anatomy.muscles(d.blocks(store.week).flatMap(\.ex)).primary).prefix(3).joined(separator: ", "), id: "seance-suivante") {
+                  Anatomy.phrase(Array(Anatomy.families(Anatomy.muscles(d.blocks(store.week).flatMap(\.ex)).primary).prefix(3))), id: "seance-suivante") {
                 withAnimation(.snappy) { dayId = next }
             }
         }

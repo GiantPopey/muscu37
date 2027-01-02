@@ -17,15 +17,33 @@ final class AuditBoutonsTests: RobotTestCase {
         let rang = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'rang-'")).firstMatch
         XCTAssertTrue(rang.waitForExistence(timeout: 5), "Les Rangs s'affichent")
         shot("audit-01-niveau-rangs")
-        // Mes disques, même sans aucun disque : par le rond de l'en-tête, puis par la carte de la semaine
-        for id in ["disques", "mes-disques"] {
-            let b = app.buttons[id]
-            XCTAssertTrue(b.waitForExistence(timeout: 8), id)
-            b.tap()
-            XCTAssertTrue(app.descendants(matching: .any)["disques-semaine"].firstMatch.waitForExistence(timeout: 8), "\(id) ouvre la collection")
-            if id == "disques" { shot("audit-01b-disques") }
-            app.navigationBars.buttons.element(boundBy: 0).tap()
-        }
+        // Récompenses, même sans aucun disque : par le rond de l'en-tête ; les disques et le défi, puis les barres
+        let disques = app.buttons["disques"]
+        XCTAssertTrue(disques.waitForExistence(timeout: 8))
+        disques.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["disques-semaine"].firstMatch.waitForExistence(timeout: 8), "le disque ouvre les récompenses")
+        XCTAssertTrue(app.descendants(matching: .any)["defi"].firstMatch.exists, "le défi de la semaine")
+        XCTAssertFalse(app.buttons["onglet-rangs"].exists, "pas de barre du bas sur une page ouverte")
+        shot("audit-01b-disques")
+        app.buttons["recompenses-1"].tap()
+        XCTAssertTrue(app.buttons["barre-acier"].waitForExistence(timeout: 8), "« Barres » montre les barres")
+        shot("audit-01c-barres")
+        retour()
+        // Barre du bas : retoucher l'onglet ouvert revient en haut ; chaque onglet ouvre sa page
+        let rangs = app.buttons["onglet-rangs"], premier = app.descendants(matching: .any)["rang-1"].firstMatch
+        XCTAssertTrue(rangs.waitForExistence(timeout: 8))
+        XCTAssertTrue(rangs.isSelected)
+        let y = premier.frame.minY
+        app.swipeUp()
+        XCTAssertLessThan(premier.frame.minY, y - 80)
+        shot("audit-01d-barre-du-bas")
+        rangs.tap()
+        sleep(1)
+        XCTAssertEqual(premier.frame.minY, y, accuracy: 3, "retour en haut")
+        app.buttons["onglet-progres"].tap()
+        XCTAssertTrue(app.buttons["progres-charges"].waitForExistence(timeout: 8))
+        app.buttons["onglet-aujourdhui"].tap()
+        XCTAssertTrue(app.buttons["demarrer"].waitForExistence(timeout: 8))
     }
 
     /// Le « ? » de l'en-tête ouvre le mémo de la méthode
@@ -142,7 +160,7 @@ final class AuditBoutonsTests: RobotTestCase {
         app.launchArguments.append("-rangs-debloques")
         app.launch()
         XCTAssertTrue(app.buttons["demarrer"].waitForExistence(timeout: 8))
-        app.tabBars.buttons["Progrès"].tap()
+        app.buttons["onglet-progres"].tap()
         let toutes = app.buttons["progres-seances"]
         XCTAssertTrue(toutes.waitForExistence(timeout: 8))
         scrollTo(toutes)

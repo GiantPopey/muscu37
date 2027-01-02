@@ -24,12 +24,12 @@ struct CoachStart: Equatable {
 @MainActor func launchCoach(store: Store, ui: UIState, day: Day, week: String, block: Int, accord: Bool = false) {
     guard kgReady(store: store, ui: ui, day: day, week: week, block: block) else { return }
     let e = CoachEngine.shared
-    let open: (String, String)? = e.active && !e.free ? (e.dayId, e.week) : store.openSession().map { ($0.day, $0.week) }
+    let open: (String, String)? = e.active ? (e.dayId, e.week) : store.openSession().map { ($0.day, $0.week) }
     if let open, open != (day.id, week) {
         ui.conflict = CoachStart(day: day.id, week: week, block: block, openDay: open.0, openWeek: open.1)
         return
     }
-    if e.active, !e.free {
+    if e.active {
         // Même étape : on rouvre le coach
         if e.blockIndex == block { e.minimized = false; return }
         let faites = max(e.seriesFinies, e.minutesVelo), depuis = e.blockIndex

@@ -1,8 +1,5 @@
 import Foundation
 import AVFoundation
-import AudioToolbox
-import UIKit
-import UserNotifications
 
 enum SoundChoice: String, CaseIterable, Identifiable {
     case long, bip, double, cloche, sifflet, gong, voix
@@ -44,18 +41,41 @@ enum Prefs {
 /// n'est jamais bloquée, même quand la musique joue en même temps.
 final class SoundKit: NSObject, AVAudioPlayerDelegate {
     static let shared = SoundKit()
-    private let q = DispatchQueue(label: "be.yen.muscu37.son", qos: .userInitiated)
+    let q = DispatchQueue(label: "be.yen.muscu37.son", qos: .userInitiated)
     private var cache: [String: AVAudioPlayer] = [:]
-    private var current: AVAudioPlayer?
+    var current: AVAudioPlayer?
     private var keepAlive: AVAudioPlayer?
     private var countdownPlayer: AVAudioPlayer?
     private var sessionOn = false
     private var ducked = false
-    private let voice = AVSpeechSynthesizer()
+    /// Voix de l'iPhone : « Go ! », et secours quand un enregistrement manque
+    let voice = AVSpeechSynthesizer()
+    // Canal de la voix du coach (VoixCoach.swift) : un enregistrement en cours, ceux qui suivent, et le tour qui a parlé en dernier
+    var parle: AVAudioPlayer?
+    var suite: [URL] = []
+    var tour = 0
+    /// Ce que la voix vient de dire (tests)
+    var ecoute: (([String]) -> Void)?
+
+    override init() {
+        super.init()
+        NotificationCenter.default.addObserver(self, selector: #selector(interruption), name: AVAudioSession.interruptionNotification, object: nil)
+    }
+
+    /// Appel, réveil : iOS coupe tout. La phrase est oubliée ; le coach retrouve sa session à la fin
+    @objc private func interruption(_ n: Notification) {
+        let fini = (n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt) == AVAudioSession.InterruptionType.ended.rawValue
+        q.async {
+            self.couperVoix()
+            self.sessionOn = false
+            self.ducked = false
+            if fini, self.keepAlive != nil { self.activate(duck: false); self.keepAlive?.play() }
+        }
+    }
 
     // MARK: Session audio (appelé sur q)
 
-    private func activate(duck: Bool) {
+    func activate(duck: Bool) {
         let s = AVAudioSession.sharedInstance()
         let opts: AVAudioSession.CategoryOptions = duck ? [.duckOthers] : [.mixWithOthers]
         if !sessionOn || duck != ducked {
@@ -66,9 +86,9 @@ final class SoundKit: NSObject, AVAudioPlayerDelegate {
         }
     }
 
-    private func relax() {
-        // Fin du son : la musique reprend son volume, la session reste ouverte si le coach tourne
-        guard sessionOn else { return }
+    func relax() {
+        // Fin du son : la musique reprend son volume, la session reste ouverte si le coach tourne. Rien tant qu'un son ou la voix joue
+        guard sessionOn, current?.isPlaying != true, parle == nil, suite.isEmpty, !voice.isSpeaking else { return }
         if keepAlive?.isPlaying == true {
             if ducked { activate(duck: false) }
         } else {
@@ -89,6 +109,7 @@ final class SoundKit: NSObject, AVAudioPlayerDelegate {
 
     private func play(_ key: String, duck: Bool, _ make: @escaping () -> Data?) {
         q.async {
+            self.couperVoix()
             self.activate(duck: duck && Prefs.duck)
             guard let p = self.player(key, make) else { return }
             p.currentTime = 0
@@ -99,12 +120,16 @@ final class SoundKit: NSObject, AVAudioPlayerDelegate {
 
     func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
         guard player !== keepAlive else { return }
-        q.asyncAfter(deadline: .now() + 0.25) {
-            if self.current?.isPlaying != true && !self.voice.isSpeaking { self.relax() }
-        }
+        q.async { if player === self.parle { self.parle = nil; self.continuer() } }
+        q.asyncAfter(deadline: .now() + 0.25) { self.relax() }
     }
 
     // MARK: Coach ouvert : l'app reste active en arrière-plan
+
+    /// Retour dans l'app : iOS ne dit pas toujours qu'un appel est fini, la piste silencieuse repart
+    func reveiller() {
+        q.async { if let k = self.keepAlive, !k.isPlaying { self.activate(duck: false); k.play() } }
+    }
 
     /// Démarre une piste silencieuse : iOS garde l'app active pour jouer le décompte écran verrouillé.
     func startCoachSession() {
@@ -128,7 +153,7 @@ final class SoundKit: NSObject, AVAudioPlayerDelegate {
         q.async {
             self.keepAlive?.stop()
             self.keepAlive = nil
-            if self.current?.isPlaying != true { self.relax() }
+            self.relax()
         }
     }
 
@@ -139,11 +164,12 @@ final class SoundKit: NSObject, AVAudioPlayerDelegate {
         guard force || Prefs.sound else { return }
         if choice == .voix {
             q.async {
+                self.couperVoix()
                 self.activate(duck: Prefs.duck)
                 let u = AVSpeechUtterance(string: Array(repeating: L("Go !"), count: repeats).joined(separator: " "))
                 u.voice = AVSpeechSynthesisVoice(language: Locale.current.language.languageCode?.identifier == "fr" ? "fr-FR" : "en-US")
                 self.voice.speak(u)
-                self.q.asyncAfter(deadline: .now() + 2.5) { if !self.voice.isSpeaking { self.relax() } }
+                self.q.asyncAfter(deadline: .now() + 2.5) { self.relax() }
             }
             return
         }
@@ -158,6 +184,7 @@ final class SoundKit: NSObject, AVAudioPlayerDelegate {
         let c = Prefs.choice, n = Prefs.repeats
         q.async {
             self.countdownPlayer?.stop()
+            self.couperVoix()
             self.activate(duck: Prefs.duck)
             let key = victory ? "decompte-jackpot" : "decompte-\(c.file)-\(n)"
             let final = victory ? SoundKit.repeated("jackpot", 1) : (c == .voix ? nil : SoundKit.repeated(c.file, n))
@@ -182,7 +209,7 @@ final class SoundKit: NSObject, AVAudioPlayerDelegate {
             p.stop()
             self.countdownPlayer = nil
             // Un son arrêté ne signale pas sa fin : la musique reprend son volume ici
-            if jouait, !self.voice.isSpeaking { self.relax() }
+            if jouait { self.relax() }
         }
     }
 
@@ -205,23 +232,9 @@ final class SoundKit: NSObject, AVAudioPlayerDelegate {
         play(n, duck: false) { SoundKit.repeated(n, 1) }
     }
 
-    /// Vélo tranquille : « Encore N minutes » (voix enregistrée en français et en anglais, voix de l'iPhone sinon) ; last : « Dernier effort ! » en plus
-    /// Séries automatiques : la voix compte les répétitions
-    func say(_ text: String) {
-        guard Prefs.sound else { return }
-        q.async {
-            self.activate(duck: Prefs.duck)
-            let u = AVSpeechUtterance(string: text)
-            u.voice = AVSpeechSynthesisVoice(language: Locale.current.language.languageCode?.identifier == "fr" ? "fr-FR" : "en-US")
-            u.rate = 0.55
-            self.voice.stopSpeaking(at: .immediate)
-            self.voice.speak(u)
-            self.q.asyncAfter(deadline: .now() + 2) { if !self.voice.isSpeaking { self.relax() } }
-        }
-    }
-
+    /// Vélo tranquille : « Encore N minutes » (voix enregistrée, la même quelle que soit la voix du coach ; muette sans voix) ; last : « Dernier effort ! » en plus
     func announce(minutes m: Int, last: Bool) {
-        guard Prefs.sound else { return }
+        guard Prefs.sound, Voix.choisie != .aucune else { return }
         let name = "voix-" + (Locale.current.language.languageCode?.identifier == "fr" ? "" : "en-") + "\(m)" + (last ? "-fin" : "")
         if Bundle.main.url(forResource: name, withExtension: "mp3") != nil {
             play(name, duck: true) { Bundle.main.url(forResource: name, withExtension: "mp3").flatMap { try? Data(contentsOf: $0) } }
@@ -231,7 +244,7 @@ final class SoundKit: NSObject, AVAudioPlayerDelegate {
             self.activate(duck: Prefs.duck)
             let u = AVSpeechUtterance(string: String(localized: "Encore \(m) minutes.") + (last ? " " + L("Dernier effort !") : ""))
             self.voice.speak(u)
-            self.q.asyncAfter(deadline: .now() + 4) { if !self.voice.isSpeaking { self.relax() } }
+            self.q.asyncAfter(deadline: .now() + 4) { self.relax() }
         }
     }
 
@@ -247,6 +260,7 @@ final class SoundKit: NSObject, AVAudioPlayerDelegate {
         let sons = (0..<n).map { (0.5 + Double($0) * paquet, "xp-\(min($0 + 1, 4))") } + [(0.5 + Double(n) * paquet, barre ? "fin-barre" : "fin-total")]
         let depart = Date()
         q.async {
+            self.couperVoix()
             self.activate(duck: false)
             guard let p = self.player("fin-seance-\(n)-\(barre)", { SoundKit.melange(sons) }) else { return }
             // Le temps de préparer le son est rattrapé : il reste calé sur l'animation
@@ -258,140 +272,5 @@ final class SoundKit: NSObject, AVAudioPlayerDelegate {
     /// Écran quitté avant la fin : le son s'arrête avec lui
     func finCoupee() {
         q.async { for (k, p) in self.cache where k.hasPrefix("fin-seance-") && p.isPlaying { p.stop() } }
-    }
-
-    // MARK: Fichiers WAV
-
-    /// Plusieurs WAV (22 050 Hz, 16 bits, mono) posés à leur instant dans un seul enregistrement
-    static func melange(_ sons: [(Double, String)]) -> Data? {
-        var piste: [Int32] = [], entete: Data?
-        for (quand, nom) in sons {
-            guard let w = wav(nom), w.count > 44 else { return nil }
-            if entete == nil { entete = Data(w.prefix(44)) }
-            let d = [UInt8](w.dropFirst(44)), debut = Int(quand * 22050), n = d.count / 2
-            if piste.count < debut + n { piste.append(contentsOf: [Int32](repeating: 0, count: debut + n - piste.count)) }
-            for i in 0..<n { piste[debut + i] += Int32(Int16(bitPattern: UInt16(d[2 * i]) | UInt16(d[2 * i + 1]) << 8)) }
-        }
-        guard let entete else { return nil }
-        var corps = Data(capacity: piste.count * 2)
-        for v in piste {
-            let u = UInt16(bitPattern: Int16(clamping: v))
-            corps.append(UInt8(u & 0xFF)); corps.append(UInt8(u >> 8))
-        }
-        return withHeader(entete, corps)
-    }
-
-    static func wav(_ name: String) -> Data? {
-        guard let u = Bundle.main.url(forResource: name, withExtension: "wav") else { return nil }
-        return try? Data(contentsOf: u)
-    }
-
-    /// Répète un WAV PCM (en-tête de 44 octets) avec un court silence entre chaque son.
-    static func repeated(_ name: String, _ n: Int) -> Data? {
-        guard let w = wav(name) else { return nil }
-        return repeatPCM(w, max(1, min(n, 5)))
-    }
-
-    static func repeatPCM(_ w: Data, _ n: Int, gap: Double = 0.15) -> Data? {
-        guard w.count > 44, n >= 1 else { return nil }
-        let pcm = w.dropFirst(44)
-        var body = Data()
-        for i in 0..<n {
-            body.append(pcm)
-            if i < n - 1 { body.append(Data(count: Int(22050 * gap) * 2)) }
-        }
-        return withHeader(w.prefix(44), body)
-    }
-
-    static func withHeader(_ h: Data, _ body: Data) -> Data {
-        var out = Data(h)
-        func put(_ v: UInt32, at o: Int) {
-            var le = v.littleEndian
-            withUnsafeBytes(of: &le) { out.replaceSubrange(o..<(o + 4), with: $0) }
-        }
-        put(UInt32(36 + body.count), at: 4)
-        put(UInt32(body.count), at: 40)
-        out.append(body)
-        return out
-    }
-
-    /// Décompte complet pour les notifications : 5 bips espacés d'une seconde, puis la sonnerie de fin
-    static func countdownPCM(final: Data?) -> Data? {
-        guard let t = wav("tic"), t.count > 44 else { return nil }
-        let tic = t.dropFirst(44)
-        let second = 22050 * 2
-        var body = Data()
-        for _ in 0..<5 {
-            var s = Data(tic.prefix(second))
-            if s.count < second { s.append(Data(count: second - s.count)) }
-            body.append(s)
-        }
-        if let f = final, f.count > 44 { body.append(f.dropFirst(44)) }
-        return withHeader(t.prefix(44), body)
-    }
-
-    /// Son des notifications de fin de repos, copié dans Library/Sounds
-    static func notificationSound(countdown: Bool) -> UNNotificationSound? {
-        guard Prefs.sound else { return nil }
-        let c = Prefs.choice, n = Prefs.repeats
-        let name = (countdown ? "decompte-" : "fin-") + "\(c.file)-\(n).wav"
-        guard let lib = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first else { return .default }
-        let dir = lib.appendingPathComponent("Sounds")
-        let url = dir.appendingPathComponent(name)
-        if !FileManager.default.fileExists(atPath: url.path) {
-            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-            let final = repeated(c.file, n)
-            let data = countdown ? countdownPCM(final: final) : final
-            guard let d = data, (try? d.write(to: url)) != nil else { return .default }
-        }
-        return UNNotificationSound(named: UNNotificationSoundName(name))
-    }
-}
-
-enum Haptics {
-    private static let light = UIImpactFeedbackGenerator(style: .light)
-    private static let rigid = UIImpactFeedbackGenerator(style: .rigid)
-    private static let net = UIImpactFeedbackGenerator(style: .medium)
-    private static let doux = UIImpactFeedbackGenerator(style: .soft)
-    private static let notif = UINotificationFeedbackGenerator()
-
-    @MainActor private static var foreground: Bool { UIApplication.shared.applicationState == .active }
-
-    /// Fin de repos : son de fin et vibration forte
-    @MainActor static func alert(sound: Bool = true) {
-        if Prefs.haptics {
-            if foreground { notif.notificationOccurred(.success) } else { AudioServicesPlaySystemSound(kSystemSoundID_Vibrate) }
-        }
-        if sound { SoundKit.shared.end() }
-    }
-    /// Une seconde du décompte : bip court et vibration courte
-    @MainActor static func countdown() {
-        if Prefs.haptics {
-            if foreground { rigid.impactOccurred(intensity: 0.9); rigid.prepare() } else { AudioServicesPlaySystemSound(kSystemSoundID_Vibrate) }
-        }
-    }
-    /// « Tu es toujours là ? » : trois vibrations fortes, même si les vibrations du coach sont coupées
-    @MainActor static func presence() {
-        for i in 0..<3 {
-            DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * 0.45) {
-                if foreground { notif.notificationOccurred(.warning) } else { AudioServicesPlaySystemSound(kSystemSoundID_Vibrate) }
-            }
-        }
-    }
-    /// Ligne glissée : un coup net quand elle passe le cran, un plus doux quand elle le repasse
-    @MainActor static func cran(_ passe: Bool) {
-        guard Prefs.haptics else { return }
-        if passe { net.impactOccurred(intensity: 1); doux.prepare() } else { doux.impactOccurred(intensity: 0.7); net.prepare() }
-    }
-    @MainActor static func preparerCran() { if Prefs.haptics { net.prepare() } }
-    @MainActor static func tap() {
-        if Prefs.haptics { light.impactOccurred() }
-    }
-    /// Charge manquante : vibration d'erreur
-    @MainActor static func missing() {
-        if Prefs.haptics { notif.notificationOccurred(.error) }
-    }
-    @MainActor static func success() {
-        if Prefs.haptics { notif.notificationOccurred(.success) }
     }
 }

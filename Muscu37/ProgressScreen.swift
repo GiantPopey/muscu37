@@ -21,10 +21,10 @@ struct ProgressScreen: View {
                     CalendarCard(view: $calView, anchor: $calAnchor)
                     lignes
                 }
-                .padding(.horizontal, 20).padding(.top, 2).padding(.bottom, 110)
+                .padding(.horizontal, 20).padding(.top, 2).padding(.bottom, 110).id("haut")
             }
             .background(T.bg)
-            .pageHeader(title: "Progrès")
+            .pageHeader(title: "Progrès", onglet: 2)
             .task {
                 if Sante.enabled { await Sante.shared.syncWeights(into: store) }
                 cardio = await CardioSante.lire()

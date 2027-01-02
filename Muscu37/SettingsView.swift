@@ -1,84 +1,6 @@
 import SwiftUI
 import UIKit
 
-/// Santé (Apple) : connexion, entraînement en direct, et chaque problème avec son bouton
-struct SantePage: View {
-    @Environment(Store.self) private var store
-    @AppStorage("sante") private var sante = false
-    @AppStorage("liveWorkout") private var liveWorkout = true
-    /// Raison donnée par iOS quand la connexion échoue
-    @State var refus: String? = nil
-    @State private var busy = false
-    @Environment(\.scenePhase) private var phase
-    @State private var calories = (acces: Sante.Acces.inconnu, manquantes: 0)
-    @State private var enCours = false
-    /// Accès aux calories et séances à compléter (remplacé dans les tests)
-    var lecture: @MainActor (Store) async -> (Sante.Acces, Int) = { (Sante.shared.accesCalories, await Sante.shared.seancesACompleter($0)) }
-
-    var body: some View {
-        List {
-            Section {
-                Toggle("Connecter à Santé", isOn: Binding(get: { sante || busy }, set: { on in
-                    refus = nil
-                    if on { connect() } else { sante = false }
-                }))
-                .disabled(busy)
-                .accessibilityIdentifier("sante-connecter")
-                // Sur une ligne toujours là : posée sur une ligne encore absente, la lecture ne partait jamais (2.18.0)
-                .task(id: "\(phase) \(sante)") { if phase == .active, sante { calories = await lecture(store) } }
-                if busy { ProgressView("Demande d'accès…") }
-                // Dépend de Santé : visible seulement une fois connecté (iOS 26 et plus)
-                if sante, #available(iOS 26, *) {
-                    LigneInfo("Entraînement en direct", "Ta Concentration Fitness s'active pendant la séance. Ne lance pas Strava en même temps, sinon la séance compte deux fois.") {
-                        Toggle("Entraînement en direct", isOn: $liveWorkout).labelsHidden().accessibilityIdentifier("entrainement-direct")
-                    }
-                }
-            } header: {
-                HStack {
-                    Text(sante ? "Connecté" : "Pas connecté").sectionLabel()
-                    Spacer()
-                    Info("Santé", "Tes pesées et tes repas viennent de Santé, tes séances et ton vélo y vont. Strava ne les reprend pas. Rien ne quitte ton téléphone. Les accès se règlent dans Santé › Partage › Apps › Muscu 3/7.")
-                }
-            }
-            if let refus {
-                Section {
-                    CarteAction(titre: L("Santé a dit non"), texte: L("Autorise l'accès dans Réglages, Santé, Accès aux données, Muscu 3/7."),
-                                bouton: L("Ouvrir les Réglages"), couleur: T.ink, id: "sante-reglages", action: ouvrirReglages)
-                } header: {
-                    HStack { Text("Accès refusé").sectionLabel(); Spacer(); Info("Accès refusé", brut: refus) }
-                }
-            }
-            if sante, calories.acces == .coupe || (calories.acces == .permis && calories.manquantes > 0) {
-                Section {
-                    LignesCalories(acces: calories.acces, manquantes: calories.manquantes, enCours: enCours, completer: completer, activer: Sante.ouvrirSante)
-                } header: { Text(calories.acces == .coupe ? "Accès refusé" : "Calories à compléter").sectionLabel() }
-            }
-        }
-        .pageReglages("Santé")
-    }
-
-    private func completer() {
-        enCours = true
-        Task {
-            let faites = await Sante.shared.completer(store)
-            calories = await lecture(store)
-            enCours = false
-            if faites > 0 { Haptics.success() }
-        }
-    }
-
-    /// Le bouton reste allumé pendant la demande ; en cas de refus, il revient sur « off » et la raison reste affichée.
-    private func connect() {
-        busy = true
-        Task {
-            refus = await Sante.shared.requestAccess()
-            sante = refus == nil
-            if sante { await Sante.shared.syncWeights(into: store) }
-            busy = false
-        }
-    }
-}
-
 /// La page de l'appli dans les Réglages de l'iPhone
 @MainActor func ouvrirReglages() {
     if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }
@@ -198,6 +120,7 @@ struct SessionSettingsView: View {
     @AppStorage("auto37") private var auto37 = false
     @AppStorage("tempoAdj") private var tempoAdj = 0.0
     @AppStorage("sndChoice") private var son = SoundChoice.long.rawValue
+    @AppStorage("voixCoach") private var voix = Voix.chloe.rawValue
     @State private var confirmReset = false
 
     var body: some View {
@@ -208,6 +131,8 @@ struct SessionSettingsView: View {
                 }
                 NavigationLink { SoundSettingsView() } label: { LabeledContent("Son du minuteur", value: (SoundChoice(rawValue: son) ?? .long).label) }
                     .accessibilityIdentifier("reglages-son")
+                NavigationLink { VoixPage() } label: { LabeledContent("Voix du coach", value: (Voix(rawValue: voix) ?? .chloe).nom) }
+                    .accessibilityIdentifier("reglages-voix")
             }
             .lignes()
             Section {

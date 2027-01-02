@@ -46,6 +46,11 @@ final class GlissementCoachTests: RobotTestCase {
         // En pause : le chrono touché, puis glissé
         pause.tap()
         XCTAssertEqual(pause.label, "Reprendre")
+        // Hors du chrono aussi : le titre reprend, le bas de la page remet en pause
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier == 'pause' AND label == 'Pause'")).firstMatch.waitForExistence(timeout: 5))
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.66)).tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier == 'pause' AND label == 'Reprendre'")).firstMatch.waitForExistence(timeout: 5))
         glisser(-60, y: 0.5)
         attendre(1, "Glissement trop court, en pause")
         XCTAssertEqual(pause.label, "Reprendre", "Un glissement ne reprend pas non plus")

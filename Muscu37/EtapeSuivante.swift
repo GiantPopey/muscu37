@@ -147,11 +147,22 @@ struct EtapeSuivanteView: View {
         let nom = MachinePrise.noms(day.blocks(week)[block], store.draft(day.id, week)).joined(separator: " + ")
         Notif.schedule(id: "coach", at: long ? fin.addingTimeInterval(-5) : fin, title: L("Étape suivante"), body: nom,
                        sound: SoundKit.notificationSound(countdown: long), urgent: true)
-        var arme = false
-        // +30 s, charge en cours de saisie, autre étape ou départ avant la fin : le décompte se tait
-        defer { if arme { SoundKit.shared.cancelCountdown() } }
+        var arme = false, parle = false
+        // +30 s, charge en cours de saisie, autre étape ou départ avant la fin : le décompte et la voix se taisent
+        defer { if arme { SoundKit.shared.cancelCountdown() }; if parle { SoundKit.shared.taire() } }
+        // Phrase de début, une fois, juste avant le décompte
+        VoixCoach.commencer(day: day.id, week: week)
+        let cle = VoixCoach.etape(day.id, week, block), bips: Double = compte ? 5 : 0
+        if VoixCoach.debutDit != cle, let p = VoixCoach.phrase(.debut, reste: d - bips) {
+            let libre = { fin.timeIntervalSinceNow - bips - p.duree }
+            if libre() > VoixCoach.calme { try? await Task.sleep(for: .seconds(libre() - VoixCoach.calme)) }
+            guard !Task.isCancelled else { return }
+            // Téléphone verrouillé entre-temps : trop tard, rien
+            if libre() > 1.2 { parle = true; VoixCoach.debutDit = cle; VoixCoach.dire(p.cle) }
+        }
         if compte {
-            if d > 6.2 { try? await Task.sleep(for: .seconds(d - 6.2)) }
+            let avant = fin.timeIntervalSinceNow - 6.2
+            if avant > 0 { try? await Task.sleep(for: .seconds(avant)) }
             guard !Task.isCancelled else { return }
             if fin.timeIntervalSinceNow > 0.4 {
                 arme = true
@@ -172,7 +183,7 @@ struct EtapeSuivanteView: View {
         guard !Task.isCancelled, Date().timeIntervalSince(fin) < 60 else { return }
         // Le son de fin fait partie du décompte, sauf pour la voix
         let joue = arme && Prefs.choice != .voix
-        arme = false
+        arme = false; parle = false
         Haptics.alert(sound: !joue)
         demarrer(store.missingKg(day: day, week: week, block: block))
     }
@@ -213,7 +224,7 @@ struct EtapeSuivanteView: View {
             let encre = ExerciseAnimation.figee || reste(tl.date) / max(total, 1) > 0.9 ? Color.white : T.ink
             HStack {
                 Button { fini(nil) } label: {
-                    Image(systemName: "chevron.down").font(.headline.bold()).foregroundStyle(T.ink)
+                    Image(systemName: "chevron.down").font(.headline.weight(.medium)).foregroundStyle(T.ink)
                         .frame(width: 44, height: 44).background(Circle().fill(T.card))
                 }
                 .accessibilityLabel(Text("Revenir à l'accueil")).accessibilityIdentifier("suivante-accueil")
@@ -291,65 +302,5 @@ struct EtapeSuivanteView: View {
     @ViewBuilder private func dessin(_ real: String, _ l: CGFloat, _ h: CGFloat) -> some View {
         if ExerciseAnimation.available(real) { ExerciseAnimation(ex: real).frame(width: l, height: h).accessibilityHidden(true) }
         else { Image(systemName: P.icon(real)).font(.system(size: l * 0.36)).foregroundStyle(T.accent).frame(width: l, height: h) }
-    }
-}
-
-/// « Machine prise ? » : les autres étapes à faire ; celle-ci reste pour plus tard
-struct MachinePrise: View {
-    @Environment(Store.self) private var store
-    let day: Day
-    let week: String
-    let autres: [Int]
-    let choisir: (Int) -> Void
-    let accueil: () -> Void
-
-    static func noms(_ b: Block, _ d: Draft) -> [String] { b.ex.map { P.name(Store.shared.actual($0, d), fmt: b.fractionne ? "cardioF" : "cardio") } }
-
-    var body: some View {
-        let blocks = day.blocks(week), d = store.draft(day.id, week)
-        ScrollView {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Machine prise ?").font(.title.weight(.heavy)).foregroundStyle(T.ink)
-                Text(autres.isEmpty ? "C'est la dernière étape à faire." : "Choisis une autre étape. Celle-ci reste pour plus tard.")
-                    .font(.subheadline).foregroundStyle(T.sub).fixedSize(horizontal: false, vertical: true)
-                if !autres.isEmpty {
-                    VStack(spacing: 0) {
-                        ForEach(autres, id: \.self) { i in
-                            if i != autres.first { Rectangle().fill(T.line).frame(height: 1) }
-                            ligne(i, blocks[i], d)
-                        }
-                    }
-                    .padding(.horizontal, 14).card().padding(.top, 14)
-                }
-            }
-            .padding(.horizontal, 20).padding(.top, 30)
-        }
-        .scrollBounceBehavior(.basedOnSize)
-        .safeAreaInset(edge: .bottom) {
-            Button("Revenir à l'accueil", action: accueil).buttonStyle(SecondaryButton())
-                .padding(.horizontal, 20).padding(.vertical, 12).background(T.bg).accessibilityIdentifier("autre-accueil")
-        }
-        .background(T.bg)
-        .presentationDetents(autres.count > 5 ? [.large] : [.height(250 + 64 * CGFloat(autres.count)), .large])
-        .presentationDragIndicator(.visible)
-    }
-
-    private func ligne(_ i: Int, _ b: Block, _ d: Draft) -> some View {
-        let noms = Self.noms(b, d)
-        return Button { Haptics.tap(); choisir(i) } label: {
-            HStack(spacing: 12) {
-                RondEtat(etat: .aFaire(i + 1))
-                VStack(alignment: .leading, spacing: 2) {
-                    ForEach(noms, id: \.self) { Text($0).font(.subheadline.weight(.semibold)).foregroundStyle(T.ink).lineLimit(1).minimumScaleFactor(0.8) }
-                    if b.kind == .cardio { Text(P.subtitle(b, fmt: "cardio")).font(.subheadline).foregroundStyle(T.sub).lineLimit(1).minimumScaleFactor(0.8) }
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color(hex: 0xB4B4B9))
-            }
-            .padding(.vertical, 9).frame(minHeight: 60).contentShape(Rectangle())
-        }
-        .buttonStyle(Nu())
-        .accessibilityLabel(Text("Étape \(i + 1)") + Text(verbatim: ", " + noms.joined(separator: ", ")))
-        .accessibilityIdentifier("autre-etape-\(i)")
     }
 }

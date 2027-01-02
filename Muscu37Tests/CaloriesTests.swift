@@ -65,6 +65,47 @@ extension ImagesTests {
         XCTAssertFalse(x.contient(L("Calories à compléter")), "rien à compléter : pas de ligne")
     }
 
+    /// Deux séances inventées : la pause coupée en deux par Santé, puis le vélo compté dans la musculation
+    private func aCorriger() -> [CorrectionSante] {
+        s.data.logs = [LogItem(id: "deux", date: "2026-10-04", day: "jeu", week: "A", entries: []), LogItem(id: "un", date: "2026-09-27", day: "lun", week: "A", entries: [])]
+        func c(_ id: String, _ kcal: Double, _ avant: Double, _ min: Double, _ minAvant: Double) -> CorrectionSante {
+            CorrectionSante(id: UUID(), mesures: [], logId: id, moments: [DateInterval(start: jeudi, duration: min * 60)], kcal: kcal, kcalAvant: avant, dureeAvant: minAvant * 60, velo: true)
+        }
+        return [c("deux", 540, 450, 80, 80), c("un", 560, 700, 80, 100)]
+    }
+
+    func testPageSanteACorriger() throws {
+        let u = UserDefaults.standard
+        u.set(true, forKey: "sante")
+        defer { u.removeObject(forKey: "sante") }
+        let liste = aCorriger()
+        let x = try fige(NavigationStack { SantePage(lecture: { _ in (.permis, 0) }, corrections: { _ in liste }) }.environment(\.scenePhase, .active))
+        x.jusqua("la carte") { x.element("sante-a-corriger") != nil }
+        verifier(x, "sante-a-corriger")
+        x.toucher("sante-a-corriger")
+        x.jusqua("la liste s'ouvre") { x.element("sante-corriger-un") != nil }
+    }
+
+    /// Une séance à la fois ; ce qui rate le dit et ne bloque pas l'autre
+    func testCorrigerUneSeance() throws {
+        let liste = aCorriger()
+        var demandes: [String] = []
+        var x = try fige(CorrigerSante(seances: liste) { demandes.append($0.logId); return $0.logId == "deux" ? .corrigee : .intacte })
+        verifier(x, "sante-corriger")
+        x.toucher("sante-corriger-deux")
+        x.jusqua("corrigée") { x.element("sante-corrigee-deux") != nil }
+        XCTAssertNil(x.element("sante-corriger-deux"))
+        x.attendre(0.6)
+        verifier(x, "sante-corriger-apres")
+        x.toucher("sante-corriger-un")
+        x.jusqua("rien n'a changé, dit en clair") { x.contient(L("Rien n'a changé dans Santé. Réessaie plus tard.")) }
+        XCTAssertEqual(demandes, ["deux", "un"])
+        XCTAssertNotNil(x.element("sante-corriger-un"), "on peut réessayer")
+        x.fermer()
+        x = try fige(CorrigerSante(seances: liste) { _ in .intacte }.frame(width: 320), hauteur: 667)
+        verifier(x, "sante-corriger-petit")
+    }
+
     func testEcransCalories() throws {
         verifier(try fige(CaloriesCoupees()), "calories-coupees")
         verifier(try fige(List {

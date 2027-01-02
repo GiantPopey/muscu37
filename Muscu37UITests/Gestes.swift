@@ -18,7 +18,7 @@ class RobotTestCase: XCTestCase {
         while !(e.exists && e.isHittable) && n < max { app.swipeUp(); n += 1 }
         guard e.exists else { return }
         // Sous un bouton fixe en bas de page, le toucher irait à ce bouton
-        let bas = [app.buttons["mini-coach"].firstMatch, app.buttons["enregistrer-programme"].firstMatch, app.buttons["Créer mon exercice"].firstMatch, app.tabBars.firstMatch].filter { $0.exists && $0.isHittable }.map(\.frame.minY).min() ?? app.frame.maxY - 20
+        let bas = [app.buttons["mini-coach"].firstMatch, app.buttons["enregistrer-programme"].firstMatch, app.buttons["Créer mon exercice"].firstMatch, app.buttons["onglet-rangs"].firstMatch].filter { $0.exists && $0.isHittable }.map(\.frame.minY).min() ?? app.frame.maxY - 20
         // Défilé trop loin : le champ est passé sous l'en-tête figé
         if n > 0, e.frame.minY < 210 { glisser(210 - e.frame.minY + 40); return }
         let trop = e.frame.maxY + 12 - bas

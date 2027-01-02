@@ -21,8 +21,17 @@ struct EtapePlein: View {
     @State private var depart = Date()
     /// Deux répétitions par exercice, ou par côté
     private static let tour = Pose.cycle * 2
-    /// Place des boutons Muscles et Modifier
-    private static let colonne: CGFloat = 62
+    /// Place des boutons Muscles et Modifier : à droite du dessin, du nom et des ronds du premier exercice
+    private var colonne: CGFloat { petit ? 50 : 62 }
+    /// Écran agrandi (320 pt) : les ronds passent sous la charge
+    private var etroit: Bool { UIScreen.main.bounds.width < 350 }
+
+    /// Haut de ces boutons dans une page de hauteur `h` : en face de « En premier », d'après la mise en page ci-dessous
+    /// (ligne d'info, deux exercices égaux, bouton) ; un seul exercice : même place, à côté de son dessin
+    static func hautColonne(_ h: CGFloat, mini: Bool, sansBouton: Bool) -> CGFloat {
+        let info: CGFloat = 44, textes: CGFloat = 103, bas: CGFloat = mini ? (sansBouton ? 86 : 160) : 98
+        return max(info, info + (h - info - bas) / 2 - textes)
+    }
     private var deux: Bool { e.block.ex.count > 1 }
 
     /// Ce qui bouge, dans l'ordre de la séance : chaque exercice, puis chaque côté s'il se fait un côté à la fois
@@ -47,15 +56,19 @@ struct EtapePlein: View {
                 // À gauche du choix plein écran ou liste
                 .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading).padding(.trailing, 94)
                 .accessibilityIdentifier("plein-info-\(e.id)")
-            ForEach(Array(e.block.ex.enumerated()), id: \.element) { n, x in
-                exercice(x, n, bouge: scene.ex == n, cote: scene.cote)
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(Array(e.block.ex.enumerated()), id: \.element) { n, x in
+                    exercice(x, n, bouge: scene.ex == n, cote: scene.cote)
+                }
             }
+            .layoutPriority(1)
+            // Un seul exercice, ou petit iPhone : le vide reste en bas
             if !deux || petit { Spacer(minLength: 0) }
-            bas.padding(.top, 2).cibleEssai(visible && a.saved == nil && !a.ouverte)
+            bas.padding(.top, 12)
         }
         .padding(.horizontal, 20)
         // Place de la mini-barre du coach
-        .padding(.bottom, mini ? 86 : 12)
+        .padding(.bottom, mini ? 86 : 24)
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
     }
 
@@ -93,20 +106,18 @@ struct EtapePlein: View {
                     Spacer(minLength: 0)
                     dessin(real, bouge, cote).frame(width: 90).frame(minHeight: 40, maxHeight: 96)
                 }
-                .padding(.trailing, n == 0 ? Self.colonne : 0)
-                nom(real)
+                .padding(.trailing, n == 0 ? colonne : 0)
+                nom(real).padding(.trailing, n == 0 ? colonne : 0)
             } else {
-                dessin(real, bouge, cote).frame(maxWidth: .infinity, minHeight: 40, maxHeight: deux ? .infinity : 280).padding(.trailing, Self.colonne)
+                dessin(real, bouge, cote).frame(maxWidth: .infinity, minHeight: 40, maxHeight: deux ? .infinity : 280).padding(.trailing, colonne)
                 pastilles(real, n, bouge, cote)
-                nom(real)
+                nom(real).padding(.trailing, deux && n == 0 ? colonne : 0)
             }
-            if e.block.kind == .cardio { Text(P.subtitle(e.block, fmt: e.fmt)).font(.body.weight(.medium)).foregroundStyle(T.sub) } else { series(x, real) }
+            if e.block.kind == .cardio { Text(P.subtitle(e.block, fmt: e.fmt)).font(.body.weight(.medium)).foregroundStyle(T.sub) } else { series(x, real).padding(.trailing, deux && n == 0 ? colonne : 0) }
             if let c = conseils.first(where: { $0.ex == x && $0.fmt == e.fmt }) {
                 BoutonConseil(conseil: c, id: "revoir-\(x)") { revoir(c) }
             }
         }
-        // Un seul exercice : son dessin prend la place, le vide reste en bas
-        .layoutPriority(deux ? 0 : 1)
     }
 
     private func dessin(_ real: String, _ bouge: Bool, _ cote: Cote?) -> some View {
@@ -138,7 +149,8 @@ struct EtapePlein: View {
     }
 
     private func series(_ x: String, _ real: String) -> some View {
-        HStack(spacing: 12) {
+        let rangee = etroit ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: 12))
+        return rangee {
             if !Store.bodyweight.contains(real) {
                 let cle = a.day.id + "|" + a.week + "|" + x + "|" + e.fmt
                 if a.saved != nil {
@@ -151,23 +163,22 @@ struct EtapePlein: View {
             }
             // Petit écran ou charge longue : les ronds se serrent
             ViewThatFits(in: .horizontal) {
-                ronds(x, cote: 27, ecart: 7, reps: true)
-                ronds(x, cote: 27, ecart: 7, reps: false)
-                ronds(x, cote: 21, ecart: 3, reps: false)
+                // Cinq ronds (3/7) : plus petits et serrés, pour ne pas toucher « Modifier »
+                if e.block.kind != .k37 { ronds(x, cote: 27, ecart: 7) }
+                ronds(x, cote: 25, ecart: 4)
+                ronds(x, cote: 21, ecart: 3)
             }
         }
     }
 
-    private func ronds(_ x: String, cote: CGFloat, ecart: CGFloat, reps: Bool) -> some View {
+    private func ronds(_ x: String, cote: CGFloat, ecart: CGFloat) -> some View {
         HStack(spacing: ecart) {
             ForEach(store.ronds(x, e, a.draft)) { r in
                 if e.etat == .enCours {
-                    Button { toucher(r.id + CoachEngine.shared.chauffe) } label: { rond(r, cote).contentShape(Rectangle().inset(by: -8)) }.buttonStyle(.plain)
+                    Button { toucher(r.id + CoachEngine.shared.chauffe) } label: { rond(r, cote).contentShape(Rectangle().inset(by: -ecart / 2)).padding(.vertical, 8).contentShape(Rectangle()).padding(.vertical, -8) }.buttonStyle(.plain)
                         .accessibilityIdentifier("rond-\(x)-\(r.texte)")
                 } else { rond(r, cote) }
             }
-            // Répétitions visées, quand les ronds ne les disent pas
-            if reps, e.block.kind == .classic { Text(verbatim: "× \(e.block.reps)").font(.footnote.weight(.semibold)).foregroundStyle(T.sub).fixedSize() }
         }
     }
 
@@ -183,7 +194,7 @@ struct EtapePlein: View {
     @ViewBuilder private var bas: some View {
         let id = "plein-\(e.id)"
         if a.saved != nil {
-            Button { action(nil) } label: { Label("Refaire", systemImage: "arrow.clockwise") }.buttonStyle(SecondaryButton()).accessibilityIdentifier(id)
+            Button { action(nil) } label: { Label("Refaire", systemImage: "arrow.counterclockwise") }.buttonStyle(SecondaryButton()).accessibilityIdentifier(id)
         } else if e.etat != .enCours || !mini {
             BoutonEtape(e: e, a: a, id: id) { action(e.id) }
         }

@@ -3,6 +3,16 @@
 Règles de design de l'app, à respecter pour tout nouvel écran (format inspiré d'Awesome DESIGN.md).
 Maquettes de référence : « Muscu 3/7 – Maquettes retenues v2 » (seuls les écrans validés y figurent).
 
+## La maquette validée est ce qui est codé (2.21, demandé le 02/01/2027)
+- Chaque écran validé est comparé à la vraie image, zone par zone, avant le « Build » ; tout écart restant est dit, même petit.
+- Barre du bas : `BarreOnglets`, pilule blanche opaque de 62 pt à 22 pt du bas (8 sur un iPhone SE), icônes au trait, onglet ouvert en rouge sur gris ; sur les trois pages d'onglet seulement, absente des pages ouvertes ensuite.
+- Icônes dans un rond : poids medium, jamais bold. Croix de fermeture : 14 pt. Choix côte à côte : `Segments` (38 pt).
+- Pause du coach : `RondPause` rouge de 94 pt (réduit sur SE), sans texte. Zone : du haut jusqu'aux ronds 3 à 7 en série, tout le milieu ailleurs ; les bords de 56 pt changent de page ; glisser marche partout.
+- Rangs : route de la planche 74, un médaillon tous les 160 pt, aucune carte. Disque du haut = `Récompenses` (Disques, Barres).
+- Plein écran : Muscles et Modifier à la hauteur du nom et de la charge du premier exercice ; ronds de 25 pt en 3/7.
+- Voix du coach : une phrase finit au moins 1 s avant le son suivant ; toute action la coupe ; trop longue, elle n'est pas dite. Le compte passe toujours avant.
+- Muscles en phrase : « Pectoraux, trapèzes, biceps » (`Anatomy.phrase`).
+
 ## Pages (2.20) : ces règles priment sur les parties plus anciennes de ce fichier
 - Un seul fond clair (`T.bg`) partout, cartes blanches à coins de 24 pt, marges de 20 pt. Pas de capitales espacées : petits titres en `.sectionLabel()`.
 - Une seule action rouge par écran : la prochaine attendue (ex. « Séance suivante », « Reprendre la série »). Noir : terminer sans urgence. Gris ou blanc : le reste. « Refaire » garde toujours son icône.
@@ -38,7 +48,7 @@ Claire, énergique, sportive (esprit Nike Training / App Store). Un seul accent 
 - Cartes : coins 24 pt continus, fond blanc, pas d'ombre (sauf éléments flottants).
 - Bouton principal : capsule framboise pleine, texte blanc ; un seul par écran.
 - Bouton secondaire : capsule claire, texte encre.
-- Barre d'onglets façon App Store : Aujourd'hui, Rangs, Progrès.
+- Barre du bas : Aujourd'hui, Rangs, Progrès (voir 2.21).
 - Avatar : anneau d'XP aux couleurs du rang + pastille du niveau ; silhouette grise sans photo.
 - Série : badge blanc en haut à droite de la photo (onglets Aujourd'hui, Progrès, Rangs), flamme + nombre de semaines ; un toucher ouvre la feuille de série. Pas de grande carte dans les en-têtes.
 - Flamme : forme ondulée unique (référence validée) ; en grand, 38 dessins en boucle à 12 par seconde (`flamme.bin`), immobile dans le petit badge ; 18 paliers ; états halo (contour doré + rayons), faible, glace (glaçon réaliste), braise, éteinte (flamme grise immobile). Immobile sous « Réduire les animations » et sous le coach.
@@ -77,7 +87,7 @@ Repris d'Anti-UI Slop (Uizze, MIT/Apache-2.0), points utiles pour une app SwiftU
 - **États** : chaque écran qui affiche des données prévoit chargement, vide, erreur, succès et, si besoin, permission refusée (Santé, notifications) et hors ligne. Ne jamais indiquer un état par la couleur seule.
 - **Une seule couleur d'accent** (framboise #D7193F) ; arrondis pris dans une seule échelle ; pas d'emoji dans l'interface ; pas de dégradé sans raison de marque ; un seul libellé par action ; aucun bouton inerte.
 - **Accessibilité** : texte agrandi (Dynamic Type) sans coupure, Réduire les animations respecté avec une version sans animation aussi utilisable, zones tactiles d'au moins 44 pt, libellés VoiceOver.
-- **Natif d'abord** : pile de navigation, barre d'onglets, feuilles, menus et alertes système ; geste de retour par balayage et zones sûres préservés ; clavier pris en compte.
+- **Natif d'abord** : pile de navigation, feuilles, menus et alertes système ; geste de retour par balayage et zones sûres préservés ; clavier pris en compte.
 - **Textes longs** : noms d'exercices, e-mails et valeurs longues restent lisibles sur le plus petit iPhone.
 - **Vérification** : je regarde moi-même le rendu (captures du parcours de test, planches zoomées) avant de livrer ; un problème non résolu est signalé, jamais présenté comme réussi.
 

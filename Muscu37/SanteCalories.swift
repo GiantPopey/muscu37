@@ -83,14 +83,19 @@ extension Sante {
     /// Moments actifs d'une ligne de musculation : sans ses pauses, ni un vélo resté compté dedans (séance sans horaires d'étapes)
     private func moments(_ w: HKWorkout, _ l: LogItem) -> [DateInterval] {
         guard w.workoutActivityType != .cycling else { return [DateInterval(start: w.startDate, end: w.endDate)] }
-        let ev = w.workoutEvents ?? []
-        let notees = zip(ev.filter { $0.type == .pause }, ev.filter { $0.type == .resume }).map { p, r in
-            DateInterval(start: p.dateInterval.start, end: max(p.dateInterval.start, r.dateInterval.start))
-        }
-        return Sante.actives(w.startDate, w.endDate, sans: notees + Sante.pauses(l))
+        return Sante.actives(w.startDate, w.endDate, sans: Sante.pausesNotees(w) + Sante.pauses(l))
     }
 
-    private static var enCompletion = false
+    /// Pauses notées dans l'entraînement
+    nonisolated static func pausesNotees(_ w: HKWorkout) -> [DateInterval] {
+        let ev = w.workoutEvents ?? []
+        return zip(ev.filter { $0.type == .pause }, ev.filter { $0.type == .resume }).map { p, r in
+            DateInterval(start: p.dateInterval.start, end: max(p.dateInterval.start, r.dateInterval.start))
+        }
+    }
+
+    /// Partagé avec la correction des séances passées (SanteCoffre)
+    static var enCompletion = false
 
     /// Un entraînement enregistré ne change plus : on en écrit une copie avec ses calories, puis on retire l'ancien.
     /// L'ancien ne part jamais avant que la copie soit enregistrée. Renvoie le nombre de séances complétées.
@@ -189,7 +194,7 @@ struct CaloriesCoupees: View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(spacing: 0) {
-                    Image(systemName: "heart").font(.system(size: 30, weight: .semibold)).foregroundStyle(T.accent)
+                    Image(systemName: "heart").font(.system(size: 30, weight: .medium)).foregroundStyle(T.accent)
                         .frame(width: 64, height: 64).background(Circle().fill(T.accentSoft)).padding(.top, 34).padding(.bottom, 18)
                     Text("Tes calories n'arrivent pas dans Santé").font(.title.weight(.heavy)).foregroundStyle(T.ink)
                         .padding(.horizontal, 28).accessibilityIdentifier("calories-coupees")
