@@ -56,7 +56,7 @@ extension SeanceUITests {
         XCTAssertEqual(continuer.label, "Reprendre à l'étape 6")
         continuer.tap()
         XCTAssertTrue(app.buttons["terminer-coach"].waitForExistence(timeout: 8), "Le coach s'ouvre directement")
-        XCTAssertTrue(texte("Allure tranquille").exists || texte("ALLURE TRANQUILLE").exists, "à la première étape qui reste")
+        XCTAssertTrue(texte("allure tranquille").exists, "à la première étape qui reste")
         shot("rattrapage-04-coach")
         app.buttons["fermer-coach"].tap()
         ouvrirEtape(1)

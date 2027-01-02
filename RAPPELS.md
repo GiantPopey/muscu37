@@ -19,9 +19,10 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 ## Quand tu les auras
 - [ ] **Apple Watch** : le jour où tu en as une, réactive Santé dans Réglages de l'app pour autoriser la lecture du pouls. Une séance notée après coup sera alors confirmée et rapportera ses XP complets.
 - [ ] **Envoyer les planches anatomiques sans filigrane** (homme et femme, licences achetées). Claude relancera alors le coloriage et `scripts/muscles/check.py`, puis contrôlera les 25 exercices zoomés.
-- [ ] **2.22 (demande du 02/01) : contours des muscles parfaitement lisses au zoom**, homme et femme, tous les muscles, contrôlés par un autre Claude. Cause : images de 800 et 612 points tirées d'aperçus avec filigrane, coloriées point par point. Attend le choix : dessins à nous en vectoriel, ou fichiers achetés.
+- [ ] **2.22 (demande du 02/01) : contours des muscles parfaitement lisses au zoom**, homme et femme, tous les muscles, contrôlés par un autre Claude. Cause : images de 800 et 612 points tirées d'aperçus avec filigrane, coloriées point par point. Choix du 02/01 (14:24) : ses fichiers achetés, qu'il envoie (EPS ou SVG de préférence) ; avant de les mettre dans ce dépôt public, lire la licence avec lui.
 - [ ] **2.22 : tests instables à réparer** (règle 17, relevés pendant la 2.21) : `testProfil`, `testRessentiDuVelo`, `testDisqueGagne`, `testAccueilSeanceFinie`, `testUneToucheParExercice`. Et mesurer l'ouverture des Rangs (5,4 s sur le Mac de test, objectif 2,5 s).
-- [ ] **Récap du dimanche** : ses voix attendent les crédits du 30/01.
+- [ ] **Récap du dimanche** : ses voix attendent les crédits du 30/01. Passe en 2.23 (Q157, 02/01).
+- [ ] **2.22, partage (Q157 à Q159, 02/01)** : « Share » dans le résumé et dans une séance passée ; « La barre du record » seulement s'il y a un record ; « Ta photo, habillée » toujours ; interrupteur « Show weights », allumé. Maquettes à valider avant le code. Taille des noms : 15 points pour tous, 2 lignes si trop long (Q155).
 - [ ] **2.22 (demande du 02/01) : même taille de texte pour tous les noms de la liste des étapes.** Corrigé en 2.17, revenu avec la page d'accueil de la 2.20 (`NomExercice`, `ViewThatFits`). Ajouter un test avec deux noms longs.
 
 ## Régulièrement
