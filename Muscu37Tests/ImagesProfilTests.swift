@@ -32,6 +32,8 @@ extension ImagesTests {
         s.data.logs = seances(jeudi, avant: [2, 4, 6])
         s.maintenant = { [jeudi] in jeudi }
         let x = try fige(ProfileView())
+        // Premier affichage lent sur un Mac chargé
+        x.jusqua("le profil s'affiche") { x.element("reglages-seances") != nil }
         for id in ["reglages-seances", "reglages-pendant", "reglages-rappels", "absences", "reglages-sante", "reglages-donnees", "reglages-apparence", "reglages-aide", "prenom", "photo-menu", "profil-niveau"] {
             XCTAssertNotNil(x.element(id), id)
         }
