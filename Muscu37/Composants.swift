@@ -79,7 +79,7 @@ extension View {
     func croix(_ fermer: @escaping () -> Void) -> some View {
         toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button(action: fermer) { Image(systemName: "xmark").font(.body.weight(.medium)) }
+                Button(action: fermer) { Image(systemName: "xmark").font(.system(size: 14, weight: .medium)) }
                     .tint(T.ink).accessibilityLabel(Text("Fermer")).accessibilityIdentifier("fermer")
             }
         }

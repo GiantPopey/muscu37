@@ -194,7 +194,7 @@ struct CaloriesCoupees: View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(spacing: 0) {
-                    Image(systemName: "heart").font(.system(size: 30, weight: .semibold)).foregroundStyle(T.accent)
+                    Image(systemName: "heart").font(.system(size: 30, weight: .medium)).foregroundStyle(T.accent)
                         .frame(width: 64, height: 64).background(Circle().fill(T.accentSoft)).padding(.top, 34).padding(.bottom, 18)
                     Text("Tes calories n'arrivent pas dans Santé").font(.title.weight(.heavy)).foregroundStyle(T.ink)
                         .padding(.horizontal, 28).accessibilityIdentifier("calories-coupees")

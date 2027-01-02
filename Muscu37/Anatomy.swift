@@ -104,6 +104,11 @@ enum Anatomy {
         return (order.filter(p.contains), order.filter(s.contains))
     }
 
+    /// « Pectoraux, trapèzes, biceps »
+    static func phrase(_ noms: [String]) -> String {
+        noms.enumerated().map { i, n in i == 0 ? n : String(n.prefix(1).lowercased() + n.dropFirst()) }.joined(separator: ", ")
+    }
+
     /// Noms courts sans doublon, dans l'ordre
     static func families(_ groups: [String]) -> [String] {
         var seen = Set<String>(), out: [String] = []

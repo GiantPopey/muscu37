@@ -67,7 +67,7 @@ struct ReturnSheet: View {
 
     private func ligne(_ t: String, _ sub: String, _ icon: String, rouge: Bool = false) -> some View {
         HStack(spacing: 14) {
-            Image(systemName: icon).font(.callout.weight(.semibold)).foregroundStyle(rouge ? T.accent : T.ink)
+            Image(systemName: icon).font(.callout.weight(.medium)).foregroundStyle(rouge ? T.accent : T.ink)
                 .frame(width: 36, height: 36).background(Circle().fill(rouge ? T.accentSoft : T.line))
             VStack(alignment: .leading, spacing: 2) {
                 Text(t).font(.headline).foregroundStyle(T.ink)

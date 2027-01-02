@@ -44,7 +44,7 @@ struct Info: View {
         Button { ouvert = true } label: { Image(systemName: "info.circle").font(.body).foregroundStyle(T.sub).frame(width: 32, height: 32).contentShape(Rectangle().inset(by: -6)) }
             .buttonStyle(.borderless)
             .accessibilityLabel(Text("Explication") + Text(verbatim: ", ") + nom)
-            .popover(isPresented: $ouvert, arrowEdge: .bottom) {
+            .popover(isPresented: $ouvert, arrowEdge: .top) {
                 texte.font(.callout.weight(.medium)).foregroundStyle(.white).textCase(nil)
                     .padding(18).frame(width: 318, alignment: .leading).fixedSize(horizontal: false, vertical: true)
                     .presentationBackground(T.ink).presentationCompactAdaptation(.popover)

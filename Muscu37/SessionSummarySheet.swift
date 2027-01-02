@@ -56,12 +56,15 @@ struct SessionSummarySheet: View {
     private var chiffres: some View {
         let n = log.entries.filter { $0.result != "skip" }.count
         return HStack(spacing: 4) {
-            stat(log.duree.map { hms($0) } ?? "—", L("au total"))
-            stat(log.active.map { hms($0) } ?? "—", String(localized: "sans les pauses"))
+            stat(log.duree.map(heures) ?? "—", L("au total"))
+            stat(log.active.map(heures) ?? "—", String(localized: "sans les pauses"))
             stat("\(n)", n == 1 ? L("exercice") : String(localized: "exercices"))
         }
         .padding(.horizontal, 10).frame(minHeight: 80).card()
     }
+
+    /// « 1:21 » : heures et minutes
+    private func heures(_ t: TimeInterval) -> String { String(format: "%d:%02d", Int(t) / 3600, Int(t) % 3600 / 60) }
 
     private func stat(_ v: String, _ l: String) -> some View {
         VStack(spacing: 1) {

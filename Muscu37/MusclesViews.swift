@@ -118,11 +118,11 @@ struct MusclesRow: View {
     var body: some View {
         Button { open = true } label: {
             HStack(spacing: 12) {
-                Image("bras").resizable().scaledToFit().frame(width: 20, height: 20).foregroundStyle(T.ink)
+                Image("plein-muscles").resizable().scaledToFit().frame(width: 20, height: 20).foregroundStyle(T.ink)
                     .frame(width: 36, height: 36).background(Circle().fill(T.line))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(.headline).foregroundStyle(T.ink)
-                    Text((Anatomy.families(primary) + (cardio ? [L("Cœur et poumons")] : [])).joined(separator: ", ")).font(.caption).foregroundStyle(T.sub).lineLimit(2)
+                    Text(Anatomy.phrase(Anatomy.families(primary) + (cardio ? [L("Cœur et poumons")] : []))).font(.footnote).foregroundStyle(T.sub).lineLimit(2)
                 }
                 Spacer()
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color(hex: 0xB4B4B9))

@@ -117,7 +117,7 @@ extension TodayView {
     func ligne(_ icone: String, _ titre: String, _ detail: String, id: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 13) {
-                Image(systemName: icone).font(.headline.bold()).foregroundStyle(T.accent)
+                Image(systemName: icone).font(.callout.weight(.medium)).foregroundStyle(T.accent)
                     .frame(width: 36, height: 36).background(Circle().fill(T.accentSoft))
                 VStack(alignment: .leading, spacing: 1) {
                     Text(titre).font(.callout.weight(.bold)).foregroundStyle(T.ink).lineLimit(1).minimumScaleFactor(0.8)
@@ -157,7 +157,7 @@ extension TodayView {
         if next != a.day.id {
             let d = P.day(next)
             ligne("arrow.right", String(localized: "Prochaine séance : \(d.titleL)"),
-                  Anatomy.families(Anatomy.muscles(d.blocks(store.week).flatMap(\.ex)).primary).prefix(3).joined(separator: ", "), id: "seance-suivante") {
+                  Anatomy.phrase(Array(Anatomy.families(Anatomy.muscles(d.blocks(store.week).flatMap(\.ex)).primary).prefix(3))), id: "seance-suivante") {
                 withAnimation(.snappy) { dayId = next }
             }
         }

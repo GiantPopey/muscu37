@@ -183,7 +183,7 @@ extension ImagesTests {
     }
 
     func testBandeaux() throws {
-        let b = [Banner.step(1, xp: 40, reason: nil), Banner.step(1, xp: 70, reason: nil, records: [P.name("curlBarre") + " · 22,5 kg"]),
+        let b = [Banner.step(1, xp: 40, reason: nil), Banner.step(1, xp: 70, reason: nil, records: [P.name("curlBarre") + " · " + nf(22.5) + " kg"]),
                  Banner(title: String(localized: "Étape \(2) gardée en partie"), detail: L("La séance continue"), earned: false, icone: "minus"),
                  Banner.step(1, xp: 0, reason: L("étape faite trop vite"))]
         verifier(try fige(VStack(spacing: 24) { ForEach(b) { BannerView(banner: $0) } }.frame(maxWidth: .infinity, maxHeight: .infinity).background(T.accent), hauteur: 520), "bandeaux")
