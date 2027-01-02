@@ -57,7 +57,7 @@ extension CoachView {
             // En automatique, toucher du haut de la page jusqu'au-dessus des ronds 3 à 7 met en pause et reprend (planche 72).
             // Un toucher, pas un bouton : un glissement qui part d'ici change de page
             VStack(spacing: 0) {
-                dessin(s, k).frame(height: (engine.calibWait ? 116 : 180) * k)
+                dessin(s, k).frame(height: (engine.calibWait ? 116 : 176) * k)
                 Text(P.name(s.ex)).font(.system(size: 29, weight: .heavy)).foregroundStyle(T.ink).multilineTextAlignment(.center)
                     .lineLimit(2).minimumScaleFactor(0.6).padding(.horizontal, 56)
                 if auto, let n = s.reps { compteRebours(s, n, k) } else {
@@ -69,7 +69,7 @@ extension CoachView {
                     if let r = s.rang { Text(r).font(.headline).foregroundStyle(T.sub) }
                 }
             }
-            .padding(.top, 4).padding(.bottom, engine.calibWait ? 0 : 23 * k)
+            .padding(.top, 4).padding(.bottom, engine.calibWait ? 0 : 20 * k)
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
             .onTapGesture { if auto { engine.togglePause() } }
@@ -112,7 +112,7 @@ extension CoachView {
     private func compteRebours(_ s: Step, _ n: Int, _ k: CGFloat) -> some View {
         TimelineView(.periodic(from: .now, by: 0.1)) { tl in
             let reste = max(1, n - engine.repsDone(tl.date))
-            VStack(spacing: 6 * k) {
+            VStack(spacing: 3 * k) {
                 Text("\(reste)").font(.system(size: 128 * k, weight: .heavy).monospacedDigit()).foregroundStyle(s.cote?.couleur ?? T.ink)
                     .frame(height: 122 * k)
                     .accessibilityLabel(reste == 1 ? L("Dernière !") : String(localized: "Encore \(reste)"))
@@ -123,7 +123,7 @@ extension CoachView {
                 }
             }
         }
-        .padding(.top, 10 * k)
+        .padding(.top, 8 * k)
     }
 
     /// La charge, à toucher pour l'écrire ; en automatique, le bouton des muscles à côté

@@ -96,7 +96,7 @@ final class VoixCoachTests: XCTestCase {
     // MARK: Pendant une étape
 
     private func phrases() -> [String] { dit.flatMap { $0 }.filter { "GTC".contains($0.first!) && $0.count <= 3 } }
-    private func finirSerie() { e.startAuto(); e.advance(seule: true) }
+    private func finirSerie() { if !e.autoWork { e.startAuto() }; e.advance(seule: true) }
 
     /// 3/7 automatique : une phrase au début, le compte, une phrase au 3e repos, une à la fin
     func testUneEtapeEntiere() throws {
@@ -239,6 +239,8 @@ extension ImagesTests {
         x.toucher("voix-chloe")
         x.choisir(L("Pas maintenant"))
         XCTAssertFalse(Tempo.auto)
+        x.fermer()
+        x = try fige(NavigationStack { VoixPage() })
         x.toucher("voix-james")
         x.choisir(L("Allumer"))
         x.jusqua("« Auto » s'allume") { Tempo.auto }

@@ -21,6 +21,7 @@ struct VoixPage: View {
             Section {
                 ForEach(Voix.allCases) { ligne($0) }
             } header: { Text("Qui te parle").sectionLabel() }
+            .listSectionSpacing(22)
             Section {
                 Toggle(isOn: $auto37) { LigneReglage(titre: L("Compter mes répétitions"), detail: L("En 3/7, elle lance et finit tes séries.")) }
                     .onChange(of: auto37) { CoachEngine.shared.autoChanged() }
@@ -29,19 +30,20 @@ struct VoixPage: View {
                     .disabled(voix == Voix.aucune.rawValue)
                     .accessibilityIdentifier("voix-encouragements").listRowInsets(marges(bas: true))
             } header: { Text("Ce qu'elle dit").sectionLabel() }
+            .listSectionSpacing(22)
             Section {
                 Picker("Ton", selection: $ton) {
                     Text("Gentil").tag("gentil")
                     Text("Taquin").tag("taquin")
                     Text("Sévère").tag("coach")
                 }
-                .pickerStyle(.segmented).listRowBackground(Color.clear).listRowInsets(EdgeInsets())
+                .pickerStyle(.segmented).controlSize(.large).listRowBackground(Color.clear).listRowInsets(EdgeInsets())
                 .accessibilityIdentifier("voix-ton")
             } header: { Text("Ton").sectionLabel() } footer: {
                 Text("Tes messages de motivation prennent le même ton.").font(.subheadline).foregroundStyle(T.sub)
             }
         }
-        .pageReglages("Voix du coach")
+        .pageReglages("Voix du coach", ligne: 42)
         .onDisappear { SoundKit.shared.taire() }
         .alert("Compter tes répétitions ?", isPresented: $proposer) {
             Button("Allumer") { auto37 = true }
@@ -52,7 +54,7 @@ struct VoixPage: View {
     }
 
     /// Carte aux bords plus larges : la première et la dernière ligne respirent
-    private func marges(haut: Bool = false, bas: Bool = false) -> EdgeInsets { EdgeInsets(top: haut ? 21 : 7, leading: 18, bottom: bas ? 21 : 7, trailing: 18) }
+    private func marges(haut: Bool = false, bas: Bool = false) -> EdgeInsets { EdgeInsets(top: haut ? 24 : 10, leading: 18, bottom: bas ? 22 : 10, trailing: 18) }
 
     private func ligne(_ v: Voix) -> some View {
         let choisie = voix == v.rawValue

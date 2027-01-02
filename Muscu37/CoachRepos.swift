@@ -137,7 +137,7 @@ extension CoachView {
             // Très grands textes sur un petit iPhone : le chrono doit rester à l'écran
             .dynamicTypeSize(...(cote > 200 ? .accessibility2 : .xxxLarge))
             // Petit iPhone ou grands textes : l'anneau a rétréci, les marges aussi
-            anneau(s, cote).padding(.top, cote < 280 ? 12 : seul ? 34 : velo ? 12 : 20)
+            anneau(s, cote).padding(.top, cote < 280 ? 12 : seul ? 31 : velo ? 12 : 20)
             if velo { etatPause.padding(.horizontal, 20).padding(.top, 12) }
         }
         .frame(maxWidth: .infinity)

@@ -181,19 +181,6 @@ extension ImagesTests {
             UserDefaults.standard.set(true, forKey: "accueilPleinEcran")   // remis comme avant à la fin du test
             return try fige(TodayView(pageEtape: i), hauteur: hauteur)
         }
-        // MAQUETTE
-        func maquette(_ i: Int, _ nom: String) throws {
-            s.charge("poulPecs", "37", "lun", "A").wrappedValue = 7.5
-            let x = try plein(i)
-            x.fenetre.rootViewController?.additionalSafeAreaInsets.bottom = 50
-            x.attendre(1)
-            verifier(x, nom)
-        }
-        s.charge("facePull", P.fmt(P.day("lun").blocks("A")[4], upper: true, week: "A"), "lun", "A").wrappedValue = 12
-        try maquette(4, "maquette-75-2")
-        try maquette(5, "maquette-75-3")
-        s.data.drafts = [:]
-        // FIN MAQUETTE
         verifier(try plein(1, 667), "plein-petit", masques: [masque])
         verifier(try plein(4), "plein-cote", masques: [masque])
         verifier(try plein(5), "plein-velo", masques: [masque])
@@ -210,7 +197,6 @@ extension ImagesTests {
         x.jusqua("le coach y va et s'ouvre") { self.e.step?.reps == 7 && !self.e.minimized }
         e.abandonnerEtape(garder: true)
         verifier(try plein(1), "plein-en-partie", masques: [masque])
-        try maquette(1, "maquette-75-1")
         verifier(try plein(6), "plein-fin", masques: [masque])
         var d = s.draft("lun", "A")
         d.gardees = []
