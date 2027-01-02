@@ -31,10 +31,54 @@ extension ImagesTests {
         XCTAssertFalse(e.isPaused)
     }
 
+    /// Coach lancé sans charge (bouton de l'écran verrouillé seulement) : la capsule est cerclée de rouge, sans consigne
     func testCoachChargeAIndiquer() throws {
         coach(4)
         XCTAssertNil(e.step.flatMap { e.charge($0) })
         verifier(try fige(CoachView()), "coach-charge-vide")
+    }
+
+    /// « Reprendre » avec un Face pull sans charge : rien ne part, la charge est demandée ; écrite, le coach reprend. Avec ou sans place gardée
+    func testReprendreDemandeLaCharge() throws {
+        for place in [true, false] {
+            if e.active { e.quit() }
+            var d = Draft()
+            d.started = Date(); d.touche = Date()
+            let blocs = P.day("lun").blocks("A")
+            for b in blocs.prefix(4) { for x in b.ex { d.res[x + "|" + P.fmt(b, upper: true, week: "A")] = ExRes(state: "ok") } }
+            s.data.drafts[Store.today() + "lunA"] = d
+            s.data.coach = place ? CoachSave(date: Store.today(), day: "lun", week: "A", block: 4, at: 0) : nil
+            let ui = UIState(), x = try fige(TodayView(), ui: ui)
+            x.toucher("reprendre")
+            XCTAssertFalse(e.active, "pas de coach sans charge (place gardée : \(place))")
+            XCTAssertEqual(ui.missingKg.count, 1)
+            s.charge("facePull", P.fmt(blocs[4], upper: true, week: "A"), "lun", "A").wrappedValue = 12
+            x.toucher("reprendre")
+            XCTAssertTrue(e.active)
+            XCTAssertEqual(e.blockIndex, 4)
+            x.fermer()
+        }
+    }
+
+    /// Pause sur un petit iPhone : le rond rétrécit avec la page
+    func testPauseSurPetitIPhone() throws {
+        func petit(_ nom: String) throws { verifier(try fige(CoachView(etroit: false).frame(width: 375), hauteur: 667), nom) }
+        lente()
+        coach(1, auto: true)
+        e.startAuto()
+        e.leadIn = nil
+        e.togglePause()
+        try petit("coach-auto-pause-petit")
+        UserDefaults.standard.set(false, forKey: "auto37")
+        e.start(day: "lun", week: "A", block: 0, warm: true)
+        e.minimized = true
+        e.togglePause()
+        e.paused = e.restTotal - 222
+        try petit("echauffement-pause-petit")
+        coach(5, jour: "jeu", at: 5)
+        e.togglePause()
+        e.paused = 42
+        try petit("coach-velo-fort-petit")
     }
 
     func testCoachSerieAutomatique() throws {

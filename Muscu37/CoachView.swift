@@ -28,10 +28,10 @@ struct CoachView: View {
     @AppStorage("auto37") var auto37 = false
     @State var confirmStop = false
     /// Étape 3/7 : l'interrupteur « Auto » s'affiche
-    var has37: Bool { !engine.free && engine.steps.contains { $0.reps != nil } }
+    var has37: Bool { engine.steps.contains { $0.reps != nil } }
 
-    /// Repos entre deux séries : toucher le chrono met en pause. L'échauffement, le vélo et le minuteur libre gardent leurs boutons.
-    var reposSimple: Bool { engine.isRest && !engine.free && !engine.inWarmup && engine.step?.isSegment != true }
+    /// Repos entre deux séries (ni échauffement, ni vélo)
+    var reposSimple: Bool { engine.isRest && !engine.inWarmup && engine.step?.isSegment != true }
 
     var body: some View {
         let s = engine.step
@@ -41,7 +41,7 @@ struct CoachView: View {
             VStack(spacing: 0) {
                 enTete
                 // Une case par série : faites, en cours, à faire ; toucher une case pour la consulter
-                StepProgressBar { if !engine.free { picked = $0 } }
+                StepProgressBar { picked = $0 }
                     .padding(.horizontal, 16).padding(.top, 4)
 
                 pages(s)
@@ -83,7 +83,7 @@ struct CoachView: View {
     private var enTete: some View {
         HStack(spacing: 8) {
             Button { engine.minimized = true } label: {
-                Image(systemName: "chevron.down").font(.headline.bold())
+                Image(systemName: "chevron.down").font(.headline.weight(.medium))
                     .frame(width: 44, height: 44).background(Circle().fill(T.card))
             }
             .foregroundStyle(T.ink)
@@ -94,7 +94,7 @@ struct CoachView: View {
             let teinte = engine.hot ? Color.white : T.sub, encre = engine.hot ? Color.white : T.ink, compte = engine.compte
             VStack(spacing: 1) {
                 HStack(spacing: 3) {
-                    Text(engine.free ? String(localized: "Minuteur") : (engine.inWarmup ? String(localized: "Échauffement") : String(localized: "Étape \(engine.blockIndex + 1)")))
+                    Text(engine.inWarmup ? String(localized: "Échauffement") : String(localized: "Étape \(engine.blockIndex + 1)"))
                         .font(.footnote).foregroundStyle(teinte)
                         .lineLimit(1).minimumScaleFactor(0.5).allowsTightening(true)
                     if compte != nil {
@@ -106,7 +106,7 @@ struct CoachView: View {
                 if let compte {
                     Text(compte).font(.subheadline.weight(.bold).monospacedDigit()).foregroundStyle(encre)
                         .lineLimit(1).minimumScaleFactor(0.6).accessibilityIdentifier("compte-series")
-                } else if !engine.free { SessionClock(dayId: engine.dayId, week: engine.week, tint: encre, gras: true) }
+                } else { SessionClock(dayId: engine.dayId, week: engine.week, tint: encre, gras: true) }
             }
             .layoutPriority(1)
             Spacer(minLength: 2)
@@ -124,18 +124,16 @@ struct CoachView: View {
                 .onChange(of: auto37) { engine.autoChanged() }
             }
             Button { showMemo = true } label: {
-                Text("?").font(.title3.weight(.heavy)).frame(width: 44, height: 44).background(Circle().fill(T.card))
+                Text("?").font(.title3.weight(.medium)).frame(width: 44, height: 44).background(Circle().fill(T.card))
             }
             .foregroundStyle(T.ink)
             .accessibilityLabel("Mémo de la méthode")
-            if !engine.free {
-                Button("Fin") { showEnd = true }
-                    .font(.subheadline.weight(.heavy)).lineLimit(1).fixedSize()
-                    .padding(.horizontal, 12).frame(height: 44)
-                    .background(Capsule().fill(T.card))
-                    .foregroundStyle(T.ink)
-                    .accessibilityIdentifier("terminer-coach")
-            }
+            Button("Fin") { showEnd = true }
+                .font(.subheadline.weight(.heavy)).lineLimit(1).fixedSize()
+                .padding(.horizontal, 12).frame(height: 44)
+                .background(Capsule().fill(T.card))
+                .foregroundStyle(T.ink)
+                .accessibilityIdentifier("terminer-coach")
         }
         // Entre des boutons de taille fixe
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
@@ -155,10 +153,13 @@ struct CoachView: View {
                 }
                 Group {
                     if let s {
-                        if s.work { workView(s, g.size.height) } else if s.warm { echauffement(s) } else { restView(s, g.size.height) }
+                        if s.work { workView(s, g.size.height) } else if s.warm { echauffement(s, g.size.height) } else { restView(s, g.size.height) }
                     }
                 }
                 .frame(width: g.size.width, height: g.size.height, alignment: .top)
+                // Échauffement, repos, vélo : toute la page met en pause et reprend, sauf les bords. Une série a sa propre zone.
+                .contentShape(Rectangle())
+                .onTapGesture { if engine.isRest { engine.togglePause() } }
                 .offset(x: dx)
                 .rotationEffect(.degrees(Double(dx) / 22), anchor: .bottom)
                 .opacity(1 - Double(progress) * 0.85)
@@ -172,15 +173,11 @@ struct CoachView: View {
         }
         // Toucher le long du bord droit : avancer ; le long du bord gauche : reculer (aussi pendant le décompte de départ)
         .overlay {
-            if !engine.free { bords }
-        }
-    }
-
-    private var bords: some View {
-        HStack {
-            edge(forward: false)
-            Spacer()
-            edge(forward: true)
+            HStack {
+                edge(forward: false)
+                Spacer()
+                edge(forward: true)
+            }
         }
     }
 
@@ -189,10 +186,9 @@ struct CoachView: View {
     /// Une rangée blanche selon la page, puis le bouton principal : noir, rouge seulement pour démarrer ou reprendre
     @ViewBuilder private func boutons(_ s: Step) -> some View {
         // Repos : la rangée monte vers l'anneau, sauf sur un petit iPhone
-        let sous: CGFloat = s.work || UIScreen.main.bounds.height < 800 ? 14 : 60
+        let sous: CGFloat = s.work || UIScreen.main.bounds.height < 800 ? 14 : 74
         Group {
-            if engine.free { boutonsDuMinuteur }
-            else if reposSimple { BoutonsRepos(ex: engine.tempoAuRepos).id(engine.tempoAuRepos) }
+            if reposSimple { BoutonsRepos(ex: engine.tempoAuRepos).id(engine.tempoAuRepos) }
             else if s.isSegment { boutonsVelo(s) }
             else if engine.calibWait {
                 Button("Passer, garder \(nf(Tempo.secondes(s.ex))) s par répétition") { engine.calibSkip() }
@@ -203,18 +199,6 @@ struct CoachView: View {
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, sous)
         boutonPrincipal.padding(.horizontal, 20).padding(.bottom, 14)
-    }
-
-    private var boutonsDuMinuteur: some View {
-        HStack {
-            circleButton(String(localized: "Annuler"), fg: T.ink, bg: Color(hex: 0xE4E4E0)) { engine.quit() }
-                .accessibilityIdentifier("annuler")
-            Spacer()
-            Button("+15 s") { engine.addTime(15) }.buttonStyle(BoutonBlanc(hauteur: 44)).fixedSize()
-            Spacer()
-            circleButton(engine.isPaused ? String(localized: "Reprendre") : String(localized: "Pause"), fg: T.accent, bg: T.accentSoft) { engine.togglePause() }
-                .accessibilityIdentifier("pause")
-        }
     }
 
     private func boutonsVelo(_ s: Step) -> some View {
@@ -258,15 +242,5 @@ struct CoachView: View {
         if engine.inWarmup || !engine.isRest { return L("Fait") }
         guard engine.step?.isSegment == true else { return L("Passer le repos") }
         return engine.nextWork == nil ? L("Terminer le vélo") : L("Passer")
-    }
-
-    func circleButton(_ t: String, fg: Color, bg: Color, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(t).font(.subheadline.weight(.semibold)).foregroundStyle(fg)
-                .frame(width: 84, height: 84)
-                .background(Circle().fill(bg))
-                .overlay(Circle().strokeBorder(bg, lineWidth: 2).padding(-5))
-        }
-        .buttonStyle(.plain)
     }
 }

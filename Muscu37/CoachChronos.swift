@@ -6,7 +6,6 @@ import UIKit
 extension CoachEngine {
     /// La série commence vraiment maintenant (après le décompte) : son chrono repart de là
     func restartMarkClock() {
-        guard !free else { return }
         var d = store.draft(dayId, week)
         guard let i = d.times.lastIndex(where: { $0.e == nil && $0.w }) else { return }
         d.times[i].s = Date()
@@ -24,7 +23,7 @@ extension CoachEngine {
     func scheduleNotif() {
         Notif.cancel("coach")
         guard isRest, paused == nil, !inWarmup, let e = end else { return }
-        let body = free ? String(localized: "C'est reparti.") : (nextWork.map { "\(P.name($0.ex)) · \($0.label)" } ?? String(localized: "Fin de l'étape"))
+        let body = nextWork.map { "\(P.name($0.ex)) · \($0.label)" } ?? String(localized: "Fin de l'étape")
         let countdown = Prefs.countdown && e.timeIntervalSinceNow > 6
         Notif.schedule(id: "coach", at: countdown ? e.addingTimeInterval(-5) : e, title: String(localized: "Repos terminé"), body: body,
                        sound: SoundKit.notificationSound(countdown: countdown), urgent: true)
@@ -33,7 +32,7 @@ extension CoachEngine {
     /// « Toujours là ? » en notification si l'app n'est pas au premier plan
     func scheduleIdleNotif() {
         Notif.cancel("presence")
-        guard !free, step?.work == true else { return }
+        guard step?.work == true else { return }
         Notif.schedule(id: "presence", at: stepStart.addingTimeInterval(Double(Prefs.idleMinutes) * 60), title: L("Muscu 3/7"),
                        body: Relances.presence(seed: at + blockIndex * 31), sound: .default, urgent: true, category: "presence")
     }
@@ -57,7 +56,6 @@ extension CoachEngine {
     // MARK: Chronos des séries et des repos
 
     func openMark(_ s: Step) {
-        guard !free else { return }
         var d = store.draft(dayId, week)
         d.times.append(TimeMark(b: blockIndex, x: s.ex, l: s.label, w: s.work, warm: s.warm, s: Date(), e: nil, i: s.warm ? nil : at - chauffe))
         if d.times.count > 600 { d.times.removeFirst(d.times.count - 600) }
@@ -66,7 +64,7 @@ extension CoachEngine {
 
     /// Ferme le chrono en cours. Une série interrompue (coach fermé avant « Fait ») n'est pas comptée.
     func closeMark(done: Bool = true) {
-        guard !free, !dayId.isEmpty else { return }
+        guard !dayId.isEmpty else { return }
         var d = store.draft(dayId, week)
         guard let i = d.times.lastIndex(where: { $0.e == nil }) else { return }
         let m = d.times[i]
@@ -82,7 +80,6 @@ extension CoachEngine {
 
     /// « Fait » à l'échauffement : le temps noté est celui du chrono (pauses exclues), en un seul morceau
     func warmMarkFromChrono() {
-        guard !free else { return }
         let spent = max(0, restTotal - remaining())
         var d = store.draft(dayId, week)
         d.times.removeAll { $0.warm && $0.b == blockIndex && $0.e != nil }
@@ -92,7 +89,7 @@ extension CoachEngine {
     }
 
     func addPaused(_ secs: Double) {
-        guard !free, secs > 0 else { return }
+        guard secs > 0 else { return }
         var d = store.draft(dayId, week)
         d.pausedSecs += secs
         // Vélo : la pause ne compte pas dans les minutes pédalées
@@ -101,12 +98,8 @@ extension CoachEngine {
     }
 
     func persist() {
-        if free {
-            store.data.coach = nil
-        } else {
-            store.data.coach = CoachSave(date: Store.today(), day: dayId, week: week, block: blockIndex, at: at,
-                                         end: end, paused: paused, free: nil, warm: withWarm)
-        }
+        store.data.coach = CoachSave(date: Store.today(), day: dayId, week: week, block: blockIndex, at: at,
+                                     end: end, paused: paused, free: nil, warm: withWarm)
         store.save()
     }
 
@@ -128,11 +121,11 @@ extension CoachEngine {
     func tick() {
         guard active else { return }
         // Série sans action depuis longtemps : « Tu es toujours là ? », puis pause automatique après 20 min
-        if let s = step, s.work, !free, autoWork || leadIn != nil {
+        if let s = step, s.work, autoWork || leadIn != nil {
             tickAuto(s)
             return
         }
-        if let s = step, s.work, !free {
+        if let s = step, s.work {
             let idle = Date().timeIntervalSince(stepStart)
             // « Tu es toujours là ? » : notification (bannière même app ouverte) + vibrations insistantes
             if !stillThere && idle > Double(Prefs.idleMinutes) * 60 {
@@ -161,7 +154,7 @@ extension CoachEngine {
         // L'app tourne encore en arrière-plan : elle joue le décompte elle-même, la notification devient muette
         if !quietNotif && left <= 6.5 && left > 0 {
             quietNotif = true
-            let body = free ? String(localized: "C'est reparti.") : (nextWork.map { "\(P.name($0.ex)) · \($0.label)" } ?? String(localized: "Fin de l'étape"))
+            let body = nextWork.map { "\(P.name($0.ex)) · \($0.label)" } ?? String(localized: "Fin de l'étape")
             Notif.cancel("coach")
             Notif.schedule(id: "coach", at: e, title: String(localized: "Repos terminé"), body: body, sound: nil, urgent: true)
         }

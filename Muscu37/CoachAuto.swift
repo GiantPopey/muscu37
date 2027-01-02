@@ -127,7 +127,7 @@ extension CoachEngine {
     /// Série 3/7 terminée : un échantillon de tempo de plus.
     /// Finie toute seule, elle n'apprend rien du vrai rythme : comptée seulement la première fois ou après « +5 s ».
     func noteTempo(seule: Bool = false) {
-        guard !free, let s = step, s.work, !s.warm, let n = s.reps, let st = seriesStart,
+        guard let s = step, s.work, !s.warm, let n = s.reps, let st = seriesStart,
               leadIn == nil, !calibWait else { return }
         if seule {
             if !prevue.connu || restTotal > prevue.duree + 1 { Tempo.noter(s.ex, secondes: restTotal, reps: n) }

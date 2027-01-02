@@ -213,7 +213,7 @@ struct EtapeSuivanteView: View {
             let encre = ExerciseAnimation.figee || reste(tl.date) / max(total, 1) > 0.9 ? Color.white : T.ink
             HStack {
                 Button { fini(nil) } label: {
-                    Image(systemName: "chevron.down").font(.headline.bold()).foregroundStyle(T.ink)
+                    Image(systemName: "chevron.down").font(.headline.weight(.medium)).foregroundStyle(T.ink)
                         .frame(width: 44, height: 44).background(Circle().fill(T.card))
                 }
                 .accessibilityLabel(Text("Revenir à l'accueil")).accessibilityIdentifier("suivante-accueil")

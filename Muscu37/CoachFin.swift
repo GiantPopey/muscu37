@@ -9,7 +9,7 @@ extension CoachEngine {
     /// auto : fermé sans toi après une longue absence ; ce n'est pas une action, l'absence continue de courir
     func quit(auto: Bool = false) {
         resetCountdown()
-        if auto && !free {
+        if auto {
             store.fermerSansAction(day: dayId, week: week, pause: pauseStart)
         } else {
             if let p = pauseStart { addPaused(Date().timeIntervalSince(p)) }
@@ -32,7 +32,7 @@ extension CoachEngine {
     func finishSession() {
         let day = P.day(dayId), wk = week
         quit()
-        guard !free, let log = store.finishSession(day: day, week: wk) else { return }
+        guard let log = store.finishSession(day: day, week: wk) else { return }
         ended = log
     }
 
@@ -55,14 +55,13 @@ extension CoachEngine {
     var minutesPrevues: Int { steps.filter(\.isSegment).reduce(0) { $0 + $1.secs } / 60 }
 
     /// L'étape du coach a déjà un résultat, mis de côté
-    var refaite: Bool { !free && store.draft(dayId, week).avant?.block == blockIndex }
+    var refaite: Bool { store.draft(dayId, week).avant?.block == blockIndex }
 
     /// Abandonne l'étape seulement : ses séries finies sont gardées, ou elle est effacée. La séance continue dans les deux cas.
     /// Sans aucune série finie (ni minute de vélo), rien ne change : l'étape reste « À faire ».
     func abandonnerEtape(garder: Bool) {
         let i = blockIndex, finies = max(seriesFinies, minutesVelo), refaite = self.refaite
         quit()
-        guard !free else { return }
         // Étape refaite puis abandonnée : l'ancien résultat revient, les séries refaites sont oubliées
         if refaite {
             store.rendreEtape(day: dayId, week: week)
@@ -77,7 +76,7 @@ extension CoachEngine {
     /// Abandonne la séance : rien n'est enregistré, mais elle reste restaurable 24 h
     func abandonSession(day: String, week: String) {
         let c = store.data.coach.flatMap { $0.day == day && $0.week == week ? $0 : nil }
-        if active && !free { quit() }
+        if active { quit() }
         store.abandonSession(day: day, week: week, coach: c)
     }
 
@@ -89,10 +88,8 @@ extension CoachEngine {
         SoundKit.shared.stopCoachSession()
         store.data.coach = nil
         store.save()
-        if !free {
-            finished = blockIndex
-            Haptics.success()
-        }
+        finished = blockIndex
+        Haptics.success()
         minimized = false
         active = false
     }

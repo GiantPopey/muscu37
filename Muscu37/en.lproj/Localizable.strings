@@ -64,7 +64,6 @@
 "Bois" = "Wood";
 "Bras" = "Arms";
 "C'est l'heure de ta séance" = "Time for your workout";
-"C'est reparti." = "Back to it.";
 "Change de poste" = "Switch stations";
 "Changement d'exercice" = "Exercise change";
 "Changer la photo de profil" = "Change profile photo";
@@ -1146,11 +1145,8 @@
 "Mettre la série en pause" = "Pause the set";
 "dernière répétition" = "last rep";
 "répétitions restantes" = "reps left";
-"Indique la charge que tu utilises" = "Enter the weight you use";
-"Touche le chiffre pour l'écrire" = "Tap the number to type it";
 "Règle ton rythme, une seule fois" = "Set your pace, just once";
 "Touche Démarrer, fais tes répétitions à ton rythme, puis touche Fait. Le coach comptera à cette vitesse." = "Tap Start, do your reps at your own pace, then tap Done. The coach will count at that speed.";
-"En pause · touche pour reprendre" = "Paused · tap to resume";
 "Touche pour mettre en pause" = "Tap to pause";
 "Bas du corps · 5 à 10 min" = "Lower body · 5 to 10 min";
 "Haut du corps · 5 à 10 min" = "Upper body · 5 to 10 min";

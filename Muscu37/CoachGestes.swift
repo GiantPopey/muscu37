@@ -85,7 +85,6 @@ extension CoachView {
 
     /// Glisser la page : à gauche ou à droite pour changer de page, vers le bas pour réduire le coach
     func dragChanged(_ v: DragGesture.Value) {
-        guard !engine.free else { return }
         // Le sens est fixé au début du geste : horizontal (changer de page) ou vers le bas (réduire)
         if horizontal == nil { horizontal = Geste.horizontal(v.translation) }
         if horizontal == true {
@@ -100,7 +99,6 @@ extension CoachView {
     }
 
     func dragEnded(_ v: DragGesture.Value) {
-        guard !engine.free else { return }
         let w = v.translation.width
         // On peut rebrousser chemin : en dessous du seuil, la page revient en place
         if horizontal == true, Geste.tourne(v.translation, prevu: v.predictedEndTranslation), turning || target(forward: w < 0) != nil {

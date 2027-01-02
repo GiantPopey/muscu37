@@ -184,6 +184,7 @@ extension ImagesTests {
         e.minimized = true
         while e.step?.work == true { e.startAuto(); e.advance(seule: true) }
         e.togglePause()
+        e.paused = 9
         let x = try ecran(CoachView()), fini = try XCTUnwrap(e.tempoAuRepos)
         verifier(x, "tempo-au-repos")
         x.toucher("rythme-vite")

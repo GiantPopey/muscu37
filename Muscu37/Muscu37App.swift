@@ -115,7 +115,7 @@ struct Muscu37App: App {
                     if phase == .active {
                         // Séance ouverte depuis plus de 6 h pendant que l'app dormait : enregistrée et fermée
                         let e = CoachEngine.shared
-                        if e.active, !e.free, !store.draft(e.dayId, e.week).isOpen() { e.quit(auto: true) }
+                        if e.active, !store.draft(e.dayId, e.week).isOpen() { e.quit(auto: true) }
                         if !e.active { store.closeStaleDrafts() }
                         store.choisirDefi()
                         RappelPlanner.reschedule(store.data.rappels)

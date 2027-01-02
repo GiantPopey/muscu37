@@ -26,7 +26,7 @@ extension CoachEngine {
     /// Charge de la série : notée pour cette séance, sinon la dernière
     func charge(_ s: Step) -> Double? { s.kg ?? store.charge(prevu(s), fmt, dayId, week).wrappedValue }
     /// L'exercice se charge : ni poids du corps, ni vélo
-    func seCharge(_ s: Step) -> Bool { !free && !s.warm && !s.isSegment && !Store.bodyweight.contains(s.ex) }
+    func seCharge(_ s: Step) -> Bool { !s.warm && !s.isSegment && !Store.bodyweight.contains(s.ex) }
 }
 
 /// Page d'une série, étalonnage et décompte de départ
@@ -54,10 +54,10 @@ extension CoachView {
     private func serie(_ s: Step, _ k: CGFloat) -> some View {
         let auto = engine.autoWork
         return VStack(spacing: 0) {
-            // En automatique, le bonhomme, le nom et le grand chiffre mettent en pause et reprennent.
+            // En automatique, toucher du haut de la page jusqu'au-dessus des ronds 3 à 7 met en pause et reprend (planche 72).
             // Un toucher, pas un bouton : un glissement qui part d'ici change de page
             VStack(spacing: 0) {
-                dessin(s).frame(height: (engine.calibWait ? 116 : 176) * k)
+                dessin(s, k).frame(height: (engine.calibWait ? 116 : 176) * k)
                 Text(P.name(s.ex)).font(.system(size: 30, weight: .heavy)).foregroundStyle(T.ink).multilineTextAlignment(.center)
                     .lineLimit(2).minimumScaleFactor(0.6).padding(.horizontal, 56)
                 if auto, let n = s.reps { compteRebours(s, n, k) } else {
@@ -69,10 +69,11 @@ extension CoachView {
                     if let r = s.rang { Text(r).font(.headline).foregroundStyle(T.sub) }
                 }
             }
+            .padding(.top, 4).padding(.bottom, engine.calibWait ? 0 : 28 * k)
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
             .onTapGesture { if auto { engine.togglePause() } }
-            if !s.warm && !engine.calibWait { repsDots(s).padding(.top, 12) }
+            if !s.warm && !engine.calibWait { repsDots(s) }
             charge(s, auto).padding(.top, 14)
             if engine.calibWait { calibCard }
             // Prévenir de l'exercice qui suit, sans le confondre avec celui-ci : discret, et seulement s'il change
@@ -83,11 +84,10 @@ extension CoachView {
                     .accessibilityIdentifier("puis")
             }
         }
-        .padding(.top, 4)
     }
 
     /// Le geste de l'exercice. En pause : estompé sous un rond rouge ; hors série automatique, le toucher ouvre ses muscles
-    @ViewBuilder private func dessin(_ s: Step) -> some View {
+    @ViewBuilder private func dessin(_ s: Step, _ k: CGFloat) -> some View {
         let auto = engine.autoWork, pause = auto && engine.isPaused
         let toucher: () -> Void = { if auto { engine.togglePause() } else if Anatomy.known(s.ex) { muscles = s.ex } }
         Group {
@@ -98,13 +98,7 @@ extension CoachView {
                 Image(systemName: P.icon(s.ex)).font(.system(size: 72)).foregroundStyle(T.ink).frame(maxWidth: .infinity, maxHeight: .infinity).opacity(pause ? 0.4 : 1)
             }
         }
-        .overlay {
-            if pause {
-                Image(systemName: "pause.fill").font(.system(size: 40, weight: .bold)).foregroundStyle(.white)
-                    .frame(width: 94, height: 94).background(Circle().fill(T.accent))
-                    .shadow(color: T.accent.opacity(0.3), radius: 10, y: 8)
-            }
-        }
+        .overlay { if pause { RondPause(cote: 94 * max(k, 0.66)) } }
         .contentShape(Rectangle())
         .onTapGesture(perform: toucher)
         .accessibilityElement()
@@ -134,23 +128,19 @@ extension CoachView {
 
     /// La charge, à toucher pour l'écrire ; en automatique, le bouton des muscles à côté
     @ViewBuilder private func charge(_ s: Step, _ auto: Bool) -> some View {
-        let vide = engine.seCharge(s) && engine.charge(s) == nil, bas = vide && !auto && !engine.calibWait
-        VStack(spacing: 8) {
-            if bas { Text("Indique la charge que tu utilises").font(.callout.weight(.bold)).foregroundStyle(T.accent) }
-            HStack(spacing: 8) {
-                if engine.seCharge(s) {
-                    ChargeCapsule(x: engine.prevu(s), fmt: engine.fmt, day: engine.dayId, week: engine.week, serree: auto || engine.calibWait, coach: engine, vide: vide)
-                }
-                if auto && Anatomy.known(s.ex) {
-                    Button("Muscles") { muscles = s.ex }
-                        .font(.footnote.weight(.bold)).foregroundStyle(T.ink).buttonStyle(Nu())
-                        .padding(.horizontal, 12).frame(minHeight: 44).background(Capsule().fill(T.card))
-                        .accessibilityLabel("Muscles travaillés").accessibilityIdentifier("muscles-serie")
-                }
+        HStack(spacing: 8) {
+            if engine.seCharge(s) {
+                // Vide : presque impossible, chaque lancement demande la charge d'abord (reste l'écran verrouillé). La capsule s'entoure alors de rouge
+                ChargeCapsule(x: engine.prevu(s), fmt: engine.fmt, day: engine.dayId, week: engine.week, serree: auto || engine.calibWait, coach: engine, vide: engine.charge(s) == nil)
             }
-            .dynamicTypeSize(...DynamicTypeSize.xLarge)
-            if bas { Text("Touche le chiffre pour l'écrire").font(.subheadline).foregroundStyle(T.sub) }
+            if auto && Anatomy.known(s.ex) {
+                Button("Muscles") { muscles = s.ex }
+                    .font(.footnote.weight(.bold)).foregroundStyle(T.ink).buttonStyle(Nu())
+                    .padding(.horizontal, 12).frame(minHeight: 44).background(Capsule().fill(T.card))
+                    .accessibilityLabel("Muscles travaillés").accessibilityIdentifier("muscles-serie")
+            }
         }
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
     }
 
     /// Exercice jamais chronométré : série d'étalonnage facultative

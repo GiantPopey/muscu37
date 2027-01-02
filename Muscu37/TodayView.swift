@@ -86,7 +86,7 @@ struct TodayView: View {
         let saved = ici ? nil : store.todayLog(jour)
         // La dernière séance du programme fait changer la semaine : la séance affichée garde la sienne
         let week = saved?.week ?? (ici ? ouverte?.week : nil) ?? store.week
-        return store.accueil(jour, week: week, saved: saved, ouverte: ici, coach: engine.active && !engine.free && engine.dayId == jour ? engine.blockIndex : nil)
+        return store.accueil(jour, week: week, saved: saved, ouverte: ici, coach: engine.active && engine.dayId == jour ? engine.blockIndex : nil)
     }
 
     /// Séance déjà commencée ou enregistrée : sa semaine ne change plus

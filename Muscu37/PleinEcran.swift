@@ -76,12 +76,14 @@ struct PleinEcran: View {
             // Geste interrompu par le système : la page revient en place
             .onChange(of: doigt) { _, d in if !d, lateral != nil { lateral = nil; revenir() } }
             .overlay(alignment: .topTrailing) {
-                VStack(alignment: .trailing, spacing: 8) {
-                    ChoixVue(pleinEcran: $pleinEcran)
-                    // Pas sur le dernier écran : la liste des étapes prend toute la largeur
-                    if visible < a.etapes.count { colonne(petit(g.size)) }
+                ChoixVue(pleinEcran: $pleinEcran).padding(.trailing, 20)
+            }
+            // À côté du nom et de la charge du premier exercice. Pas sur le dernier écran : la liste des étapes prend toute la largeur
+            .overlay(alignment: .topTrailing) {
+                if visible < a.etapes.count {
+                    colonne(petit(g.size)).padding(.trailing, petit(g.size) ? 20 : 16)
+                        .padding(.top, EtapePlein.hautColonne(g.size.height, mini: engine.active && engine.minimized, sansBouton: a.etapes[visible].etat == .enCours))
                 }
-                .padding(.trailing, 20)
             }
             }
             .clipped()
@@ -163,9 +165,9 @@ struct PleinEcran: View {
 
     /// Muscles de la séance, modifier : les mêmes pages que depuis la liste ; sans leur nom sur un petit iPhone
     private func colonne(_ petit: Bool) -> some View {
-        VStack(spacing: petit ? 8 : 12) {
-            rond(L("Muscles"), id: "muscles-du-jour", petit, muscles) { Image("bras").resizable().scaledToFit().frame(width: 25, height: 25) }
-            rond(L("Modifier"), id: a.saved != nil ? "seance-du-jour" : "Modifier", petit, modifier) { Image(systemName: "pencil").font(.system(size: 19, weight: .semibold)) }
+        VStack(spacing: petit ? 8 : 14) {
+            rond(L("Muscles"), id: "muscles-du-jour", petit, muscles) { Image("bras").resizable().scaledToFit().frame(width: 23, height: 23) }
+            rond(L("Modifier"), id: a.saved != nil ? "seance-du-jour" : "Modifier", petit, modifier) { Image(systemName: "pencil").font(.system(size: 20, weight: .medium)) }
         }
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
     }
@@ -174,7 +176,7 @@ struct PleinEcran: View {
         Button(action: action) {
             VStack(spacing: 5) {
                 icone().foregroundStyle(T.ink).frame(width: petit ? 44 : 48, height: petit ? 44 : 48).background(Circle().fill(T.card))
-                if !petit { Text(nom).font(.caption.weight(.semibold)).foregroundStyle(T.ink) }
+                if !petit { Text(nom).font(.caption.weight(.semibold)).foregroundStyle(T.ink).lineLimit(1).fixedSize().frame(width: 60) }
             }
         }
         .buttonStyle(.plain)

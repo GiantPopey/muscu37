@@ -338,8 +338,9 @@ final class ImagesTests: XCTestCase {
         XCTAssertEqual(e.chrono(fin.addingTimeInterval(-e.restTotal + 3)), 3, "le chrono monte")
         x.toucher("pause")
         XCTAssertTrue(e.isPaused)
-        e.paused = e.restTotal   // 0:00
-        x.jusqua("en pause") { x.contient(L("En pause · touche pour reprendre")) }
+        e.paused = e.restTotal - 222   // 3:42, comme la planche 72
+        x.jusqua("en pause") { x.element("pause")?.accessibilityLabel == L("Reprendre") }
+        XCTAssertFalse(x.contient(L("Touche pour mettre en pause")), "le rond rouge suffit")
         verifier(x, "echauffement-pause")
         x.toucher("pause")
         x.toucher("echauffement-fait")
@@ -392,7 +393,7 @@ final class ImagesTests: XCTestCase {
         x.attendre(0.4)
         lire("coach, repos", x)
         e.togglePause()
-        x.jusqua("en pause") { x.contient(L("En pause · touche pour reprendre")) }
+        x.jusqua("en pause") { x.element("pause")?.accessibilityLabel == L("Reprendre") }
         lire("coach, pause", x)
         lire("mini-barre", try ecran(MiniCoachBar(), hauteur: 200), au: 2)
         XCTAssertTrue(trouves.isEmpty, "Texte resté en français :\n" + trouves.joined(separator: "\n"))

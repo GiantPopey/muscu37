@@ -15,7 +15,8 @@ final class CoachEngine {
     var active = false
     /// Coach réduit en mini-barre : la séance continue
     var minimized = false
-    var free = false
+    /// Minuteur libre retiré (2.21) : reste le temps que RootView, MiniCoachBar et ProgramViews ne le lisent plus
+    var free: Bool { false }
     var dayId = ""
     var week = "A"
     var blockIndex = 0
@@ -92,10 +93,10 @@ final class CoachEngine {
     }
     var isPaused: Bool { paused != nil }
     /// La série en cours peut être automatique (étape 3/7, option activée)
-    var autoStep: Bool { !free && Tempo.auto && step.map { $0.work && !$0.warm && $0.reps != nil } ?? false }
+    var autoStep: Bool { Tempo.auto && step.map { $0.work && !$0.warm && $0.reps != nil } ?? false }
     /// Repos après une série automatique : l'exercice dont « Plus lent » et « Plus vite » corrigent le tempo
     var tempoAuRepos: String? {
-        guard !free, Tempo.auto, isRest, !inWarmup, at > 0 else { return nil }
+        guard Tempo.auto, isRest, !inWarmup, at > 0 else { return nil }
         let s = steps[at - 1]
         return s.work && !s.warm && s.reps != nil ? s.ex : nil
     }
@@ -107,9 +108,9 @@ final class CoachEngine {
     }
     var inWarmup: Bool { step?.warm ?? false }
     /// Dernier minuteur du vélo : il finit sur le son de victoire
-    var bikeEnd: Bool { !free && step?.isSegment == true && nextWork == nil }
+    var bikeEnd: Bool { step?.isSegment == true && nextWork == nil }
     /// Minute forte du fractionné : le coach passe en framboise
-    var hot: Bool { !free && step?.isSegment == true && step?.hard == true }
+    var hot: Bool { step?.isSegment == true && step?.hard == true }
 
     func remaining(_ now: Date = Date()) -> Double {
         if let p = paused { return p }
@@ -152,7 +153,6 @@ final class CoachEngine {
         dayId = day
         self.week = week
         blockIndex = i
-        free = false
         self.at = min(max(at, 0), steps.count)
         self.end = end
         self.paused = paused
@@ -167,24 +167,6 @@ final class CoachEngine {
         adoptActivity()
         SoundKit.shared.startCoachSession()
         enter(keepEnd: end != nil || paused != nil)
-        startTimer()
-    }
-
-    func startFree(seconds: Int) {
-        steps = [Step(work: false, ex: "", label: String(localized: "Minuteur"), secs: seconds)]
-        title = String(localized: "Minuteur")
-        free = true
-        withWarm = false
-        at = 0
-        end = nil
-        paused = nil
-        finished = nil
-        stillThere = false
-        minimized = false
-        active = true
-        adoptActivity()
-        SoundKit.shared.startCoachSession()
-        enter(keepEnd: false)
         startTimer()
     }
 
@@ -204,7 +186,7 @@ final class CoachEngine {
         if inWarmup { warmMarkFromChrono() }
         if timed { noteTempo(seule: seule) }
         // Pas entre gauche et droite : la voix annonce déjà le changement
-        if timed, let s = step, s.work, !s.warm, s.cote != .gauche, !free { SoundKit.shared.serieFinie() }
+        if timed, let s = step, s.work, !s.warm, s.cote != .gauche { SoundKit.shared.serieFinie() }
         if let p = pauseStart { addPaused(Date().timeIntervalSince(p)) }
         pauseStart = nil
         closeMark(done: timed)
@@ -314,7 +296,7 @@ final class CoachEngine {
     }
     /// En-tête : « 1/8 séries » sans compter les repos ; « 2/6 minutes fortes » en vélo fractionné
     var compte: String? {
-        guard !free, !inWarmup else { return nil }
+        guard !inWarmup else { return nil }
         let total = Self.series(steps.filter { $0.work && !$0.warm }.map(\.ex))
         if total > 0 { return String(localized: "\(seriesFinies)/\(total) séries") }
         let fortes = steps.indices.filter { steps[$0].hard }
