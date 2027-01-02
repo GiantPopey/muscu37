@@ -106,7 +106,7 @@ extension ImagesTests {
         // Rang 2, comme la planche 74 ; puis un petit iPhone
         s.maintenant = { [jeudi] in jeudi }
         s.data.logs = seances(jeudi, avant: [8, 6, 4, 2])
-        print("RANG", s.progression.rank, s.progression.nextRankProgress, s.progression.xp)
+        s.data.logs[0].entries.removeLast(5)
         verifier(try fige(RanksView()), "rangs")
         verifier(try fige(RanksView().frame(width: 320), hauteur: 667), "rangs-petit")
     }
@@ -141,7 +141,7 @@ extension ImagesTests {
 
     /// Barres : la bonne est encadrée ; une barre débloquée s'équipe, une barre à gagner dit ce qui manque
     func testBarres() throws {
-        depart([7, 5, 3, 1])
+        depart([3, 1])
         s.data.skin = "acier"
         XCTAssertTrue(Skins.unlocked("bois", s.progression))
         let x = try fige(NavigationStack { RecompensesView(barres: true) }, hauteur: 1000)

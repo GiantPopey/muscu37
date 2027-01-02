@@ -73,7 +73,7 @@ struct VolumePage: View {
                     Info("Séries par muscle", "Prévu par ton programme. Une série compte 1 pour un muscle principal et 0,5 pour un muscle en soutien ; un cycle 3/7 vaut 2 séries. Repère des études : 10 à 20 séries par muscle et par semaine, réparties sur au moins 2 séances.")
                         .padding(.trailing, 9).padding(.top, -4)
                 }
-                .padding(.top, 15).padding(.bottom, 12)
+                .padding(.top, 16).padding(.bottom, 13)
                 VStack(spacing: 0) {
                     ForEach(Volume.groupes, id: \.id) { g in
                         groupe(g.id, g.nom, g.muscles.compactMap { lines[$0] })
@@ -82,7 +82,7 @@ struct VolumePage: View {
                 }
                 .padding(.horizontal, 18).padding(.vertical, 2).card()
             }
-            .padding(.horizontal, 20).padding(.top, 26).padding(.bottom, 20)
+            .padding(.horizontal, 20).padding(.top, 27).padding(.bottom, 20)
         }
         .pageProgres(L("Séries par muscle"))
     }
@@ -96,7 +96,7 @@ struct VolumePage: View {
                 Text(faibles == 0 ? L("Tout va bien") : String(localized: "\(faibles) à renforcer")).font(.subheadline.weight(.semibold)).foregroundStyle(faibles == 0 ? T.ok : Self.orange)
                 Chevron().rotationEffect(.degrees(ouvert ? 90 : 0)).frame(width: 18)
             }
-            .frame(minHeight: ouvert ? 50 : 57).contentShape(Rectangle())
+            .frame(minHeight: ouvert ? 51 : 57).contentShape(Rectangle())
         }
         .buttonStyle(Nu())
         .accessibilityValue(ouvert ? Text("Ouverte") : Text("Fermée")).accessibilityIdentifier("volume-" + id)
@@ -114,7 +114,7 @@ struct VolumePage: View {
             .font(.subheadline)
             BarreFine(part: l.sets / Volume.high, couleur: assez ? T.ok : Color(hex: 0xDE8A00), trait: true)
         }
-        .padding(.top, 8).padding(.bottom, 10)
+        .padding(.top, 8).padding(.bottom, 11)
         .accessibilityElement(children: .combine)
         // Dit par VoiceOver, sans surcharger la page
         .accessibilityHint(l.primaryDays > 0 ? String(localized: "Principal \(l.primaryDays) fois par semaine")

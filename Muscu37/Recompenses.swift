@@ -57,11 +57,11 @@ struct SkinTile: View {
     let unlocked: Bool
     let equipped: Bool
     var body: some View {
-        VStack(spacing: 2) {
+        VStack(spacing: 0) {
             BarbellView(skin: skin).frame(width: 140).opacity(unlocked ? 1 : 0.4)
             Text(skin.name).font(.callout.weight(.bold)).foregroundStyle(T.ink)
             Text(equipped ? L("Équipée") : (unlocked ? L("Débloquée") : skin.condition))
-                .font(.subheadline.weight(equipped ? .bold : .regular)).foregroundStyle(equipped ? T.ink : T.sub)
+                .font(.subheadline.weight(equipped ? .bold : .regular)).foregroundStyle(equipped ? T.ink : T.sub).padding(.top, 2)
         }
         .lineLimit(1).minimumScaleFactor(0.7)
         .padding(.horizontal, 8).padding(.vertical, 12).frame(maxWidth: .infinity)

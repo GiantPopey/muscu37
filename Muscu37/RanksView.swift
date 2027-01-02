@@ -43,7 +43,7 @@ struct RanksView: View {
                         .position(pts[i])
                     label(r, p: p, mode: mode, left: gauche)
                         .frame(width: large, alignment: gauche ? .leading : .trailing)
-                        .position(x: gauche ? x + 78 + large / 2 : x - 78 - large / 2, y: pts[i].y)
+                        .position(x: gauche ? x + 78 + large / 2 : x - 78 - large / 2, y: pts[i].y - 5)
                 }
                 let me = path.path(in: CGRect(origin: .zero, size: geo.size)).trimmedPath(from: 0, to: max(done, 0.001)).currentPoint ?? pts[0]
                 Text("Toi").font(.caption.weight(.heavy)).foregroundStyle(.white)

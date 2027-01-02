@@ -128,6 +128,7 @@ struct RankBadge: View {
             RankArt.image(rank.image + (mode == .near ? "_near" : mode == .hint ? "_hint" : "_shadow"))
                 .resizable().scaledToFit().frame(width: big * 1.25, height: big * 1.25)
                 .offset(y: dy)
+                .opacity(route && mode == .shadow ? 0.55 : 1)
         }
     }
 

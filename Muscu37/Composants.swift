@@ -23,7 +23,7 @@ struct RondEtat: View {
         .accessibilityHidden(true)
     }
     private func fond(_ c: Color) -> some View { Circle().fill(c) }
-    private func icone(_ n: String, _ c: Color) -> some View { Image(systemName: n).font(.system(size: cote * 0.46, weight: .heavy)).foregroundStyle(c) }
+    private func icone(_ n: String, _ c: Color) -> some View { Image(systemName: n).font(.system(size: cote * 0.46, weight: .medium)).foregroundStyle(c) }
     private func numero(_ n: Int, _ c: Color) -> some View { Text(verbatim: "\(n)").font(.system(size: cote * 0.52, weight: .heavy)).foregroundStyle(c) }
 
     /// Résultat enregistré (`ok`, `part`, `skip`)

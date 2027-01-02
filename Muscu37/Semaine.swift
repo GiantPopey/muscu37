@@ -17,9 +17,9 @@ struct Defi: Codable, Equatable {
     }
 
     var texte: String {
-        guard let ex, let kg else { return L("Fais ton échauffement avant 2 séances cette semaine.") }
-        guard let de else { return String(localized: "\(P.name(ex)) : passe à \(nf(kg)) kg.") }
-        return String(localized: "\(P.name(ex)) : passe de \(nf(de)) à \(nf(kg)) kg.")
+        guard let ex, let kg else { return L("Fais ton échauffement avant 2 séances cette semaine") }
+        guard let de else { return String(localized: "\(P.name(ex)) : passe à \(nf(kg)) kg") }
+        return String(localized: "\(P.name(ex)) : passe de \(nf(de)) à \(nf(kg)) kg")
     }
 }
 
@@ -226,7 +226,7 @@ struct DisquesView: View {
             }
             .font(.callout)
             Text(d.texte).font(.subheadline).foregroundStyle(T.sub)
-            if !reussi, d.ex != nil { Text("Trop lourd, garde ta charge.").font(.subheadline).foregroundStyle(T.sub) }
+            if !reussi, d.ex != nil { Text("Trop lourd ? Garde ta charge").font(.subheadline).foregroundStyle(T.sub) }
         }
         .accessibilityElement(children: .combine).accessibilityIdentifier("defi")
     }

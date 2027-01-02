@@ -159,7 +159,7 @@ struct DechargeCarte: View {
         let s = store.serie
         if s.enDecharge || s.dechargeProposee != nil {
             HStack(spacing: 13) {
-                Image(systemName: "leaf.fill").font(.callout.weight(.medium)).foregroundStyle(T.ok).frame(width: 36, height: 36).background(Circle().fill(T.okSoft))
+                Image(systemName: "leaf").font(.callout.weight(.medium)).foregroundStyle(T.ok).frame(width: 36, height: 36).background(Circle().fill(T.okSoft))
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Semaine de décharge").font(.headline).foregroundStyle(T.ink)
                     Text(s.enDecharge ? L("Jusqu'à dimanche. Tes jours sont gardés.") : L("Dès lundi : charges allégées, flamme en pause."))

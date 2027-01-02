@@ -88,13 +88,13 @@ struct BarbellView: View {
             func bloc(_ x: CGFloat, _ l: CGFloat, _ haut: CGFloat, _ coin: CGFloat, _ c: GraphicsContext.Shading) {
                 ctx.fill(Path(roundedRect: CGRect(x: w / 2 + (x - 70) * u, y: (h - haut * u) / 2, width: l * u, height: haut * u), cornerRadius: coin * u), with: c)
             }
-            bloc(4, 132, 6, 3, .color(skin.bar))
+            bloc(4, 132, 6, 3, .color(Color(hex: 0x9AA3AD)))
             func disque(_ x: CGFloat, _ l: CGFloat, _ haut: CGFloat) {
                 bloc(x, l, haut, 3, .linearGradient(Gradient(colors: [skin.plate.0, skin.plate.1]), startPoint: CGPoint(x: 0, y: (h - haut * u) / 2), endPoint: CGPoint(x: 0, y: (h + haut * u) / 2)))
             }
             for x in [22.0, 107] { disque(x, 11, 50) }
             for x in [35.0, 96] { disque(x, 9, 38) }
-            for x in [46.0, 89] { bloc(x, 5, 14, 2, .color(skin.inner)) }
+            for x in [46.0, 89] { bloc(x, 5, 14, 2, .color(T.ink)) }
         }
         .aspectRatio(140.0 / 60.0, contentMode: .fit)
         .accessibilityHidden(true)

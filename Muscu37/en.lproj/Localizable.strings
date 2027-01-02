@@ -215,7 +215,7 @@
 "On alterne des **cycles complets**, jamais série par série." = "Alternate **full cycles**, never set by set.";
 "On garde %@ kg la prochaine fois" = "Keep %@ kg next time";
 "On ne monte pas chaque semaine : on monte quand c'est facile plusieurs fois." = "Don't increase every week: increase when it's easy several times.";
-"Or 24 carats" = "24-carat gold";
+"Or 24 carats" = "24k gold";
 "Ouvre l'app pour choisir ta séance." = "Open the app to choose your workout.";
 "Ouvrir les Réglages de l'iPhone" = "Open iPhone Settings";
 "Par où veux-tu reprendre ?" = "Where do you want to pick up?";
@@ -228,7 +228,7 @@
 "Pecs" = "Chest";
 "Bas des pectoraux" = "Lower chest";
 "Haut des pectoraux" = "Upper chest";
-"Milieu des pectoraux" = "Mid chest";
+"Milieu des pectoraux" = "Middle chest";
 "Pendant la pause, aucun message de relance." = "No nudge messages during the break.";
 "Pense à la dernière série, la plus dure." = "Think of the last, hardest set.";
 "Pesée" = "Weigh-in";
@@ -992,9 +992,9 @@
 "Nouveau rang, nouvelle pose" = "New rank, new pose";
 "Plus qu'un niveau avant le rang %@" = "One level to go to %@ rank";
 "Encore %lld niveaux avant le rang %@" = "%lld levels to go to %@ rank";
-"Fais ton échauffement avant 2 séances cette semaine." = "Warm up before 2 workouts this week.";
-"%@ : passe à %@ kg." = "%@: move up to %@ kg.";
-"%@ : passe de %@ à %@ kg." = "%@: go from %@ to %@ kg.";
+"Fais ton échauffement avant 2 séances cette semaine" = "Warm up before 2 workouts this week";
+"%@ : passe à %@ kg" = "%@: move up to %@ kg";
+"%@ : passe de %@ à %@ kg" = "%@: go from %@ to %@ kg";
 "S%lld" = "W%lld";
 "Disque de la semaine %lld, pas encore gagné" = "Week %lld plate, not earned yet";
 "Disque de la semaine %lld, bord doré" = "Week %lld plate, golden rim";
@@ -1347,7 +1347,7 @@
 /* Lot écrans, 2.21 */
 "Disques" = "Plates";
 "Bord doré" = "Golden rim";
-"Trop lourd, garde ta charge." = "Too heavy? Keep your weight.";
+"Trop lourd ? Garde ta charge" = "Too heavy? Keep your weight";
 "Objectif : 10 séries par semaine pour chaque muscle" = "Goal: 10 sets a week for each muscle";
 "Tout va bien" = "All good";
 "%lld à renforcer" = "%lld to boost";

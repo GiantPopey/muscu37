@@ -47,8 +47,8 @@ struct BannerView: View {
     var body: some View {
         let jaune = banner.icone != "checkmark", record = banner.icone == "star.fill"
         HStack(spacing: 13) {
-            Image(systemName: banner.icone)
-                .font(.system(size: 18, weight: .heavy)).foregroundStyle(jaune ? T.ink : .white)
+            Image(systemName: record ? "star" : banner.icone)
+                .font(.system(size: 18, weight: .medium)).foregroundStyle(jaune ? T.ink : .white)
                 .frame(width: 42, height: 42)
                 .background(Circle().fill(jaune ? Color(hex: 0xF6C445) : T.ok))
             VStack(alignment: .leading, spacing: 1) {
