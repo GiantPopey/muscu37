@@ -170,6 +170,7 @@ extension ImagesTests {
         e.start(day: "lun", week: "A", block: 1, warm: false)
         e.minimized = true
         y.jusqua("mini-barre") { y.element("mini-coach") != nil }
+        y.attendre(0.8)   // elle arrive en fondu
         verifier(y, "barre-bas-mini")
     }
 }

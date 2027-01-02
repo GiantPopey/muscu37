@@ -111,6 +111,7 @@ final class EditionTests: RobotTestCase {
         remettre.tap()
         XCTAssertTrue(app.buttons["resultat-poulPecs"].waitForExistence(timeout: 5), "L'écarté revient")
         XCTAssertFalse(pastille.exists)
+        sleep(1)   // la ligne revient en glissant : on attend qu'elle soit en place
         ouvrirLigne("poulPecs")
         app.buttons["glisser-tempo"].firstMatch.tap()
         XCTAssertTrue(app.alerts.buttons["Réinitialiser"].waitForExistence(timeout: 8), "« Tempo » pose sa question")
