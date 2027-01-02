@@ -54,7 +54,7 @@ struct BoutonBlanc: ButtonStyle {
     }
 }
 
-/// Deux choix dans une capsule grise, celui montré en blanc (planches 73 et 74). Chaque choix porte l'identifiant `id-0`, `id-1`
+/// Choix dans une capsule grise, celui montré en blanc (planches 73 à 75). Chaque choix porte l'identifiant `id-0`, `id-1`
 struct Segments<V: Hashable>: View {
     let id: String
     let choix: [(valeur: V, nom: String)]
