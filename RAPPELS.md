@@ -19,6 +19,8 @@ Tout ce que Claude doit te rappeler. Claude relit ce fichier au début de chaque
 ## Quand tu les auras
 - [ ] **Apple Watch** : le jour où tu en as une, réactive Santé dans Réglages de l'app pour autoriser la lecture du pouls. Une séance notée après coup sera alors confirmée et rapportera ses XP complets.
 - [ ] **Envoyer les planches anatomiques sans filigrane** (homme et femme, licences achetées). Claude relancera alors le coloriage et `scripts/muscles/check.py`, puis contrôlera les 25 exercices zoomés.
+- [ ] **2.22 (demande du 02/01) : contours des muscles parfaitement lisses au zoom**, homme et femme, tous les muscles, contrôlés par un autre Claude. Cause : images de 800 et 612 points tirées d'aperçus avec filigrane, coloriées point par point. Attend le choix : dessins à nous en vectoriel, ou fichiers achetés.
+- [ ] **2.22 (demande du 02/01) : même taille de texte pour tous les noms de la liste des étapes.** Corrigé en 2.17, revenu avec la page d'accueil de la 2.20 (`NomExercice`, `ViewThatFits`). Ajouter un test avec deux noms longs.
 
 ## Régulièrement
 - [ ] **Tous les mois (3e samedi, rappel sur l'iPhone) : revue d'amélioration de l'app.** Claude ne la lance qu'après ton « revue Muscu ». Prochaine : 16/01/2027.
