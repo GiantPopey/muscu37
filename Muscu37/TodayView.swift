@@ -103,7 +103,6 @@ struct TodayView: View {
             .pageHeader(title: "Aujourd'hui", onglet: 0, over: Date().formatted(.dateTime.weekday(.wide).day().month(.wide)) + String(localized: " · Semaine \(a.week)"), onOver: semaine(a))
             .overlay { if memoVisible, !pleinEcran { MemoBubble().padding(.bottom, BarreOnglets.hauteur) } }
             .background(T.bg)
-            .essaiAccueil()
             .alert("Passer en semaine \(a.week == "A" ? "B" : "A") ?", isPresented: $confirmWeek) {
                 Button("Passer en semaine \(a.week == "A" ? "B" : "A")") { store.toggleWeek() }
                 Button("Annuler", role: .cancel) {}
@@ -141,8 +140,6 @@ struct TodayView: View {
         }
         // Séance abandonnée ou restaurée : sa ligne est en haut
         .onChange(of: store.data.abandon?.date) { withAnimation(.snappy) { proxy.scrollTo("haut", anchor: .top) } }
-        // Essai guidé : « Démarrer » est en haut
-        .onChange(of: Essai.shared.phase) { _, p in if p == .accueil { proxy.scrollTo("haut", anchor: .top) } }
         // L'étape dépliée reste visible en entier, au-dessus de la barre d'onglets
         .onChange(of: depliee) { _, i in
             guard let i else { return }

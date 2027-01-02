@@ -49,6 +49,7 @@ struct RootView: View {
     @State private var summary: LogItem?
     @State private var caloriesCoupees = false
     @State private var bas: CGFloat = 34
+    @Environment(\.scenePhase) private var scene
 
     var body: some View {
         ZStack {
@@ -104,7 +105,7 @@ struct RootView: View {
                     if ui.banner?.id == b.id { ui.banner = nil }
                 }
             }
-            if let p = Essai.shared.phase, p != .accueil {
+            if let p = Essai.shared.phase {
                 EssaiView(phase: p) { vraieSeance() }.transition(.opacity).zIndex(2.5)
             }
             if splash {
@@ -220,18 +221,24 @@ struct RootView: View {
             splash = false
             // Séance d'un autre jour clôturée automatiquement : résumé montré une fois
             resumeAuto()
-            Essai.shared.proposer(si: !occupe && summary == nil && store.openSession() == nil && !engine.active && !ui.showSerie && !ui.showProfile)
+            Essai.shared.proposer(si: !occupe && libre)
         }
         .onChange(of: store.data.summary) { if !splash { resumeAuto() } }
-        // Essai guidé : « Aujourd'hui » montre « Démarrer » ; s'il n'y est pas (repos, séance faite ou en cours), on passe à la suite
-        .onChange(of: Essai.shared.phase) { _, p in
-            guard p == .accueil else { return }
-            ui.tab = 0
+        // Quelque chose était ouvert au lancement : l'essai se propose au retour dans l'app
+        .onChange(of: scene) { _, p in
+            guard p == .active, !splash else { return }
             Task {
-                try? await Task.sleep(for: .seconds(0.8))
-                if Essai.shared.phase == .accueil, !Essai.shared.cibleVue { Essai.shared.suite() }
+                try? await Task.sleep(for: .seconds(1))
+                Essai.shared.proposer(si: libre)
             }
         }
+    }
+
+    /// Rien en cours, rien d'interrompu, et aucune fenêtre, question ou récompense à l'écran : l'essai peut se proposer
+    private var libre: Bool {
+        guard UIApplication.shared.applicationState == .active, store.openSession() == nil, store.data.abandon?.valable() != true, !store.needsReturnPrompt, store.ouverture == nil, !engine.active,
+              ui.fin == nil, ui.disque == nil, ui.reward == nil, ui.serieFete == nil, feelStep == nil, summary == nil, !ui.showSerie, !ui.showProfile else { return false }
+        return !UIApplication.shared.connectedScenes.contains { ($0 as? UIWindowScene)?.windows.contains { $0.rootViewController?.presentedViewController != nil } ?? false }
     }
 
     /// Après une séance, un écran à la fois : XP, nouveau niveau, disque de la semaine, résumé, puis la flamme

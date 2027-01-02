@@ -100,7 +100,6 @@ extension TodayView {
             .background(Capsule().fill(refaire ? T.card : T.accent))
         }
         .buttonStyle(.plain)
-        .cibleEssai(id == "demarrer")
         .accessibilityIdentifier(id)
     }
 
