@@ -20,6 +20,7 @@ extension CoachEngine {
         Notif.cancel("presence")
         stopTimer()
         endActivity()
+        SoundKit.shared.taire()
         SoundKit.shared.stopCoachSession()
         store.data.coach = nil
         store.save()
@@ -85,6 +86,8 @@ extension CoachEngine {
         Notif.cancel("presence")
         stopTimer()
         endActivity()
+        // Dite d'abord : la session audio reste ouverte jusqu'au bout de la phrase
+        phraseFin()
         SoundKit.shared.stopCoachSession()
         store.data.coach = nil
         store.save()

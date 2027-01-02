@@ -143,6 +143,7 @@ extension CoachEngine {
             return
         }
         let sec = Int(left.rounded(.up))
+        coteAuRepos(left)
         // Vélo tranquille (un seul minuteur) : la voix annonce chaque quart du temps, « encore 15 minutes »…
         if let s = step, s.isSegment, steps.count == 1, left > 0 {
             let q = Int((left / max(restTotal / 4, 1)).rounded(.up))

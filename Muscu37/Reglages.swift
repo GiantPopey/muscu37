@@ -5,7 +5,7 @@ import Foundation
 enum Reglages {
     static let cles = ["auto37", "haptics", "idleMin", "liveWorkout", "memoAlong", "memoEdge", "memoVisible", "recapDimanche",
                        "relDays", "relName", "relOn", "relTone", "rewAnim", "rewSound", "sndChoice", "sndCountdown",
-                       "sndDuck", "sndRepeats", "sound", "tempoAdj", "warmup"]
+                       "sndDuck", "sndRepeats", "sound", "tempoAdj", "voixCoach", "voixEncouragements", "warmup"]
 
     /// Une valeur de réglage : oui/non, nombre ou texte court
     enum Valeur: Codable, Equatable {

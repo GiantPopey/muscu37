@@ -21,7 +21,7 @@ final class ImagesTests: XCTestCase {
     override func setUp() async throws {
         continueAfterFailure = true
         garde = s.data
-        for k in ["auto37", "tempoAdj", "tempo37", "warmup", "memoVisible", "accueilPleinEcran", "reposVu"] { reglages.updateValue(u.object(forKey: k), forKey: k); u.removeObject(forKey: k) }
+        for k in ["auto37", "tempoAdj", "tempo37", "warmup", "memoVisible", "accueilPleinEcran", "reposVu", "voixCoach", "voixEncouragements", "relTone"] { reglages.updateValue(u.object(forKey: k), forKey: k); u.removeObject(forKey: k) }
         for f in [s.photoURL, s.photoOriginalURL] { photos.updateValue(try? Data(contentsOf: f), forKey: f) }
         s.data = DataFile()
         s.data.profile.name = "Yen"
@@ -339,8 +339,7 @@ final class ImagesTests: XCTestCase {
         x.toucher("pause")
         XCTAssertTrue(e.isPaused)
         e.paused = e.restTotal - 222   // 3:42, comme la planche 72
-        x.jusqua("en pause") { x.element("pause")?.accessibilityLabel == L("Reprendre") }
-        XCTAssertFalse(x.contient(L("Touche pour mettre en pause")), "le rond rouge suffit")
+        x.jusqua("en pause, sans consigne") { x.element("pause")?.accessibilityLabel == L("Reprendre") && !x.contient(L("Touche pour mettre en pause")) }
         verifier(x, "echauffement-pause")
         x.toucher("pause")
         x.toucher("echauffement-fait")

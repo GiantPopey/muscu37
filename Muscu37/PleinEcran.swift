@@ -166,8 +166,8 @@ struct PleinEcran: View {
     /// Muscles de la séance, modifier : les mêmes pages que depuis la liste ; sans leur nom sur un petit iPhone
     private func colonne(_ petit: Bool) -> some View {
         VStack(spacing: petit ? 8 : 14) {
-            rond(L("Muscles"), id: "muscles-du-jour", petit, muscles) { Image("bras").resizable().scaledToFit().frame(width: 23, height: 23) }
-            rond(L("Modifier"), id: a.saved != nil ? "seance-du-jour" : "Modifier", petit, modifier) { Image(systemName: "pencil").font(.system(size: 20, weight: .medium)) }
+            rond(L("Muscles"), id: "muscles-du-jour", petit, muscles) { Image("plein-muscles").resizable().frame(width: 22, height: 22) }
+            rond(L("Modifier"), id: a.saved != nil ? "seance-du-jour" : "Modifier", petit, modifier) { Image("plein-crayon").resizable().frame(width: 22, height: 22) }
         }
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
     }

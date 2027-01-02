@@ -5,7 +5,7 @@ import UIKit
 struct RondPause: View {
     var cote: CGFloat = 94
     var body: some View {
-        Image(systemName: "pause.fill").font(.system(size: cote * 0.43, weight: .bold)).foregroundStyle(.white)
+        HStack(spacing: cote * 0.06) { ForEach(0..<2, id: \.self) { _ in Capsule().fill(.white).frame(width: cote * 0.082, height: cote * 0.367) } }
             .frame(width: cote, height: cote).background(Circle().fill(T.accent))
             .shadow(color: T.accent.opacity(0.3), radius: 10, y: 8)
             .allowsHitTesting(false).accessibilityHidden(true)
@@ -50,10 +50,10 @@ extension CoachView {
     func echauffement(_ s: Step, _ h: CGFloat) -> some View {
         let partie: LocalizedStringKey = engine.warmRegion == "bas" ? "Bas du corps · 5 à 10 min" : "Haut du corps · 5 à 10 min"
         return VStack(spacing: 0) {
-            Text("Échauffement").font(.system(size: 36, weight: .heavy)).foregroundStyle(T.ink).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 6)
+            Text("Échauffement").font(.system(size: 36, weight: .heavy)).foregroundStyle(T.ink).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 10)
             Text(partie).font(.callout).foregroundStyle(T.sub)
             Group {
-                chronoEchauffement(h < 520 ? 76 : 104).padding(.top, h < 520 ? 0 : 6)
+                chronoEchauffement(h < 520 ? 76 : 104).padding(.top, h < 520 ? 0 : 10)
                 ViewThatFits(in: .vertical) {
                     conseils
                     ScrollView { conseils }
@@ -64,7 +64,7 @@ extension CoachView {
             Spacer(minLength: 8)
             if let n = engine.nextWork {
                 Text(apresEchauffement(n)).font(.subheadline.weight(.semibold)).foregroundStyle(T.ink).multilineTextAlignment(.center)
-                    .lineLimit(2).minimumScaleFactor(0.8).padding(.horizontal, 24).padding(.bottom, 14)
+                    .lineLimit(2).minimumScaleFactor(0.8).padding(.horizontal, 24).padding(.bottom, h < 520 ? 14 : 29)
             }
         }
         .overlay { if engine.isPaused { RondPause(cote: min(94, h * 0.16)) } }
@@ -114,11 +114,11 @@ extension CoachView {
 
     func restView(_ s: Step, _ h: CGFloat) -> some View {
         // La place des textes d'abord, l'anneau prend le reste ; avec de grands textes il rétrécit, puis la page défile
-        let cote = min(s.isSegment ? 306 : 290, UIScreen.main.bounds.width - 60, max(170, h - (s.isSegment ? 180 : 127)))
+        let cote = min(s.isSegment ? 306 : 290, UIScreen.main.bounds.width - 60, max(170, h - (s.isSegment ? 158 : 118) - (h < 450 ? 0 : 22)))
         return ViewThatFits(in: .vertical) {
             minutee(s, cote)
             minutee(s, 200)
-            ScrollView { minutee(s, 200) }.scrollIndicators(.hidden)
+            ScrollView { minutee(s, 170) }.scrollIndicators(.hidden)
         }
     }
 
@@ -128,12 +128,14 @@ extension CoachView {
         return VStack(spacing: 0) {
             Text(seul ? P.name(s.ex, fmt: "cardio") : s.label)
                 .font(.system(size: velo && !seul ? 50 : 36, weight: .heavy)).foregroundStyle(encre)
-                .lineLimit(1).minimumScaleFactor(0.5).padding(.horizontal, 20).padding(.top, 6)
+                .lineLimit(1).minimumScaleFactor(0.5).padding(.horizontal, 20).padding(.top, 10)
             Group {
                 if seul { Text(P.subtitle(P.day(engine.dayId).blocks(engine.week)[engine.blockIndex], fmt: "cardio")).font(.callout.weight(.medium)).foregroundStyle(T.sub) }
                 else if let n = engine.nextWork { ensuite(n).foregroundStyle(encre) }
             }
-            .font(.subheadline.weight(.medium)).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 24).padding(.top, 2)
+            .font(.subheadline.weight(.medium)).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 24).padding(.top, 6)
+            // Très grands textes sur un petit iPhone : le chrono doit rester à l'écran
+            .dynamicTypeSize(...(cote > 200 ? .accessibility2 : .xxxLarge))
             // Petit iPhone ou grands textes : l'anneau a rétréci, les marges aussi
             anneau(s, cote).padding(.top, cote < 280 ? 12 : seul ? 34 : velo ? 12 : 20)
             if velo { etatPause.padding(.horizontal, 20).padding(.top, 12) }
@@ -159,7 +161,7 @@ extension CoachView {
                         .rotationEffect(.degrees(-90))
                 }
                 .allowsHitTesting(false)
-                let rond = engine.isPaused ? RondPause(cote: cote * 94 / 290) : nil
+                let rond = engine.isPaused ? RondPause(cote: min(94, cote * 94 / 290)) : nil
                 // En pause, le repos laisse le centre au rond : son chrono passe dessous, en petit. Le vélo garde sa place, le rond est sur le dessin.
                 let petit = engine.isPaused && !s.isSegment
                 let chrono = Text(mmss(left)).font(.system(size: cote * (s.isSegment ? 0.2 : petit ? 0.152 : 0.28), weight: petit ? .regular : last ? .semibold : .light).monospacedDigit())
@@ -187,7 +189,7 @@ extension CoachView {
                                     .opacity(engine.isPaused ? 0 : 1).accessibilityHidden(engine.isPaused)
                             }
                         }
-                        .offset(y: s.isSegment ? -cote * 0.03 : 0)
+                        .offset(y: s.isSegment ? -cote * 0.015 : 0)
                     }
                 }
                 .allowsHitTesting(false)

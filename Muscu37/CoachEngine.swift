@@ -72,6 +72,11 @@ final class CoachEngine {
     @ObservationIgnored var prevue = (duree: 0.0, connu: false)
     /// La série part après un décompte (le côté a déjà été annoncé)
     @ObservationIgnored var leadFini = false
+    // Voix (VoixCoach.swift) : série dont le côté est dit, repos sans phrase, série sautée ou abandonnée, étape pas encore commencée
+    @ObservationIgnored var coteDit: Int?
+    @ObservationIgnored var reposMuets = 0
+    @ObservationIgnored var passee = false
+    @ObservationIgnored var debut = false
 
     @ObservationIgnored var timer: Timer?
     @ObservationIgnored var activity: Activity<CoachAttributes>?
@@ -164,6 +169,9 @@ final class CoachEngine {
         markStarted()
         closeMark(done: false)
         needLead = true
+        coteDit = nil; reposMuets = 0; passee = false
+        debut = at == 0 && end == nil && paused == nil
+        VoixCoach.commencer(day: day, week: week)
         adoptActivity()
         SoundKit.shared.startCoachSession()
         enter(keepEnd: end != nil || paused != nil)
@@ -183,6 +191,7 @@ final class CoachEngine {
 
     /// timed : false pour le bord droit et le glissement (la série est sautée : ni comptée, ni utile au tempo)
     func advance(timed: Bool = true, seule: Bool = false) {
+        passee = !timed
         if inWarmup { warmMarkFromChrono() }
         if timed { noteTempo(seule: seule) }
         // Pas entre gauche et droite : la voix annonce déjà le changement
@@ -209,6 +218,7 @@ final class CoachEngine {
         paused = nil
         at = i
         needLead = true
+        passee = true; coteDit = nil
         enter(keepEnd: false)
     }
 
@@ -241,6 +251,7 @@ final class CoachEngine {
         paused = nil
         at = i
         needLead = true
+        coteDit = nil
         enter(keepEnd: false)
     }
 
@@ -265,6 +276,7 @@ final class CoachEngine {
             if let s = pauseStart { addPaused(Date().timeIntervalSince(s)) }
             pauseStart = nil
         } else {
+            SoundKit.shared.taire()
             paused = remaining()
             end = nil
             pauseStart = Date()
@@ -309,6 +321,7 @@ final class CoachEngine {
         Notif.cancel("coach")
         Notif.cancel("presence")
         closeMark()
+        SoundKit.shared.taire()
         guard let s = step else {
             complete()
             return
@@ -336,13 +349,9 @@ final class CoachEngine {
             restTotal = max(Double(s.secs), paused ?? 0, end.map { $0.timeIntervalSinceNow } ?? 0)
             if !keepEnd { end = Date().addingTimeInterval(Double(s.secs)); paused = nil; restTotal = Double(s.secs) }
             scheduleNotif()
-            // Fin des deux côtés : la voix dit combien de temps on souffle
-            if !keepEnd, at > 0, steps[at - 1].cote == .droite, s.secs <= 60 {
-                // Après le carillon de fin de série
-                let n = s.secs, ici = at
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { if self.at == ici, self.isRest { SoundKit.shared.say(String(localized: "Repos, \(n) secondes")) } }
-            }
+            if !keepEnd { phraseRepos(s) }
         }
+        phraseDebut(s)
         needLead = false
         lastSecond = -1
         quarter = 4
@@ -350,7 +359,4 @@ final class CoachEngine {
         persist()
         updateActivity()
     }
-
-    /// Répétitions restantes, dites au début de chacune : « 3, 2, dernière »
-    func compte(_ reste: Int) -> String { reste == 1 ? L("dernière") : String(reste) }
 }

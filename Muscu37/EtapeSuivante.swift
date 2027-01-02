@@ -147,11 +147,22 @@ struct EtapeSuivanteView: View {
         let nom = MachinePrise.noms(day.blocks(week)[block], store.draft(day.id, week)).joined(separator: " + ")
         Notif.schedule(id: "coach", at: long ? fin.addingTimeInterval(-5) : fin, title: L("Étape suivante"), body: nom,
                        sound: SoundKit.notificationSound(countdown: long), urgent: true)
-        var arme = false
-        // +30 s, charge en cours de saisie, autre étape ou départ avant la fin : le décompte se tait
-        defer { if arme { SoundKit.shared.cancelCountdown() } }
+        var arme = false, parle = false
+        // +30 s, charge en cours de saisie, autre étape ou départ avant la fin : le décompte et la voix se taisent
+        defer { if arme { SoundKit.shared.cancelCountdown() }; if parle { SoundKit.shared.taire() } }
+        // Phrase de début, une fois, juste avant le décompte
+        VoixCoach.commencer(day: day.id, week: week)
+        let cle = VoixCoach.etape(day.id, week, block), bips: Double = compte ? 5 : 0
+        if VoixCoach.debutDit != cle, let p = VoixCoach.phrase(.debut, reste: d - bips) {
+            let libre = { fin.timeIntervalSinceNow - bips - p.duree }
+            if libre() > VoixCoach.calme { try? await Task.sleep(for: .seconds(libre() - VoixCoach.calme)) }
+            guard !Task.isCancelled else { return }
+            // Téléphone verrouillé entre-temps : trop tard, rien
+            if libre() > 1.2 { parle = true; VoixCoach.debutDit = cle; VoixCoach.dire(p.cle) }
+        }
         if compte {
-            if d > 6.2 { try? await Task.sleep(for: .seconds(d - 6.2)) }
+            let avant = fin.timeIntervalSinceNow - 6.2
+            if avant > 0 { try? await Task.sleep(for: .seconds(avant)) }
             guard !Task.isCancelled else { return }
             if fin.timeIntervalSinceNow > 0.4 {
                 arme = true
@@ -172,7 +183,7 @@ struct EtapeSuivanteView: View {
         guard !Task.isCancelled, Date().timeIntervalSince(fin) < 60 else { return }
         // Le son de fin fait partie du décompte, sauf pour la voix
         let joue = arme && Prefs.choice != .voix
-        arme = false
+        arme = false; parle = false
         Haptics.alert(sound: !joue)
         demarrer(store.missingKg(day: day, week: week, block: block))
     }

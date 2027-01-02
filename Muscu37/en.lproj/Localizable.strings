@@ -798,9 +798,6 @@
 "le bras droit" = "the right arm";
 "le côté gauche" = "the left side";
 "le côté droit" = "the right side";
-"On commence par %@" = "Start with %@";
-"Maintenant, %@" = "Now, %@";
-"Repos, %lld secondes" = "Rest, %lld seconds";
 "dernière" = "last one";
 "Dernière !" = "Last one!";
 "Encore %lld" = "%lld to go";
@@ -1353,3 +1350,24 @@
 "Une minute forte compte double." = "A hard minute counts double.";
 "coché trop vite, sans minutes" = "checked too fast, no minutes";
 "Non compté" = "Not counted";
+// Lot coach (2.21)
+"Voix du coach" = "Coach voice";
+"Qui te parle" = "Who talks to you";
+"Dynamique" = "Energetic";
+"Militaire" = "Military";
+"Aucune voix" = "No voice";
+"Juste les sons" = "Just the sounds";
+"Ce qu'elle dit" = "What it says";
+"Compter mes répétitions" = "Count my reps";
+"En 3/7, elle lance et finit tes séries." = "In 3/7, it starts and ends your sets.";
+"Encouragements" = "Encouragement";
+"Au début et à la fin d'une étape, et parfois entre deux séries." = "At the start and end of a step, and sometimes between sets.";
+"Sévère" = "Strict";
+"Tes messages de motivation prennent le même ton." = "Your motivation messages use the same tone.";
+"Écouter %@" = "Listen to %@";
+"Compter tes répétitions ?" = "Count your reps?";
+"Allumer" = "Turn on";
+"Pas maintenant" = "Not now";
+"En 3/7, la voix compte à ton rythme, puis le repos part tout seul." = "In 3/7, the voice counts at your pace, then rest starts by itself.";
+"Coupé : la voix ne dit rien." = "Off: the voice says nothing.";
+"Chloé" = "Chloé";

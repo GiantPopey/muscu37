@@ -57,8 +57,8 @@ extension CoachView {
             // En automatique, toucher du haut de la page jusqu'au-dessus des ronds 3 à 7 met en pause et reprend (planche 72).
             // Un toucher, pas un bouton : un glissement qui part d'ici change de page
             VStack(spacing: 0) {
-                dessin(s, k).frame(height: (engine.calibWait ? 116 : 176) * k)
-                Text(P.name(s.ex)).font(.system(size: 30, weight: .heavy)).foregroundStyle(T.ink).multilineTextAlignment(.center)
+                dessin(s, k).frame(height: (engine.calibWait ? 116 : 180) * k)
+                Text(P.name(s.ex)).font(.system(size: 29, weight: .heavy)).foregroundStyle(T.ink).multilineTextAlignment(.center)
                     .lineLimit(2).minimumScaleFactor(0.6).padding(.horizontal, 56)
                 if auto, let n = s.reps { compteRebours(s, n, k) } else {
                     HStack(spacing: 12) {
@@ -69,12 +69,12 @@ extension CoachView {
                     if let r = s.rang { Text(r).font(.headline).foregroundStyle(T.sub) }
                 }
             }
-            .padding(.top, 4).padding(.bottom, engine.calibWait ? 0 : 28 * k)
+            .padding(.top, 4).padding(.bottom, engine.calibWait ? 0 : 23 * k)
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
             .onTapGesture { if auto { engine.togglePause() } }
             if !s.warm && !engine.calibWait { repsDots(s) }
-            charge(s, auto).padding(.top, 14)
+            charge(s, auto).padding(.top, 17 * k)
             if engine.calibWait { calibCard }
             // Prévenir de l'exercice qui suit, sans le confondre avec celui-ci : discret, et seulement s'il change
             if let n = nextExercise(after: s), !engine.calibWait {
@@ -112,18 +112,18 @@ extension CoachView {
     private func compteRebours(_ s: Step, _ n: Int, _ k: CGFloat) -> some View {
         TimelineView(.periodic(from: .now, by: 0.1)) { tl in
             let reste = max(1, n - engine.repsDone(tl.date))
-            VStack(spacing: 0) {
+            VStack(spacing: 6 * k) {
                 Text("\(reste)").font(.system(size: 128 * k, weight: .heavy).monospacedDigit()).foregroundStyle(s.cote?.couleur ?? T.ink)
                     .frame(height: 122 * k)
                     .accessibilityLabel(reste == 1 ? L("Dernière !") : String(localized: "Encore \(reste)"))
                     .accessibilityIdentifier("repetitions")
                 HStack(spacing: 10) {
-                    Text(reste == 1 ? "dernière répétition" : "répétitions restantes").font(.headline).foregroundStyle(T.sub).accessibilityHidden(true)
+                    Text(reste == 1 ? "dernière répétition" : "répétitions restantes").font(.title3.weight(.semibold)).foregroundStyle(T.sub).accessibilityHidden(true)
                     if let c = s.cote { CotePastille(cote: c, taille: 16) }
                 }
             }
         }
-        .padding(.top, 4)
+        .padding(.top, 10 * k)
     }
 
     /// La charge, à toucher pour l'écrire ; en automatique, le bouton des muscles à côté

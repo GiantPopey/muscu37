@@ -113,7 +113,7 @@ struct CoachView: View {
             if has37 {
                 // Interrupteur compact : l'en-tête garde la place pour l'étape et le chrono
                 HStack(spacing: 4) {
-                    if !etroit { Text("Auto").font(.caption.weight(.heavy)).foregroundStyle(T.ink) }
+                    if !etroit { Text("Auto").font(.footnote.weight(.bold)).foregroundStyle(T.ink) }
                     Toggle("Auto", isOn: $auto37).labelsHidden().tint(T.accent)
                         .scaleEffect(0.72).frame(width: 38, height: 26)
                         .accessibilityIdentifier("auto-coach")
@@ -138,7 +138,8 @@ struct CoachView: View {
         // Entre des boutons de taille fixe
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .padding(.horizontal, etroit ? 10 : 16)
-        .padding(.top, 8)
+        // Sous l'encoche, la zone sûre suffit
+        .padding(.top, UIScreen.main.bounds.height < 700 ? 8 : 0)
     }
 
     /// La page en cours, celle qui arrive derrière, le décompte et les bords à toucher
