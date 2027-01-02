@@ -104,6 +104,7 @@ extension Sante {
     /// n'est plus jamais réécrite : effacée ensuite dans Santé, elle reste effacée.
     func controler(_ s: Store, now: Date = Date()) async {
         guard Sante.enabled, available, Sante.ecritures == 0, UIApplication.shared.isProtectedDataAvailable else { return }
+        await reprendreCorrection(s)
         for (id, quand) in Sante.aEcrire() where !Sante.tentees.contains(id) {
             guard now.timeIntervalSince(quand) < 7 * 86400, let l = s.log(id) else { Sante.noter(id, nil); continue }
             let pred = NSCompoundPredicate(andPredicateWithSubpredicates: [

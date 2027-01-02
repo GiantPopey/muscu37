@@ -25,7 +25,11 @@ extension ImagesTests {
         let x = try ecran(ReturnSheet(days: 25) { _ in })
         x.toucher("charges-reduites")
         x.jusqua("le conseil s'ouvre") { x.element("appliquer-reduction") != nil }
-        XCTAssertNil(x.element("reduction-plus"), "réglable après 20 semaines seulement")
+        x.toucher("reduction-plus")
+        x.jusqua("réglable dès la première fois") { self.texte(x) == String(localized: "\(15) %") }
+        x.toucher("reduction-moins")
+        x.toucher("reduction-moins")
+        x.jusqua("et dans l'autre sens") { self.texte(x) == String(localized: "\(5) %") }
         x.toucher(L("Garder mes charges"))
         x.jusqua("le conseil se ferme") { x.element("appliquer-reduction") == nil }
         XCTAssertTrue(s.draft("lun", s.week).kg.isEmpty)

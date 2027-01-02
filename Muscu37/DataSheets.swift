@@ -27,7 +27,7 @@ struct ResetSheet: View {
             }
             .croix { dismiss() }
             .retourGlisse()
-            .sheet(isPresented: $exporter) { ExportSheet().environment(store) }
+            .sheet(isPresented: $exporter) { ExportSheet(profil: picked.contains(.profil)).environment(store) }
             .alert("Effacer définitivement ?", isPresented: $confirm) {
                 Button("Effacer", role: .destructive) {
                     if picked.contains(.enCours) || picked.contains(.seances), CoachEngine.shared.active { CoachEngine.shared.quit() }
@@ -44,11 +44,14 @@ struct ResetSheet: View {
     }
 }
 
-/// Exporter : on coche ce qu'on veut sauvegarder (tout est coché au départ)
+/// Exporter : on coche ce qu'on veut sauvegarder (tout est coché au départ, sauf le prénom et la photo)
 struct ExportSheet: View {
     @Environment(Store.self) private var store
     @Environment(\.dismiss) private var dismiss
-    @State private var picked = Set(DataPart.exportable)
+    @State private var picked: Set<DataPart>
+
+    /// `profil` : coché aussi, quand on exporte avant de l'effacer
+    init(profil: Bool = false) { _picked = State(initialValue: Set(DataPart.exportable).subtracting(profil ? [] : [.profil])) }
 
     var body: some View {
         NavigationStack {
@@ -56,7 +59,7 @@ struct ExportSheet: View {
                 Section {
                     ForEach(DataPart.exportable) { p in PartRow(part: p, picked: $picked) }
                 } header: { Text("Choisis ce qui va dans le fichier").sousTitre() } footer: {
-                    Text("Tu peux le reprendre dans Profil › Mes données, ou dans la version web.").font(.subheadline).foregroundStyle(T.sub)
+                    Text("Tu peux le reprendre dans Profil, ou dans la version web.").font(.subheadline).foregroundStyle(T.sub)
                 }
                 .lignes()
             }

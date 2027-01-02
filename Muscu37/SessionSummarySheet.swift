@@ -10,14 +10,14 @@ struct SessionSummarySheet: View {
     var body: some View {
         let day = P.day(log.day), blocs = day.blocks(log.week, on: log.date)
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(log.auto == true ? String(localized: "Séance clôturée automatiquement") : String(localized: "Séance enregistrée"))
                         .font(.callout).foregroundStyle(T.sub).accessibilityIdentifier("seance-enregistree")
                     Text(day.titleL).font(.largeTitle.weight(.heavy)).foregroundStyle(T.ink).lineLimit(1).minimumScaleFactor(0.7)
-                    Text(date).font(.callout).foregroundStyle(T.sub)
+                    Text(jourEntier(log.date)).font(.callout).foregroundStyle(T.sub)
                 }
-                .padding(.horizontal, 4)
+                .padding(.horizontal, 4).padding(.bottom, 6)
                 chiffres
                 if log.auto == true { cloturee }
                 FlammeNote(log: log)
@@ -31,7 +31,7 @@ struct SessionSummarySheet: View {
                 .padding(.horizontal, 14).card()
                 temps(blocs)
             }
-            .padding(.horizontal, 20).padding(.top, 28).padding(.bottom, 16)
+            .padding(.horizontal, 20).padding(.top, 17).padding(.bottom, 16)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             Button("Terminé") { dismiss() }.buttonStyle(PrimaryButton(color: T.ink)).padding(.horizontal, 20).padding(.top, 10).padding(.bottom, 12)
@@ -39,12 +39,6 @@ struct SessionSummarySheet: View {
         }
         .background(T.bg.ignoresSafeArea())
         .retourGlisse()
-    }
-
-    /// « Jeudi 31 décembre » : majuscule au premier mot seulement
-    private var date: String {
-        let d = D.date(log.date).formatted(.dateTime.weekday(.wide).day().month(.wide))
-        return d.prefix(1).uppercased() + d.dropFirst()
     }
 
     /// Séance fermée toute seule : ce qui s'est passé, en une phrase
@@ -89,7 +83,7 @@ struct SessionSummarySheet: View {
 
     private func resultat(_ e: Entry, _ blocs: [Block]) -> some View {
         HStack(spacing: 12) {
-            RondEtat(etat: RondEtat.resultat(e.result))
+            RondEtat(etat: e.fast == true && e.result != "skip" ? .partie : RondEtat.resultat(e.result))
             VStack(alignment: .leading, spacing: 1) {
                 Text(P.name(e.ex)).font(.subheadline.weight(.semibold)).foregroundStyle(T.ink)
                 Text(e.result == "skip" ? L("Non fait") : line(e, blocs)).font(.footnote).foregroundStyle(T.sub)
@@ -99,7 +93,7 @@ struct SessionSummarySheet: View {
         }
         .padding(.vertical, 8).frame(minHeight: 58)
         .accessibilityElement(children: .combine)
-        .accessibilityValue(e.result == "part" ? L("En partie") : e.result == "ok" ? L("Fait") : "")
+        .accessibilityValue(e.fast == true ? "" : e.result == "part" ? L("En partie") : e.result == "ok" ? L("Fait") : "")
     }
 
     /// Échauffement, puis le temps de chaque étape
@@ -141,6 +135,12 @@ struct SessionSummarySheet: View {
     }
 }
 
+/// « Jeudi 31 décembre » : majuscule au premier mot seulement
+func jourEntier(_ date: String) -> String {
+    let d = D.date(date).formatted(.dateTime.weekday(.wide).day().month(.wide))
+    return d.prefix(1).uppercased() + d.dropFirst()
+}
+
 /// Fin de séance : pourquoi la séance ne compte pas pour la flamme (ou quelles étapes ont été cochées trop vite),
 /// ou la flamme sauvée par cette séance
 struct FlammeNote: View {
@@ -157,21 +157,23 @@ struct FlammeNote: View {
 
     /// Séance qui ne compte pas, ou étapes validées trop vite
     private func refus() -> (String, String)? {
-        let valide = Series.valide(log, cardioCompte: Series.apresRegulier(store.data.logs).contains(log.id))
+        let cardioCompte = Series.apresRegulier(store.data.logs).contains(log.id)
+        // Une étape trop rapide porte déjà son étiquette dans la liste : ici, seulement ce qui manque à la flamme
+        guard Series.valide(log, cardioCompte: cardioCompte) else {
+            return (L("Pas de flamme pour cette séance"), FlammeNote.raison(Series.etapes(log, cardioCompte: cardioCompte)))
+        }
         let vites = log.entries.filter { $0.fast == true && $0.extra != true }
-        guard !valide || !vites.isEmpty else { return nil }
-        var texte: [String] = []
-        if !valide {
-            let prevues = Series.prevues(log)
-            let faites = Set(log.entries.filter { $0.extra != true && $0.fast != true && $0.result != "skip" }.compactMap(\.step)).count
-            texte.append(String(localized: "\(faites) étapes faites sur \(prevues), il en faut au moins \((prevues + 1) / 2)."))
-        }
-        if vites.count == 1, let e = vites.first {
-            texte.append(String(localized: "« \(P.name(e.ex)) » a été validée trop vite : ni XP ni record."))
-        } else if vites.count > 1 {
-            texte.append(String(localized: "\(vites.count) étapes ont été validées trop vite : ni XP ni record."))
-        }
-        return (valide ? L("Étape trop rapide") : L("Pas de flamme pour cette séance"), texte.joined(separator: " "))
+        guard let e = vites.first else { return nil }
+        return (L("Étape trop rapide"), vites.count == 1
+            ? String(localized: "« \(P.name(e.ex)) » a été validée trop vite : ni XP ni record.")
+            : String(localized: "\(vites.count) étapes ont été validées trop vite : ni XP ni record."))
+    }
+
+    /// « 2 étapes sur 6, il en faut 3 » ; avant le rang Régulier, le vélo ne compte pas, et la phrase le dit
+    static func raison(_ e: (faites: Int, sur: Int, cardio: Int)) -> String {
+        guard e.sur > 0 else { return L("Le vélo seul compte à partir du rang Régulier") }
+        let fait = etapesSur(e.faites, e.sur), besoin = (e.sur + 1) / 2
+        return e.cardio > 0 ? String(localized: "\(fait) hors vélo, il en faut \(besoin)") : String(localized: "\(fait), il en faut \(besoin)")
     }
 
     /// Flamme en danger ou glacée avant cette séance, allumée après
@@ -189,8 +191,7 @@ struct FlammeNote: View {
                 Text(titre).font(.headline).foregroundStyle(T.ink)
                 Text(texte).font(.subheadline).foregroundStyle(T.sub)
             }
-            .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
+            .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.horizontal, 14).padding(.vertical, 10).frame(minHeight: 80).card()
         .accessibilityElement(children: .combine)

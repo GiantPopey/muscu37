@@ -1,4 +1,4 @@
-import Foundation
+import UIKit
 
 /// Sauvegarde, import validé et restauration (sorti de Store.swift en 2.10, sans changement de logique)
 extension Store {
@@ -17,9 +17,17 @@ extension Store {
                            decharges: parts.contains(.seances) ? data.decharges : nil,
                            ramps: parts.contains(.seances) ? data.ramps : nil,
                            defis: parts.contains(.seances) ? data.defis : nil,
-                           uniEx: parts.contains(.programme) ? data.uniEx : nil)
+                           uniEx: parts.contains(.programme) ? data.uniEx : nil,
+                           rappels: parts.contains(.rappels) ? Souple(data.rappels.map { Souple($0) }) : nil,
+                           profil: parts.contains(.profil) ? Souple(ProfilExporte(name: data.profile.name, sex: data.profile.sex, skin: data.skin, photo: photoExportee)) : nil)
         guard let d = try? JSONEncoder().encode(e) else { return "{}" }
         return String(decoding: d, as: UTF8.self)
+    }
+
+    /// La photo du cercle, réduite : l'original reste sur le téléphone (un fichier de plus de 2 Mo ne se relit pas)
+    var photoExportee: Data? {
+        guard data.profile.hasPhoto else { return nil }
+        return UIImage(contentsOfFile: photoURL.path)?.resized(maxSide: 400).jpegData(compressionQuality: 0.8)
     }
 
     // MARK: Validation des données importées (OWASP Mobile M4)
@@ -140,8 +148,35 @@ extension Store {
             data.program = p
             applyProgram()
         }
+        if let r = e.rappels?.v { importerRappels(r.compactMap(\.v)) }
+        // Après les séances : elles débloquent les barres
+        if let p = e.profil?.v { importerProfil(p) }
         save()
         return logs.count
+    }
+
+    /// Un rappel de même identifiant est remplacé, les autres restent ; 50 au plus
+    private func importerRappels(_ rs: [Rappel]) {
+        let bornes = Date(timeIntervalSince1970: 946_684_800)...Date(timeIntervalSince1970: 4_102_444_800)
+        for r in rs.prefix(50) where !r.id.isEmpty && r.id.count <= 60 && bornes.contains(r.start) && r.end.map(bornes.contains) != false {
+            if let i = data.rappels.firstIndex(where: { $0.id == r.id }) { data.rappels[i] = r.sanitized }
+            else if data.rappels.count < 50 { data.rappels.append(r.sanitized) }
+        }
+        RappelPlanner.reschedule(data.rappels)
+    }
+
+    /// Ce qui manque dans le fichier ne change pas ; une barre n'est équipée que si elle est débloquée ici
+    private func importerProfil(_ p: ProfilExporte) {
+        let nom = Store.cleanText(p.name ?? "", max: 30)
+        if !nom.isEmpty { data.profile.name = nom }
+        if let s = p.sex, ["h", "f"].contains(s) { data.profile.sex = s }
+        if let b = p.skin, Skins.all.contains(where: { $0.id == b }), Skins.unlocked(b, progression) { data.skin = b }
+        // Déjà la photo de ce téléphone : son original est gardé pour recadrer
+        guard let d = p.photo, d.count <= 500_000, d != photoExportee, let i = UIImage(data: d), max(i.size.width, i.size.height) <= 4000,
+              let jpeg = i.resized(maxSide: 400).jpegData(compressionQuality: 0.85),
+              (try? jpeg.write(to: photoURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])) != nil else { return }
+        try? FileManager.default.removeItem(at: photoOriginalURL)
+        data.profile.hasPhoto = true
     }
 
     /// Réglages repris d'une copie ou d'un import : les notifications qui en dépendent sont reprogrammées (Relances refait aussi le récap du dimanche)

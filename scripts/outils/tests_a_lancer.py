@@ -25,11 +25,11 @@ TABLE = {  # noms de fichiers : parcours
     "BarreOnglets": "AuditBoutonsTests/testNiveauOuvreLesRangs ParcoursTests",
     "RanksView RangBadge Recompenses Rewards Celebration FinSeance NouveauNiveau Tourbillon Demolition Chiffres Semaine BarreChargee": "AuditBoutonsTests/testNiveauOuvreLesRangs ParcoursTests",
     "ProfileView EnTete DataSheets": "SauvegardeTests AuditBoutonsTests/testPhotoRecadrer AuditBoutonsTests/testReinitialiserEtExporter AuditBoutonsTests/testNiveauOuvreLesRangs",
-    "SettingsView PageReglages Absences Rappels RappelsView Reglages Relances Recap": "AuditBoutonsTests/testReglagesAbsenceEtapeAide SauvegardeTests SeriesAutoTests/testReglageSeriesAuto",
+    "SettingsView SantePage PageReglages Absences Rappels RappelsView Reglages Relances Recap": "AuditBoutonsTests/testReglagesAbsenceEtapeAide SauvegardeTests SeriesAutoTests/testReglageSeriesAuto",
     "ReglagesSauvegarde Sauvegarde StoreSauvegarde": "SauvegardeTests SeanceUITests/testImporter AuditBoutonsTests/testReinitialiserEtExporter",
     "Store Modeles ModelesFichier RootView Muscu37App Theme Composants Localizable": "ParcoursTests SeanceUITests/testAbandonnerPuisRestaurer SauvegardeTests",
     # Couverts par la logique, ou pas testables dans le simulateur
-    "Repos AnimData Anatomy MusclesViews ExerciseAnim Sound Sante SanteCalories SanteEcriture Renouvellement": "",
+    "Repos AnimData Anatomy MusclesViews ExerciseAnim Sound Sante SanteCalories SanteEcriture SanteCorrection SanteCoffre CorrigerSante Renouvellement": "",
 }
 CARTE = {f: t.split() for fs, t in TABLE.items() for f in fs.split()}
 nom = lambda p: os.path.splitext(os.path.basename(p))[0]
