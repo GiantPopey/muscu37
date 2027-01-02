@@ -62,6 +62,8 @@ struct PleinEcran: View {
             }
             .scrollTargetBehavior(.paging)
             .scrollPosition(id: $etape)
+            // Hauteur changée : la liste est refaite à l'étape montrée, sinon elle revenait à la première
+            .id(g.size.height + bas)
             .scrollIndicators(.hidden)
             .scrollDisabled(dx != 0)
             // Un glissement commencé sur « + » ou un rond ne le touche pas
