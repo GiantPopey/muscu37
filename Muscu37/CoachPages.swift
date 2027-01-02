@@ -118,7 +118,7 @@ extension CoachView {
                     .accessibilityLabel(reste == 1 ? L("Dernière !") : String(localized: "Encore \(reste)"))
                     .accessibilityIdentifier("repetitions")
                 HStack(spacing: 10) {
-                    Text(reste == 1 ? "dernière répétition" : "répétitions restantes").font(.title3.weight(.semibold)).foregroundStyle(T.sub).accessibilityHidden(true)
+                    Text(reste == 1 ? "dernière répétition" : "répétitions restantes").font(.title3.weight(.semibold)).foregroundStyle(T.sub).lineLimit(1).minimumScaleFactor(0.5).accessibilityHidden(true)
                     if let c = s.cote { CotePastille(cote: c, taille: 16) }
                 }
             }

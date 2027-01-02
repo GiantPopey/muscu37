@@ -362,7 +362,6 @@ final class ImagesTests: XCTestCase {
         func lire(_ nom: String, _ x: Ecran, au moins: Int = 8) {
             var lus: [String] = []
             x.jusqua("\(nom) : écran vide") { lus = x.textes; return lus.count >= moins }
-            // « Chloé » est un prénom, dans toutes les langues
             for t in Set(lus).map({ $0.replacingOccurrences(of: "Chloé", with: "") }) where francais.firstMatch(in: t, range: NSRange(t.startIndex..., in: t)) != nil { trouves.append("\(nom) : \(t)") }
         }
         let ecransFixes: [(String, AnyView)] = [
