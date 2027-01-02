@@ -17,7 +17,7 @@ struct SessionSummarySheet: View {
                     Text(day.titleL).font(.largeTitle.weight(.heavy)).foregroundStyle(T.ink).lineLimit(1).minimumScaleFactor(0.7)
                     Text(jourEntier(log.date)).font(.callout).foregroundStyle(T.sub)
                 }
-                .padding(.horizontal, 4)
+                .padding(.horizontal, 4).padding(.bottom, 6)
                 chiffres
                 if log.auto == true { cloturee }
                 FlammeNote(log: log)
