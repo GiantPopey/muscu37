@@ -1,105 +1,136 @@
 import SwiftUI
 
-/// Essai guidé : une séance raccourcie, en 2 minutes, proposée une fois à l'ouverture puis dans Réglages › Aide.
-/// Il a ses propres écrans et ne touche jamais au Store ni au coach : aucune séance, charge, XP, flamme, ni Santé.
+/// Essai guidé : une séance raccourcie, en 3 minutes, proposée une fois à l'ouverture puis dans Profil › Aide, en entier ou par partie.
+/// Il a ses propres écrans et ne touche jamais au Store ni au coach : aucune séance, charge, XP, flamme, tempo, ni Santé.
+/// Seuls la vue, la voix et le ton choisis sont gardés.
 @Observable
 final class Essai {
     static let shared = Essai()
-    enum Phase: Int { case proposition, accueil, serie, repos, derniere, ressenti, suivante, fin, bilan }
+    enum Phase: Equatable { case proposition, nouveaute, vue, serie, repos, derniere, voix, trois, tempo, quatre, ressenti, suivante, fin, bilan }
+    enum Partie: String, CaseIterable, Identifiable {
+        case vue, force, voix, cycle, fin
+        var id: String { rawValue }
+        var pages: [Phase] {
+            switch self {
+            case .vue: [.vue]
+            case .force: [.serie, .repos, .derniere]
+            case .voix: [.voix]
+            case .cycle: [.trois, .tempo, .quatre]
+            case .fin: [.ressenti, .suivante, .fin]
+            }
+        }
+        var nom: String {
+            switch self {
+            case .vue: L("Plein écran ou liste")
+            case .force: L("Force")
+            case .voix: L("Voix du coach")
+            case .cycle: L("3/7 et tempo")
+            case .fin: L("Ressenti, étape suivante et fin")
+            }
+        }
+        var duree: String {
+            switch self {
+            case .vue, .voix: L("20 secondes")
+            case .force, .cycle: L("40 secondes")
+            case .fin: L("1 minute")
+            }
+        }
+    }
 
     /// Coupé pendant les tests, sauf ceux de l'essai
     @ObservationIgnored var actif = NSClassFromString("XCTestCase") == nil && (!Store.isUITest || ProcessInfo.processInfo.arguments.contains("-essai"))
     private(set) var phase: Phase?
-    /// « Démarrer » est à l'écran : la bulle peut le montrer
-    @ObservationIgnored var cibleVue = false
-    @ObservationIgnored private let cle = "essaiPropose"
+    /// Pages qui suivent celle-ci
+    @ObservationIgnored private var reste: [Phase] = []
 
-    /// Première ouverture de cette version, sans rien en cours : une seule fois, à tout le monde
+    /// À l'ouverture, sans rien en cours, une seule fois : tout l'essai à une nouvelle installation, la voix du coach à qui a déjà vu l'essai
     func proposer(si libre: Bool) {
-        guard actif, libre, phase == nil, !UserDefaults.standard.bool(forKey: cle) || Store.isUITest else { return }
-        phase = .proposition
-        UserDefaults.standard.set(true, forKey: cle)
+        let u = UserDefaults.standard, vu = u.bool(forKey: "essaiPropose")
+        guard actif, libre, phase == nil, !vu || !u.bool(forKey: "voixProposee") else { return }
+        u.set(true, forKey: "essaiPropose")
+        u.set(true, forKey: "voixProposee")
+        if vu { aller(.nouveaute) } else { lancer() }
     }
-    func lancer() { aller(.proposition) }
-    func aller(_ p: Phase?) { cibleVue = false; withAnimation(.easeOut(duration: 0.25)) { phase = p } }
-    func suite() { aller(phase.flatMap { Phase(rawValue: $0.rawValue + 1) }) }
-}
 
-/// Bouton « Démarrer » de l'accueil, éclairé par la bulle de l'essai
-private struct CibleEssai: PreferenceKey {
-    static let defaultValue: Anchor<CGRect>? = nil
-    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) { value = value ?? nextValue() }
-}
-
-extension View {
-    func cibleEssai(_ oui: Bool) -> some View { anchorPreference(key: CibleEssai.self, value: .bounds) { oui ? $0 : nil } }
-    /// Écran où la bulle se pose, quand l'essai en est à « Aujourd'hui »
-    func essaiAccueil() -> some View {
-        overlayPreferenceValue(CibleEssai.self) { cible in
-            if Essai.shared.phase == .accueil, let cible { AccueilEssai(cible: cible) }
-        }
+    func lancer() {
+        reste = Partie.allCases.flatMap(\.pages) + [.bilan]
+        aller(.proposition)
     }
-}
-
-/// Tout s'assombrit sauf « Démarrer » ; le toucher lance l'essai, jamais la vraie séance
-private struct AccueilEssai: View {
-    let cible: Anchor<CGRect>
-
-    var body: some View {
-        GeometryReader { g in
-            let r = g[cible].insetBy(dx: -5, dy: -5), dessous = r.midY < g.size.height / 2
-            ZStack(alignment: .topLeading) {
-                Path { p in
-                    p.addRect(CGRect(x: -50, y: -200, width: g.size.width + 100, height: g.size.height + 400))
-                    p.addRoundedRect(in: r, cornerSize: CGSize(width: r.height / 2, height: r.height / 2))
-                }
-                .fill(T.ink.opacity(0.6), style: FillStyle(eoFill: true))
-                .contentShape(Rectangle()).onTapGesture {}.accessibilityHidden(true)
-                Button { Haptics.tap(); Essai.shared.suite() } label: { Color.clear.contentShape(Capsule()) }
-                    .overlay(Capsule().strokeBorder(.white, lineWidth: 3))
-                    .frame(width: r.width, height: r.height).offset(x: r.minX, y: r.minY)
-                    .accessibilityLabel(Text("Démarrer")).accessibilityIdentifier("essai-demarrer")
-                VStack {
-                    if !dessous { Spacer(minLength: 0) }
-                    BulleEssai(titre: L("Ta séance est prête"), texte: L("Touche « Démarrer » : le coach te guide du début à la fin."))
-                    if dessous { Spacer(minLength: 0) }
-                }
-                .padding(.horizontal, 16)
-                .padding(.top, dessous ? min(r.maxY + 16, g.size.height - 160) : 0)
-                .padding(.bottom, dessous ? 0 : g.size.height - r.minY + 16)
-                BandeauEssai().padding(.horizontal, 16)
-            }
-        }
-        .onAppear { Essai.shared.cibleVue = true }
-        .transition(.opacity)
-        .accessibilityAddTraits(.isModal)
+    /// Une seule partie, ou la voix puis le 3/7 depuis « La voix du coach est arrivée »
+    func jouer(_ parties: Partie...) {
+        reste = parties.flatMap(\.pages) + [.bilan]
+        aller(reste.removeFirst())
     }
+    /// Page suivante. `de` : celle qu'on quitte ; un second toucher pendant le fondu ne saute pas une page
+    func suite(_ de: Phase) {
+        guard de == phase else { return }
+        aller(reste.isEmpty ? nil : reste.removeFirst())
+    }
+    func fermer() { aller(nil) }
+    private func aller(_ p: Phase?) { withAnimation(.easeOut(duration: 0.25)) { phase = p } }
 }
 
-/// « Essai · Rien n'est enregistré · Passer », en haut de chaque écran
+/// « Essai · rien n'est enregistré » et « Passer », en haut de chaque écran
 struct BandeauEssai: View {
+    /// Étape suivante : le texte est dessiné dans le liquide, il n'y a ici que le bouton
+    var texte = true
     var body: some View {
-        HStack(spacing: 7) {
-            Text("Essai").fontWeight(.heavy).foregroundStyle(T.accent)
-            Text("Rien n'est enregistré").foregroundStyle(T.ink).lineLimit(1).minimumScaleFactor(0.7)
+        HStack(spacing: 8) {
+            TexteEssai().opacity(texte ? 1 : 0).accessibilityHidden(!texte)
             Spacer(minLength: 4)
-            Button("Passer") { Essai.shared.aller(nil) }.fontWeight(.bold).foregroundStyle(T.accent)
-                .frame(minHeight: 44).contentShape(Rectangle()).accessibilityIdentifier("essai-passer")
+            Button("Passer") { Essai.shared.fermer() }.font(.subheadline.weight(.bold)).foregroundStyle(T.ink).buttonStyle(Nu())
+                .padding(.horizontal, 17).frame(height: 44).background(Capsule().fill(T.card)).fixedSize().accessibilityIdentifier("essai-passer")
         }
-        .font(.footnote).padding(.horizontal, 14).frame(height: 36).background(Capsule().fill(Color(hex: 0xFBDDE4)))
-        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .padding(.leading, 22).padding(.trailing, 18)
+        // À 58 points du haut, comme les boutons du coach
+        .padding(.vertical, -1)
     }
 }
 
+struct TexteEssai: View {
+    var encre = T.ink
+    var body: some View {
+        (Text("Essai").bold().foregroundColor(encre) + Text(verbatim: " · ") + Text("rien n'est enregistré"))
+            .font(.subheadline).foregroundStyle(encre == .white ? .white : T.sub).lineLimit(1).minimumScaleFactor(0.7)
+    }
+}
+
+/// L'explication de la page, en bas
 struct BulleEssai: View {
     let titre: String, texte: String
+    /// Fin de l'essai (planche 70) : plus large, textes un peu plus petits
+    var large = false
+    var mini: CGFloat = 0
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(titre).font(.headline.weight(.heavy)).foregroundStyle(T.ink)
-            Text(texte).font(.subheadline).foregroundStyle(Color(hex: 0x3A3A3E)).fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: large ? 3 : 4) {
+            Text(titre).font(.system(size: large ? 17 : 18, weight: large ? .bold : .heavy)).foregroundStyle(T.ink)
+            Text(texte).font(.system(size: large ? 15 : 15.5)).foregroundStyle(large ? T.sub : Color(hex: 0x3F3F44)).lineSpacing(3)
         }
-        .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 18).padding(.vertical, 16)
-        .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(T.card).shadow(color: .black.opacity(0.22), radius: 12, y: 8))
+        .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, large ? 18 : 20).padding(.vertical, 17)
+        .frame(maxWidth: .infinity, minHeight: mini, alignment: .topLeading).card()
+        .padding(.horizontal, large ? 16 : 20)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Une page de l'essai : ce qu'elle montre, puis ses boutons en bas. Sur un petit iPhone elle se resserre, puis défile.
+struct PageEssai<Contenu: View, Bas: View>: View {
+    /// Place du contenu sur un iPhone de 852 points ; `manque` : ce qui manque sur celui-ci
+    var place: CGFloat = 649
+    var sous: CGFloat = 14
+    @ViewBuilder let contenu: (_ manque: CGFloat) -> Contenu
+    @ViewBuilder let bas: () -> Bas
+    var body: some View {
+        VStack(spacing: 0) {
+            GeometryReader { g in
+                ScrollView {
+                    VStack(spacing: 0) { contenu(max(0, place - g.size.height)) }
+                        .multilineTextAlignment(.center).frame(maxWidth: .infinity, minHeight: g.size.height, alignment: .top)
+                }
+                .scrollBounceBehavior(.basedOnSize).scrollIndicators(.hidden)
+            }
+            VStack(spacing: 10, content: bas).padding(.horizontal, 20).padding(.bottom, sous)
+        }
     }
 }

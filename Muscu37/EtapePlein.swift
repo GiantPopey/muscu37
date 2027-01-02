@@ -64,7 +64,7 @@ struct EtapePlein: View {
             .layoutPriority(1)
             // Un seul exercice, ou petit iPhone : le vide reste en bas
             if !deux || petit { Spacer(minLength: 0) }
-            bas.padding(.top, 12).cibleEssai(visible && a.saved == nil && !a.ouverte)
+            bas.padding(.top, 12)
         }
         .padding(.horizontal, 20)
         // Place de la mini-barre du coach

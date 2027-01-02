@@ -1,59 +1,66 @@
 import SwiftUI
 
-/// Écrans de l'essai guidé (sauf « Aujourd'hui », qui est le vrai). Tout reste dans cette vue et disparaît avec elle.
+/// Écrans de l'essai guidé. Tout reste dans cette vue et disparaît avec elle, sauf la vue, la voix et le ton choisis.
 struct EssaiView: View {
     let phase: Essai.Phase
     /// Lancer la vraie séance du jour
     let vraie: () -> Void
+    @AppStorage("accueilPleinEcran") private var pleinEcran = false
+    @AppStorage("voixCoach") private var voixGardee = Voix.chloe.rawValue
+    @AppStorage("relTone") private var tonGarde = "taquin"
+    @AppStorage("auto37") private var auto37 = false
+    // Choix et charges de l'essai, gardés seulement au bouton « Garder » ou « Continuer »
+    @State private var plein = UserDefaults.standard.bool(forKey: "accueilPleinEcran")
+    @State private var voix = Voix.choisie
+    @State private var ton = Relances.tone
     @State private var kg = 20.0
-    @State private var kgSuivant = 7.5
+    @State private var kgSuivant = 20.0
+    @State private var tempo = Tempo.echantillons()
     @State private var feel: Int?
-    @State private var fin = Date()
-    private static let repos = 10.0, pause = 15.0
-    private let ex = "devInc", suivant = "poulPecs"
+    @State private var corriger = false
+    @State private var resultat = "ok"
+    @State private var proposer = false
 
     var body: some View {
         page
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .safeAreaInset(edge: .top, spacing: 0) {
-                if phase != .proposition && phase != .bilan { BandeauEssai().padding(.horizontal, 16).padding(.bottom, 6) }
-            }
-            .background((phase == .suivante || phase == .fin ? T.accent : T.bg).ignoresSafeArea())
+            .safeAreaInset(edge: .top, spacing: 0) { if ![.proposition, .nouveaute, .suivante, .bilan].contains(phase) { BandeauEssai() } }
+            .background { if phase != .nouveaute { T.bg.ignoresSafeArea() } }
             .dynamicTypeSize(...DynamicTypeSize.xLarge)
             .accessibilityAddTraits(.isModal)
-            .task(id: phase) { await minuter() }
-            .onDisappear { SoundKit.shared.cancelCountdown() }
+            .onDisappear { taire() }
     }
 
     @ViewBuilder private var page: some View {
         switch phase {
         case .proposition: proposition
-        case .accueil: EmptyView()
-        case .serie: serie(1)
-        case .repos: reposPage
-        case .derniere: serie(2)
+        case .nouveaute: nouveaute
+        case .vue: vue
+        case .serie: ForceEssai(n: 1, kg: $kg) { suite() }
+        case .repos:
+            ReposEssai(duree: 10, ensuite: Text("Ensuite : \(P.name("devInc"))"), titre: L("Récupère vraiment"),
+                       texte: L("En Force, le repos dure au moins 1 min 30. Ici, 10 secondes suffisent.")) { suite(seule: $0) }
+        case .derniere: ForceEssai(n: 2, kg: $kg) { suite() }
+        case .voix: choixVoix
+        case .trois: SerieEssai(n: 3, tempo: tempo, voix: voix) { suite(seule: $0) }
+        case .tempo:
+            ReposEssai(duree: 15, ensuite: Text("Ensuite : \(P.name(SerieEssai.ex))") + Text(verbatim: "\n") + Text(verbatim: nf(7.5) + " kg").bold().foregroundColor(T.ink) + Text(verbatim: " · ") + Text("\(4) répétitions"),
+                       titre: voix == .aucune ? L("Le compte va trop vite ?") : L("La voix va trop vite ?"), texte: L("Touche « Plus lent » : ta prochaine série change tout de suite."),
+                       rythme: (SerieEssai.ex, $tempo)) { suite(seule: $0) }
+        case .quatre: SerieEssai(n: 4, tempo: tempo, voix: voix) { suite(seule: $0) }
         case .ressenti: ressenti
-        case .suivante: suivante
-        case .fin: FinSeanceView(bilan: Self.bilan) { Essai.shared.suite() }
+        case .suivante: SuivanteEssai(kg: $kgSuivant) { suite(seule: $0) }
+        case .fin: FinSeanceView(bilan: Self.bilan) { suite() }
         case .bilan: conclusion
         }
     }
 
-    /// Repos et étape suivante : le décompte finit tout seul, avec le vrai son
-    private func minuter() async {
-        SoundKit.shared.cancelCountdown()
-        guard phase == .repos || phase == .suivante else { return }
-        let duree = phase == .repos ? Self.repos : Self.pause
-        fin = Date().addingTimeInterval(duree)
-        guard !ExerciseAnimation.figee else { return }
-        try? await Task.sleep(for: .seconds(duree - 6))
-        guard !Task.isCancelled else { return }
-        SoundKit.shared.countdown(endingAt: fin)
-        try? await Task.sleep(for: .seconds(max(0, fin.timeIntervalSinceNow)))
-        guard !Task.isCancelled else { return }
-        Haptics.alert(sound: false)
-        Essai.shared.suite()
+    /// `seule` : la page a fini toute seule, son dernier son continue ; un bouton touché le coupe
+    private func suite(seule: Bool = false) {
+        if !seule { taire() }
+        Essai.shared.suite(phase)
     }
+    private func taire() { SoundKit.shared.cancelCountdown(); SoundKit.shared.taire() }
 
     /// 40 XP pour de faux, sur un niveau vierge
     static var bilan: BilanXP {
@@ -64,178 +71,227 @@ struct EssaiView: View {
                        avant: a, apres: p, flamme: 2, flammeAvant: 1)
     }
 
-    // MARK: Écrans
+    private func titre(_ t: LocalizedStringKey, _ taille: CGFloat) -> some View {
+        Text(t).font(.system(size: taille, weight: .heavy)).tracking(-taille * 0.02).foregroundStyle(T.ink).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+    }
+    private func sous(_ t: LocalizedStringKey, _ taille: CGFloat, marge: CGFloat = 32) -> some View {
+        Text(t).font(.system(size: taille)).lineSpacing(3).foregroundStyle(T.sub).fixedSize(horizontal: false, vertical: true).padding(.horizontal, marge)
+    }
+
+    // MARK: Première ouverture, et une fois après la mise à jour
 
     private var proposition: some View {
-        VStack(spacing: 0) {
-            Spacer(minLength: 8)
-            ExerciseAnimation(ex: ex).frame(maxHeight: 170).accessibilityHidden(true)
-            Text("Fais ta première séance pour de faux").font(.largeTitle.weight(.heavy)).foregroundStyle(T.ink).padding(.top, 16).padding(.horizontal, 24)
-                .accessibilityIdentifier("essai-titre")
-            Text("2 minutes, sans machine ni poids.").font(.body).foregroundStyle(T.sub).padding(.top, 8)
+        PageEssai(place: 627) { manque in
+            ExerciseAnimation(ex: "devInc").frame(height: max(80, 187 - max(0, manque - 60))).padding(.top, manque > 0 ? 8 : 14)
+            titre("Fais ta première séance pour de faux", 33).padding(.horizontal, 24).padding(.top, 10).accessibilityIdentifier("essai-titre")
+            sous("3 minutes, sans machine ni poids.", 17).padding(.top, 12)
+            carte(manque > 0 ? 62 : 68, [
+                (Image("onglet-haltere").resizable(), L("Une vraie séance, en court"), L("Force, 3/7, repos et ressenti")),
+                (Image("essai-micro").resizable(), L("Avec la voix du coach"), L("Elle compte tes répétitions")),
+                (Image(systemName: "nosign"), L("Rien n'est enregistré"), L("Ni séance, ni charge, ni XP"))
+            ]).padding(.top, manque > 0 ? 16 : 31).padding(.bottom, 12)
+        } bas: {
+            Button("Commencer l'essai") { suite() }.buttonStyle(PrimaryButton()).accessibilityIdentifier("essai-commencer")
+            Button { Essai.shared.fermer() } label: { Text("Plus tard").bold().frame(minHeight: 54) }.buttonStyle(SecondaryButton()).accessibilityIdentifier("essai-refuser")
+        }
+    }
+
+    private var nouveaute: some View {
+        ZStack(alignment: .bottom) {
+            T.ink.opacity(0.55).ignoresSafeArea().onTapGesture { Essai.shared.fermer() }.accessibilityHidden(true)
             VStack(spacing: 0) {
-                ligne("play.fill", L("Une vraie séance, en court"), L("Le coach, le repos, ton ressenti"))
-                ligne("xmark", L("Rien n'est enregistré"), L("Ni séance, ni charge, ni XP"))
-                ligne("arrow.right", L("Tu peux passer à tout moment"), L("Il reste dans Profil › Aide"))
+                Image("essai-micro").resizable().frame(width: 38, height: 38).foregroundStyle(T.accent).frame(width: 72, height: 72).background(Circle().fill(T.accentSoft)).accessibilityHidden(true)
+                titre("La voix du coach est arrivée", 28).frame(maxWidth: 290).padding(.top, 14).accessibilityIdentifier("essai-nouveaute")
+                sous("Elle compte tes répétitions et t'encourage. Essaie-la pour de faux, en 1 minute.", 16.5, marge: 24).padding(.top, 10)
+                Button("Essayer la voix") { Essai.shared.jouer(.voix, .cycle) }.buttonStyle(PrimaryButton()).padding(.horizontal, 20).padding(.top, 72).accessibilityIdentifier("essai-voix")
             }
-            .padding(.horizontal, 18).padding(.vertical, 8).card().padding(.horizontal, 20).padding(.top, 20)
+            .multilineTextAlignment(.center).padding(.top, 38).padding(.bottom, 14).frame(maxWidth: .infinity)
+            .overlay(alignment: .topTrailing) {
+                Button { Essai.shared.fermer() } label: {
+                    Image(systemName: "xmark").font(.system(size: 17, weight: .medium)).foregroundStyle(T.ink).frame(width: 44, height: 44).background(Circle().fill(T.card).shadow(color: .black.opacity(0.05), radius: 2.5, y: 1))
+                }
+                .buttonStyle(Nu()).accessibilityLabel(Text("Fermer")).accessibilityIdentifier("essai-fermer").padding(16)
+            }
+            .background { UnevenRoundedRectangle(topLeadingRadius: 38, topTrailingRadius: 38, style: .continuous).fill(T.bg).ignoresSafeArea(edges: .bottom) }
+        }
+    }
+
+    // MARK: Plein écran ou liste
+
+    private var vue: some View {
+        PageEssai { manque in
+            titre("Comment veux-tu voir ta séance ?", 28).padding(.horizontal, 56).padding(.top, 13)
+            HStack(alignment: .top, spacing: 17) {
+                VueEssai(plein: true, choisie: plein, hauteur: max(150, 310 - max(0, manque - 46))) { plein = true }
+                VueEssai(plein: false, choisie: !plein, hauteur: max(150, 310 - max(0, manque - 46))) { plein = false }
+            }
+            .padding(.horizontal, 20).padding(.top, 23)
             Spacer(minLength: 12)
-            Button("Commencer l'essai") { Essai.shared.suite() }.buttonStyle(PrimaryButton(color: T.accent)).padding(.horizontal, 20).accessibilityIdentifier("essai-commencer")
-            Button("Passer") { Essai.shared.aller(nil) }.font(.headline).foregroundStyle(T.sub).frame(minHeight: 50).accessibilityIdentifier("essai-refuser")
+            BulleEssai(titre: L("Touche celle que tu préfères"), texte: L("Tu pourras changer quand tu veux, en haut d'Aujourd'hui."), mini: 103).padding(.bottom, manque > 0 ? 12 : 35)
+        } bas: {
+            Button(plein ? L("Garder le plein écran") : L("Garder la liste")) { Haptics.tap(); pleinEcran = plein; suite() }
+                .buttonStyle(PrimaryButton()).accessibilityIdentifier("essai-garder-vue")
         }
-        .multilineTextAlignment(.center)
     }
 
-    private func ligne(_ icone: String, _ titre: String, _ detail: String) -> some View {
-        HStack(spacing: 14) {
-            Image(systemName: icone).font(.footnote.weight(.heavy)).foregroundStyle(T.accent).frame(width: 32, height: 32).background(Circle().fill(T.accentSoft))
-            VStack(alignment: .leading, spacing: 1) {
-                Text(titre).font(.callout.weight(.semibold)).foregroundStyle(T.ink)
-                Text(detail).font(.footnote).foregroundStyle(T.sub)
-            }
-            Spacer(minLength: 0)
-        }
-        .multilineTextAlignment(.leading).padding(.vertical, 9).accessibilityElement(children: .combine)
-    }
+    // MARK: La voix
 
-    private func entete(_ faites: Int) -> some View {
-        VStack(spacing: 12) {
-            Text("\(faites)/\(2) séries").font(.subheadline.weight(.heavy)).foregroundStyle(T.ink)
-            HStack(spacing: 5) {
-                ForEach(0..<2, id: \.self) { i in
-                    Capsule().fill(i < faites ? T.ink : i == faites ? T.accent : T.line).frame(height: 7)
+    private var choixVoix: some View {
+        PageEssai { manque in
+            titre("Qui compte pour toi ?", 30).padding(.horizontal, 20).padding(.top, manque > 0 ? 8 : 18)
+            sous("Touche une voix pour l'écouter.", 16).padding(.top, 10)
+            VStack(spacing: 0) {
+                ForEach(Voix.allCases) { v in
+                    Button { choisir(v) } label: {
+                        LigneEssai(icone: Image(systemName: v == .aucune ? "nosign" : "play"), titre: v.nom, detail: v.detail, hauteur: manque > 0 ? 57 : 68) { rond(v == voix) }
+                    }
+                    .buttonStyle(Nu()).accessibilityAddTraits(v == voix ? .isSelected : []).accessibilityIdentifier("essai-voix-\(v.rawValue)")
+                    if v != .aucune { Filet() }
                 }
             }
+            .padding(.horizontal, 16).card().padding(.horizontal, 20).padding(.top, manque > 0 ? 12 : 21)
+            Text("Son ton").font(.body.weight(.bold)).foregroundStyle(T.ink).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 28).padding(.top, manque > 0 ? 14 : 28)
+            Segments(id: "essai-ton", choix: [("gentil", L("Gentil")), ("taquin", L("Taquin")), ("coach", L("Sévère"))], valeur: $ton).padding(.horizontal, 20).padding(.top, 9)
+                .onChange(of: ton) { VoixCoach.essayer(voix, ton: ton) }
+            sous("Le même ton sert à tes notifications.", 14.5).padding(.top, 13)
+            Spacer(minLength: 12)
+            BulleEssai(titre: L("Un coach qui te parle"), texte: L("Il compte, il t'encourage et il annonce la machine suivante."), mini: manque > 0 ? 0 : 103).padding(.bottom, manque > 0 ? 12 : 35)
+        } bas: {
+            Button(voix == .aucune ? L("Continuer sans voix") : String(localized: "Continuer avec \(voix.nom)")) { garderVoix() }
+                .buttonStyle(PrimaryButton()).accessibilityIdentifier("essai-garder-voix")
         }
-        .padding(.horizontal, 16).padding(.top, 10)
+        // Comme dans Profil › Voix du coach : sans ce réglage, la voix ne compterait pas les vraies séries
+        .alert("Compter tes répétitions ?", isPresented: $proposer) {
+            Button("Allumer") { auto37 = true; suite() }
+            Button("Pas maintenant", role: .cancel) { suite() }
+        } message: {
+            Text("En 3/7, la voix compte à ton rythme, puis le repos part tout seul.")
+        }
     }
 
-    private func serie(_ n: Int) -> some View {
-        VStack(spacing: 12) {
-            entete(n - 1)
-            Spacer(minLength: 0)
-            ExerciseAnimation(ex: ex).frame(maxHeight: 150).accessibilityHidden(true)
-            Text(P.name(ex)).font(T.display(36)).foregroundStyle(T.ink).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.6).padding(.horizontal, 20)
-            Text("Série \(n)/\(2) · \("5") rép.").font(.title2.weight(.bold)).foregroundStyle(T.ink).accessibilityIdentifier("essai-serie-\(n)")
-            charge($kg, 2, fond: T.card)
-            Spacer(minLength: 0)
-            if n == 1 {
-                BulleEssai(titre: L("Fais ta série, puis touche « Fait »"), texte: L("Ici, mime le geste. En vrai, règle ta charge avec − et +.")).padding(.horizontal, 16)
-            }
-            Button("Fait") { Haptics.tap(); Essai.shared.suite() }.buttonStyle(PrimaryButton(color: T.accent)).padding(.horizontal, 20).padding(.bottom, 12)
-                .accessibilityIdentifier("essai-fait")
+    private func rond(_ choisi: Bool) -> some View {
+        ZStack {
+            if choisi {
+                Circle().fill(T.accent)
+                Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
+            } else { Circle().strokeBorder(Color(hex: 0xCFCFCA), lineWidth: 2) }
         }
+        .frame(width: 28, height: 28)
     }
 
-    private var reposPage: some View {
-        VStack(spacing: 10) {
-            entete(1)
-            Text("Repos").font(T.display(40)).foregroundStyle(T.accent).padding(.top, 8)
-            Text("Ensuite : \(P.name(ex))").font(.subheadline.weight(.bold)).foregroundStyle(T.ink).multilineTextAlignment(.center).padding(.horizontal, 24)
-            TimelineView(.animation(paused: ExerciseAnimation.figee)) { tl in
-                let r = ExerciseAnimation.figee ? Self.repos * 0.8 : max(0, fin.timeIntervalSince(tl.date))
-                ZStack {
-                    Circle().stroke(T.line, lineWidth: 9)
-                    Circle().trim(from: 0, to: min(1, r / Self.repos)).stroke(T.accent, style: StrokeStyle(lineWidth: 9, lineCap: .round)).rotationEffect(.degrees(-90))
-                    Text(mmss(r.rounded(.up))).font(.system(size: 76, weight: r <= 5 ? .semibold : .thin).monospacedDigit()).foregroundStyle(r <= 5 ? T.accent : T.ink)
-                }
-            }
-            .frame(maxWidth: 280, maxHeight: 280).padding(.vertical, 6).accessibilityIdentifier("essai-repos")
-            Spacer(minLength: 0)
-            BulleEssai(titre: L("Le repos part tout seul"), texte: L("Ton iPhone sonne à la fin. Ici, 10 secondes suffisent.")).padding(.horizontal, 16)
-            Button("Passer le repos") { Haptics.tap(); Essai.shared.suite() }.buttonStyle(PrimaryButton(color: T.ink)).padding(.horizontal, 20).padding(.bottom, 12)
-                .accessibilityIdentifier("essai-passer-repos")
-        }
+    private func choisir(_ v: Voix) {
+        Haptics.tap()
+        voix = v
+        if v == .aucune { SoundKit.shared.taire() } else { VoixCoach.essayer(v, ton: ton) }
     }
+
+    private func garderVoix() {
+        taire()
+        voixGardee = voix.rawValue
+        tonGarde = ton
+        if voix != .aucune, !auto37 { proposer = true } else { suite() }
+    }
+
+    // MARK: Ressenti et fin
 
     private var ressenti: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Étape \(1) terminée").sectionLabel(T.sub).padding(.top, 14)
-            Text("Comment c'était ?").font(.largeTitle.weight(.heavy)).foregroundStyle(T.ink)
-            Text("Pense à la dernière série, la plus dure.").font(.subheadline).foregroundStyle(T.sub)
-            VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    Text(P.name(ex)).font(.headline).foregroundStyle(T.ink)
-                    Spacer()
-                    Text("\(nf(kg)) kg").font(.subheadline).foregroundStyle(T.sub)
-                }
-                FeelChips(feel: $feel, ex: "essai")
+        PageEssai(sous: 12) { _ in
+            VStack(alignment: .leading, spacing: 2) {
+                titre("Comment c'était ?", 34)
+                Text("Pense à la dernière série, la plus dure.").font(.callout).foregroundStyle(T.sub)
             }
-            .padding(14).card()
-            BulleEssai(titre: L("Dis comment c'était"), texte: L("L'app s'en sert pour te conseiller la bonne charge la prochaine fois."))
-            Spacer(minLength: 0)
+            .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 24).padding(.top, 15)
+            carteRessenti.padding(.horizontal, 20).padding(.top, 14)
+            Spacer(minLength: 12)
+            BulleEssai(titre: L("Une touche suffit"), texte: L("L'appli s'en sert pour te conseiller la bonne charge."), large: true).padding(.bottom, 14)
+        } bas: {
+            Button { suite() } label: { Text(corriger ? L("Continuer") : L("Continuer sans répondre")).bold().frame(minHeight: 54) }.buttonStyle(SecondaryButton()).accessibilityIdentifier("essai-sans-repondre")
         }
-        .padding(.horizontal, 16)
-        .task(id: feel) {
-            guard feel != nil else { return }
-            try? await Task.sleep(for: .seconds(0.6))
-            if !Task.isCancelled { Essai.shared.suite() }
+        // Une touche, puis la suite ; pas pendant une correction
+        .task(id: feel.map { corriger ? -1 : $0 }) {
+            guard feel != nil, !corriger else { return }
+            try? await Task.sleep(for: .seconds(0.7))
+            if !Task.isCancelled { suite() }
         }
     }
 
-    private var suivante: some View {
-        ZStack {
-            FondLiquide(reste: { ExerciseAnimation.figee ? Self.pause * 0.85 : max(0, fin.timeIntervalSince($0)) }, total: Self.pause) { n, encre, _ in
-                VStack(spacing: 0) {
-                    Text("Étape suivante").font(T.display(42)).foregroundStyle(encre).lineLimit(1).minimumScaleFactor(0.6)
-                    Text(mmss(Double(n))).font(.system(size: 130, weight: .heavy).monospacedDigit()).foregroundStyle(encre).lineLimit(1).minimumScaleFactor(0.5)
-                    Spacer(minLength: 0)
-                }
-                .frame(maxWidth: .infinity).padding(.horizontal, 16).padding(.top, 8)
+    private var carteRessenti: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(P.name(SerieEssai.ex)).font(.headline).foregroundStyle(T.ink)
+                Spacer()
+                Text(verbatim: nf(7.5) + " kg").font(.callout.monospacedDigit()).foregroundStyle(T.sub)
             }
-            VStack(spacing: 14) {
-                Spacer(minLength: 210)
-                BulleEssai(titre: L("Prépare la suite pendant le repos"), texte: L("Va à la machine et règle ta charge ici."))
-                Spacer(minLength: 0)
-                HStack(spacing: 12) {
-                    ExerciseAnimation(ex: suivant).frame(width: 92, height: 88).accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(P.name(suivant)).font(.callout.weight(.heavy)).foregroundStyle(T.ink).lineLimit(1).minimumScaleFactor(0.7)
-                        charge($kgSuivant, 2.5, fond: T.bg)
+            if corriger {
+                Picker("Résultat", selection: $resultat) {
+                    Text("Tout réussi").tag("ok")
+                    Text("En partie").tag("part")
+                }
+                .pickerStyle(.segmented).accessibilityIdentifier("essai-resultat")
+            } else {
+                HStack {
+                    Text("Toutes les séries faites").font(.subheadline.weight(.semibold)).foregroundStyle(T.ok)
+                    Spacer()
+                    Button { corriger = true } label: {
+                        Text("Corriger").font(.subheadline.weight(.semibold)).foregroundStyle(T.sub).frame(minHeight: 28).contentShape(Rectangle().inset(by: -8))
                     }
-                    Spacer(minLength: 0)
+                    .buttonStyle(Nu()).accessibilityIdentifier("essai-corriger")
                 }
-                .padding(12).card()
-                Button("Terminer l'essai") { Haptics.tap(); Essai.shared.suite() }.font(.headline.weight(.heavy)).foregroundStyle(T.accent)
-                    .frame(maxWidth: .infinity, minHeight: 54).background(Capsule().fill(T.card)).padding(.bottom, 12).accessibilityIdentifier("essai-terminer")
             }
-            .padding(.horizontal, 16)
+            FeelChips(feel: $feel, ex: "essai")
         }
+        .padding(.horizontal, 14).padding(.vertical, 16).card()
     }
 
     private var conclusion: some View {
+        PageEssai(place: 627) { manque in
+            Image("essai-coche").resizable().frame(width: 54, height: 54).foregroundStyle(.white).frame(width: 96, height: 96).background(Circle().fill(T.ok)).padding(.top, manque > 0 ? 16 : 53).accessibilityHidden(true)
+            titre("C'est tout !", 36).padding(.top, 23).accessibilityIdentifier("essai-bilan")
+            sous("L'essai est effacé : tes charges et tes XP n'ont pas bougé.", 17, marge: 74).padding(.top, 12)
+            carte(manque > 0 ? 64 : 70, [
+                (Image("essai-coche").resizable(), L("Ta vue et ta voix sont gardées"), L("Tu peux les changer à tout moment")),
+                (Image("essai-flamme").resizable(), L("Garde ta flamme allumée"), L("2 séances en 7 jours suffisent")),
+                (Image(systemName: "play"), L("Revoir une seule partie"), L("Profil, puis Aide"))
+            ]).padding(.top, manque > 0 ? 18 : 32).padding(.bottom, 12)
+        } bas: {
+            Button("Lancer une vraie séance") { Essai.shared.fermer(); vraie() }.buttonStyle(PrimaryButton()).accessibilityIdentifier("essai-vraie")
+            Button { Essai.shared.fermer() } label: { Text("Continuer à explorer").bold().frame(minHeight: 54) }.buttonStyle(SecondaryButton()).accessibilityIdentifier("essai-explorer")
+        }
+    }
+
+    private func carte(_ h: CGFloat, _ lignes: [(icone: Image, titre: String, detail: String)]) -> some View {
         VStack(spacing: 0) {
-            Spacer(minLength: 8)
-            Image(systemName: "checkmark").font(.system(size: 42, weight: .heavy)).foregroundStyle(.white).frame(width: 96, height: 96).background(Circle().fill(T.ok))
-            Text("C'est tout !").font(.largeTitle.weight(.heavy)).foregroundStyle(T.ink).padding(.top, 22).accessibilityIdentifier("essai-bilan")
-            Text("L'essai est effacé : tes charges et tes XP n'ont pas bougé.").font(.body).foregroundStyle(T.sub).padding(.top, 8).padding(.horizontal, 32)
-            VStack(spacing: 0) {
-                ligne("flame.fill", L("Garde ta flamme allumée"), L("2 séances en 7 jours suffisent"))
-                ligne("arrow.counterclockwise", L("À refaire quand tu veux"), L("Profil › Aide › Essai guidé"))
+            ForEach(lignes.indices, id: \.self) { i in
+                if i > 0 { Filet() }
+                LigneEssai(icone: lignes[i].icone, titre: lignes[i].titre, detail: lignes[i].detail, hauteur: h) { EmptyView() }.accessibilityElement(children: .combine)
             }
-            .padding(.horizontal, 18).padding(.vertical, 8).card().padding(.horizontal, 20).padding(.top, 24)
-            Spacer(minLength: 12)
-            Button("Lancer une vraie séance") { Essai.shared.aller(nil); vraie() }.buttonStyle(PrimaryButton(color: T.accent)).padding(.horizontal, 20).accessibilityIdentifier("essai-vraie")
-            Button("Continuer à explorer") { Essai.shared.aller(nil) }.buttonStyle(SecondaryButton()).padding(.horizontal, 20).padding(.top, 10).padding(.bottom, 12)
-                .accessibilityIdentifier("essai-explorer")
         }
-        .multilineTextAlignment(.center)
+        .padding(.horizontal, 16).card().padding(.horizontal, 20)
     }
+}
 
-    /// Une charge pour de faux : même geste que dans le coach, rien n'est noté
-    private func charge(_ v: Binding<Double>, _ cran: Double, fond: Color) -> some View {
-        HStack(spacing: 0) {
-            bouton("minus", L("Diminuer la charge")) { v.wrappedValue = max(cran, v.wrappedValue - cran) }
-            Text("\(nf(v.wrappedValue)) kg").font(.title3.weight(.bold).monospacedDigit()).foregroundStyle(T.ink).frame(minWidth: 84)
-            bouton("plus", L("Augmenter la charge")) { v.wrappedValue += cran }
-        }
-        .background(Capsule().fill(fond))
-    }
+/// Trait fin entre deux lignes d'une carte
+struct Filet: View { var body: some View { Rectangle().fill(Color(hex: 0xECECEA)).frame(height: 1).padding(.top, -1) } }
 
-    private func bouton(_ icone: String, _ nom: String, _ action: @escaping () -> Void) -> some View {
-        Button { Haptics.tap(); action() } label: {
-            Image(systemName: icone).font(.headline.bold()).foregroundStyle(T.accent).frame(width: 46, height: 44).contentShape(Rectangle())
+/// Ligne d'une carte de l'essai : rond rose, nom, précision, et ce qui va à droite
+struct LigneEssai<Droite: View>: View {
+    var icone: Image?
+    let titre: String, detail: String
+    var hauteur: CGFloat = 68
+    @ViewBuilder let droite: () -> Droite
+    var body: some View {
+        HStack(spacing: 13) {
+            if let icone {
+                icone.font(.system(size: 17, weight: .medium)).frame(maxWidth: 21, maxHeight: 21).foregroundStyle(T.accent).frame(width: 36, height: 36).background(Circle().fill(T.accentSoft)).accessibilityHidden(true)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(titre).font(.body.weight(.semibold)).foregroundStyle(T.ink)
+                Text(detail).font(.system(size: 14)).foregroundStyle(T.sub)
+            }
+            .multilineTextAlignment(.leading)
+            Spacer(minLength: 4)
+            droite()
         }
-        .accessibilityLabel(nom)
+        .frame(minHeight: hauteur).contentShape(Rectangle())
     }
 }
