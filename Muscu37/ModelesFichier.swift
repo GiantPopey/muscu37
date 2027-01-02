@@ -99,7 +99,7 @@ struct Absence: Codable, Identifiable, Hashable {
 enum DataPart: String, CaseIterable, Identifiable {
     case seances, enCours, pesees, programme, rappels, absences, profil, reglages
     var id: String { rawValue }
-    static let exportable: [DataPart] = [.seances, .pesees, .programme, .absences, .reglages]
+    static let exportable: [DataPart] = [.seances, .pesees, .programme, .rappels, .absences, .profil, .reglages]
     /// Précision sous le titre
     var detail: String? {
         switch self {
@@ -138,6 +138,26 @@ struct ExportFile: Codable {
     var defis: [String: Defi]?
     /// Avec le programme : exercices créés, faits un côté à la fois
     var uniEx: [String]?
+    /// Depuis la 2.21 ; absents des anciens fichiers et de la version web : rien ne change alors sur ce téléphone
+    var rappels: Souple<[Souple<Rappel>]>?
+    var profil: Souple<ProfilExporte>?
+}
+
+/// Lecture tolérante : une valeur illisible est ignorée, le reste du fichier est gardé
+struct Souple<V: Codable>: Codable {
+    var v: V?
+    init(_ v: V) { self.v = v }
+    init(from decoder: Decoder) throws { v = try? V(from: decoder) }
+    func encode(to encoder: Encoder) throws { try v.encode(to: encoder) }
+}
+
+struct ProfilExporte: Codable {
+    var name: String?
+    var sex: String?
+    /// Barre équipée
+    var skin: String?
+    /// Photo recadrée seulement, en JPEG de 400 points de côté
+    var photo: Data?
 }
 
 struct WeekPoint: Identifiable {

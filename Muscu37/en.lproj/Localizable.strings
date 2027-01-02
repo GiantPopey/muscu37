@@ -473,7 +473,7 @@
 "Exporter" = "Export";
 "Séances, charges et XP" = "Workouts, weights and XP";
 "Séance en cours" = "Workout in progress";
-"Pesées saisies dans l'app" = "Weigh-ins entered in the app";
+"Pesées saisies dans l'app" = "Weigh-ins from the app";
 "Programme modifié" = "Edited program";
 "Profil, photo et barre" = "Profile, photo and bar";
 "Voir la photo en grand" = "View photo full screen";
@@ -779,7 +779,7 @@
 "Remettre %@" = "Put back %@";
 "Tempo appris : %@ s/rép. ·" = "Learned tempo: %@ s/rep ·";
 "Tempo, glaçons et décharges compris" = "Tempo, ice cubes and deloads included";
-"Sons, relances, séries auto…" = "Sounds, nudges, auto sets…";
+"Sons, relances, séries auto…" = "Sounds, nudges, automatic sets";
 "Remettre l'étape comme au programme ?" = "Restore this step as in the program?";
 "Remettre" = "Restore";
 "Les changements faits pour cette séance sont annulés." = "Changes made for this workout are undone.";
@@ -825,7 +825,6 @@
 "1 exercice fait" = "1 exercise done";
 "%lld exercices faits" = "%lld exercises done";
 " · toucher pour modifier" = " · tap to edit";
-"1 étape sur %lld" = "1 step of %lld";
 "étape en cours" = "step in progress";
 "1 étape faite" = "1 step done";
 "%lld étapes faites" = "%lld steps done";
@@ -897,7 +896,6 @@
 "C'est noté" = "Got it";
 "Toutes les séries faites" = "All sets done";
 "Corriger" = "Fix";
-"%lld étapes faites sur %lld" = "%lld of %lld steps done";
 "Terminée en %lld min" = "Done in %lld min";
 "Terminée" = "Done";
 "%lld min%@" = "%lld min%@";
@@ -1103,7 +1101,6 @@
 "au total" = "total";
 "Temps" = "Time";
 "Cette semaine" = "This week";
-"%lld étapes faites sur %lld, il en faut au moins %lld." = "%lld of %lld steps done, at least %lld needed.";
 "Pas de flamme pour cette séance" = "No flame for this workout";
 "Ta séance est enregistrée. Seule « Énergie active » est coupée." = "Your workout is saved. Only “Active Energy” is off.";
 "%lld XP pour le niveau %lld" = "%lld XP to level %lld";
@@ -1272,7 +1269,6 @@
 "Les données lues dans Santé ne sont jamais effacées. Exporte d'abord une sauvegarde." = "Data read from Health is never erased. Export a backup first.";
 "Exporter d'abord" = "Export first";
 "Choisis ce qui va dans le fichier" = "Choose what goes in the file";
-"Tu peux le reprendre dans Profil › Mes données, ou dans la version web." = "You can bring it back in Profile › My data, or in the web version.";
 "L'appli l'apprend pendant tes séries automatiques en 3/7." = "The app learns it during your automatic 3/7 sets.";
 "« %@ »" = "“%@”";
 "Rien de mesuré" = "Nothing measured";
@@ -1357,3 +1353,11 @@
 "Une minute forte compte double." = "A hard minute counts double.";
 "coché trop vite, sans minutes" = "checked too fast, no minutes";
 "Non compté" = "Not counted";
+/* sante (2.21) */
+"%lld étape sur 1" = "%lld of 1 step";
+"%lld étape sur %lld" = "%lld of %lld steps";
+"%lld min · %lld sur 1 étape" = "%lld min · %lld of 1 step";
+"%@, il en faut %lld" = "%@ done, at least %lld needed";
+"%@ hors vélo, il en faut %lld" = "%@ done without the bike, at least %lld needed";
+"Le vélo seul compte à partir du rang Régulier" = "Cycling alone counts from the Regular rank on";
+"Tu peux le reprendre dans Profil, ou dans la version web." = "You can bring it back in Profile, or in the web version.";

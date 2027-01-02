@@ -74,9 +74,16 @@ struct TempsEtapes: View {
     var body: some View {
         TimelineView(.everyMinute) { tl in
             let coupe = a.draft.coupures.reduce(0) { $0 + $1.duree }, debut = a.draft.startedAt ?? tl.date
-            Text("\(max(0, Int((tl.date.timeIntervalSince(debut) - coupe) / 60))) min · \(a.finies) sur \(a.etapes.count) étapes")
+            let min = max(0, Int((tl.date.timeIntervalSince(debut) - coupe) / 60))
+            Text(a.etapes.count == 1 ? String(localized: "\(min) min · \(a.finies) sur 1 étape") : String(localized: "\(min) min · \(a.finies) sur \(a.etapes.count) étapes"))
         }
     }
+}
+
+/// « 2 étapes sur 6 » : le français accorde avec le premier nombre, l'anglais avec le second
+func etapesSur(_ n: Int, _ total: Int) -> String {
+    if total == 1 { return String(localized: "\(n) étape sur 1") }
+    return n < 2 ? String(localized: "\(n) étape sur \(total)") : String(localized: "\(n) étapes sur \(total)")
 }
 
 extension View {

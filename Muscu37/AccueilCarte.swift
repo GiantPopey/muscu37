@@ -22,7 +22,7 @@ struct TraitsEtapes: View {
             ForEach(a.etapes) { e in Capsule().fill(couleur(e)).frame(height: 6) }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("\(a.finies) étapes faites sur \(a.etapes.count)"))
+        .accessibilityLabel(etapesSur(a.finies, a.etapes.count))
     }
     private func couleur(_ e: EtapeVue) -> Color {
         if e.id == a.prochaine { return T.accent }
@@ -142,7 +142,7 @@ extension TodayView {
         let quand = n == 0 ? L("aujourd'hui") : n == 1 ? L("hier") : String(localized: "il y a \(n) jours")
         return Button { editLog = l } label: {
             (Text("Dernière : ") + Text(d.titleL).foregroundColor(T.ink).bold()
-             + Text(" · \(quand) · ") + Text(faites == 1 ? String(localized: "1 étape sur \(total)") : String(localized: "\(faites) étapes sur \(total)")))
+             + Text(" · \(quand) · ") + Text(etapesSur(faites, total)))
                 .font(.subheadline).foregroundStyle(T.sub).lineLimit(1).minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading).contentShape(Rectangle())
                 .padding(.horizontal, 4).padding(.vertical, -6)

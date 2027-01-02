@@ -97,12 +97,17 @@ enum Series {
     /// `cardioCompte` faux (avant le rang Régulier) : l'étape cardio est un bonus, elle ne compte ni dans les étapes
     /// prévues ni dans les étapes faites.
     static func valide(_ l: LogItem, prevues: (LogItem) -> Int = Series.prevues, cardioCompte: Bool = true) -> Bool {
+        let e = etapes(l, prevues: prevues, cardioCompte: cardioCompte)
+        return e.faites > 0 && e.faites * 2 >= e.sur
+    }
+
+    /// Étapes faites et étapes prévues, comptées comme pour la flamme ; `cardio` : étapes de cardio laissées de côté
+    static func etapes(_ l: LogItem, prevues: (LogItem) -> Int = Series.prevues, cardioCompte: Bool = true) -> (faites: Int, sur: Int, cardio: Int) {
         let utiles = l.entries.filter { $0.extra != true && (cardioCompte || !P.cardioEx.contains($0.ex)) }
         let faites = Set(utiles.filter { $0.fast != true && $0.result != "skip" }.compactMap(\.step)).count
-        guard faites > 0 else { return false }
         let cardio = cardioCompte ? 0 : max(Set(l.entries.filter { P.cardioEx.contains($0.ex) }.compactMap(\.step)).count,
                                             P.days.first { $0.id == l.day }?.blocks(l.week, on: l.date).filter { $0.kind == .cardio }.count ?? 0)
-        return faites * 2 >= prevues(l) - cardio
+        return (faites, prevues(l) - cardio, cardio)
     }
 
     /// Séances faites une fois le rang Régulier atteint (XP des étapes et des records, plafond de la semaine compris) :

@@ -21,18 +21,34 @@ extension ImagesTests {
         })
         l.start = jeudi; l.end = jeudi.addingTimeInterval(1860); l.warm = 300
         l.timing = (0..<2).map { BlockTiming(step: $0, total: 700, work: [40, 42], rest: [120]) }
-        for i in l.entries.indices where l.entries[i].step == 2 { l.entries[i].fast = true }
+        for i in l.entries.indices where l.entries[i].step == 2 { l.entries[i].fast = true; l.entries[i].res = "ok" }
         s.data.logs = [l]
         var x = try fige(SessionSummarySheet(log: l), hauteur: 1400)
         verifier(x, "resume")
         XCTAssertNotNil(x.element("flamme-ne-compte-pas"))
         for t in ["Trop rapide", "Non fait", "Échauffement"] { XCTAssertTrue(x.contient(L(t)), t) }
         x.fermer()
+        // Trop rapide cochée « Fait » : rond jaune quand même ; la phrase compte comme la flamme, sans le vélo au début
+        let e = Series.etapes(l, cardioCompte: false)
+        XCTAssertFalse(Series.valide(l, cardioCompte: false))
+        XCTAssertEqual([e.faites, e.sur, e.cardio], [2, blocs.count - 1, 1])
+        XCTAssertEqual(Series.etapes(l).sur, blocs.count)
         l.entries = l.entries.map { var e = $0; e.fast = nil; e.res = "ok"; return e }
         s.data.logs = [l]
         x = try fige(SessionSummarySheet(log: l))
         XCTAssertNil(x.element("flamme-ne-compte-pas"))
         XCTAssertNotNil(x.element("seance-enregistree"))
+    }
+
+    /// Singulier et pluriel, dans les deux langues (la classe est relancée en français)
+    func testPhraseSansFlamme() {
+        let fr = Bundle.main.preferredLocalizations.first == "fr"
+        XCTAssertEqual(FlammeNote.raison((2, 6, 0)), fr ? "2 étapes sur 6, il en faut 3" : "2 of 6 steps done, at least 3 needed")
+        XCTAssertEqual(FlammeNote.raison((1, 5, 0)), fr ? "1 étape sur 5, il en faut 3" : "1 of 5 steps done, at least 3 needed")
+        XCTAssertEqual(FlammeNote.raison((0, 1, 0)), fr ? "0 étape sur 1, il en faut 1" : "0 of 1 step done, at least 1 needed")
+        XCTAssertEqual(FlammeNote.raison((2, 5, 1)), fr ? "2 étapes sur 5 hors vélo, il en faut 3" : "2 of 5 steps done without the bike, at least 3 needed")
+        XCTAssertEqual(FlammeNote.raison((0, 0, 1)), L("Le vélo seul compte à partir du rang Régulier"))
+        XCTAssertEqual(etapesSur(1, 1), fr ? "1 étape sur 1" : "1 of 1 step")
     }
 
     func testFlammeEnFete() throws {
