@@ -15,8 +15,6 @@ final class CoachEngine {
     var active = false
     /// Coach réduit en mini-barre : la séance continue
     var minimized = false
-    /// Minuteur libre retiré (2.21) : reste le temps que RootView, MiniCoachBar et ProgramViews ne le lisent plus
-    var free: Bool { false }
     var dayId = ""
     var week = "A"
     var blockIndex = 0

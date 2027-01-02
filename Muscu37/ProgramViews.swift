@@ -188,7 +188,7 @@ extension Store {
     @MainActor func enregistrerProgramme(_ days: [Day], usine: Bool) {
         // Coach réduit sur une séance dont les étapes changent : il se ferme, les séries faites sont gardées, « Reprendre » le rouvre à la bonne étape
         let coach = CoachEngine.shared
-        if coach.active, !coach.free {
+        if coach.active {
             let avant = program.first { $0.id == coach.dayId }?.plan, apres = (usine && days == P.defaultDays ? P.defaultDays : days).first { $0.id == coach.dayId }?.plan
             if avant != apres { coach.quit() }
         }

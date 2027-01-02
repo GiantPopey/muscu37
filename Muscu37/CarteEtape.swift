@@ -96,14 +96,14 @@ struct BoutonEtape: View {
             : a.ouverte || a.prochaine != e.id ? String(localized: "Démarrer l'étape \(e.id + 1)") : L("Démarrer")
         let b = Button(action: action) {
             HStack(spacing: 9) {
-                if faite { Image(systemName: "arrow.clockwise") }
+                if faite { Image(systemName: "arrow.counterclockwise") }
                 Text(titre).lineLimit(1).minimumScaleFactor(0.7)
             }
             .padding(.horizontal, 8)
         }
         .accessibilityIdentifier(id)
         // Noir : l'étape n'est pas celle qui attend
-        if faite { b.buttonStyle(SecondaryButton()) } else { b.buttonStyle(PrimaryButton(color: liste || ailleurs || e.etat == .nonFaite ? T.ink : T.accent)) }
+        if faite { b.buttonStyle(SecondaryButton()) } else { b.buttonStyle(PrimaryButton(color: liste || ailleurs || e.etat == .nonFaite ? T.ink : T.accent, hauteur: liste ? 46 : 54)) }
     }
 }
 

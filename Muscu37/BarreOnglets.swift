@@ -43,17 +43,18 @@ struct BarreOnglets: View {
 struct PageOnglet: ViewModifier {
     let onglet: Int
     @Environment(UIState.self) private var ui
-    @State private var bas: CGFloat = 34
 
     func body(content: Content) -> some View {
-        ScrollViewReader { page in
-            content
-                .safeAreaInset(edge: .bottom, spacing: 0) {
-                    BarreOnglets(actif: onglet).frame(height: BarreOnglets.place(bas), alignment: .top).background { fondu }
-                }
-                .onChange(of: ui.remonter) { if ui.tab == onglet { withAnimation(.snappy) { page.scrollTo("haut", anchor: .top) } } }
+        // La place est connue dès le premier dessin : mesurée après coup, elle ramenait le plein écran à la première étape sur un iPhone SE
+        GeometryReader { g in
+            ScrollViewReader { page in
+                content
+                    .safeAreaInset(edge: .bottom, spacing: 0) {
+                        BarreOnglets(actif: onglet).frame(height: BarreOnglets.place(g.safeAreaInsets.bottom), alignment: .top).background { fondu }
+                    }
+                    .onChange(of: ui.remonter) { if ui.tab == onglet { withAnimation(.snappy) { page.scrollTo("haut", anchor: .top) } } }
+            }
         }
-        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { bas = $0 }
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .toolbar(.hidden, for: .tabBar)
     }

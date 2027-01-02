@@ -149,7 +149,7 @@ struct RootView: View {
         .task {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(60))
-                if engine.active, !engine.free, !store.draft(engine.dayId, engine.week).isOpen() {
+                if engine.active, !store.draft(engine.dayId, engine.week).isOpen() {
                     engine.quit(auto: true)
                     store.closeStaleDrafts()
                 } else if !engine.active {

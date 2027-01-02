@@ -72,7 +72,7 @@ extension TodayView {
         VStack(spacing: 2) {
             if !a.aEnregistrer {
                 Button("Terminer et enregistrer") { demanderFin(a.day.id, a.week) }
-                    .buttonStyle(PrimaryButton(color: T.ink))
+                    .buttonStyle(PrimaryButton(color: T.ink, hauteur: 46))
                     .accessibilityIdentifier("terminer")
                     .messageRien(rien)
             }

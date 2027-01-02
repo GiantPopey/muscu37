@@ -194,7 +194,7 @@ struct EtapePlein: View {
     @ViewBuilder private var bas: some View {
         let id = "plein-\(e.id)"
         if a.saved != nil {
-            Button { action(nil) } label: { Label("Refaire", systemImage: "arrow.clockwise") }.buttonStyle(SecondaryButton()).accessibilityIdentifier(id)
+            Button { action(nil) } label: { Label("Refaire", systemImage: "arrow.counterclockwise") }.buttonStyle(SecondaryButton()).accessibilityIdentifier(id)
         } else if e.etat != .enCours || !mini {
             BoutonEtape(e: e, a: a, id: id) { action(e.id) }
         }

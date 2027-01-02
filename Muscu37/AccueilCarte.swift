@@ -91,7 +91,7 @@ extension TodayView {
             : (L("Démarrer"), "demarrer")
         return Button { action(a) } label: {
             HStack(spacing: 9) {
-                if refaire { Image(systemName: "arrow.clockwise").font(.callout.weight(.bold)) }
+                if refaire { Image(systemName: "arrow.counterclockwise").font(.callout.weight(.semibold)) }
                 Text(titre)
             }
             .font(.headline.weight(.bold)).lineLimit(1).minimumScaleFactor(0.8)

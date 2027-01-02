@@ -44,11 +44,12 @@ extension View {
 /// Bouton principal plein, en framboise.
 struct PrimaryButton: ButtonStyle {
     var color: Color = T.accent
+    var hauteur: CGFloat = 54
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.headline.weight(.bold))
             .foregroundStyle(.white)
-            .frame(maxWidth: .infinity, minHeight: 54)
+            .frame(maxWidth: .infinity, minHeight: hauteur)
             .background(Capsule().fill(color.opacity(configuration.isPressed ? 0.8 : 1)))
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
     }

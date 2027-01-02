@@ -20,6 +20,7 @@ extension ImagesTests {
         let ex = P.day("lun").blocks("A")[1].ex
         var xp: Int?
         let x = try ecran(StepFeelSheet(target: etape2(ex)) { xp = $0 })
+        x.jusqua("les deux exercices sont là") { x.element("resultat-etape-\(ex[1])") != nil }
         XCTAssertEqual(x.element("resultat-etape-\(ex[0])")?.accessibilityLabel, L("Toutes les séries faites"))
         verifier(x, "ressenti-etape")
         x.toucher("ressenti-\(ex[0])-1")
