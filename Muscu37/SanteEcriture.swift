@@ -184,7 +184,7 @@ extension Sante {
 
     nonisolated static let cleAbandons = "santeAbandons"
 
-    /// Jette l'entraînement en direct. iOS en a gardé un dans Santé malgré l'abandon (02/01/2027) : on le jette AVANT d'arrêter la session,
+    /// Jette l'entraînement en direct. iOS en a gardé un dans Santé malgré l'abandon : on le jette AVANT d'arrêter la session,
     /// et son début est noté pour retirer la ligne si elle apparaît quand même
     @available(iOS 26.0, *)
     func jeter(_ session: HKWorkoutSession, _ builder: HKLiveWorkoutBuilder) {
