@@ -106,7 +106,6 @@ extension ImagesTests {
         // Rang 2, comme la planche 74 ; puis un petit iPhone
         s.maintenant = { [jeudi] in jeudi }
         s.data.logs = seances(jeudi, avant: [8, 6, 4, 2])
-        s.data.logs[0].entries.removeLast(5)
         verifier(try fige(RanksView()), "rangs")
         verifier(try fige(RanksView().frame(width: 320), hauteur: 667), "rangs-petit")
     }
