@@ -84,10 +84,16 @@ extension ImagesTests {
         historique()
         _ = try page(ChargesPage(exKey: .constant(s.exerciseKeys.first { $0.hasSuffix("|cl") } ?? ""), mesure: .constant("kcal")), "progres-charges")
         let v = try page(VolumePage(), "progres-series")
-        XCTAssertNotNil(v.element("volume-tous"))
-        let n = v.textes.count
-        v.toucher("volume-tous")
-        v.jusqua("tous les muscles") { v.textes.count > n }
+        XCTAssertFalse(v.contient(Anatomy.portions["pec_haut"]!), "groupes fermés")
+        v.toucher("volume-pectoraux")
+        v.jusqua("les muscles du groupe") { v.contient(Anatomy.portions["pec_haut"]!) }
+        v.attendre(0.6)
+        verifier(v, "progres-series-ouvert")
+        v.toucher("volume-pectoraux")
+        v.jusqua("refermé") { !v.contient(Anatomy.portions["pec_haut"]!) }
+        v.toucher("volume-semaine-1")
+        v.jusqua("semaine B") { v.contient(String(localized: "Semaine \("B")")) }
+        XCTAssertEqual(Volume.groupes.flatMap(\.muscles).sorted(), Anatomy.order.sorted(), "chaque muscle dans un seul groupe")
         let p = try page(PoidsPage(), "progres-poids")
         XCTAssertNotNil(p.element("pesee-date"))
         p.toucher("pesee-date")

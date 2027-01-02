@@ -13,7 +13,7 @@ struct LigneReglage: View {
     var body: some View {
         HStack(spacing: 13) {
             if let icone {
-                Image(systemName: icone).font(.system(size: 17, weight: .semibold)).foregroundStyle(T.accent)
+                Image(systemName: icone).font(.callout.weight(.medium)).foregroundStyle(T.accent)
                     .frame(width: 36, height: 36).background(Circle().fill(T.accentSoft)).accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: 2) {
@@ -117,7 +117,7 @@ struct ApparenceView: View {
         let gagnees = Skins.all.filter { Skins.unlocked($0.id, p) }.count
         List {
             Section {
-                NavigationLink { SkinsView() } label: {
+                NavigationLink { SkinsView().navigationTitle("Barres").navigationBarTitleDisplayMode(.inline) } label: {
                     HStack(spacing: 14) {
                         BarbellView(skin: barre).frame(width: 104)
                         VStack(alignment: .leading, spacing: 2) {

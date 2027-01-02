@@ -1,6 +1,20 @@
 import SwiftUI
 
-/// Collection des barres
+/// Récompenses, ouvertes par le disque en haut de Rangs (planche 74) : les disques, la semaine et son défi, ou les barres
+struct RecompensesView: View {
+    @State var barres = false
+    var body: some View {
+        Group { if barres { SkinsView() } else { DisquesView() } }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                Segments(id: "recompenses", choix: [(false, L("Disques")), (true, L("Barres"))], valeur: $barres)
+                    .padding(.horizontal, 20).padding(.top, 5).background(T.bg)
+            }
+            .background(T.bg)
+            .navigationTitle("Récompenses").navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// Collection des barres ; le titre vient de la page qui l'ouvre
 struct SkinsView: View {
     @Environment(Store.self) private var store
     @State private var detail: SkinID?
@@ -17,10 +31,9 @@ struct SkinsView: View {
                     }
                 }
             }
-            .padding(.horizontal, 20).padding(.vertical, 12)
+            .padding(.horizontal, 20).padding(.vertical, 16)
         }
         .background(T.bg)
-        .navigationTitle("Barres").navigationBarTitleDisplayMode(.inline)
         .sheet(item: $detail) { s in SkinDetail(skin: Skins.get(s.id)).environment(store).presentationDetents([.large]) }
     }
 }
@@ -45,7 +58,7 @@ struct SkinTile: View {
     let equipped: Bool
     var body: some View {
         VStack(spacing: 2) {
-            BarbellView(skin: skin).frame(width: 118).opacity(unlocked ? 1 : 0.4)
+            BarbellView(skin: skin).frame(width: 140).opacity(unlocked ? 1 : 0.4)
             Text(skin.name).font(.callout.weight(.bold)).foregroundStyle(T.ink)
             Text(equipped ? L("Équipée") : (unlocked ? L("Débloquée") : skin.condition))
                 .font(.subheadline.weight(equipped ? .bold : .regular)).foregroundStyle(equipped ? T.ink : T.sub)

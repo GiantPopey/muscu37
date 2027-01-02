@@ -71,6 +71,8 @@ struct TodayView: View {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { demanderFin(f.day, f.week) }
         }
         .onChange(of: dayId) { depliee = nil }
+        // « Aujourd'hui » retouché : en plein écran, la première étape (la liste remonte toute seule)
+        .onChange(of: ui.remonter) { if ui.tab == 0, pleinEcran { withAnimation(.snappy) { pageEtape = 0 } } }
         // Le coach s'ouvre : la liste se replie
         .onChange(of: engine.active) { _, v in if v { depliee = nil } }
         .onChange(of: phase) { _, p in if p == .active { checkCatchUp() } }
@@ -98,8 +100,8 @@ struct TodayView: View {
             Group {
                 if pleinEcran, repos == nil { plein(a) } else { defilante(a, repos) }
             }
-            .pageHeader(title: "Aujourd'hui", over: Date().formatted(.dateTime.weekday(.wide).day().month(.wide)) + String(localized: " · Semaine \(a.week)"), onOver: semaine(a))
-            .overlay { if memoVisible, !pleinEcran { MemoBubble() } }
+            .pageHeader(title: "Aujourd'hui", onglet: 0, over: Date().formatted(.dateTime.weekday(.wide).day().month(.wide)) + String(localized: " · Semaine \(a.week)"), onOver: semaine(a))
+            .overlay { if memoVisible, !pleinEcran { MemoBubble().padding(.bottom, BarreOnglets.hauteur) } }
             .background(T.bg)
             .essaiAccueil()
             .alert("Passer en semaine \(a.week == "A" ? "B" : "A") ?", isPresented: $confirmWeek) {

@@ -158,7 +158,7 @@ struct ProfileView: View {
                 } label: { Label("Retirer la photo", systemImage: "trash") }
             }
         } label: {
-            Image(systemName: "camera.fill").font(.system(size: 11, weight: .bold)).foregroundStyle(T.ink)
+            Image(systemName: "camera.fill").font(.system(size: 11, weight: .medium)).foregroundStyle(T.ink)
                 .frame(width: 26, height: 26).background(Circle().fill(T.card))
                 .overlay(Circle().strokeBorder(T.line)).frame(width: 44, height: 44).contentShape(Circle())
         }

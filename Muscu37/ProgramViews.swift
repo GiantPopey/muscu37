@@ -42,7 +42,7 @@ struct ProgramEditor: View {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { withAnimation(.snappy) { proxy.scrollTo("semaines", anchor: .bottom) } }
                 }
             })
-            .navigationTitle("Programme")
+            .navigationTitle("Mes séances")
             .navigationBarTitleDisplayMode(.inline)
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 Button("Enregistrer") {

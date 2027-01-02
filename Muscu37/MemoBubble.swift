@@ -29,7 +29,7 @@ struct MemoBubble: View {
             ZStack {
                 if dragging {
                     Image(systemName: "xmark")
-                        .font(.system(size: 18, weight: .heavy)).foregroundStyle(.white)
+                        .font(.system(size: 18, weight: .medium)).foregroundStyle(.white)
                         .frame(width: 48, height: 48)
                         .background(Circle().fill(T.ink))
                         .scaleEffect(overX ? 1.25 : 1)
@@ -79,7 +79,7 @@ struct MemoBubble: View {
 
     private var bubble: some View {
         Image(systemName: "questionmark")
-            .font(.system(size: 22, weight: .bold)).foregroundStyle(T.ink)
+            .font(.system(size: 22, weight: .medium)).foregroundStyle(T.ink)
             .frame(width: d, height: d)
             .background(Circle().fill(T.card))
             .shadow(color: .black.opacity(0.2), radius: 9, y: 6)

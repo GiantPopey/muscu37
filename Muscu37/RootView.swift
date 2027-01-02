@@ -3,6 +3,8 @@ import SwiftUI
 @Observable
 final class UIState {
     var tab = 0
+    /// Onglet déjà ouvert touché de nouveau : sa page revient en haut
+    var remonter = 0
     var reward: RewardEvent?
     /// Fin de séance : les XP qui montent, puis le disque de la semaine s'il est gagné
     var fin: BilanXP?
@@ -46,19 +48,15 @@ struct RootView: View {
     @State private var aLancer: FeelTarget?
     @State private var summary: LogItem?
     @State private var caloriesCoupees = false
+    @State private var bas: CGFloat = 34
 
     var body: some View {
         ZStack {
             TabView(selection: $ui.tab) {
-                TodayView()
-                    .tabItem { Label("Aujourd'hui", systemImage: "figure.strengthtraining.traditional") }
-                    .tag(0)
-                RanksView()
-                    .tabItem { Label("Rangs", systemImage: "trophy.fill") }
-                    .tag(1)
-                ProgressScreen()
-                    .tabItem { Label("Progrès", systemImage: "chart.xyaxis.line") }
-                    .tag(2)
+                // La barre d'iOS est cachée : chaque page pose la nôtre (`BarreOnglets`)
+                TodayView().toolbar(.hidden, for: .tabBar).tag(0)
+                RanksView().toolbar(.hidden, for: .tabBar).tag(1)
+                ProgressScreen().toolbar(.hidden, for: .tabBar).tag(2)
             }
             .environment(ui)
 
@@ -69,7 +67,7 @@ struct RootView: View {
                 }
                 if engine.active && engine.minimized { MiniCoachBar().padding(.horizontal, 12) }
             }
-            .padding(.bottom, 58)
+            .padding(.bottom, BarreOnglets.place(bas) + 8)
 
             if let f = ui.fin {
                 FinSeanceView(bilan: f) { if ui.fin != nil { ui.fin = nil; suite() } }
@@ -115,6 +113,7 @@ struct RootView: View {
                     .zIndex(3)
             }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { bas = $0 }
         .animation(.easeOut(duration: 0.3), value: splash)
         .animation(.easeOut(duration: 0.25), value: ui.reward)
         .animation(.easeOut(duration: 0.25), value: ui.fin)

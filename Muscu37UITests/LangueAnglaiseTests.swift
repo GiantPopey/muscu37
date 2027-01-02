@@ -108,9 +108,9 @@ final class LangueAnglaiseTests: RobotTestCase {
         fermerFeuille()
 
         // Rangs puis Progrès (onglets 2 et 3)
-        app.tabBars.buttons.element(boundBy: 1).tap(); sleep(1)
+        app.buttons["onglet-rangs"].tap(); sleep(1)
         defile("rangs", fois: 2)
-        app.tabBars.buttons.element(boundBy: 2).tap(); sleep(1)
+        app.buttons["onglet-progres"].tap(); sleep(1)
         defile("progres", fois: 4)
         for vue in ["Day", "Week", "Month", "Year"] {
             XCTAssertTrue(app.buttons[vue].exists, vue)

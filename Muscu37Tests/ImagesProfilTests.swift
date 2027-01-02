@@ -37,7 +37,7 @@ extension ImagesTests {
         }
         verifier(x, "profil", masques: [CGRect(x: 0, y: 812, width: 393, height: 40)])   // numéro de version
         x.toucher("reglages-seances")
-        x.jusqua("« Mes séances » ouvre l'éditeur") { x.element("ajouter-etape") != nil || x.contient(L("Programme")) }
+        x.jusqua("« Mes séances » ouvre l'éditeur") { x.element("ajouter-etape") != nil || x.contient(L("Enregistrer")) }
         x.fermer()
         verifier(try fige(ProfileView().environment(\.dynamicTypeSize, .accessibility1), hauteur: 667), "profil-grand")
     }

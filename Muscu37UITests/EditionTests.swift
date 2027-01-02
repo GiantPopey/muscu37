@@ -130,7 +130,7 @@ final class EditionTests: RobotTestCase {
         let oui = app.alerts.buttons["Quitter"]
         XCTAssertTrue(oui.waitForExistence(timeout: 5), "Des changements : on demande avant de les perdre")
         oui.tap()
-        XCTAssertTrue(app.navigationBars["Programme"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Mes séances"].waitForNonExistence(timeout: 5))
     }
 
     /// Éditeur : glisser une ligne la supprime, les traits la déplacent, glisser la page vers la droite demande d'abord
@@ -223,7 +223,7 @@ final class EditionTests: RobotTestCase {
     func testProgrammeDUsine() {
         let modifier = app.buttons["Modifier"].firstMatch, moins = app.buttons["retirer-poulPecs"]
         let usine = app.buttons["programme-usine"]
-        func ouvrir() { scrollTo(modifier, max: 6); modifier.tap(); XCTAssertTrue(app.navigationBars["Programme"].waitForExistence(timeout: 5)) }
+        func ouvrir() { scrollTo(modifier, max: 6); modifier.tap(); XCTAssertTrue(app.navigationBars["Mes séances"].waitForExistence(timeout: 5)) }
         func demanderUsine() {
             scrollTo(usine, max: 15)
             usine.tap()

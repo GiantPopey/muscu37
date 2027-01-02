@@ -185,7 +185,6 @@
 "Mar" = "Tue";
 "Marbre" = "Marble";
 "Mardi" = "Tuesday";
-"Mes barres à débloquer" = "My bars to unlock";
 "Mes exercices" = "My exercises";
 "Messages pour me faire revenir" = "Messages to bring me back";
 "Mettre en pause ou reprendre le repos" = "Pause or resume the rest";
@@ -572,9 +571,6 @@
 "Danse" = "Dance";
 "Vélo à bras" = "Hand cycling";
 "Fauteuil" = "Wheelchair";
-"Tous les muscles ont au moins 10 séries par semaine." = "Every muscle gets at least 10 sets a week.";
-"Voir seulement les muscles à renforcer" = "Show only muscles to strengthen";
-"Voir tous les muscles" = "Show all muscles";
 "Prévu par ton programme. Une série compte 1 pour un muscle principal et 0,5 pour un muscle en soutien ; un cycle 3/7 vaut 2 séries. Repère des études : 10 à 20 séries par muscle et par semaine, réparties sur au moins 2 séances." = "Planned by your program. A set counts 1 for a main muscle and 0.5 for a supporting muscle; a 3/7 cycle counts as 2 sets. Research guide: 10 to 20 sets per muscle per week, spread over at least 2 workouts.";
 "Jamais travaillé" = "Never trained";
 "Seulement en soutien, %lld séances" = "Supporting only, %lld workouts";
@@ -855,7 +851,6 @@
 "Un exercice commencé sera noté « En partie ». Un exercice sans série finie sera noté « Non fait »." = "An exercise you started will be marked “Partial”. An exercise with no finished set will be marked “Not done”.";
 "Revenir au programme d'usine" = "Go back to the factory program";
 "Revenir au programme d'usine ?" = "Go back to the factory program?";
-"Programme" = "Program";
 "Retirer du programme" = "Remove from the program";
 "Celui livré avec l'appli, sans tes changements. Il ne s'applique qu'avec « Enregistrer ». Tes séances enregistrées sont gardées." = "The one that came with the app, without your changes. It only applies when you tap “Save”. Your saved workouts are kept.";
 "Oui, garder mes %lld min" = "Yes, keep my %lld min";
@@ -1004,11 +999,7 @@
 "Disque de la semaine %lld, pas encore gagné" = "Week %lld plate, not earned yet";
 "Disque de la semaine %lld, bord doré" = "Week %lld plate, golden rim";
 "Disque de la semaine %lld" = "Week %lld plate";
-"Disque de la semaine" = "Plate of the week";
 "Défi réussi : bord doré" = "Challenge complete: golden rim";
-"Ton défi" = "Your challenge";
-"Réussi, il dore le bord de ton disque." = "Complete it for a golden rim on your plate.";
-"Mes disques" = "My plates";
 "Disque gagné" = "Plate earned";
 "Bord doré gagné" = "Golden rim earned";
 "%lld séances cette semaine, et défi réussi" = "%lld workouts this week, challenge complete";
@@ -1109,13 +1100,9 @@
 "%lld XP pour le niveau %lld" = "%lld XP to level %lld";
 "Niveaux %lld à %lld" = "Levels %lld to %lld";
 "Caché pour l'instant" = "Hidden for now";
-"Encore 1 séance pour le gagner" = "1 more workout to earn it";
-"Encore %lld séances pour le gagner" = "%lld more workouts to earn it";
 "Encore 1 séance pour gagner %@" = "1 more workout to earn %@";
 "Encore %lld séances pour gagner %@" = "%lld more workouts to earn %@";
 "Le prochain commence lundi" = "The next one starts Monday";
-"%lld séances et ton défi" = "%lld workouts and your challenge";
-"Réussi, il dore le bord de ton disque ; trop lourd, garde ta charge." = "Complete it for a golden rim on your plate; too heavy, keep your weight.";
 "1 disque" = "1 plate";
 "%lld disques" = "%lld plates";
 "Bord doré : défi réussi" = "Golden rim: challenge complete";
@@ -1337,7 +1324,6 @@
 "objectifs" = "goals";
 "sur 150" = "of 150";
 "Semaine %@" = "Week %@";
-"Le trait noir est l'objectif : 10 séries par semaine" = "The black line is the goal: 10 sets a week";
 "%@ séries" = "%@ sets";
 "Tout fait" = "All done";
 "Retirer de cette séance" = "Remove from this workout";
@@ -1357,3 +1343,11 @@
 "Une minute forte compte double." = "A hard minute counts double.";
 "coché trop vite, sans minutes" = "checked too fast, no minutes";
 "Non compté" = "Not counted";
+
+/* Lot écrans, 2.21 */
+"Disques" = "Plates";
+"Bord doré" = "Golden rim";
+"Trop lourd, garde ta charge." = "Too heavy? Keep your weight.";
+"Objectif : 10 séries par semaine pour chaque muscle" = "Goal: 10 sets a week for each muscle";
+"Tout va bien" = "All good";
+"%lld à renforcer" = "%lld to boost";

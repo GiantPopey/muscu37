@@ -83,21 +83,20 @@ struct BarbellView: View {
     var body: some View {
         Canvas { ctx, size in
             let w = size.width, h = size.height
-            let barH = h * 0.11
-            ctx.fill(Path(roundedRect: CGRect(x: 0.04 * w, y: h / 2 - barH / 2, width: 0.92 * w, height: barH), cornerRadius: barH / 2),
-                     with: .color(skin.bar))
-            let grad = Gradient(colors: [skin.plate.0, skin.plate.1])
-            for x in [0.14, 0.75] {
-                let r = CGRect(x: x * w, y: h * 0.1, width: 0.11 * w, height: h * 0.8)
-                ctx.fill(Path(roundedRect: r, cornerRadius: w * 0.035),
-                         with: .linearGradient(grad, startPoint: CGPoint(x: r.minX, y: r.minY), endPoint: CGPoint(x: r.maxX, y: r.maxY)))
+            // Mesures de la planche 74, sur 140 × 60
+            let u = min(w / 140, h / 60)
+            func bloc(_ x: CGFloat, _ l: CGFloat, _ haut: CGFloat, _ coin: CGFloat, _ c: GraphicsContext.Shading) {
+                ctx.fill(Path(roundedRect: CGRect(x: w / 2 + (x - 70) * u, y: (h - haut * u) / 2, width: l * u, height: haut * u), cornerRadius: coin * u), with: c)
             }
-            for x in [0.26, 0.665] {
-                let r = CGRect(x: x * w, y: h * 0.21, width: 0.075 * w, height: h * 0.58)
-                ctx.fill(Path(roundedRect: r, cornerRadius: w * 0.025), with: .color(skin.inner))
+            bloc(4, 132, 6, 3, .color(skin.bar))
+            func disque(_ x: CGFloat, _ l: CGFloat, _ haut: CGFloat) {
+                bloc(x, l, haut, 3, .linearGradient(Gradient(colors: [skin.plate.0, skin.plate.1]), startPoint: CGPoint(x: 0, y: (h - haut * u) / 2), endPoint: CGPoint(x: 0, y: (h + haut * u) / 2)))
             }
+            for x in [22.0, 107] { disque(x, 11, 50) }
+            for x in [35.0, 96] { disque(x, 9, 38) }
+            for x in [46.0, 89] { bloc(x, 5, 14, 2, .color(skin.inner)) }
         }
-        .aspectRatio(104.0 / 56.0, contentMode: .fit)
+        .aspectRatio(140.0 / 60.0, contentMode: .fit)
         .accessibilityHidden(true)
     }
 }

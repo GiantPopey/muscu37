@@ -92,12 +92,12 @@ final class ParcoursTests: RobotTestCase {
         if app.buttons["Continuer"].waitForExistence(timeout: 8) { app.buttons["Continuer"].tap() }
 
         // 6. Rangs
-        app.tabBars.buttons["Rangs"].tap()
-        XCTAssertTrue(app.staticTexts["Niveau 1"].waitForExistence(timeout: 5))
+        app.buttons["onglet-rangs"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["rang-1"].firstMatch.waitForExistence(timeout: 5))
         shot("09-rangs")
 
         // 7. Progrès : calendrier et pesée
-        app.tabBars.buttons["Progrès"].tap()
+        app.buttons["onglet-progres"].tap()
         XCTAssertTrue(app.buttons["Mois"].waitForExistence(timeout: 5))
         shot("10-calendrier")
         // Vue Année : toucher un mois ouvre la vue Mois sur ce mois
@@ -150,11 +150,11 @@ final class RangsPerformanceTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-uitest", "-probe", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"] + extra
         app.launch()
-        XCTAssertTrue(app.tabBars.buttons["Rangs"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["onglet-rangs"].waitForExistence(timeout: 10))
         sleep(2)   // images préparées au lancement
 
         let t0 = Date()
-        app.tabBars.buttons["Rangs"].tap()
+        app.buttons["onglet-rangs"].tap()
         let probe = app.staticTexts["frame-probe"]
         XCTAssertTrue(probe.waitForExistence(timeout: 5))
         let open = Date().timeIntervalSince(t0)
@@ -183,8 +183,8 @@ final class RangsPerformanceTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-uitest", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
         app.launch()
-        XCTAssertTrue(app.tabBars.buttons["Rangs"].waitForExistence(timeout: 10))
-        app.tabBars.buttons["Rangs"].tap()
+        XCTAssertTrue(app.buttons["onglet-rangs"].waitForExistence(timeout: 10))
+        app.buttons["onglet-rangs"].tap()
         let badge = app.descendants(matching: .any)["rang-2"]
         XCTAssertTrue(badge.waitForExistence(timeout: 5))
         badge.tap()

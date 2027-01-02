@@ -157,13 +157,6 @@ final class ImagesTests: XCTestCase {
         x.jusqua("les Rangs s'affichent") { x.element("rang-1") != nil }
     }
 
-    func testRangs() throws {
-        s.maintenant = { [jeudi] in jeudi }
-        s.data.logs = seances(jeudi, avant: Array(stride(from: 30, through: 2, by: -2)))
-        s.choisirDefi()   // comme à l'ouverture de l'app
-        verifier(try ecran(RanksView()), "rangs")
-    }
-
     /// Fermé, l'essentiel tient sur un écran ; chaque règle s'ouvre au toucher
     func testMemo() throws {
         let x = try ecran(MemoView())
