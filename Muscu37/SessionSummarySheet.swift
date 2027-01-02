@@ -15,7 +15,7 @@ struct SessionSummarySheet: View {
                     Text(log.auto == true ? String(localized: "Séance clôturée automatiquement") : String(localized: "Séance enregistrée"))
                         .font(.callout).foregroundStyle(T.sub).accessibilityIdentifier("seance-enregistree")
                     Text(day.titleL).font(.largeTitle.weight(.heavy)).foregroundStyle(T.ink).lineLimit(1).minimumScaleFactor(0.7)
-                    Text(date).font(.callout).foregroundStyle(T.sub)
+                    Text(jourEntier(log.date)).font(.callout).foregroundStyle(T.sub)
                 }
                 .padding(.horizontal, 4)
                 chiffres
@@ -39,12 +39,6 @@ struct SessionSummarySheet: View {
         }
         .background(T.bg.ignoresSafeArea())
         .retourGlisse()
-    }
-
-    /// « Jeudi 31 décembre » : majuscule au premier mot seulement
-    private var date: String {
-        let d = D.date(log.date).formatted(.dateTime.weekday(.wide).day().month(.wide))
-        return d.prefix(1).uppercased() + d.dropFirst()
     }
 
     /// Séance fermée toute seule : ce qui s'est passé, en une phrase
@@ -139,6 +133,12 @@ struct SessionSummarySheet: View {
         }
         return s
     }
+}
+
+/// « Jeudi 31 décembre » : majuscule au premier mot seulement
+func jourEntier(_ date: String) -> String {
+    let d = D.date(date).formatted(.dateTime.weekday(.wide).day().month(.wide))
+    return d.prefix(1).uppercased() + d.dropFirst()
 }
 
 /// Fin de séance : pourquoi la séance ne compte pas pour la flamme (ou quelles étapes ont été cochées trop vite),
