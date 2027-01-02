@@ -85,4 +85,13 @@ final class SanteEcritureTests: XCTestCase {
         Sante.garder(["x", "z"], d)
         XCTAssertEqual(d.dictionary(forKey: Sante.cleRetraits)?.keys.sorted(), ["y"], "séance restaurée : plus à retirer")
     }
+
+    /// Séance abandonnée que Santé a gardée quand même : seule sa ligne part
+    func testLigneDUneSeanceAbandonnee() {
+        let a = [t0]
+        XCTAssertTrue(Sante.abandonnee(t0.addingTimeInterval(0.4), seance: nil, a))
+        XCTAssertFalse(Sante.abandonnee(t0, seance: "x", a), "une séance enregistrée reste")
+        XCTAssertFalse(Sante.abandonnee(t0.addingTimeInterval(60), seance: nil, a), "une autre séance reste")
+        XCTAssertFalse(Sante.abandonnee(t0, seance: nil, []))
+    }
 }

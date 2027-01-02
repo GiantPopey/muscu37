@@ -180,6 +180,45 @@ extension Sante {
         d.set(r, forKey: cleRetraits)
     }
 
+    // MARK: Séance abandonnée
+
+    nonisolated static let cleAbandons = "santeAbandons"
+
+    /// Jette l'entraînement en direct. iOS en a gardé un dans Santé malgré l'abandon (02/01/2027) : on le jette AVANT d'arrêter la session,
+    /// et son début est noté pour retirer la ligne si elle apparaît quand même
+    @available(iOS 26.0, *)
+    func jeter(_ session: HKWorkoutSession, _ builder: HKLiveWorkoutBuilder) {
+        if let debut = builder.startDate ?? session.startDate {
+            UserDefaults.standard.set((UserDefaults.standard.array(forKey: Sante.cleAbandons) as? [Date] ?? []) + [debut], forKey: Sante.cleAbandons)
+        }
+        builder.discardWorkout()
+        session.end()
+        Task {
+            try? await Task.sleep(for: .seconds(5))
+            retirerAbandons()
+        }
+    }
+
+    /// Une ligne sans identifiant de séance, commencée à la seconde d'une séance abandonnée
+    nonisolated static func abandonnee(_ debut: Date, seance: String?, _ abandons: [Date]) -> Bool {
+        seance == nil && abandons.contains { abs($0.timeIntervalSince(debut)) < 2 }
+    }
+
+    /// Après l'abandon, puis à chaque ouverture pendant 7 jours
+    func retirerAbandons(_ now: Date = Date()) {
+        let a = (UserDefaults.standard.array(forKey: Sante.cleAbandons) as? [Date] ?? []).filter { now.timeIntervalSince($0) < 7 * 86400 }
+        UserDefaults.standard.set(a, forKey: Sante.cleAbandons)
+        guard let premier = a.min() else { return }
+        let pred = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            HKQuery.predicateForSamples(withStart: premier.addingTimeInterval(-2), end: nil, options: .strictStartDate), HKQuery.predicateForObjects(from: HKSource.default())
+        ])
+        Task {
+            let w = ((try? await HKSampleQueryDescriptor(predicates: [.workout(pred)], sortDescriptors: []).result(for: store)) ?? [])
+                .filter { Sante.abandonnee($0.startDate, seance: $0.metadata?[Sante.cleSeance] as? String, a) }
+            if !w.isEmpty { try? await store.delete(w) }
+        }
+    }
+
     // MARK: Entraînement en direct retrouvé
 
     /// App fermée en pleine séance : iOS garde l'entraînement en direct. Il reprend si la séance est encore ouverte, sinon il est jeté.
@@ -188,8 +227,7 @@ extension Sante {
         guard #available(iOS 26.0, *), let session = try? await store.recoverActiveWorkoutSession() else { return }
         let builder = session.associatedWorkoutBuilder()
         guard ouverte(), live == nil, session.state == .running || session.state == .paused else {
-            session.end()
-            builder.discardWorkout()
+            jeter(session, builder)
             return
         }
         builder.dataSource = HKLiveWorkoutDataSource(healthStore: store, workoutConfiguration: session.workoutConfiguration)

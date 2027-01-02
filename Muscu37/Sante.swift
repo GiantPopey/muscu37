@@ -257,6 +257,7 @@ final class Sante {
         r = r.filter { now.timeIntervalSince($0.value) < 7 * 86400 }
         UserDefaults.standard.set(r, forKey: Sante.cleRetraits)
         for id in r.keys { remove(logId: id, start: nil, end: nil) }
+        retirerAbandons(now)
     }
 
     private func remove(logId: String, start: Date?, end: Date?) {
@@ -342,33 +343,30 @@ extension Sante {
         live = nil
         guard #available(iOS 26.0, *), let session = l.session as? HKWorkoutSession,
               let builder = l.builder as? HKLiveWorkoutBuilder else { return false }
+        guard save else { jeter(session, builder); return false }
         session.end()
         Sante.ecritures += 1
         Task {
             defer { Sante.ecritures -= 1 }
             do {
-                if save {
-                    try await builder.addMetadata([HKMetadataKeyWorkoutBrandName: L("Muscu 3/7"), "MuscuSeance": title, Sante.cleSeance: logId])
-                    // Sans le vélo (il a son propre entraînement) : vélo final retranché, les autres en pause
-                    let s = builder.startDate ?? end
-                    let span = Sante.strengthSpan(start: s, end: max(end, s), bikes: bikes)
-                    let pauses = span.pauses + (span.start > s ? [DateInterval(start: s, end: span.start)] : [])
-                    if !pauses.isEmpty { try await builder.addWorkoutEvents(Sante.pauseEvents(pauses.sorted { $0.start < $1.start })) }
-                    // Pas de calories mesurées (pas de montre) : estimation
-                    if (builder.statistics(for: HKQuantityType(.activeEnergyBurned))?.sumQuantity()?.doubleValue(for: .kilocalorie()) ?? 0) <= 0 {
-                        let fin = max(span.end, s)
-                        let moments = Sante.actives(s, fin, sans: pauses)
-                        let k = self.kcalSamples(Sante.kcalEstimees(fmts: fmts, kg: kg, secondes: moments.reduce(0) { $0 + $1.duration }), moments, logId: logId)
-                        if !k.isEmpty { try? await builder.addSamples(k) }
-                    }
-                    try await builder.endCollection(at: max(span.end, s))
-                    _ = try await builder.finishWorkout()
-                } else {
-                    builder.discardWorkout()
+                try await builder.addMetadata([HKMetadataKeyWorkoutBrandName: L("Muscu 3/7"), "MuscuSeance": title, Sante.cleSeance: logId])
+                // Sans le vélo (il a son propre entraînement) : vélo final retranché, les autres en pause
+                let s = builder.startDate ?? end
+                let span = Sante.strengthSpan(start: s, end: max(end, s), bikes: bikes)
+                let pauses = span.pauses + (span.start > s ? [DateInterval(start: s, end: span.start)] : [])
+                if !pauses.isEmpty { try await builder.addWorkoutEvents(Sante.pauseEvents(pauses.sorted { $0.start < $1.start })) }
+                // Pas de calories mesurées (pas de montre) : estimation
+                if (builder.statistics(for: HKQuantityType(.activeEnergyBurned))?.sumQuantity()?.doubleValue(for: .kilocalorie()) ?? 0) <= 0 {
+                    let fin = max(span.end, s)
+                    let moments = Sante.actives(s, fin, sans: pauses)
+                    let k = self.kcalSamples(Sante.kcalEstimees(fmts: fmts, kg: kg, secondes: moments.reduce(0) { $0 + $1.duration }), moments, logId: logId)
+                    if !k.isEmpty { try? await builder.addSamples(k) }
                 }
+                try await builder.endCollection(at: max(span.end, s))
+                _ = try await builder.finishWorkout()
             } catch {}
         }
-        return save
+        return true
     }
 }
 

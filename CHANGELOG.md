@@ -21,6 +21,7 @@ Chaque version compilée est publiée dans les Releases GitHub (`build-N`) avec 
 - « Reprendre » demande la charge manquante avant d'ouvrir le coach.
 - Charges réduites après une pause : le pourcentage se règle toujours.
 - Résumé : rond jaune pour une étape trop rapide, raison sans flamme en une ligne, durées en heures et minutes.
+- Santé : une séance abandonnée n'y laisse plus de ligne.
 - Icônes plus fines partout, et la bulle d'explication s'ouvre sous le mot.
 
 ## [2.20.0] – 2027-01-01
