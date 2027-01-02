@@ -271,7 +271,7 @@ final class CoachEngine {
         Notif.cancel("coach")
         Notif.cancel("presence")
         closeMark()
-        SoundKit.shared.taire()
+        SoundKit.shared.taire(synthese: false)
         guard let s = step else {
             complete()
             return

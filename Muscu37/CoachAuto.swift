@@ -24,8 +24,8 @@ extension CoachEngine {
         lastRep = 0
         // Après un repos trop court pour le dire, le côté est annoncé avec le compte
         let cote = s.cote == .gauche && !leadFini && coteDit != at ? [VoixCoach.cote(s.ex, .gauche)] : []
-        // « Go ! » d'abord, s'il sonne la fin du repos
-        SoundKit.shared.dire(cote + [compte(n)], apresSon: Prefs.choice == .voix)
+        // « Go ! » d'abord, s'il sonne la fin du repos ; répété, il retarderait le compte
+        SoundKit.shared.dire(cote + [compte(n)], apresSon: Prefs.choice == .voix && Prefs.repeats == 1)
         leadFini = false
         restartMarkClock()
         persist()

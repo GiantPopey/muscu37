@@ -175,7 +175,7 @@ struct EtapePlein: View {
         HStack(spacing: ecart) {
             ForEach(store.ronds(x, e, a.draft)) { r in
                 if e.etat == .enCours {
-                    Button { toucher(r.id + CoachEngine.shared.chauffe) } label: { rond(r, cote).contentShape(Rectangle().inset(by: -8)) }.buttonStyle(.plain)
+                    Button { toucher(r.id + CoachEngine.shared.chauffe) } label: { rond(r, cote).contentShape(Rectangle().inset(by: -ecart / 2)).padding(.vertical, 8).contentShape(Rectangle()).padding(.vertical, -8) }.buttonStyle(.plain)
                         .accessibilityIdentifier("rond-\(x)-\(r.texte)")
                 } else { rond(r, cote) }
             }

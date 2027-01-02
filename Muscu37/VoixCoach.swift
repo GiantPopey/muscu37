@@ -185,8 +185,8 @@ extension SoundKit {
         }
     }
 
-    /// Toute action coupe la voix ; la musique reprend son volume
-    func taire() { q.async { self.couperVoix(); self.relax() } }
+    /// Toute action coupe la voix ; la musique reprend son volume. `synthese` faux : laisse finir « Go ! », le son de fin de repos
+    func taire(synthese: Bool = true) { q.async { self.couperVoix(synthese: synthese); self.relax() } }
 
     // Sur la file `q`
 

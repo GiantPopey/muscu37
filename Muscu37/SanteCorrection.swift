@@ -103,7 +103,8 @@ extension Sante {
     static func corriger(_ c: CorrectionSante, _ coffre: CoffreSante, log: (String) -> LogItem?, _ d: UserDefaults = .standard, attente: Double = 3) async -> Issue {
         if correctionEnCours(d) != nil {
             _ = await reprendre(coffre, log: log, d, attente: attente)
-            guard correctionEnCours(d) == nil else { return .enAttente }
+            // Une autre séance attend encore : celle-ci n'a pas été touchée
+            guard correctionEnCours(d) == nil else { return .occupe }
         }
         // La séance et sa ligne doivent être encore celles que l'écran a montrées
         guard let lu = await coffre.lire(), corrections(lu.muscu, velos: lu.velos, log: log).contains(c), let note = try? JSONEncoder().encode(c) else { return .intacte }

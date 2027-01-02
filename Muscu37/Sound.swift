@@ -126,6 +126,11 @@ final class SoundKit: NSObject, AVAudioPlayerDelegate {
 
     // MARK: Coach ouvert : l'app reste active en arrière-plan
 
+    /// Retour dans l'app : iOS ne dit pas toujours qu'un appel est fini, la piste silencieuse repart
+    func reveiller() {
+        q.async { if let k = self.keepAlive, !k.isPlaying { self.activate(duck: false); k.play() } }
+    }
+
     /// Démarre une piste silencieuse : iOS garde l'app active pour jouer le décompte écran verrouillé.
     func startCoachSession() {
         q.async {
